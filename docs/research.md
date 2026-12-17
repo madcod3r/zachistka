@@ -42,7 +42,7 @@ cd ~/Games/STALKER/ANOMALY/tools && WINEPREFIX=<отдельный префик�
 |---|---|---|
 | Телепорт внутри уровня | `db.actor:set_actor_position(vector)` | `game_fast_travel.script:118` |
 | Переход на другой уровень | `ChangeLevel(pos, lvid, gvid, VEC_ZERO, true)` | `game_fast_travel.script:121` |
-| Затемнение | `level.add_pp_effector("black_infinite.ppe", id, true)` / `level.remove_pp_effector(id)` | Soulslike `soulslike_scenarios.script:927` |
+| Затемнение | `level.add_pp_effector("black_infinite.ppe", id, true)` / `level.remove_pp_effector(id)` | Soulslike `soulslike_scenarios.script:928` |
 | Блокировка ввода | `level.disable_input()` / `level.enable_input()` | `gamemode_azazel.script` |
 | Отложенный вызов | `CreateTimeEvent(ev_id, act_id, sec, fn, ...)` (fn вернёт `true` — событие снимается) | `_g.script`, Soulslike |
 | Перемотка времени | `level.change_game_time(d, h, m)` | `game_fast_travel.script:111` |
