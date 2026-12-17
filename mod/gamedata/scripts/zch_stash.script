@@ -1,0 +1,239 @@
+--[[
+	Зачистка (zch) — ящики хайдаута и их перенос между уровнями (шаг 0.8).
+
+	Два способа, проверяем оба:
+	  A. move — переносим сам ящик (alife():teleport_object). Предметы — дети ящика и едут с ним,
+	     их id не меняются, поэтому сохраняется всё, включая данные модов по id (состояние деталей
+	     оружия item_parts в get_state().se_object[id]).
+	  B. copy — сериализуем предметы (как Ironman Roguelite: utils_stpk) и пересоздаём в новом
+	     ящике в точке назначения; данные se_object[id] копируются на новый id. Запасной вариант,
+	     если A не работает. В отладке исходник не трогаем, чтобы сравнить.
+
+	Ящик — штатный рюкзак-тайник «inv_backpack» (inventory_box из items_minimod).
+]]
+
+BOX_SECTION = "inv_backpack"
+local MAX_ID = 65534
+
+local function tracked()
+	local st = zch_main.state()
+	st.stashes = st.stashes or {}
+	return st.stashes
+end
+
+local function to_vector(p)
+	return vector():set(p.x, p.y, p.z)
+end
+
+local function level_of_gvid(gvid)
+	return alife():level_name(game_graph():vertex(gvid):level_id())
+end
+
+-- Создать ящик в точке {x,y,z,lvid,gvid}. Возвращает id или nil.
+function create_box(point)
+	local se = alife_create(BOX_SECTION, to_vector(point), point.lvid, point.gvid)
+	if not se then
+		return nil
+	end
+	tracked()[se.id] = { created = level_of_gvid(point.gvid) }
+	zch_main.log("stash created: id=%s at %s", se.id, zch_travel.format_point(point))
+	return se.id
+end
+
+function is_box(id)
+	local se = id and alife_object(id)
+	return se ~= nil and se:section_name() == BOX_SECTION
+end
+
+-- Предметы ящика (серверные объекты). Работает и для ящика вне сети: обход всех id.
+function items_of(box_id)
+	local list = {}
+	local sim = alife()
+	for id = 1, MAX_ID do
+		local se = sim:object(id)
+		if se and se.parent_id == box_id then
+			list[#list + 1] = se
+		end
+	end
+	table.sort(list, function(a, b) return a:section_name() < b:section_name() end)
+	return list
+end
+
+---------------------------------------------------------------- сериализация (способ B)
+
+local function kind_of(se)
+	if IsWeapon(se) then
+		return "weapon"
+	elseif IsAmmo(se) then
+		return "ammo"
+	end
+	return "item"
+end
+
+local GETTERS = {
+	weapon = function(se) return utils_stpk.get_weapon_data(se) end,
+	ammo = function(se) return utils_stpk.get_ammo_data(se) end,
+	item = function(se) return utils_stpk.get_item_data(se) end,
+}
+local SETTERS = {
+	weapon = function(t, se) utils_stpk.set_weapon_data(t, se) end,
+	ammo = function(t, se) utils_stpk.set_ammo_data(t, se) end,
+	item = function(t, se) utils_stpk.set_item_data(t, se) end,
+}
+-- Поля, которые переносим (как в Ironman Roguelite); место и идентичность объекта не трогаем.
+local FIELDS = {
+	common = { "condition", "upgrades", "visual_name", "visual_flags", "object_flags", "custom_data" },
+	weapon = { "ammo_current", "ammo_elapsed", "weapon_state", "addon_flags", "ammo_type" },
+	ammo = { "ammo_left" },
+	item = {},
+}
+
+local function pick(data, kind)
+	local out = {}
+	for _, list in ipairs({ FIELDS.common, FIELDS[kind] }) do
+		for _, f in ipairs(list) do
+			out[f] = data[f]
+		end
+	end
+	return out
+end
+
+function serialize(se)
+	local kind = kind_of(se)
+	local se_data = alife_storage_manager.get_state().se_object[se.id]
+	return {
+		section = se:section_name(),
+		kind = kind,
+		data = pick(GETTERS[kind](se), kind),
+		se_data = se_data and dup_table(se_data) or nil,
+	}
+end
+
+-- Пересоздать предмет внутри ящика. Возвращает новый серверный объект.
+function restore(entry, box)
+	local se = alife_create(entry.section, box.position, box.m_level_vertex_id, box.m_game_vertex_id, box.id, false)
+	if not se then
+		return nil
+	end
+	local data = GETTERS[entry.kind](se)
+	for k, v in pairs(entry.data) do
+		data[k] = v
+	end
+	SETTERS[entry.kind](data, se)
+	alife():register(se)
+	if entry.se_data then
+		alife_storage_manager.get_state().se_object[se.id] = dup_table(entry.se_data)
+	end
+	return se
+end
+
+---------------------------------------------------------------- перенос
+
+-- A: перенести ящик целиком. Возвращает true или текст ошибки.
+function move(box_id, point)
+	if not is_box(box_id) then
+		return "not a stash: " .. tostring(box_id)
+	end
+	TeleportObject(box_id, to_vector(point), point.lvid, point.gvid)
+	zch_main.log("stash %s moved to %s", box_id, zch_travel.format_point(point))
+	return true
+end
+
+-- B: скопировать содержимое в новый ящик в точке. Возвращает id нового ящика и число предметов.
+function copy(box_id, point)
+	if not is_box(box_id) then
+		return nil, "not a stash: " .. tostring(box_id)
+	end
+	local entries = {}
+	for _, se in ipairs(items_of(box_id)) do
+		entries[#entries + 1] = serialize(se)
+	end
+	local new_id = create_box(point)
+	if not new_id then
+		return nil, "cannot create stash"
+	end
+	local box = alife_object(new_id)
+	local n = 0
+	for _, entry in ipairs(entries) do
+		if restore(entry, box) then
+			n = n + 1
+		else
+			zch_main.log("stash copy: failed to restore %s", entry.section)
+		end
+	end
+	zch_main.log("stash %s copied to %s: %d/%d items", box_id, new_id, n, #entries)
+	return new_id, n
+end
+
+---------------------------------------------------------------- описание для сравнения
+
+local function sorted_pairs_str(t)
+	if type(t) ~= "table" then
+		return "-"
+	end
+	local parts = {}
+	for k, v in pairs(t) do
+		parts[#parts + 1] = tostring(k) .. "=" .. (type(v) == "number" and string.format("%.2f", v) or tostring(v))
+	end
+	table.sort(parts)
+	return #parts > 0 and table.concat(parts, ",") or "-"
+end
+
+local function upgrades_str(u)
+	if type(u) ~= "table" or #u == 0 then
+		return "-"
+	end
+	local copy_u = {}
+	for i, v in ipairs(u) do
+		copy_u[i] = v
+	end
+	table.sort(copy_u)
+	return table.concat(copy_u, ",")
+end
+
+-- Строка-отпечаток предмета: одинаковые предметы до и после переноса дают одинаковую строку.
+function fingerprint(se)
+	local e = serialize(se)
+	local d = e.data
+	local s = string.format("%s cond=%.3f upg=%s", e.section, d.condition or -1, upgrades_str(d.upgrades))
+	if e.kind == "weapon" then
+		s = s .. string.format(" ammo=%s/%s type=%s addons=%s", tostring(d.ammo_elapsed), tostring(d.ammo_current),
+			tostring(d.ammo_type), tostring(d.addon_flags))
+	elseif e.kind == "ammo" then
+		s = s .. " left=" .. tostring(d.ammo_left)
+	end
+	local parts = e.se_data and e.se_data.parts
+	if parts then
+		s = s .. " parts=" .. sorted_pairs_str(parts)
+	end
+	return s
+end
+
+-- Описание ящика: где он и что в нём. Возвращает краткую строку, подробности пишет в лог.
+function dump(box_id)
+	if not is_box(box_id) then
+		return "not a stash: " .. tostring(box_id)
+	end
+	local se = alife_object(box_id)
+	local items = items_of(box_id)
+	zch_main.log("stash %s at %s (%s), online=%s, items=%d", box_id, level_of_gvid(se.m_game_vertex_id),
+		string.format("%.1f, %.1f, %.1f", se.position.x, se.position.y, se.position.z), tostring(se.online), #items)
+	for _, item in ipairs(items) do
+		zch_main.log("  [%s] %s", item.id, fingerprint(item))
+	end
+	return string.format("stash %s: %s, %d items (details in log)", box_id, level_of_gvid(se.m_game_vertex_id), #items)
+end
+
+-- Отслеживаемые ящики (без удалённых).
+function list()
+	local ids = {}
+	for id in pairs(tracked()) do
+		if is_box(id) then
+			ids[#ids + 1] = id
+		else
+			tracked()[id] = nil
+		end
+	end
+	table.sort(ids)
+	return ids
+end

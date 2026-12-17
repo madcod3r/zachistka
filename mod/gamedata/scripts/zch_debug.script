@@ -25,6 +25,8 @@
 	  zch ai reset        — сбросить тревогу всех отрядов режима
 	  zch ai post id|near [hide] — NPC на пост в вашей текущей точке (near — ближайший NPC режима)
 	  zch silence         — убрать посторонние отряды сейчас (только при активном режиме)
+	  zch stash new | list | dump [id] | move <id> <smart|here> | copy <id> <smart|here>
+	                      — ящики хайдаута: создать, показать, перенести целиком, скопировать содержимое
 	  zch test имя [nokit] — сценарий боя из configs\zch\test_scenarios.ltx (например, atp)
 
 	Телепорт начинается после закрытия меню отладки.
@@ -294,6 +296,72 @@ function subcommands.test(args)
 		return "zch test: usage zch test <scenario> [nokit]; scenarios: configs\\zch\\test_scenarios.ltx (atp)"
 	end
 	return zch_test.run(string.lower(name), args[2] == "nokit")
+end
+
+local stash_cmds = {}
+
+-- Точка назначения: "here" (игрок) или имя смарта любого уровня.
+local function stash_point(name)
+	if not name or name == "here" then
+		return zch_travel.capture_actor_point()
+	end
+	return zch_travel.smart_point(name)
+end
+
+local function stash_id(args)
+	local id = tonumber(args[1])
+	if not id then
+		local ids = zch_stash.list()
+		id = ids[#ids]
+	end
+	return id
+end
+
+function stash_cmds.new()
+	local id = zch_stash.create_box(zch_travel.capture_actor_point())
+	return id and ("zch stash new := " .. id) or "zch stash new: failed"
+end
+
+function stash_cmds.list()
+	local ids = zch_stash.list()
+	for _, id in ipairs(ids) do
+		zch_stash.dump(id)
+	end
+	return #ids > 0 and ("zch stash list := " .. table.concat(ids, ", ") .. " (details in log)") or "zch stash list := none"
+end
+
+function stash_cmds.dump(args)
+	return "zch stash := " .. zch_stash.dump(stash_id(args))
+end
+
+function stash_cmds.move(args)
+	local point = stash_point(args[2])
+	if not point then
+		return "zch stash move: smart not found"
+	end
+	local r = zch_stash.move(tonumber(args[1]), point)
+	return r == true and ("zch stash move := " .. args[1] .. " -> " .. tostring(point.level)) or ("zch stash move: " .. r)
+end
+
+function stash_cmds.copy(args)
+	local point = stash_point(args[2])
+	if not point then
+		return "zch stash copy: smart not found"
+	end
+	local new_id, n = zch_stash.copy(tonumber(args[1]), point)
+	if not new_id then
+		return "zch stash copy: " .. tostring(n)
+	end
+	return string.format("zch stash copy := new stash %s on %s, %d items", new_id, tostring(point.level), n)
+end
+
+function subcommands.stash(args)
+	local sub = table.remove(args, 1)
+	local fn = sub and stash_cmds[string.lower(sub)]
+	if not fn then
+		return "zch stash := new | list | dump [id] | move <id> <smart|here> | copy <id> <smart|here>"
+	end
+	return fn(args)
 end
 
 function subcommands.silence()
