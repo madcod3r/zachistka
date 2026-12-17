@@ -136,10 +136,15 @@ cd ~/Games/STALKER/ANOMALY/tools && WINEPREFIX=<отдельный префик�
   gvid, angle, true)` делает то же для другого уровня (флаг `anim`); код после `ChangeLevel` не выполняется.
 - `CreateTimeEvent` считает реальное время (`time_global`), функция должна вернуть `true`, чтобы событие снялось.
 - Направление взгляда: сохранять `-db.actor:direction():getH()`, восстанавливать `db.actor:set_actor_direction(yaw)`
-  (так в `dialogs_warlab.script`; знак проверить в игре — команда `zch back`).
+  (так в `dialogs_warlab.script`). Знак подтверждён в игре: `zch pos` → `zch back` вернул тот же взгляд.
 - Точку вне AI-сетки видно по `level.vertex_id(pos) >= 4294967295`.
 - Точку смарта любого уровня даёт `SIMBOARD.smarts_by_names[name]` (`position`, `m_level_vertex_id`,
   `m_game_vertex_id`); уровень — `alife():level_name(game_graph():vertex(gvid):level_id())`.
+- **Проверено в игре (2026-12-17):** `zch back` и `zch tp_smart` внутри Свалки — затемнение, перенос,
+  возврат управления; `zch tp_smart esc_smart_terrain_2_12` со Свалки — `ChangeLevel` на Кордон с загрузкой,
+  состояние режима (`run`) после перехода сохранилось. Ошибок от наших скриптов нет.
+- Точка смарта (`position`) — это центр смарта, а не точка высадки: для энкаунтеров точки входа/выхода
+  размечаем отдельно (`zch pos`, шаг 0.9). Направление взгляда у смарта нет (yaw=0).
 
 ## Кодировка
 
@@ -158,3 +163,7 @@ cd ~/Games/STALKER/ANOMALY/tools && WINEPREFIX=<отдельный префик�
 
 - `Failed to load script a_faction_prices / mags_patches / zz_ui_inventory_better_stats_bars` — ошибки
   сборки GAMMA, не наши. Иметь в виду на этапе экономики (цены) и при работе с магазинами.
+- `! error in stalker [sim_default_stalker_0], profile [sim_default_stalker_0_default_0] with visual
+  [actors\stalker_neutral\stalker_neutral_1]` — сотни строк после загрузки Кордона. Пишет движок при выходе
+  в онлайн сталкеров A-Life (одиночки); мы никого не спавнили, значит не наше. Проверить в 0.5: появляется ли
+  та же ошибка для отрядов, которые спавним мы, и не ломает ли она им визуал/профиль.
