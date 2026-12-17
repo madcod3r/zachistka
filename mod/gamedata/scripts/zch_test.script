@@ -1,0 +1,120 @@
+--[[
+	Зачистка (zch) — отладочные сценарии боя (команда «zch test <имя>», только с -dbg).
+
+	Сценарий описан в configs\zch\test_scenarios.ltx: уровень, смарт врага, секция отряда, точка высадки
+	и снаряжение. Запуск: удаляет прежние отряды режима, создаёт отряд на смарте (с удержанием),
+	выдаёт снаряжение и высаживает игрока с затемнением лицом к цели.
+	Если игрок на другом уровне — только переход туда; после загрузки команду повторить.
+]]
+
+local SCENARIOS_LTX = "zch\\test_scenarios.ltx"
+
+local function scenarios()
+	return ini_file(SCENARIOS_LTX)
+end
+
+-- "wpn_ak74, medkit:3" -> { {section="wpn_ak74", count=1}, {section="medkit", count=3} }
+function parse_kit(text)
+	local kit = {}
+	for item in string.gmatch(text or "", "[^,]+") do
+		local section, count = string.match(item, "^%s*([%w_%.%-]+)%s*:?%s*(%d*)%s*$")
+		if section then
+			kit[#kit + 1] = { section = section, count = tonumber(count) or 1 }
+		end
+	end
+	return kit
+end
+
+-- "x, y, z" -> vector или nil
+local function parse_point(text)
+	local x, y, z = string.match(text or "", "^%s*(%-?[%d%.]+)%s*,%s*(%-?[%d%.]+)%s*,%s*(%-?[%d%.]+)%s*$")
+	if not x then
+		return nil
+	end
+	return vector():set(tonumber(x), tonumber(y), tonumber(z))
+end
+
+function read(name)
+	local ini = scenarios()
+	if not (ini and ini:section_exist(name)) then
+		return nil
+	end
+	return {
+		name = name,
+		level = ini:r_string_ex(name, "level"),
+		smart = ini:r_string_ex(name, "smart"),
+		squad = ini:r_string_ex(name, "squad"),
+		entry_smart = ini:r_string_ex(name, "entry_smart"),
+		entry = parse_point(ini:r_string_ex(name, "entry")),
+		kit = parse_kit(ini:r_string_ex(name, "kit")),
+	}
+end
+
+-- Выдать снаряжение; возвращает число выданных предметов и список пропущенных секций.
+function give_kit(kit)
+	local given, missing = 0, {}
+	for _, it in ipairs(kit) do
+		if ini_sys:section_exist(it.section) then
+			for _ = 1, it.count do
+				alife_create_item(it.section, db.actor)
+				given = given + 1
+			end
+		else
+			missing[#missing + 1] = it.section
+		end
+	end
+	if #missing > 0 then
+		zch_main.log("test kit: unknown sections skipped: %s", table.concat(missing, ", "))
+	end
+	return given, missing
+end
+
+-- Точка высадки: явная entry или центр entry_smart; взгляд — на смарт врага.
+function entry_point(sc)
+	local target = SIMBOARD.smarts_by_names[sc.smart]
+	local point
+	if sc.entry then
+		point = { x = sc.entry.x, y = sc.entry.y, z = sc.entry.z }
+	else
+		point = zch_travel.smart_point(sc.entry_smart)
+		if not point then
+			return nil
+		end
+	end
+	if target then
+		local dir = vector():set(target.position.x - point.x, 0, target.position.z - point.z)
+		point.yaw = -dir:getH()
+	end
+	return point
+end
+
+-- Запустить сценарий; возвращает строку для консоли.
+function run(name, no_kit)
+	local sc = read(name)
+	if not sc then
+		return "zch test: scenario not found: " .. tostring(name)
+	end
+	local point = entry_point(sc)
+	if not (point and SIMBOARD.smarts_by_names[sc.smart]) then
+		return "zch test: bad smart or entry in scenario " .. name
+	end
+	if level.name() ~= sc.level then
+		zch_travel.travel(zch_travel.smart_point(sc.entry_smart) or point)
+		return string.format("zch test %s: travelling to %s, run the command again after load", name, sc.level)
+	end
+	for _, id in ipairs(zch_squad.list()) do
+		zch_squad.remove(id)
+	end
+	local squad, err = zch_squad.spawn(sc.squad, sc.smart)
+	if not squad then
+		return "zch test: " .. err
+	end
+	local given = 0
+	if not no_kit then
+		given = give_kit(sc.kit)
+	end
+	zch_travel.teleport_in_level(point)
+	zch_main.log("test %s: squad %s (%s npc) at %s, kit items %s", name, squad.id, squad:npc_count(), sc.smart, given)
+	return string.format("zch test %s := squad %s, %s npc at %s, kit %s items; close the menu", name, squad.id,
+		squad:npc_count(), sc.smart, given)
+end

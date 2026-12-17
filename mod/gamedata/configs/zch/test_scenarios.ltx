@@ -1,0 +1,14 @@
+; Zachistka (zch): debug test scenarios for "zch test <name>" (debug menu, -dbg only).
+;   level        - level of the fight; on another level the command only travels there (run it again after load)
+;   smart        - smart terrain where the enemy squad holds
+;   squad        - squad section (misc\squad_descr\squad_descr_zch.ltx)
+;   entry_smart  - player is dropped at this smart's center, facing the target smart
+;   entry        - optional exact drop point "x, y, z" (take it from "zch pos"); overrides entry_smart
+;   kit          - items given to the player: section[:count], count of boxes for ammo
+
+[atp]
+level       = l01_escape
+smart       = esc_smart_terrain_7_11     ; ATP
+squad       = zch_test_bandits_atp
+entry_smart = esc_smart_terrain_8_10     ; hill behind the ATP, ~125 m
+kit         = wpn_ak74, ammo_5.45x39_fmj:4, ammo_5.45x39_ap:2, stalker_outfit, helm_respirator, medkit:3, bandage:5, stimpack:2, grenade_f1:2, grenade_rgd5:2

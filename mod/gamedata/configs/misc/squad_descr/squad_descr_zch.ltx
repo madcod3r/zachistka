@@ -1,0 +1,10 @@
+; Zachistka (zch): encounter squads.
+; Included automatically by misc\squad_descr\squad_descr.ltx (#include "squad_descr_*.ltx").
+; No "common" key: GAMMA SMR (smr_pop.adjust_squad_size) then leaves the squad size alone,
+; and "npc" lists every member explicitly, so the squad is exactly as written.
+
+; Test fight at the ATP (Cordon): 6 bandits of mixed rank.
+[zch_test_bandits_atp]:online_offline_group
+faction = bandit
+relationship = enemy
+npc = sim_default_bandit_0, sim_default_bandit_1, sim_default_bandit_1, sim_default_bandit_2, sim_default_bandit_2, sim_default_bandit_3
