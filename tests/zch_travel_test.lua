@@ -8,6 +8,8 @@ local V = {}; V.__index = V
 function vector() return setmetatable({x=0,y=0,z=0}, V) end
 function V:set(x,y,z) self.x,self.y,self.z=x,y,z; return self end
 function V:getH() return self.h or 0 end
+function V:distance_to(o) return math.sqrt((self.x-o.x)^2 + (self.y-o.y)^2 + (self.z-o.z)^2) end
+game = { translate_string = function(id) return id == "st_esc_smart_a_name" and "Village" or id end }
 
 -- таймеры: копим и запускаем вручную
 local timers = {}
@@ -60,7 +62,8 @@ zch("back"); run_timers(); assert(actor.pos.x == 1 and actor.yaw == -0.5)
 -- плохие аргументы
 assert(zch("tp 1 two 3"):find("usage")); assert(zch("tp_smart"):find("usage")); assert(zch("tp_smart nope"):find("not found"))
 -- smarts: только текущий уровень
-assert(zch("smarts"):find(":= 1 on l01_escape: esc_smart_a", 1, true))
+assert(zch("smarts"):find(":= 1 on l01_escape, nearest first: esc_smart_a 12m (Village)", 1, true))
+assert(zch("smarts nothing"):find(":= 0 on l01_escape", 1, true))
 -- tp_smart на этом уровне — телепорт; на другом — ChangeLevel
 zch("tp_smart esc_smart_a"); run_timers(); assert(actor.pos.x == 10 and changed == nil)
 zch("tp_smart gar_smart_b"); assert(changed and changed.lvid == 8 and changed.gvid == 2 and changed.anim == true)

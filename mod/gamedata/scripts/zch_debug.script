@@ -13,7 +13,7 @@
 	  zch pos             — текущая точка игрока (позиция, yaw, lvid, gvid) → консоль и лог
 	  zch back            — вернуться в точку последнего zch pos (проверка yaw)
 	  zch tp x y z        — телепорт с затемнением внутри уровня
-	  zch smarts [текст]  — смарт-террейны текущего уровня (полный список в логе)
+	  zch smarts [текст]  — смарты текущего уровня: ближайшие первыми, расстояние и игровое название
 	  zch tp_smart имя    — к смарту; на другом уровне — переход с загрузкой
 	  zch squad spawn секция [смарт] — отряд на смарте (по умолчанию ближайший), удержание на нём
 	  zch squad list      — отряды режима (подробно в логе)
@@ -60,26 +60,36 @@ function subcommands.tp(args)
 	return string.format("zch tp := %.2f, %.2f, %.2f", x, y, z)
 end
 
+-- Игровое название смарта (как на карте КПК) или "-", если перевода нет.
+local function smart_title(name)
+	local id = "st_" .. name .. "_name"
+	local text = game.translate_string(id)
+	return (text and text ~= id) and text or "-"
+end
+
+-- Смарты текущего уровня по расстоянию от игрока; фильтр — по техническому имени.
 function subcommands.smarts(args)
 	local filter = args[1] and string.lower(args[1])
 	local current = level.name()
-	local names = {}
-	for name in pairs(SIMBOARD.smarts_by_names) do
+	local actor_pos = db.actor:position()
+	local list = {}
+	for name, smart in pairs(SIMBOARD.smarts_by_names) do
 		local p = zch_travel.smart_point(name)
 		if p and p.level == current and (not filter or string.find(name, filter, 1, true)) then
-			names[#names + 1] = name
+			list[#list + 1] = { name = name, dist = actor_pos:distance_to(smart.position) }
 		end
 	end
-	table.sort(names)
-	for _, name in ipairs(names) do
-		zch_main.log("smart: %s | %s", name, zch_travel.format_point(zch_travel.smart_point(name)))
+	table.sort(list, function(a, b) return a.dist < b.dist end)
+	for _, it in ipairs(list) do
+		zch_main.log("smart: %s %.0fm \"%s\" | %s", it.name, it.dist, smart_title(it.name),
+			zch_travel.format_point(zch_travel.smart_point(it.name)))
 	end
 	local shown = {}
-	for i = 1, math.min(#names, 6) do
-		shown[i] = names[i]
+	for i = 1, math.min(#list, 6) do
+		shown[i] = string.format("%s %.0fm (%s)", list[i].name, list[i].dist, smart_title(list[i].name))
 	end
-	return string.format("zch smarts := %d on %s: %s%s", #names, current,
-		table.concat(shown, ", "), #names > #shown and ", ... (full list in log)" or "")
+	return string.format("zch smarts := %d on %s, nearest first: %s%s", #list, current,
+		table.concat(shown, ", "), #list > #shown and ", ... (full list in log)" or "")
 end
 
 function subcommands.tp_smart(args)
