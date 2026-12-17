@@ -1,0 +1,135 @@
+# Этап 0 — исследование
+
+Справочник для разработки режима «Зачистка». Пополняется по шагам 0.2–0.12 плана.
+
+## Слои файлов gamedata
+
+Игра собирает `gamedata` из слоёв; побеждает последний:
+
+1. **base db** — архивы Anomaly 1.5.3. Распакованы в `~/Games/STALKER/anomaly-unpacked/base/`
+   (413 скриптов, 3129 LTX). Не в `gamedata` и не в репозитории.
+2. **`ANOMALY/gamedata`** — файлы Modded Exes (202 файла, 75 скриптов).
+3. **Моды MO2** — по `profiles/G.A.M.M.A/modlist.txt`: верхняя строка = высший приоритет.
+
+`tools/who_overrides.sh scripts/<файл>` показывает, в каких слоях лежит файл (последний побеждает);
+`-g 'scripts/*маска*'` — поиск по маске. Перед monkeypatch чужой функции — проверять им, чья версия активна.
+
+Распаковка (повторить при обновлении Anomaly):
+
+```bash
+cd ~/Games/STALKER/ANOMALY/tools && WINEPREFIX=<отдельный префикс> wine converter.exe -unpack -xdb 'Z:\home\madcoder\Games\STALKER\ANOMALY\db\configs\scripts.db0' -dir 'Z:\home\madcoder\Games\STALKER\anomaly-unpacked'
+```
+
+(то же для `configs.db0`; затем переложить в `base/`).
+
+Ключевые справочные файлы (base):
+
+| Файл | Зачем |
+|---|---|
+| `lua_help.script`, `lua_help_ex.script` | Сигнатуры функций движка (не исполняется, только документация) |
+| `axr_main.script` | Таблица `intercepts` — список базовых колбэков |
+| `_g.script` | Глобальные утилиты: `alife_create`, `alife_release`, `IsHardcoreMode`, `CreateTimeEvent` |
+| `debug_cmd_list.script` | Отладочные команды: спавн отрядов, телепорт — готовые примеры |
+| `game_fast_travel.script` | Телепорт игрока внутри уровня и между уровнями |
+| `sim_board.script`, `sim_squad_scripted.script`, `smart_terrain.script` | Отряды, смарты, A-Life |
+| `xr_effects.script` | `create_squad`, `start_surge`/`stop_surge` и др. эффекты логики |
+| `utils_item.script`, `utils_stpk.script` | Предметы, их серверные данные (апгрейды, аддоны, патроны) |
+| `gamemode_ironman.script`, `gamemode_azazel.script` | Базовые режимы: смерть, сохранения |
+
+## Таблица API
+
+| Задача | API | Где пример |
+|---|---|---|
+| Телепорт внутри уровня | `db.actor:set_actor_position(vector)` | `game_fast_travel.script:118` |
+| Переход на другой уровень | `ChangeLevel(pos, lvid, gvid, VEC_ZERO, true)` | `game_fast_travel.script:121` |
+| Затемнение | `level.add_pp_effector("black_infinite.ppe", id, true)` / `level.remove_pp_effector(id)` | Soulslike `soulslike_scenarios.script:927` |
+| Блокировка ввода | `level.disable_input()` / `level.enable_input()` | `gamemode_azazel.script` |
+| Отложенный вызов | `CreateTimeEvent(ev_id, act_id, sec, fn, ...)` (fn вернёт `true` — событие снимается) | `_g.script`, Soulslike |
+| Перемотка времени | `level.change_game_time(d, h, m)` | `game_fast_travel.script:111` |
+| Спавн отряда на смарте | `SIMBOARD:create_squad(smart_se, squad_section)` | `sim_board.script:131`, `debug_cmd_list.script:2057` |
+| Смарт по имени | `SIMBOARD.smarts_by_names[name]` | `xr_effects.script:3365` |
+| Удержание отряда | поле `squad.scripted_target` (имя смарта), сохраняется в пакете | `sim_squad_scripted.script:102,940` |
+| Перенос объекта в alife | `alife():teleport_object(id, gvid, lvid, pos)` (Modded Exes; проверять `if alife().teleport_object`) | `debug_cmd_list.script:2019` |
+| Удаление объекта | `alife_release(se_obj)` | `_g.script` |
+| Метка на карте | `level.map_add_object_spot_ser(id, spot_type, hint)` | `game_setup.script`, `item_backpack.script` |
+| Выброс / пси-шторм | `surge_manager`, `psi_storm_manager.is_started()`, `xr_effects.start_surge/stop_surge` | `game_fast_travel.script:100` |
+| Хранилище режима в сейве | `alife_storage_manager.get_state().<ключ>` (таблица, пишется в сейв) | Soulslike `get_soulslike_state()` |
+| Сериализация предмета | `utils_stpk.get_weapon_data/set_weapon_data`, `get_ammo_data`, `get_item_data` | Ironman Roguelite `roguelite_manager.script:188,246` |
+
+## Колбэки
+
+**Базовые** (`axr_main.script`, `intercepts`), нужные режиму:
+`actor_on_before_death` (отмена смерти: `flags.ret_value = false`), `actor_on_first_update`,
+`actor_on_update`, `actor_on_before_hit`, `actor_on_hit_callback`, `actor_on_item_use`,
+`actor_on_item_take_from_box`, `actor_on_item_put_in_box`, `actor_on_weapon_fired`, `actor_on_sleep`,
+`npc_on_net_spawn`, `npc_on_death_callback`, `npc_on_hit_callback`, `npc_on_before_hit`,
+`npc_on_hear_callback`, `npc_on_fighting_actor`, `npc_on_item_take`, `npc_on_get_all_from_corpse`,
+`monster_on_death_callback`, `squad_on_npc_creation`, `squad_on_npc_death`, `squad_on_enter_smart`,
+`squad_on_update`, `smart_terrain_on_update`, **`on_try_respawn`** (блок респавна смартов),
+**`fill_start_position`** (стартовая точка новой игры), `on_before_level_changing`, `on_level_changing`,
+`map_spot_menu_add_property` / `map_spot_menu_property_clicked` (пункты контекстного меню метки),
+`save_state` / `load_state`, `on_game_load`, `on_before_save_input`, `on_console_execute`, `on_key_press`.
+
+**Modded Exes** (`AddScriptCallback` в слоях 1–2), особенно полезные:
+
+- Карта: `on_map_right_click`, `on_map_spot_selected` — кандидаты на выбор точки входа кликом по карте КПК (0.10).
+- AI: `npc_on_enemy_selected`, `npc_on_combat_action_changed`, `npc_on_member_death_reaction`,
+  `npc_on_danger_location_add`, `npc_on_take_cover_destination`, `npc_on_best_cover_changed`,
+  `npc_on_weapon_shot_start` — для тревоги и тактики отряда (0.6).
+- Прочее: `on_before_play_level_music`, `on_before_play_ambient_bed` (смена музыки при зачистке),
+  `on_before_hit_after_calcs`, `server_object_on_register`.
+
+## Образец: Soulslike Gamemode (338)
+
+**Галочка в «Новой игре»** (`souslike_gamemode_injector_mcm.script`):
+- Сохраняет оригиналы `ui_mm_faction_select.UINewGame.Main_Controls / Main_CallBacks / OnStartGame /
+  OnCheckSetAzazel` и подменяет их обёртками.
+- `Main_Controls`: двигает чужие галочки (`ck_story`, `ck_azazel_mode`, `ck_survival`; учитывает
+  `efp_utils_mcm`), создаёт свою из XML (`CScriptXmlInit`, `InitStatic`/`InitCheck` в `self.templ_options`),
+  `self:Register(...)`, `self.ck_states[...] = false`.
+- `OnStartGame`: пишет флаг в `axr_main.config` (`character_creation`, `new_game_<mode>`), `config:save()`,
+  потом зовёт оригинал.
+- Взаимоисключение: в обработчиках снимает галочки Azazel и Hardcore.
+- `on_game_load`: переносит флаг из `axr_main.config` в `alife_storage_manager.get_state()` (сейв)
+  и стирает из конфига — флаг живёт в сохранении, а не в общем конфиге.
+- Проверка режима: `config:r_value(...) == true or get_state().enable_<mode> == true` (как `IsHardcoreMode` в `_g.script`).
+
+**Смерть** (`soulslike.script:497`): `actor_on_before_death(who, flags)` → `flags.ret_value = false`
+отменяет смерть. Дальше: `set_health_ex`, обнуление `radiation`/`bleeding`/`psy_health`/`power`,
+`black_infinite.ppe`, через 1 с `ChangeLevel` в точку респауна (даже на том же уровне — так надёжнее
+сбрасывается состояние), остановка выброса и шторма. Исключение для арены Бара (`has_alife_info("bar_arena_fight")`).
+Предметы игрока: `db.actor:iterate_inventory(fn)` + `transfer_item`/`alife_release`.
+
+**Сохранения** (`soulslike.script:522,639`):
+- `on_before_save_input(flags, type, text)` → `flags.ret = true` запрещает сохранение из UI/клавиш,
+  сообщение через `actor_menu.set_msg`.
+- Свой сейв: `exec_console_cmd("save <имя>")` под паузой (`device():pause`).
+- `on_console_execute("save", ...)` — после сейва удаляет прочие сейвы этого забега (по `uuid`
+  в `alife_storage_manager.decode(...)`), с бэкапом. Удаление — `ui_load_dialog.delete_save_game(name)`.
+
+**Состояние**: всё в `alife_storage_manager.get_state().soulslike` (таблица по ленивой инициализации);
+`save_state` дописывает то, что живёт в памяти (логика сценария), потому что `ChangeLevel` перезагружает скрипты.
+
+## Образец: Ironman Roguelite (208)
+
+- Работает поверх базового `gamemode_ironman.script` (проверка `IsHardcoreMode()`).
+- `roguelite_manager.script`: `serialize_item(se_obj)` / `restore_item(...)` — сохранение и пересоздание
+  предмета с состоянием, апгрейдами, аддонами, патронами в магазине и типом патронов через `utils_stpk`.
+  Фильтрует квестовые предметы. **Основа для переноса ящиков (0.8)**. Проверить: сохраняются ли
+  GAMMA-данные, которые лежат вне пакета (состояние деталей оружия и т. п.).
+
+## Выводы для режима
+
+1. Флаг режима: как Soulslike — `axr_main.config` при создании, затем `alife_storage_manager.get_state().zch`.
+   В `zch_main.is_active()` — то же условие, плюс исключить одновременный Hardcore/Azazel/Soulslike.
+2. Состояние режима целиком в `get_state().zch`; `m_data` из `save_state` не нужен.
+3. Респаун после смерти — через `ChangeLevel` в хайдаут по образцу Soulslike.
+4. Запрет сохранений — `on_before_save_input` (`flags.ret = true`); автосейв — `exec_console_cmd("save ...")`
+   под паузой; один слот — удалять прочие сейвы забега по `uuid`.
+5. Выбор точки входа на карте выглядит реальным через `on_map_spot_selected` / меню метки — проверить в 0.10.
+6. Для AI есть богатые колбэки Modded Exes — шанс сделать тактику без переписывания AI (0.6).
+
+## Наблюдения из лога
+
+- `Failed to load script a_faction_prices / mags_patches / zz_ui_inventory_better_stats_bars` — ошибки
+  сборки GAMMA, не наши. Иметь в виду на этапе экономики (цены) и при работе с магазинами.
