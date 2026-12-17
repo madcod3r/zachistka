@@ -10,9 +10,83 @@
 	  zch enable          — включить режим в текущей игре
 	  zch disable         — выключить режим в текущей игре
 	  zch mark            — записать в состояние метку времени (проверка сохранения/загрузки)
+	  zch pos             — текущая точка игрока (позиция, yaw, lvid, gvid) → консоль и лог
+	  zch back            — вернуться в точку последнего zch pos (проверка yaw)
+	  zch tp x y z        — телепорт с затемнением внутри уровня
+	  zch smarts [текст]  — смарт-террейны текущего уровня (полный список в логе)
+	  zch tp_smart имя    — к смарту; на другом уровне — переход с загрузкой
+
+	Телепорт начинается после закрытия меню отладки.
 ]]
 
+local last_point = nil
+
 local subcommands = {}
+
+function subcommands.pos()
+	last_point = zch_travel.capture_actor_point()
+	local text = zch_travel.format_point(last_point)
+	zch_main.log("pos: %s", text)
+	return "zch pos := " .. text
+end
+
+function subcommands.back()
+	if not last_point then
+		return "zch back: no point yet, run zch pos first"
+	end
+	if not zch_travel.travel(last_point) then
+		return "zch back: rejected, see log"
+	end
+	return "zch back := " .. zch_travel.format_point(last_point)
+end
+
+function subcommands.tp(args)
+	local x, y, z = tonumber(args[1]), tonumber(args[2]), tonumber(args[3])
+	if not (x and y and z) then
+		return "zch tp: usage zch tp x y z"
+	end
+	if not zch_travel.teleport_in_level({ x = x, y = y, z = z }) then
+		return "zch tp: rejected, see log"
+	end
+	return string.format("zch tp := %.2f, %.2f, %.2f", x, y, z)
+end
+
+function subcommands.smarts(args)
+	local filter = args[1] and string.lower(args[1])
+	local current = level.name()
+	local names = {}
+	for name in pairs(SIMBOARD.smarts_by_names) do
+		local p = zch_travel.smart_point(name)
+		if p and p.level == current and (not filter or string.find(name, filter, 1, true)) then
+			names[#names + 1] = name
+		end
+	end
+	table.sort(names)
+	for _, name in ipairs(names) do
+		zch_main.log("smart: %s | %s", name, zch_travel.format_point(zch_travel.smart_point(name)))
+	end
+	local shown = {}
+	for i = 1, math.min(#names, 6) do
+		shown[i] = names[i]
+	end
+	return string.format("zch smarts := %d on %s: %s%s", #names, current,
+		table.concat(shown, ", "), #names > #shown and ", ... (full list in log)" or "")
+end
+
+function subcommands.tp_smart(args)
+	local name = args[1]
+	if not name then
+		return "zch tp_smart: usage zch tp_smart <smart_name>"
+	end
+	local p = zch_travel.smart_point(name)
+	if not p then
+		return "zch tp_smart: smart not found: " .. name
+	end
+	if not zch_travel.travel(p) then
+		return "zch tp_smart: rejected, see log"
+	end
+	return "zch tp_smart := " .. zch_travel.format_point(p)
+end
 
 function subcommands.status()
 	local st = alife_storage_manager.get_state().zch
@@ -55,7 +129,11 @@ end
 
 -- Сигнатура команд debug_cmd_list: (me, txt, owner, p), txt — текст после имени команды.
 local function zch_command(me, txt, owner, p)
-	local sub = txt and string.match(txt, "^%s*(%S+)")
+	local args = {}
+	for word in string.gmatch(txt or "", "%S+") do
+		args[#args + 1] = word
+	end
+	local sub = table.remove(args, 1)
 	if not sub then
 		return help()
 	end
@@ -63,7 +141,7 @@ local function zch_command(me, txt, owner, p)
 	if not fn then
 		return "zch: unknown command '" .. sub .. "'. " .. help()
 	end
-	local ok, result = pcall(fn)
+	local ok, result = pcall(fn, args)
 	if not ok then
 		zch_main.log("! debug command '%s' failed: %s", sub, tostring(result))
 		return "zch: error, see log"

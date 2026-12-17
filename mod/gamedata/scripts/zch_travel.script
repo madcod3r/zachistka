@@ -1,0 +1,158 @@
+--[[
+	Зачистка (zch) — перемещение игрока.
+
+	Образец — штатный телепорт Anomaly (ui_sr_teleport.script, _g.ChangeLevel):
+	  эффект sleep_fade.ppe затемняет экран и потом проявляет его обратно;
+	  сам перенос делается через ~3 с, когда экран полностью тёмный.
+
+	Точка назначения (target) — простая таблица:
+	  { x, y, z, yaw = <число|nil>, lvid = <число|nil>, gvid = <число|nil>, level = <имя|nil> }
+	  yaw — значение для db.actor:set_actor_direction (см. capture_actor_point).
+	  lvid/gvid/level нужны только для перехода на другой уровень.
+]]
+
+-------------------------------------------------------------------------------
+-- Константы
+-------------------------------------------------------------------------------
+
+local FADE_PPE = "sleep_fade.ppe"
+local FADE_PPE_ID = 74610            -- свой id эффекта, чтобы не пересекаться с чужими
+local FADE_TO_BLACK_SEC = 3          -- синхронно с sleep_fade.ppe (как в ui_sr_teleport)
+local INPUT_RELEASE_SEC = 1          -- ввод возвращается после переноса, пока экран проявляется
+local TIMER_EVENT = "zch_travel"
+local INVALID_VERTEX = 4294967295
+
+-------------------------------------------------------------------------------
+-- Состояние модуля (не сохраняется: перенос не переживает сейв/загрузку)
+-------------------------------------------------------------------------------
+
+local busy = false
+
+function is_busy()
+	return busy
+end
+
+-------------------------------------------------------------------------------
+-- Точки
+-------------------------------------------------------------------------------
+
+-- Текущая позиция игрока в формате target. Для разметки точек входа/выхода (шаг 0.9).
+function capture_actor_point()
+	local pos = db.actor:position()
+	return {
+		x = pos.x, y = pos.y, z = pos.z,
+		yaw = -db.actor:direction():getH(),
+		lvid = db.actor:level_vertex_id(),
+		gvid = db.actor:game_vertex_id(),
+		level = level.name(),
+	}
+end
+
+function format_point(p)
+	return string.format("%.2f, %.2f, %.2f | yaw=%.3f | lvid=%s | gvid=%s | level=%s",
+		p.x, p.y, p.z, p.yaw or 0, tostring(p.lvid), tostring(p.gvid), tostring(p.level))
+end
+
+local function to_vector(p)
+	return vector():set(p.x, p.y, p.z)
+end
+
+local function level_of_gvid(gvid)
+	return alife():level_name(game_graph():vertex(gvid):level_id())
+end
+
+-- Точка смарт-террейна по имени (работает для смартов любого уровня).
+function smart_point(smart_name)
+	local smart = SIMBOARD and SIMBOARD.smarts_by_names[smart_name]
+	if not smart then
+		return nil
+	end
+	local pos = smart.position
+	return {
+		x = pos.x, y = pos.y, z = pos.z,
+		lvid = smart.m_level_vertex_id,
+		gvid = smart.m_game_vertex_id,
+		level = level_of_gvid(smart.m_game_vertex_id),
+	}
+end
+
+-------------------------------------------------------------------------------
+-- Перенос внутри уровня
+-------------------------------------------------------------------------------
+
+local function release(on_done)
+	level.enable_input()
+	busy = false
+	if on_done then
+		local ok, err = pcall(on_done)
+		if not ok then
+			zch_main.log("! travel on_done failed: %s", tostring(err))
+		end
+	end
+	return true
+end
+
+local function do_move(target, on_done)
+	local ok, err = pcall(function()
+		db.actor:set_actor_position(to_vector(target))
+		if target.yaw then
+			db.actor:set_actor_direction(target.yaw)
+		end
+	end)
+	if ok then
+		zch_main.dbg("teleported to %s", format_point(target))
+	else
+		zch_main.log("! teleport failed: %s", tostring(err))
+	end
+	CreateTimeEvent(TIMER_EVENT, "release", INPUT_RELEASE_SEC, release, on_done)
+	return true
+end
+
+-- Перенос игрока в точку текущего уровня с затемнением. on_done() — после возврата ввода.
+-- Возвращает false, если перенос уже идёт.
+function teleport_in_level(target, on_done)
+	if busy then
+		zch_main.log("! teleport ignored: travel already in progress")
+		return false
+	end
+	local lvid = level.vertex_id(to_vector(target))
+	if lvid == nil or lvid >= INVALID_VERTEX then
+		zch_main.log("! teleport target is off the AI mesh: %s", format_point(target))
+	end
+
+	busy = true
+	hide_hud_pda()
+	level.disable_input()
+	level.add_pp_effector(FADE_PPE, FADE_PPE_ID, false)
+	CreateTimeEvent(TIMER_EVENT, "move", FADE_TO_BLACK_SEC, do_move, target, on_done)
+	return true
+end
+
+-------------------------------------------------------------------------------
+-- Переход на другой уровень
+-------------------------------------------------------------------------------
+
+-- Переход с загрузкой. Состояние, нужное после загрузки, сохранять в zch_main.state() ДО вызова:
+-- скрипты перезагружаются, и код после ChangeLevel не выполнится.
+function change_level(target)
+	if busy then
+		zch_main.log("! change level ignored: travel already in progress")
+		return false
+	end
+	if not (target.lvid and target.gvid) then
+		zch_main.log("! change level needs lvid and gvid: %s", format_point(target))
+		return false
+	end
+	busy = true
+	zch_main.log("change level -> %s", format_point(target))
+	ChangeLevel(to_vector(target), target.lvid, target.gvid, VEC_ZERO, true)
+	return true
+end
+
+-- Универсальный вход: внутри уровня — телепорт, иначе — переход.
+function travel(target, on_done)
+	if target.level == nil or target.level == level.name() then
+		return teleport_in_level(target, on_done)
+	end
+	return change_level(target)
+end

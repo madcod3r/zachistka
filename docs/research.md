@@ -129,6 +129,18 @@ cd ~/Games/STALKER/ANOMALY/tools && WINEPREFIX=<отдельный префик�
 5. Выбор точки входа на карте выглядит реальным через `on_map_spot_selected` / меню метки — проверить в 0.10.
 6. Для AI есть богатые колбэки Modded Exes — шанс сделать тактику без переписывания AI (0.6).
 
+## 0.4. Телепорт (реализация: `zch_travel.script`)
+
+- Штатный образец — `ui_sr_teleport.script`: `level.add_pp_effector("sleep_fade.ppe", id, false)` затемняет и
+  проявляет экран; перенос через `CreateTimeEvent(..., 3, ...)`, пока экран тёмный. `_g.ChangeLevel(pos, lvid,
+  gvid, angle, true)` делает то же для другого уровня (флаг `anim`); код после `ChangeLevel` не выполняется.
+- `CreateTimeEvent` считает реальное время (`time_global`), функция должна вернуть `true`, чтобы событие снялось.
+- Направление взгляда: сохранять `-db.actor:direction():getH()`, восстанавливать `db.actor:set_actor_direction(yaw)`
+  (так в `dialogs_warlab.script`; знак проверить в игре — команда `zch back`).
+- Точку вне AI-сетки видно по `level.vertex_id(pos) >= 4294967295`.
+- Точку смарта любого уровня даёт `SIMBOARD.smarts_by_names[name]` (`position`, `m_level_vertex_id`,
+  `m_game_vertex_id`); уровень — `alife():level_name(game_graph():vertex(gvid):level_id())`.
+
 ## Кодировка
 
 Движок выводит строки (консоль отладки, сообщения, лог) в **cp1251**, а скрипты мода — в UTF-8.

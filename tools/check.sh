@@ -15,6 +15,8 @@ if grep -nP '^(?!\s*--).*"[^"]*[А-Яа-яЁё][^"]*"' *.script; then
 	echo "FAIL: кириллица в строках скриптов (см. выше)"
 	fail=1
 fi
-lua5.1 ../../../tests/zch_main_test.lua >/dev/null || { echo "FAIL tests/zch_main_test.lua"; fail=1; }
+for t in ../../../tests/*_test.lua; do
+	lua5.1 "$t" >/dev/null || { echo "FAIL ${t#../../../}"; fail=1; }
+done
 (( fail )) || echo "OK: $(ls *.script | wc -l) скриптов"
 exit $fail
