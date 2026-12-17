@@ -166,6 +166,38 @@ cd ~/Games/STALKER/ANOMALY/tools && WINEPREFIX=<отдельный префик�
 - Отладочные команды создают `state().zch` и в обычной игре (сейв с `active=false, schema=1`). На этапе 1
   отслеживание отрядов — только при `is_active()`.
 
+## 0.6. Тревога и AI (реализация: `zch_ai.script`)
+
+**Что есть в Anomaly + GAMMA:**
+- Боевой AI — движковый (`xr_combat`, укрытия, гранаты). Вход в бой: `npc:best_enemy()`; `xr_combat_ignore`
+  шлёт `npc_on_fighting_actor`, когда NPC начинает бой с игроком.
+- Настороженность — `xr_danger`: `npc:best_danger()` (`danger_object`: труп, рикошет, попадание, граната,
+  звук врага); колбэк `npc_on_eval_danger`.
+- Слух — `xr_hear` → `npc_on_hear_callback(npc, who_id, s_type, dist_sqr, power, pos)`; `s_type` строкой
+  (`WPN_shoot`, `WPN_hit`, `ITM_drop`, `MST_step`…); дистанция — **квадрат** (`distance_to_sqr`).
+- `npc_on_hit_callback(npc, amount, dir, who, bone)`, `npc_on_death_callback(victim, who)`.
+- GAMMA «374- Stealth Kill Detection Fix»: тихое убийство шлёт `npc_on_death_callback` с **оружием игрока**
+  как убийцей и свой колбэк `npc_on_silent_kill_callback(victim, killer, weapon, melee)`.
+- GAMMA «G.A.M.M.A. AI Rework» (`tactical_behavior.script`, `schemes_ai_gamma.script`): оборонительная стойка
+  и «терпение» по рангу (новичок чаще бросается в атаку), реакция на попадания. Отключается
+  `_G.GAMMA_AI.disabled = true`. Также «LSZ AI Tweaks», «NPCs Faster Reactions», «Close Quarter Combat».
+- Общей тревоги отряда в движке нет: каждый NPC узнаёт об игроке сам (увидел/услышал/попали).
+  Сообщить NPC о игроке можно `npc:make_object_visible_somewhen(actor)`.
+- Позиции без патрульных путей: схема `axr_beh` (Alundaio) принимает `target = lvid:<вершина>` — NPC идёт
+  в вершину и ждёт там с анимацией `wait_anim` (guard / hide…). Патрули (`target = waypoint`) требуют путей
+  из all.spawn. Логику назначаем как `axr_companions.setup_companion_logic`: снять NPC со смарта
+  (`unregister_npc`), `xr_logic.configure_schemes` + `activate_by_section` с LTX из `create_ini_file(text)`,
+  положенным в `db.dynamic_ltx[name]` (xr_logic сохраняет имя `*name` и при загрузке ищет его там —
+  поэтому LTX пересоздаём в `load_state`, он приходит до загрузки NPC).
+
+**Прототип:** тревога отряда calm → alert → combat по событиям выше, счётчик тихих убийств, опция
+распространения боя на отряд; пост NPC в точке игрока (`zch ai post`).
+
+**Проверить в игре** (результат — вывод риска №1, §7 спеки):
+- поднимается ли тревога правильно и вовремя; остаётся ли отряд calm при тихом убийстве ножом / с глушителем;
+- что делает отряд без распространения и с ним (`zch ai propagate on`): обходят ли, давят ли огнём;
+- идёт ли NPC на пост, стоит ли там, возвращается ли после боя; переживает ли пост сохранение/загрузку.
+
 ## Кодировка
 
 Движок выводит строки (консоль отладки, сообщения, лог) в **cp1251**, а скрипты мода — в UTF-8.

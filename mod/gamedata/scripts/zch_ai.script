@@ -1,0 +1,291 @@
+--[[
+	Зачистка (zch) — тревога отряда и позиции NPC (шаг 0.6, исследование).
+
+	Тревога считается по отряду, только для отрядов режима (state().squads):
+	  calm   — враги не знают об игроке;
+	  alert  — что-то услышали/заметили: выстрел игрока рядом, опасность (труп, рикошет, граната);
+	  combat — бой с игроком: попадание, игрок — лучший враг, xr_combat_ignore начал бой с игроком.
+	Тревога только растёт. Убийства игроком при calm считаются «тихими» (основа челленджа
+	«без тревоги до первого убийства» и скрытного открытия).
+
+	propagate: при переходе в combat остальным живым членам отряда сообщается, где игрок
+	(make_object_visible_somewhen). По умолчанию выключено — сначала смотрим стандартный AI.
+
+	Позиция (пост): NPC получает логику axr_beh с целью lvid:<вершина> — идёт туда и стоит
+	(guard или hide). Логика лежит в динамическом LTX db.dynamic_ltx["zch_post_<id>"]; xr_logic
+	сохраняет имя "*zch_post_<id>", поэтому LTX пересоздаётся в load_state до загрузки NPC.
+]]
+
+LEVEL_CALM = 0
+LEVEL_ALERT = 1
+LEVEL_COMBAT = 2
+local LEVEL_NAMES = { [0] = "calm", [1] = "alert", [2] = "combat" }
+
+local UPDATE_PERIOD_MS = 1000
+local NO_ID = 65535
+local POST_PREFIX = "zch_post_"
+local HEARD_TYPES = { WPN_shoot = true, WPN_hit = true }
+local DANGER_NAMES = { [0] = "ricochet/visual", [1] = "sound", [2] = "hit", [3] = "death", [4] = "corpse",
+	[5] = "attacked", [6] = "grenade", [7] = "enemy_sound" }
+
+propagate = false
+
+local next_check = {} -- id NPC -> time_global следующей проверки
+
+function level_name(level_)
+	return LEVEL_NAMES[level_ or LEVEL_CALM]
+end
+
+local function actor_id()
+	return db.actor and db.actor:id()
+end
+
+local function peek_squads()
+	local st = alife_storage_manager.get_state().zch
+	return st and st.squads
+end
+
+function squad_id_of(npc_id)
+	local se = alife_object(npc_id)
+	local gid = se and se.group_id
+	if gid and gid ~= NO_ID then
+		return gid
+	end
+	return nil
+end
+
+-- Отряд режима, в котором состоит NPC: id отряда и его запись в состоянии.
+local function tracked(npc)
+	local squads = peek_squads()
+	if not squads then
+		return nil
+	end
+	local sid = squad_id_of(npc:id())
+	local entry = sid and squads[sid]
+	if entry then
+		return sid, entry
+	end
+	return nil
+end
+
+local function propagate_to_squad(sid, source_id)
+	local squad = alife_object(sid)
+	if not (squad and db.actor) then
+		return
+	end
+	for k in squad:squad_members() do
+		local obj = k.id ~= source_id and level.object_by_id(k.id)
+		if obj and obj:alive() then
+			obj:make_object_visible_somewhen(db.actor)
+			zch_main.dbg("alarm propagated to npc %s", k.id)
+		end
+	end
+end
+
+function raise(npc, level_, reason)
+	local sid, entry = tracked(npc)
+	if not entry or (entry.alarm or LEVEL_CALM) >= level_ then
+		return false
+	end
+	local old = entry.alarm or LEVEL_CALM
+	entry.alarm = level_
+	entry.alarm_reason = reason
+	entry.alarm_npc = npc:id()
+	zch_main.log("squad %s alarm %s -> %s: %s (npc %s)", sid, level_name(old), level_name(level_), reason, npc:id())
+	if level_ == LEVEL_COMBAT and propagate then
+		propagate_to_squad(sid, npc:id())
+	end
+	return true
+end
+
+-- Убийца — игрок или его оружие (Stealth Kill Detection Fix передаёт оружие игрока).
+local function is_actor_or_his(obj)
+	local aid = actor_id()
+	if not (obj and aid) then
+		return false
+	end
+	return obj:id() == aid or (obj.parent and obj:parent() and obj:parent():id() == aid) or false
+end
+
+---------------------------------------------------------------- колбэки
+
+local function on_hit(npc, amount, dir, who, bone)
+	if is_actor_or_his(who) then
+		raise(npc, LEVEL_COMBAT, string.format("hit by actor (bone %s, %.2f)", tostring(bone), amount or 0))
+	end
+end
+
+local function on_hear(npc, who_id, s_type, dist_sqr, power, pos)
+	if who_id and who_id == actor_id() and HEARD_TYPES[s_type] then
+		raise(npc, LEVEL_ALERT, string.format("heard %s at %.0fm", s_type, math.sqrt(dist_sqr or 0)))
+	end
+end
+
+local function on_fighting_actor(npc)
+	raise(npc, LEVEL_COMBAT, "started fighting actor")
+end
+
+local function on_update(npc)
+	local id = npc:id()
+	local now = time_global()
+	if (next_check[id] or 0) > now then
+		return
+	end
+	next_check[id] = now + UPDATE_PERIOD_MS
+	if not tracked(npc) then
+		return
+	end
+	local enemy = npc:best_enemy()
+	if enemy and enemy:id() == actor_id() then
+		raise(npc, LEVEL_COMBAT, "actor is best enemy")
+		return
+	end
+	local danger = npc:best_danger()
+	if danger then
+		raise(npc, LEVEL_ALERT, "danger: " .. (DANGER_NAMES[danger:type()] or tostring(danger:type())))
+	end
+end
+
+local function on_death(victim, who)
+	local sid, entry = tracked(victim)
+	next_check[victim:id()] = nil
+	if not entry then
+		return
+	end
+	local by_actor = is_actor_or_his(who)
+	local alarm = entry.alarm or LEVEL_CALM
+	if by_actor and alarm == LEVEL_CALM then
+		entry.quiet_kills = (entry.quiet_kills or 0) + 1
+	end
+	zch_main.log("squad %s: npc %s died, by_actor=%s, alarm=%s, quiet_kills=%s", sid, victim:id(),
+		tostring(by_actor), level_name(alarm), tostring(entry.quiet_kills or 0))
+end
+
+local function on_silent_kill(victim, killer, weapon, melee)
+	local sid = tracked(victim)
+	if sid then
+		zch_main.log("squad %s: silent kill of npc %s (melee=%s)", sid, victim:id(), tostring(melee))
+	end
+end
+
+---------------------------------------------------------------- посты
+
+local function posts()
+	local st = zch_main.state()
+	st.posts = st.posts or {}
+	return st.posts
+end
+
+function post_ltx_text(lvid, anim)
+	return table.concat({
+		"[logic]",
+		"active = beh@zch_post",
+		"post_combat_time = 5,10",
+		"[beh@zch_post]",
+		"behavior_state = beh_move",
+		"target = lvid:" .. lvid,
+		"walk_dist = 100",
+		"jog_dist = 300",
+		"keep_dist = near",
+		"near_desired_dist = 1",
+		"far_desired_dist = 1",
+		"wait_anim = " .. anim,
+		"delay_anim = " .. anim,
+		"walk_anim = patrol",
+		"jog_anim = rush",
+		"run_anim = assault",
+		"gather_items_enabled = false",
+		"corpse_detection_enabled = true",
+		"help_wounded_enabled = true",
+	}, "\n")
+end
+
+local function register_post_ltx(npc_id, post)
+	local name = POST_PREFIX .. npc_id
+	db.dynamic_ltx[name] = create_ini_file(post_ltx_text(post.lvid, post.anim))
+	return db.dynamic_ltx[name], "*" .. name
+end
+
+local function unregister_from_smart(npc_id)
+	local se = alife_object(npc_id)
+	local smart_id = se and se.m_smart_terrain_id
+	local smart = smart_id and smart_id ~= NO_ID and alife_object(smart_id)
+	if smart then
+		smart:unregister_npc(se)
+	end
+end
+
+-- Поставить NPC на пост в вершине lvid; anim — guard (стоя) или hide (присев).
+function set_post(npc, lvid, anim)
+	local post = { lvid = lvid, anim = anim or "guard" }
+	local ini, filename = register_post_ltx(npc:id(), post)
+	unregister_from_smart(npc:id())
+	xr_logic.configure_schemes(npc, ini, filename, modules.stype_stalker, "logic", "")
+	local section = xr_logic.determine_section_to_activate(npc, ini, "logic", db.actor)
+	xr_logic.activate_by_section(npc, ini, section, "", false)
+	posts()[npc:id()] = post
+	zch_main.log("npc %s: post at lvid %s (%s)", npc:id(), lvid, post.anim)
+end
+
+-- До загрузки NPC: вернуть динамические LTX постов, иначе xr_logic не найдёт "*zch_post_<id>".
+local function load_state(m_data)
+	local st = m_data and m_data.zch
+	local saved = st and st.posts
+	if not saved then
+		return
+	end
+	local n = 0
+	for npc_id, post in pairs(saved) do
+		register_post_ltx(npc_id, post)
+		n = n + 1
+	end
+	zch_main.dbg("restored %d post ltx", n)
+end
+
+---------------------------------------------------------------- осмотр
+
+function describe_npc(obj)
+	local enemy = obj:best_enemy()
+	local danger = obj:best_danger()
+	local actor_pos = db.actor and db.actor:position()
+	return string.format("%s(%s enemy=%s danger=%s sees_actor=%s actor=%sm)", obj:id(),
+		obj:alive() and "alive" or "dead",
+		enemy and (enemy:id() == actor_id() and "actor" or tostring(enemy:id())) or "none",
+		danger and (DANGER_NAMES[danger:type()] or tostring(danger:type())) or "none",
+		tostring(db.actor and obj:see(db.actor) or false),
+		actor_pos and string.format("%.0f", obj:position():distance_to(actor_pos)) or "?")
+end
+
+function describe_squad(sid, entry)
+	local parts = {}
+	local squad = alife_object(sid)
+	if squad then
+		for k in squad:squad_members() do
+			local obj = level.object_by_id(k.id)
+			parts[#parts + 1] = obj and describe_npc(obj) or (k.id .. "(offline)")
+		end
+	end
+	return string.format("squad %s alarm=%s reason=%s quiet_kills=%s: %s", sid, level_name(entry.alarm),
+		tostring(entry.alarm_reason), tostring(entry.quiet_kills or 0), table.concat(parts, " "))
+end
+
+function reset_alarm(entry)
+	entry.alarm, entry.alarm_reason, entry.alarm_npc, entry.quiet_kills = nil, nil, nil, nil
+end
+
+local function try_register(name, fn)
+	local ok, err = pcall(RegisterScriptCallback, name, fn)
+	if not ok then
+		zch_main.log("callback %s unavailable: %s", name, tostring(err))
+	end
+end
+
+function on_game_start()
+	RegisterScriptCallback("npc_on_hit_callback", on_hit)
+	RegisterScriptCallback("npc_on_hear_callback", on_hear)
+	RegisterScriptCallback("npc_on_fighting_actor", on_fighting_actor)
+	RegisterScriptCallback("npc_on_update", on_update)
+	RegisterScriptCallback("npc_on_death_callback", on_death)
+	RegisterScriptCallback("load_state", load_state)
+	try_register("npc_on_silent_kill_callback", on_silent_kill)
+end

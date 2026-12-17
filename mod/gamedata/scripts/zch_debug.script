@@ -20,6 +20,10 @@
 	  zch squad free id   — снять удержание (отряд снова живёт по A-Life)
 	  zch squad hold id [смарт] — снова удерживать (на его смарте или на указанном)
 	  zch squad remove id|all — удалить отряд(ы)
+	  zch ai status       — тревога отрядов режима и состояние их NPC (подробно в логе)
+	  zch ai propagate on|off — передавать бой всему отряду (по умолчанию off)
+	  zch ai reset        — сбросить тревогу всех отрядов режима
+	  zch ai post id|near [hide] — NPC на пост в вашей текущей точке (near — ближайший NPC режима)
 
 	Телепорт начинается после закрытия меню отладки.
 ]]
@@ -184,6 +188,90 @@ function subcommands.squad(args)
 	local fn = sub and squad_cmds[string.lower(sub)]
 	if not fn then
 		return "zch squad := spawn <section> [smart] | list | free <id> | hold <id> [smart] | remove <id|all>"
+	end
+	return fn(args)
+end
+
+local ai_cmds = {}
+
+local function tracked_squads()
+	local st = alife_storage_manager.get_state().zch
+	return st and st.squads or {}
+end
+
+function ai_cmds.status()
+	local short = {}
+	for _, sid in ipairs(zch_squad.list()) do
+		local entry = tracked_squads()[sid]
+		zch_main.log("%s", zch_ai.describe_squad(sid, entry))
+		short[#short + 1] = string.format("%s:%s", sid, zch_ai.level_name(entry.alarm))
+	end
+	if #short == 0 then
+		return "zch ai status := no squads"
+	end
+	return string.format("zch ai status := %s, propagate=%s (details in log)", table.concat(short, ", "),
+		tostring(zch_ai.propagate))
+end
+
+function ai_cmds.propagate(args)
+	local v = args[1] and string.lower(args[1])
+	if v ~= "on" and v ~= "off" then
+		return "zch ai propagate: usage zch ai propagate on|off"
+	end
+	zch_ai.propagate = (v == "on")
+	zch_main.log("alarm propagation %s", v)
+	return "zch ai propagate := " .. v
+end
+
+function ai_cmds.reset()
+	local n = 0
+	for _, sid in ipairs(zch_squad.list()) do
+		zch_ai.reset_alarm(tracked_squads()[sid])
+		n = n + 1
+	end
+	return string.format("zch ai reset := %d squads calm", n)
+end
+
+-- Ближайший к игроку живой онлайн-NPC из отрядов режима.
+local function nearest_tracked_npc()
+	local best, best_dist
+	local pos = db.actor:position()
+	for _, sid in ipairs(zch_squad.list()) do
+		for k in alife_object(sid):squad_members() do
+			local obj = level.object_by_id(k.id)
+			if obj and obj:alive() then
+				local d = obj:position():distance_to(pos)
+				if not best_dist or d < best_dist then
+					best, best_dist = obj, d
+				end
+			end
+		end
+	end
+	return best
+end
+
+function ai_cmds.post(args)
+	local npc
+	if args[1] == "near" then
+		npc = nearest_tracked_npc()
+	else
+		local id = tonumber(args[1])
+		npc = id and level.object_by_id(id)
+	end
+	if not (npc and npc:alive() and IsStalker(npc)) then
+		return "zch ai post: usage zch ai post <npc_id|near> [hide]; npc must be online and alive"
+	end
+	local anim = args[2] == "hide" and "hide" or "guard"
+	local lvid = db.actor:level_vertex_id()
+	zch_ai.set_post(npc, lvid, anim)
+	return string.format("zch ai post := npc %s -> lvid %s (%s)", npc:id(), lvid, anim)
+end
+
+function subcommands.ai(args)
+	local sub = table.remove(args, 1)
+	local fn = sub and ai_cmds[string.lower(sub)]
+	if not fn then
+		return "zch ai := status | propagate on|off | reset | post <npc_id|near> [hide]"
 	end
 	return fn(args)
 end
