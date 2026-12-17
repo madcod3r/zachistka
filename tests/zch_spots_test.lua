@@ -32,5 +32,57 @@ assert(zch("spot undo"):find("hideout.box.1"))
 assert(zch("spot list"):find("4 spots"))
 local f = io.open(dir .. "/zch_spots.txt"); local text = f:read("*a"); f:close()
 assert(select(2, text:gsub("\n", "")) == 4 and text:find("^atp.entry.1 = "), text)
+
+-- go: точка из файла → переход
+local went
+zch_travel.travel = function(p) went = p; return true end
+zch_travel.format_point = function(p) return p.x .. "," .. p.lvid end
+assert(zch("spot go atp.entry.1"):find("115.99,448197") and went.yaw == 1.25 and went.level == "l01_escape")
+assert(zch("spot go nope.entry.1"):find("no such spot"))
+
+-- автоподбор: сетка есть везде, кроме юга; «стены» закрывают точки на востоке
+local V = {}; V.__index = V
+function vector() return setmetatable({ x = 0, y = 0, z = 0 }, V) end
+function V:set(x, y, z) self.x, self.y, self.z = x, y, z; return self end
+function V:magnitude() return math.sqrt(self.x ^ 2 + self.y ^ 2 + self.z ^ 2) end
+function V:normalize() local m = self:magnitude(); self.x, self.y, self.z = self.x / m, self.y / m, self.z / m; return self end
+function V:getH() return math.atan2(-self.x, self.z) end
+local verts = {}
+level = { name = function() return "l01_escape" end,
+	vertex_id = function(p) if p.z < -1 then return 4294967295 end; verts[#verts + 1] = vector():set(p.x + 1, p.y + 2, p.z); return #verts end,
+	vertex_position = function(id) return verts[id] end }
+local ray_from
+function ray_pick()
+	local r = {}
+	function r:set_position(p) ray_from = p end
+	function r:set_direction() end; function r:set_flags(f) assert(f == 2) end
+	function r:set_range(d) self.range = d end; function r:query() end
+	function r:get_distance() return ray_from.x > 20 and self.range * 0.5 or 0 end
+	return r
+end
+SIMBOARD = { smarts_by_names = {
+	esc_smart_terrain_7_11 = { position = vector():set(0, 0, 0), m_game_vertex_id = 444 },
+	esc_smart_terrain_5_9 = { position = vector():set(500, 0, 500), m_game_vertex_id = 9 } } }
+function game_graph() return { vertex = function(_, gv) return { level_id = function() return gv == 9 and 2 or 1 end } end } end
+function alife() return { level_name = function(_, id) return id == 1 and "l01_escape" or "l02_garbage" end } end
+
+local all = zch_spots.candidates(vector():set(0, 0, 0))
+assert(#all > 0 and all[1].covered and all[1].radius == 90, "covered + 90 m first")
+for _, c in ipairs(all) do assert(c.pos.z >= -1, "no points without nav vertex") end
+local picked = zch_spots.pick_spread(all, 3)
+for i = 1, #picked do for j = i + 1, #picked do
+	local d = math.abs(picked[i].angle - picked[j].angle) % 360; if d > 180 then d = 360 - d end
+	assert(d >= 100, "spread") end end
+
+local before = #zch_spots.list("atp")
+local r = zch("spot auto")
+assert(r:find("atp: already has entries") and r:find("elevator: other level") and r:find("farm: smart not found"), r)
+zch("spot undo"); zch("spot undo"); zch("spot undo"); zch("spot undo")  -- очистить файл
+assert(#zch_spots.list() == 0)
+r = zch("spot auto"); assert(r:find("atp: 2 %(1 covered"), r)  -- юг закрыт сеткой: только 2 стороны
+local lines = zch_spots.list("atp"); assert(#lines == 2 and lines[1]:find("auto_r90_a%d+_cover"), lines[1])
+local p1 = zch_spots.find("atp.entry.1"); assert(p1.gvid == 444 and p1.level == "l01_escape")
+assert(zch("spot auto"):find("atp: already has entries"))
+
 os.execute("rm -rf " .. dir)
 print("ALL OK")

@@ -117,3 +117,148 @@ function kinds_help()
 	table.sort(names)
 	return table.concat(names, " | ")
 end
+
+-- Точка по ключу (atp.entry.1) из файла: {x,y,z,yaw,lvid,gvid,level} или nil.
+function find(key)
+	for _, line in ipairs(read_lines()) do
+		local k, x, y, z, yaw, lvid, gvid, lvl = line:match(
+			"^(%S+) = ([%-%d%.]+), ([%-%d%.]+), ([%-%d%.]+), ([%-%d%.]+), (%d+), (%d+), ([%w_]+)")
+		if k == key then
+			return { x = tonumber(x), y = tonumber(y), z = tonumber(z), yaw = tonumber(yaw),
+				lvid = tonumber(lvid), gvid = tonumber(gvid), level = lvl }
+		end
+	end
+	return nil
+end
+
+---------------------------------------------------------------- автоподбор точек высадки
+
+-- Энкаунтеры Кордона (docs/escape_smarts.md). Перейдут в данные зоны на этапе 1.
+ENCOUNTERS = {
+	{ group = "atp", smart = "esc_smart_terrain_7_11" },
+	{ group = "elevator", smart = "esc_smart_terrain_5_9" },
+	{ group = "bridge", smart = "esc_smart_terrain_6_8" },
+	{ group = "khutor", smart = "esc_smart_terrain_6_6" },
+	{ group = "checkpoint", smart = "esc_smart_terrain_3_16" },
+	{ group = "farpost", smart = "esc_smart_terrain_5_2" },
+	{ group = "farm", smart = "esc_smart_terrain_5_7" },
+}
+
+local RADII = { 70, 90, 110 }         -- м от центра смарта
+local PREFERRED_RADIUS = 90
+local DIRECTIONS = 16
+local MAX_SNAP_DIST = 8               -- вершина сетки не дальше этого от расчётной точки (по горизонтали)
+local MAX_HEIGHT_DIFF = 30            -- по высоте относительно смарта
+local MIN_SEPARATION_DEG = 100        -- точки одного энкаунтера с разных сторон
+local ENTRIES_PER_ENCOUNTER = 3
+local EYE_HEIGHT = 1.6
+local TARGET_HEIGHT = 1.2
+local NO_VERTEX = 4294967295
+
+-- Закрыта ли точка от центра смарта статической геометрией (стены, рельеф).
+local function covered(from, to)
+	local eye = vector():set(from.x, from.y + EYE_HEIGHT, from.z)
+	local target = vector():set(to.x, to.y + TARGET_HEIGHT, to.z)
+	local dir = vector():set(target.x - eye.x, target.y - eye.y, target.z - eye.z)
+	local dist = dir:magnitude()
+	dir:normalize()
+	local pick = ray_pick()
+	pick:set_position(eye)
+	pick:set_direction(dir)
+	pick:set_flags(2) -- статическая геометрия
+	pick:set_range(dist)
+	pick:query()
+	local hit = pick:get_distance()
+	return hit ~= nil and hit > 0 and hit < dist * 0.9
+end
+
+local function angle_diff(a, b)
+	local d = math.abs(a - b) % 360
+	return d > 180 and 360 - d or d
+end
+
+-- Кандидаты вокруг центра: { pos, lvid, angle, radius, covered, score }.
+function candidates(center)
+	local out = {}
+	for _, r in ipairs(RADII) do
+		for k = 0, DIRECTIONS - 1 do
+			local ang = 360 * k / DIRECTIONS
+			local rad = math.rad(ang)
+			local want = vector():set(center.x + math.sin(rad) * r, center.y, center.z + math.cos(rad) * r)
+			local lvid = level.vertex_id(want)
+			if lvid and lvid < NO_VERTEX then
+				local p = level.vertex_position(lvid)
+				local snap = math.sqrt((p.x - want.x) ^ 2 + (p.z - want.z) ^ 2)
+				if snap <= MAX_SNAP_DIST and math.abs(p.y - center.y) <= MAX_HEIGHT_DIFF then
+					local c = covered(p, center)
+					out[#out + 1] = { pos = p, lvid = lvid, angle = ang, radius = r, covered = c,
+						score = (c and 100 or 0) - math.abs(r - PREFERRED_RADIUS) / 10 }
+				end
+			end
+		end
+	end
+	table.sort(out, function(a, b)
+		if a.score ~= b.score then return a.score > b.score end
+		return a.angle < b.angle
+	end)
+	return out
+end
+
+-- Выбрать до n точек, разнесённых по углу.
+function pick_spread(list, n)
+	local chosen = {}
+	for _, c in ipairs(list) do
+		local ok = true
+		for _, other in ipairs(chosen) do
+			if angle_diff(c.angle, other.angle) < MIN_SEPARATION_DEG then
+				ok = false
+				break
+			end
+		end
+		if ok then
+			chosen[#chosen + 1] = c
+			if #chosen >= n then
+				break
+			end
+		end
+	end
+	return chosen
+end
+
+local function yaw_towards(from, to)
+	return -vector():set(to.x - from.x, 0, to.z - from.z):getH()
+end
+
+-- Подобрать и записать точки высадки для энкаунтеров текущего уровня.
+-- Возвращает список строк-итогов по группам.
+function auto_entries()
+	local summary = {}
+	local current = level.name()
+	for _, enc in ipairs(ENCOUNTERS) do
+		local smart = SIMBOARD.smarts_by_names[enc.smart]
+		local lvl = smart and alife():level_name(game_graph():vertex(smart.m_game_vertex_id):level_id())
+		if not smart then
+			summary[#summary + 1] = enc.group .. ": smart not found"
+		elseif lvl ~= current then
+			summary[#summary + 1] = enc.group .. ": other level"
+		elseif next_number(read_lines(), enc.group .. ".entry.") > 1 then
+			summary[#summary + 1] = enc.group .. ": already has entries"
+		else
+			local center = smart.position
+			local all = candidates(center)
+			local chosen = pick_spread(all, ENTRIES_PER_ENCOUNTER)
+			local n_cov = 0
+			for _, c in ipairs(chosen) do
+				local label = string.format("auto_r%d_a%03d_%s", c.radius, math.floor(c.angle), c.covered and "cover" or "open")
+				local point = { x = c.pos.x, y = c.pos.y, z = c.pos.z, yaw = yaw_towards(c.pos, center),
+					lvid = c.lvid, gvid = smart.m_game_vertex_id, level = current }
+				local _, line = add(enc.group, "entry", label, point)
+				zch_main.log("spot auto: %s", line)
+				n_cov = n_cov + (c.covered and 1 or 0)
+			end
+			summary[#summary + 1] = string.format("%s: %d (%d covered, of %d candidates)", enc.group, #chosen,
+				n_cov, #all)
+		end
+	end
+	return summary
+end

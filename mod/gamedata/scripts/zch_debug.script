@@ -31,6 +31,8 @@
 	  zch spot группа вид [метка] — записать текущую точку в appdata/logs/zch_spots.txt
 	                      (виды: entry back enemy spawn portal box; группа латиницей: atp, hideout)
 	  zch spot list [группа] | undo — показать точки / убрать последнюю
+	  zch spot auto       — подобрать точки высадки энкаунтеров текущего уровня (docs/escape_smarts.md)
+	  zch spot go ключ    — перейти в записанную точку (например atp.entry.1)
 	  zch test имя [nokit] — сценарий боя из configs\zch\test_scenarios.ltx (например, atp)
 
 	Телепорт начинается после закрытия меню отладки.
@@ -367,7 +369,8 @@ end
 function subcommands.spot(args)
 	local first = args[1] and string.lower(args[1])
 	if not first then
-		return "zch spot := <group> <kind> [label] | list [group] | undo   kinds: " .. zch_spots.kinds_help()
+		return "zch spot := <group> <kind> [label] | list [group] | undo | auto | go <key>   kinds: "
+			.. zch_spots.kinds_help()
 	end
 	if first == "undo" then
 		local removed = zch_spots.undo()
@@ -375,6 +378,21 @@ function subcommands.spot(args)
 			zch_main.log("spot removed: %s", removed)
 		end
 		return "zch spot undo := " .. (removed or "nothing to remove")
+	end
+	if first == "auto" then
+		local summary = zch_spots.auto_entries()
+		zch_main.log("spot auto: %s", table.concat(summary, "; "))
+		return "zch spot auto := " .. table.concat(summary, "; ")
+	end
+	if first == "go" then
+		local point = args[2] and zch_spots.find(string.lower(args[2]))
+		if not point then
+			return "zch spot go: no such spot (zch spot list)"
+		end
+		if not zch_travel.travel(point) then
+			return "zch spot go: rejected, see log"
+		end
+		return "zch spot go := " .. zch_travel.format_point(point)
 	end
 	if first == "list" then
 		local lines = zch_spots.list(args[2] and string.lower(args[2]))
