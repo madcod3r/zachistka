@@ -1,6 +1,7 @@
 -- Тест zch_stash (ящики и перенос) на заглушках движка. Запуск: lua5.1 tests/zch_stash_test.lua
 local SCRIPTS = (arg and arg[0]:match("^(.*)/tests/") or ".") .. "/mod/gamedata/scripts"
-function printf(fmt, ...) print(string.format(fmt, ...)) end
+local function engine_fmt(fmt, ...) local p, i = { ... }, 0; return (tostring(fmt):gsub("%%s", function() i = i + 1; return tostring(p[i]) end)) end -- как штатный printf: только %s
+function printf(fmt, ...) print(engine_fmt(fmt, ...)) end
 USE_MARSHAL = true; DEV_DEBUG = true
 
 local V = {}; V.__index = V
@@ -43,13 +44,23 @@ function game_graph() return { vertex = function(_, g) return { level_id = funct
 local gs = { se_object = {}, zch = { schema = 1, enabled = true } }
 alife_storage_manager = { get_state = function() return gs end }
 axr_main = { config = { r_value=function() end, w_value=function() end, save=function() end } }
-function RegisterScriptCallback() end
+local callbacks = {}
+function RegisterScriptCallback(name, fn) callbacks[name] = fn end
+local now = 0
+function time_global() return now end
 local cmds = {}; debug_cmd_list = { command_get_list = function() return cmds end }
 db = { actor = {
 	position = function() return vector():set(1, 2, 3) end,
 	direction = function() return { getH = function() return 0 end } end,
 	level_vertex_id = function() return 11 end, game_vertex_id = function() return 22 end } }
-level = { name = function() return "l01_escape" end }
+local online_boxes = {}  -- id ящика -> true: ящик в сети, предметы видны через сам ящик
+level = { name = function() return "l01_escape" end,
+	object_by_id = function(id)
+		if not online_boxes[id] then return nil end
+		return { iterate_inventory_box = function(self, fn, box)
+			for _, o in pairs(objects) do if o.parent_id == id then fn(box, { id = function() return o.id end }) end end
+		end }
+	end }
 SIMBOARD = { smarts_by_names = { gar_smart_terrain_1_5 = { position = vector():set(5, 6, 7), m_level_vertex_id = 77, m_game_vertex_id = 600 } } }
 
 local function load_mod(name)
@@ -85,12 +96,24 @@ assert(table.concat(before, "|") == table.concat(after, "|"), "copy keeps everyt
 local new_gun = zch_stash.items_of(new_box)[3]; assert(new_gun.sec == "wpn_ak74" and new_gun.id ~= gun.id)
 gs.se_object[new_gun.id].parts.barrel = 0.1; assert(gs.se_object[gun.id].parts.barrel == 0.9, "deep copy")
 
--- A: перенос ящика
-assert(zch("stash move " .. box_id .. " gar_smart_terrain_1_5"):find("l02_garbage"))
+-- ящик в сети: предметы через сам ящик, то же содержимое
+online_boxes[box_id] = true; objects[box_id].online = true
+assert(#zch_stash.items_of(box_id) == 3)
+-- A: ящик в сети не переносится сразу, а ставится в очередь
+assert(zch("stash move " .. box_id .. " gar_smart_terrain_1_5"):find("queued"))
+assert(teleported == nil)
+now = 1000; callbacks.actor_on_update(); assert(teleported == nil, "still online")
+-- после загрузки другого уровня ящик вне сети — перенос выполняется
+online_boxes[box_id] = nil; objects[box_id].online = false
+callbacks.on_game_load(); now = 1100; callbacks.actor_on_update()
 assert(teleported.id == box_id and teleported.gvid == 600 and teleported.lvid == 77)
+assert(next(gs.zch.stash_moves) == nil, "queue cleared")
+-- ящик вне сети переносится сразу
 assert(zch("stash move " .. box_id .. " here"):find("l01_escape") and teleported.gvid == 22)
 assert(zch("stash move 12345 here"):find("not a stash"))
 assert(zch("stash copy " .. box_id .. " nowhere"):find("smart not found"))
 assert(zch("stash list"):find(box_id .. ", " .. new_box))
+-- лог: штатный printf понимает только %s, наши %d должны быть уже подставлены
+assert(not zch_main.format("items=%d", 3):find("%%"))
 assert(zch("stash"):find("new | list"))
 print("ALL OK")

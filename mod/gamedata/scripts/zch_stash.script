@@ -45,14 +45,24 @@ function is_box(id)
 	return se ~= nil and se:section_name() == BOX_SECTION
 end
 
--- Предметы ящика (серверные объекты). Работает и для ящика вне сети: обход всех id.
+-- Предметы ящика (серверные объекты). Ящик в сети — через сам ящик; вне сети — обход всех id.
 function items_of(box_id)
 	local list = {}
 	local sim = alife()
-	for id = 1, MAX_ID do
-		local se = sim:object(id)
-		if se and se.parent_id == box_id then
-			list[#list + 1] = se
+	local box = level.object_by_id(box_id)
+	if box then
+		box:iterate_inventory_box(function(_, item)
+			local se = sim:object(item:id())
+			if se then
+				list[#list + 1] = se
+			end
+		end, box)
+	else
+		for id = 1, MAX_ID do
+			local se = sim:object(id)
+			if se and se.parent_id == box_id then
+				list[#list + 1] = se
+			end
 		end
 	end
 	table.sort(list, function(a, b) return a:section_name() < b:section_name() end)
@@ -129,14 +139,46 @@ end
 
 ---------------------------------------------------------------- перенос
 
--- A: перенести ящик целиком. Возвращает true или текст ошибки.
+-- A: перенести ящик целиком. Ящик в сети переносить нельзя (в игре это ломало смену уровня и
+-- падало при обходе предметов), поэтому такой перенос ставится в очередь и выполняется, когда ящик
+-- уйдёт из сети — обычно сразу после загрузки другого уровня. Очередь хранится в сейве.
+local function pending()
+	local st = zch_main.state()
+	st.stash_moves = st.stash_moves or {}
+	return st.stash_moves
+end
+
+local function teleport(box_id, point)
+	TeleportObject(box_id, to_vector(point), point.lvid, point.gvid)
+	zch_main.log("stash %s moved to %s", box_id, zch_travel.format_point(point))
+end
+
+-- Возвращает "moved", "queued" или текст ошибки.
 function move(box_id, point)
 	if not is_box(box_id) then
 		return "not a stash: " .. tostring(box_id)
 	end
-	TeleportObject(box_id, to_vector(point), point.lvid, point.gvid)
-	zch_main.log("stash %s moved to %s", box_id, zch_travel.format_point(point))
-	return true
+	if alife_object(box_id).online then
+		pending()[box_id] = point
+		zch_main.log("stash %s is online, move queued to %s", box_id, zch_travel.format_point(point))
+		return "queued"
+	end
+	pending()[box_id] = nil
+	teleport(box_id, point)
+	return "moved"
+end
+
+-- Выполнить отложенные переносы для ящиков, которые уже вне сети.
+function apply_pending()
+	for box_id, point in pairs(pending()) do
+		local se = alife_object(box_id)
+		if not (se and se:section_name() == BOX_SECTION) then
+			pending()[box_id] = nil
+		elseif not se.online then
+			pending()[box_id] = nil
+			teleport(box_id, point)
+		end
+	end
 end
 
 -- B: скопировать содержимое в новый ящик в точке. Возвращает id нового ящика и число предметов.
@@ -236,4 +278,30 @@ function list()
 	end
 	table.sort(ids)
 	return ids
+end
+
+---------------------------------------------------------------- колбэки
+
+local CHECK_PERIOD_MS = 1000
+local next_check = 0
+
+local function actor_on_update()
+	local now = time_global()
+	if now < next_check then
+		return
+	end
+	next_check = now + CHECK_PERIOD_MS
+	local st = alife_storage_manager.get_state().zch
+	if st and st.stash_moves and next(st.stash_moves) then
+		apply_pending()
+	end
+end
+
+local function on_game_load()
+	next_check = 0
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("on_game_load", on_game_load)
 end

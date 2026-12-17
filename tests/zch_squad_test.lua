@@ -1,6 +1,7 @@
 -- Тест zch_squad и команд zch squad на заглушках движка. Запуск: lua5.1 tests/zch_squad_test.lua
 local SCRIPTS = (arg and arg[0]:match("^(.*)/tests/") or ".") .. "/mod/gamedata/scripts"
-function printf(fmt, ...) print(string.format(fmt, ...)) end
+local function engine_fmt(fmt, ...) local p, i = { ... }, 0; return (tostring(fmt):gsub("%%s", function() i = i + 1; return tostring(p[i]) end)) end -- как штатный printf: только %s
+function printf(fmt, ...) print(engine_fmt(fmt, ...)) end
 USE_MARSHAL = true; DEV_DEBUG = true
 
 local V = {}; V.__index = V

@@ -340,7 +340,12 @@ function stash_cmds.move(args)
 		return "zch stash move: smart not found"
 	end
 	local r = zch_stash.move(tonumber(args[1]), point)
-	return r == true and ("zch stash move := " .. args[1] .. " -> " .. tostring(point.level)) or ("zch stash move: " .. r)
+	if r == "moved" then
+		return "zch stash move := " .. args[1] .. " -> " .. tostring(point.level)
+	elseif r == "queued" then
+		return "zch stash move := " .. args[1] .. " -> " .. tostring(point.level) .. " queued: stash is online, moves after you leave this level"
+	end
+	return "zch stash move: " .. r
 end
 
 function stash_cmds.copy(args)

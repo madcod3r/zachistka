@@ -1,7 +1,8 @@
 -- Тест логики zch_main/zch_debug на заглушках движка. Запуск: lua5.1 tests/zch_main_test.lua
 local SCRIPTS = (arg and arg[0]:match("^(.*)/tests/") or ".") .. "/mod/gamedata/scripts"
 local logs = {}
-function printf(fmt, ...) local s = string.format(fmt, ...); logs[#logs+1]=s; print(s) end
+local function engine_fmt(fmt, ...) local p, i = { ... }, 0; return (tostring(fmt):gsub("%%s", function() i = i + 1; return tostring(p[i]) end)) end -- как штатный printf: только %s
+function printf(fmt, ...) local s = engine_fmt(fmt, ...); logs[#logs+1]=s; print(s) end
 USE_MARSHAL = true; DEV_DEBUG = true
 local gs = {}
 alife_storage_manager = { get_state = function() return gs end }

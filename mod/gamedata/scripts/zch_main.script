@@ -29,13 +29,26 @@ local debug_logging = true
 -- Лог
 -------------------------------------------------------------------------------
 
+-- Штатный printf понимает только %s, поэтому форматируем сами (%d, %.1f и т.п. работают).
+-- Не-числа приводим к строке: nil и объекты не ломают string.format.
+function format(fmt, ...)
+	local n = select("#", ...)
+	local args = { ... }
+	for i = 1, n do
+		if type(args[i]) ~= "number" then
+			args[i] = tostring(args[i])
+		end
+	end
+	return string.format(fmt, unpack(args, 1, n))
+end
+
 function log(fmt, ...)
-	printf(LOG_PREFIX .. fmt, ...)
+	printf("%s", LOG_PREFIX .. format(fmt, ...))
 end
 
 function dbg(fmt, ...)
 	if debug_logging then
-		printf(LOG_PREFIX .. "[dbg] " .. fmt, ...)
+		printf("%s", LOG_PREFIX .. "[dbg] " .. format(fmt, ...))
 	end
 end
 
