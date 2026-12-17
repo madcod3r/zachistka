@@ -39,20 +39,43 @@ assert(sq and sq.faction == "bandit" and sq.common == nil and sq.npc_random == n
 local _, members = sq.npc:gsub("sim_default_bandit_%d", "")
 assert(members == 6, "6 bandits expected, got " .. members)
 
-local known_items = { wpn_ak74=1, ["ammo_5.45x39_fmj"]=1, ["ammo_5.45x39_ap"]=1, stalker_outfit=1, medkit=1,
+local known_items = { wpn_knife=1, wpn_pm=1, ammo_9x18_fmj=1, wpn_ak74=1, ["ammo_5.45x39_fmj"]=1, ["ammo_5.45x39_ap"]=1, stalker_outfit=1, medkit=1,
 	bandage=1, stimpack=1, grenade_f1=1, grenade_rgd5=1, zch_test_bandits_atp=1 } -- helm_respirator «нет»
-ini_sys = { section_exist = function(_, s) return known_items[s] ~= nil end }
+local MAG = { wpn_ak74 = 30, wpn_pm = 8 }
+local SLOT = { wpn_knife = 0, wpn_pm = 1, wpn_ak74 = 2, stalker_outfit = 6, grenade_f1 = 3, grenade_rgd5 = 3 }
+ini_sys = { section_exist = function(_, s) return known_items[s] ~= nil end,
+	r_float_ex = function(_, s, k) return k == "ammo_mag_size" and MAG[s] or nil end }
+function SYS_GetParam(t, sec, key, def) if key == "slot" then return SLOT[sec] or def end end
+function IsWeapon(o) return o.sec:find("^wpn_") ~= nil end
+
+-- инвентарь игрока: id -> игровой объект
+local inv, online, item_id = {}, {}, 5000
+local function item(sec)
+	item_id = item_id + 1
+	local o = { _id = item_id, sec = sec }
+	function o:id() return self._id end
+	function o:section() return self.sec end
+	function o:set_ammo_elapsed(n) self.ammo = n end
+	inv[item_id] = o; online[item_id] = o
+	return o
+end
 local given = {}
-function alife_create_item(sec, owner) given[sec] = (given[sec] or 0) + 1 end
+function alife_create_item(sec, owner) given[sec] = (given[sec] or 0) + 1; return { id = item(sec):id() } end
+function alife_release_id(id) inv[id] = nil; online[id] = nil end
+item("device_pda_1"); item("device_torch"); item("wpn_abakan"); item("vodka")
 
 local actor = { pos = vector():set(0,0,0), dir = vector() }
 db = { actor = { position = function() return actor.pos end, direction = function() return actor.dir end,
 	level_vertex_id = function() return 1 end, game_vertex_id = function() return 1 end,
-	set_actor_position = function(_, v) actor.pos = v end, set_actor_direction = function(_, y) actor.yaw = y end } }
+	set_actor_position = function(_, v) actor.pos = v end, set_actor_direction = function(_, y) actor.yaw = y end,
+	iterate_inventory = function(self, fn, owner) local l = {} for _, o in pairs(inv) do l[#l+1] = o end
+		for _, o in ipairs(l) do fn(owner, o) end end,
+	move_to_slot = function(_, o, slot) actor.slots = actor.slots or {}; actor.slots[slot] = o:section() end,
+	activate_slot = function(_, slot) actor.active = slot end } }
 local cur_level = "l02_garbage"; local changed
 level = { name = function() return cur_level end, vertex_id = function() return 5 end,
 	disable_input = function() end, enable_input = function() end, add_pp_effector = function() end,
-	object_by_id = function() return nil end }
+	object_by_id = function(id) return online[id] end }
 function hide_hud_pda() end
 function ChangeLevel(pos, lvid, gvid) changed = { lvid = lvid } end
 local timers = {}
@@ -104,9 +127,22 @@ local old = SIMBOARD:create_squad(nil, "old"); gs.zch = { squads = { [old.id] = 
 assert(zch("test atp"):find("6 npc at esc_smart_terrain_7_11", 1, true))
 assert(released[old.id], "previous squads removed")
 assert(given.wpn_ak74 == 1 and given["ammo_5.45x39_fmj"] == 4 and given.medkit == 3 and not given.helm_respirator)
+-- инвентарь очищен (кроме КПК и фонарика), выдан набор
+local secs = {}; for _, o in pairs(inv) do secs[o.sec] = (secs[o.sec] or 0) + 1 end
+assert(secs.device_pda_1 and secs.device_torch and not secs.wpn_abakan and not secs.vodka)
+assert(db.actor.health == 1)
 run_timers(); assert(actor.pos.x == 212 and actor.pos.z == 62)
+-- надето по слотам (слот = конфиг + 1), первая граната занимает слот, оружие заряжено, активен автомат
+assert(actor.slots[3] == "wpn_ak74" and actor.slots[2] == "wpn_pm" and actor.slots[7] == "stalker_outfit"
+	and actor.slots[1] == "wpn_knife" and actor.slots[4] == "grenade_f1" and actor.active == 3)
+for _, o in pairs(inv) do if MAG[o.sec] then assert(o.ammo == MAG[o.sec]) end end
+-- повторный запуск: тот же набор, без дублей
+zch("test atp"); run_timers()
+local n = 0; for _, o in pairs(inv) do if o.sec == "wpn_ak74" then n = n + 1 end end
+assert(n == 1, "kit must not duplicate")
 local back = vector():set(116 - 212, 0, -17 - 62)
 assert(math.abs(actor.yaw - (-back:getH())) < 1e-9, "must face the target smart")
 -- nokit: снаряжение не выдаётся повторно
-zch("test atp nokit"); assert(given.wpn_ak74 == 1)
+local before = given.wpn_ak74
+zch("test atp nokit"); assert(given.wpn_ak74 == before and inv[5001], "nokit keeps inventory")
 print("ALL OK")

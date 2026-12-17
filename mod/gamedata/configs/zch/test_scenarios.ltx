@@ -4,11 +4,15 @@
 ;   squad        - squad section (misc\squad_descr\squad_descr_zch.ltx)
 ;   entry_smart  - player is dropped at this smart's center, facing the target smart
 ;   entry        - optional exact drop point "x, y, z" (take it from "zch pos"); overrides entry_smart
-;   kit          - items given to the player: section[:count], count of boxes for ammo
+;   kit          - items given to the player: section[:count], count of boxes for ammo.
+;                  Before that the inventory is cleared; items with a slot are equipped, weapons loaded.
+;   keep         - section prefixes kept when clearing (default: device_pda, device_torch)
+;   "zch test <name> nokit" keeps the current inventory (no clear, no kit).
 
 [atp]
 level       = l01_escape
 smart       = esc_smart_terrain_7_11     ; ATP
 squad       = zch_test_bandits_atp
 entry_smart = esc_smart_terrain_8_10     ; hill behind the ATP, ~125 m
-kit         = wpn_ak74, ammo_5.45x39_fmj:4, ammo_5.45x39_ap:2, stalker_outfit, helm_respirator, medkit:3, bandage:5, stimpack:2, grenade_f1:2, grenade_rgd5:2
+kit         = wpn_knife, wpn_ak74, wpn_pm, ammo_9x18_fmj:2, ammo_5.45x39_fmj:4, ammo_5.45x39_ap:2, stalker_outfit, helm_respirator, medkit:3, bandage:5, stimpack:2, grenade_f1:2, grenade_rgd5:2
+keep        = device_pda, device_torch

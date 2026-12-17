@@ -3,11 +3,16 @@
 
 	Сценарий описан в configs\zch\test_scenarios.ltx: уровень, смарт врага, секция отряда, точка высадки
 	и снаряжение. Запуск: удаляет прежние отряды режима, создаёт отряд на смарте (с удержанием),
-	выдаёт снаряжение и высаживает игрока с затемнением лицом к цели.
+	очищает инвентарь игрока (кроме секций из keep), выдаёт снаряжение и через секунду, когда предметы
+	появятся в онлайне, надевает его в слоты (оружие с полным магазином); лечит игрока и высаживает
+	его с затемнением лицом к цели. Повторный запуск даёт тот же набор, без дублей.
 	Если игрок на другом уровне — только переход туда; после загрузки команду повторить.
 ]]
 
 local SCENARIOS_LTX = "zch\\test_scenarios.ltx"
+local TIMER_EVENT = "zch_test"
+local EQUIP_DELAY_SEC = 1
+local DEFAULT_KEEP = "device_pda, device_torch"
 
 local function scenarios()
 	return ini_file(SCENARIOS_LTX)
@@ -23,6 +28,80 @@ function parse_kit(text)
 		end
 	end
 	return kit
+end
+
+-- "a, b" -> { "a", "b" }
+function parse_list(text)
+	local list = {}
+	for item in string.gmatch(text or "", "[^,%s]+") do
+		list[#list + 1] = item
+	end
+	return list
+end
+
+local function starts_with_any(section, prefixes)
+	for _, prefix in ipairs(prefixes) do
+		if string.sub(section, 1, #prefix) == prefix then
+			return true
+		end
+	end
+	return false
+end
+
+-- Удалить из инвентаря игрока всё, кроме секций с префиксами из keep. Возвращает число удалённых.
+function clear_inventory(keep)
+	local ids = {}
+	db.actor:iterate_inventory(function(owner, item)
+		if not starts_with_any(item:section(), keep) then
+			ids[#ids + 1] = item:id()
+		end
+	end, db.actor)
+	for _, id in ipairs(ids) do
+		alife_release_id(id)
+	end
+	return #ids
+end
+
+-- Слот предмета по конфигу (как в ui_inventory: slot + 1), 0 — без слота.
+local function item_slot(section)
+	return (SYS_GetParam(2, section, "slot", -1) or -1) + 1
+end
+
+-- Надеть выданное: каждый предмет со слотом — в свой слот (первый занявший побеждает),
+-- оружию — полный магазин. Активным делается слот основного оружия, иначе пистолета.
+function equip(ids)
+	local taken, missing = {}, 0
+	for _, id in ipairs(ids) do
+		local obj = level.object_by_id(id)
+		if not obj then
+			missing = missing + 1
+		else
+			local sec = obj:section()
+			local slot = item_slot(sec)
+			if slot > 0 and not taken[slot] then
+				taken[slot] = true
+				db.actor:move_to_slot(obj, slot)
+			end
+			local mag = IsWeapon(obj) and ini_sys:r_float_ex(sec, "ammo_mag_size")
+			if mag and mag > 0 then
+				obj:set_ammo_elapsed(mag)
+			end
+		end
+	end
+	local active = taken[3] and 3 or (taken[2] and 2 or nil)
+	if active then
+		db.actor:activate_slot(active)
+	end
+	if missing > 0 then
+		zch_main.log("test kit: %d items were not online yet, not equipped", missing)
+	end
+	zch_main.dbg("test kit equipped, slots: %s", table.concat((function()
+		local t = {}
+		for slot in pairs(taken) do t[#t + 1] = slot end
+		table.sort(t)
+		return t
+	end)(), ","))
+	return true
 end
 
 -- "x, y, z" -> vector или nil
@@ -47,17 +126,20 @@ function read(name)
 		entry_smart = ini:r_string_ex(name, "entry_smart"),
 		entry = parse_point(ini:r_string_ex(name, "entry")),
 		kit = parse_kit(ini:r_string_ex(name, "kit")),
+		keep = parse_list(ini:r_string_ex(name, "keep") or DEFAULT_KEEP),
 	}
 end
 
--- Выдать снаряжение; возвращает число выданных предметов и список пропущенных секций.
+-- Выдать снаряжение; возвращает id созданных предметов и список пропущенных секций.
 function give_kit(kit)
-	local given, missing = 0, {}
+	local ids, missing = {}, {}
 	for _, it in ipairs(kit) do
 		if ini_sys:section_exist(it.section) then
 			for _ = 1, it.count do
-				alife_create_item(it.section, db.actor)
-				given = given + 1
+				local se = alife_create_item(it.section, db.actor)
+				if se then
+					ids[#ids + 1] = se.id
+				end
 			end
 		else
 			missing[#missing + 1] = it.section
@@ -66,7 +148,7 @@ function give_kit(kit)
 	if #missing > 0 then
 		zch_main.log("test kit: unknown sections skipped: %s", table.concat(missing, ", "))
 	end
-	return given, missing
+	return ids, missing
 end
 
 -- Точка высадки: явная entry или центр entry_smart; взгляд — на смарт врага.
@@ -111,8 +193,13 @@ function run(name, no_kit)
 	end
 	local given = 0
 	if not no_kit then
-		given = give_kit(sc.kit)
+		local removed = clear_inventory(sc.keep)
+		local ids = give_kit(sc.kit)
+		given = #ids
+		CreateTimeEvent(TIMER_EVENT, "equip", EQUIP_DELAY_SEC, equip, ids)
+		zch_main.log("test %s: inventory cleared (%d items), kit %d items", name, removed, given)
 	end
+	db.actor.health = 1 -- в X-Ray это прибавка здоровья, движок ограничивает максимумом
 	zch_travel.teleport_in_level(point)
 	zch_main.log("test %s: squad %s (%s npc) at %s, kit items %s", name, squad.id, squad:npc_count(), sc.smart, given)
 	return string.format("zch test %s := squad %s, %s npc at %s, kit %s items; close the menu", name, squad.id,
