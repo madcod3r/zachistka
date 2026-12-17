@@ -1,0 +1,79 @@
+-- Тест zch_silence («пустая Зона») на заглушках движка. Запуск: lua5.1 tests/zch_silence_test.lua
+local SCRIPTS = (arg and arg[0]:match("^(.*)/tests/") or ".") .. "/mod/gamedata/scripts"
+function printf(fmt, ...) print(string.format(fmt, ...)) end
+USE_MARSHAL = true; DEV_DEBUG = true
+
+clsid = { online_offline_group_s = 1, online_offline_group = 2, smart_terrain = 3 }
+local now = 0
+function time_global() return now end
+
+local objects, released = {}, {}
+function alife_object(id) return objects[id] end
+function alife_release(se) released[se.id] = true; objects[se.id] = nil; SIMBOARD.squads[se.id] = nil end
+SIMBOARD = { squads = {} }
+local function squad(id, sec, members)
+	local s = { id = id, sec = sec, m = members or {} }
+	function s:clsid() return clsid.online_offline_group_s end
+	function s:section_name() return self.sec end
+	function s:squad_members() local i = 0; return function() i = i + 1; return self.m[i] end end
+	objects[id] = s; SIMBOARD.squads[id] = s
+	return s
+end
+local story = { [11] = "esc_2_12_stalker_wolf_squad", [33] = "esc_m_trader" }
+function get_object_story_id(id) return story[id] end
+axr_companions = { companion_squads = { [40] = true } }
+
+local gs = { zch = { schema = 1, enabled = false, squads = { [50] = {} } } }
+alife_storage_manager = { get_state = function() return gs end }
+axr_main = { config = { r_value=function() end, w_value=function() end, save=function() end } }
+local callbacks = {}
+function RegisterScriptCallback(name, fn) callbacks[name] = fn end
+local cmds = {}; debug_cmd_list = { command_get_list = function() return cmds end }
+db = { actor = {} }; level = { name = function() return "l01_escape" end }
+
+local function load_mod(name)
+	local env = setmetatable({}, {__index=_G}); _G[name] = env
+	setfenv(assert(loadfile(SCRIPTS.."/"..name..".script")), env)(); if env.on_game_start then env.on_game_start() end
+end
+load_mod("zch_main"); load_mod("zch_silence"); load_mod("zch_debug")
+local function zch(s) local r = cmds.zch(nil, s, nil, {}); print("> zch "..s.."  =>  "..tostring(r)); return r end
+
+squad(10, "bandit_sim_squad_novice")          -- обычный
+squad(11, "esc_wolf")                         -- сюжетный отряд
+squad(12, "stalker_sim_squad", { {id = 33} }) -- сюжетный участник (торговец)
+squad(13, "dog_squad")                        -- мутанты
+squad(40, "companions")                       -- компаньоны
+squad(50, "zch_test_bandits_atp")             -- отряд режима
+
+-- режим выключен: ничего не блокируется и не удаляется
+local f = { disabled = false }; callbacks.on_try_respawn({}, f); assert(f.disabled == false)
+local s = { allow = true }; callbacks.on_before_surge(s); assert(s.allow == true)
+callbacks.actor_on_update(); assert(next(released) == nil)
+assert(zch("silence"):find("not active"))
+
+-- режим включён
+gs.zch.enabled = true
+callbacks.on_try_respawn({}, f); assert(f.disabled == true)
+callbacks.on_before_surge(s); assert(s.allow == false)
+local p = { allow = true }; callbacks.on_before_psi_storm(p); assert(p.allow == false)
+-- первый шаг после загрузки — полный обход
+callbacks.on_game_load(); callbacks.actor_on_update()
+assert(released[10] and released[13], "ordinary squads and mutants removed")
+assert(not released[11] and not released[12] and not released[40] and not released[50], "story/companion/zch kept")
+-- новый посторонний отряд: удаляется на следующем шаге, но не раньше периода проверки
+squad(14, "night_mutants"); callbacks.server_entity_on_register(objects[14], "sim_squad_scripted")
+callbacks.actor_on_update(); assert(not released[14], "throttled")
+now = 1000; callbacks.actor_on_update(); assert(released[14])
+-- свой отряд, зарегистрированный до записи в состояние, к проверке уже учтён и остаётся
+squad(51, "zch_new"); callbacks.server_entity_on_register(objects[51], "sim_squad_scripted"); gs.zch.squads[51] = {}
+now = 2000; callbacks.actor_on_update(); assert(not released[51])
+-- не-отряды при регистрации игнорируются
+callbacks.server_entity_on_register({ id = 99, clsid = function() return clsid.smart_terrain end }, "smart")
+now = 3000; callbacks.actor_on_update()
+-- периодический полный обход
+squad(15, "bandits_walk_in")
+now = 61000; callbacks.actor_on_update(); assert(released[15])
+-- отладочная команда
+squad(16, "late")
+assert(zch("silence") == "zch silence := removed=1 kept=5 (companion=1 story member=1 story=1 zch=2)")
+print("ALL OK")

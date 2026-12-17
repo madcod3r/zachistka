@@ -1,0 +1,148 @@
+--[[
+	Зачистка (zch) — «пустая Зона»: в режиме нет A-Life, кроме отрядов энкаунтеров (шаг 0.7).
+
+	Работает только при zch_main.is_active():
+	  - смарты не респаунят отряды (on_try_respawn → flags.disabled);
+	  - выбросы и пси-штормы не начинаются (on_before_surge / on_before_psi_storm → flags.allow = false);
+	  - «уборщик» удаляет любой посторонний отряд (люди и мутанты): кроме смартов отряды создают моды
+	    GAMMA (популяция ZCP/SMR, ночные мутанты, охрана баз, задания). Новый отряд ставится в очередь
+	    при регистрации (server_entity_on_register) и проверяется на следующем шаге, когда уже понятно,
+	    чей он; плюс полный обход раз в SWEEP_PERIOD_MS.
+
+	Остаются: отряды режима (state().squads), сюжетные (story_id у отряда или участника — торговцы,
+	механики, квестовые), компаньоны игрока. NPC вне отрядов (статичные сюжетные) не трогаются.
+]]
+
+local CHECK_PERIOD_MS = 1000
+local SWEEP_PERIOD_MS = 60000
+
+local pending = {}      -- id отряда -> true: проверить на следующем шаге
+local next_check = 0
+local next_sweep = 0    -- 0: полный обход на первом шаге после загрузки
+
+local function is_squad(se)
+	return se and (se:clsid() == clsid.online_offline_group_s or se:clsid() == clsid.online_offline_group)
+end
+
+-- Почему отряд нельзя удалять; nil — можно.
+function keep_reason(squad)
+	local st = alife_storage_manager.get_state().zch
+	if st and st.squads and st.squads[squad.id] then
+		return "zch"
+	end
+	if get_object_story_id(squad.id) then
+		return "story"
+	end
+	if axr_companions and axr_companions.companion_squads and axr_companions.companion_squads[squad.id] then
+		return "companion"
+	end
+	for k in squad:squad_members() do
+		if get_object_story_id(k.id) then
+			return "story member"
+		end
+	end
+	return nil
+end
+
+-- Удалить отряд, если он посторонний. Возвращает true, если удалён.
+local function check_squad(id)
+	local squad = alife_object(id)
+	if not is_squad(squad) or keep_reason(squad) then
+		return false
+	end
+	zch_main.dbg("silence: removed squad %s [%s]", id, squad:section_name())
+	alife_release(squad)
+	return true
+end
+
+-- Полный обход: удалить все посторонние отряды. Возвращает {removed, kept, by_reason}.
+function sweep()
+	local ids = {}
+	for id in pairs(SIMBOARD.squads) do
+		ids[#ids + 1] = id
+	end
+	local result = { removed = 0, kept = 0, by_reason = {} }
+	for _, id in ipairs(ids) do
+		local squad = alife_object(id)
+		if is_squad(squad) then
+			local reason = keep_reason(squad)
+			if reason then
+				result.kept = result.kept + 1
+				result.by_reason[reason] = (result.by_reason[reason] or 0) + 1
+			elseif check_squad(id) then
+				result.removed = result.removed + 1
+			end
+		end
+	end
+	return result
+end
+
+function format_result(r)
+	local parts = {}
+	for reason, n in pairs(r.by_reason) do
+		parts[#parts + 1] = reason .. "=" .. n
+	end
+	table.sort(parts)
+	return string.format("removed=%d kept=%d (%s)", r.removed, r.kept, table.concat(parts, " "))
+end
+
+---------------------------------------------------------------- колбэки
+
+local function on_try_respawn(smart, flags)
+	if zch_main.is_active() then
+		flags.disabled = true
+	end
+end
+
+local function on_before_storm(flags)
+	if zch_main.is_active() then
+		flags.allow = false
+	end
+end
+
+local function on_register(se_obj, type_name)
+	if is_squad(se_obj) then
+		pending[se_obj.id] = true
+	end
+end
+
+local function actor_on_update()
+	local now = time_global()
+	if now < next_check then
+		return
+	end
+	next_check = now + CHECK_PERIOD_MS
+	if not zch_main.is_active() then
+		pending = {}
+		return
+	end
+	if now >= next_sweep then
+		next_sweep = now + SWEEP_PERIOD_MS
+		pending = {}
+		local r = sweep()
+		if r.removed > 0 then
+			zch_main.log("silence sweep: %s", format_result(r))
+		end
+		return
+	end
+	local ids = pending
+	pending = {}
+	for id in pairs(ids) do
+		check_squad(id)
+	end
+end
+
+local function on_game_load()
+	pending = {}
+	next_check = 0
+	next_sweep = 0
+end
+
+function on_game_start()
+	RegisterScriptCallback("on_try_respawn", on_try_respawn)
+	RegisterScriptCallback("on_before_surge", on_before_storm)
+	RegisterScriptCallback("on_before_psi_storm", on_before_storm)
+	RegisterScriptCallback("server_entity_on_register", on_register)
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("on_game_load", on_game_load)
+end

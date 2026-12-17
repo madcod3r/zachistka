@@ -24,6 +24,7 @@
 	  zch ai propagate on|off — передавать бой всему отряду (по умолчанию off)
 	  zch ai reset        — сбросить тревогу всех отрядов режима
 	  zch ai post id|near [hide] — NPC на пост в вашей текущей точке (near — ближайший NPC режима)
+	  zch silence         — убрать посторонние отряды сейчас (только при активном режиме)
 	  zch test имя [nokit] — сценарий боя из configs\zch\test_scenarios.ltx (например, atp)
 
 	Телепорт начинается после закрытия меню отладки.
@@ -293,6 +294,15 @@ function subcommands.test(args)
 		return "zch test: usage zch test <scenario> [nokit]; scenarios: configs\\zch\\test_scenarios.ltx (atp)"
 	end
 	return zch_test.run(string.lower(name), args[2] == "nokit")
+end
+
+function subcommands.silence()
+	if not zch_main.is_active() then
+		return "zch silence: mode is not active (zch enable)"
+	end
+	local r = zch_silence.sweep()
+	zch_main.log("silence sweep (debug): %s", zch_silence.format_result(r))
+	return "zch silence := " .. zch_silence.format_result(r)
 end
 
 function subcommands.status()
