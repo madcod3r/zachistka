@@ -1,0 +1,87 @@
+--[[
+	Зачистка (zch) — отладочные команды.
+
+	Команды встраиваются в командную строку отладочного меню Anomaly (debug_cmd_list),
+	которое доступно только при запуске игры с ключом -dbg. В обычной игре файл ничего не делает.
+
+	Использование в отладочном меню:
+	  zch                 — справка
+	  zch status          — флаг режима и состояние
+	  zch enable          — включить режим в текущей игре
+	  zch disable         — выключить режим в текущей игре
+	  zch mark            — записать в состояние метку времени (проверка сохранения/загрузки)
+]]
+
+local subcommands = {}
+
+function subcommands.status()
+	local st = alife_storage_manager.get_state().zch
+	if not st then
+		return string.format("zch: active=%s, state=nil", tostring(zch_main.is_active()))
+	end
+	return string.format("zch: active=%s, enabled=%s, schema=%s, run=%s, mark=%s",
+		tostring(zch_main.is_active()), tostring(st.enabled), tostring(st.schema),
+		tostring(st.run_id), tostring(st.debug_mark))
+end
+
+function subcommands.enable()
+	zch_main.enable("debug command")
+	return subcommands.status()
+end
+
+function subcommands.disable()
+	zch_main.disable("debug command")
+	return subcommands.status()
+end
+
+function subcommands.mark()
+	if not zch_main.is_active() then
+		return "zch mark: режим не активен, сначала zch enable"
+	end
+	local st = zch_main.state()
+	st.debug_mark = string.format("%s @ %s", os.date("%H:%M:%S"), level.name())
+	zch_main.log("debug mark set: %s", st.debug_mark)
+	return "zch mark := " .. st.debug_mark .. " (сохранитесь, загрузитесь, затем zch status)"
+end
+
+local function help()
+	local names = {}
+	for name in pairs(subcommands) do
+		names[#names + 1] = name
+	end
+	table.sort(names)
+	return "zch := " .. table.concat(names, " | ")
+end
+
+-- Сигнатура команд debug_cmd_list: (me, txt, owner, p), txt — текст после имени команды.
+local function zch_command(me, txt, owner, p)
+	local sub = txt and string.match(txt, "^%s*(%S+)")
+	if not sub then
+		return help()
+	end
+	local fn = subcommands[string.lower(sub)]
+	if not fn then
+		return "zch: неизвестная команда '" .. sub .. "'. " .. help()
+	end
+	local ok, result = pcall(fn)
+	if not ok then
+		zch_main.log("! debug command '%s' failed: %s", sub, tostring(result))
+		return "zch: ошибка, см. лог"
+	end
+	return result
+end
+
+local function register()
+	if not (debug_cmd_list and debug_cmd_list.command_get_list) then
+		zch_main.log("! debug_cmd_list недоступен, отладочные команды не зарегистрированы")
+		return
+	end
+	debug_cmd_list.command_get_list().zch = zch_command
+	zch_main.dbg("debug commands registered")
+end
+
+function on_game_start()
+	if DEV_DEBUG then
+		register()
+	end
+end

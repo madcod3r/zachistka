@@ -1,19 +1,171 @@
 --[[
 	Зачистка (zch) — точка входа режима.
-	Этап 0.1: только проверка, что мод подхватывается игрой.
-	Флаг режима, состояние и колбэки — шаг 0.3.
+
+	Флаг режима:
+	  • при создании новой игры галочка (шаг 1.1) пишет флаг в axr_main.config
+	    [character_creation] new_game_zch_mode = true;
+	  • при первой загрузке флаг переносится в сейв (state().enabled) и стирается из конфига,
+	    чтобы не протекать в другие новые игры (тот же приём, что у Soulslike).
+
+	Состояние режима целиком лежит в alife_storage_manager.get_state().zch —
+	это таблица, которую движок кодирует marshal'ом в .scoc рядом с сейвом.
+	Хранить только простые данные: числа, строки, булевы, таблицы. Никаких game_object/vector.
 ]]
 
+-------------------------------------------------------------------------------
+-- Константы
+-------------------------------------------------------------------------------
+
 LOG_PREFIX = "[zch] "
+SCHEMA_VERSION = 1
+
+local CONFIG_SECTION = "character_creation"
+local CONFIG_KEY = "new_game_zch_mode"
+
+-- TODO (шаг 1.11): брать из MCM.
+local debug_logging = true
+
+-------------------------------------------------------------------------------
+-- Лог
+-------------------------------------------------------------------------------
 
 function log(fmt, ...)
 	printf(LOG_PREFIX .. fmt, ...)
 end
 
+function dbg(fmt, ...)
+	if debug_logging then
+		printf(LOG_PREFIX .. "[dbg] " .. fmt, ...)
+	end
+end
+
+-------------------------------------------------------------------------------
+-- Состояние в сейве
+-------------------------------------------------------------------------------
+
+local function new_run_id()
+	return string.format("%x-%x", os.time(), math.random(0, 0xFFFFFF))
+end
+
+local function new_state()
+	return {
+		schema = SCHEMA_VERSION,
+		enabled = false,
+		run_id = nil,        -- id забега: для автосейва «один слот» (шаг 1.2)
+	}
+end
+
+-- MIGRATIONS[n] переводит состояние со схемы n на n+1. Добавлять при каждом изменении формата.
+local MIGRATIONS = {}
+
+local function migrate(st)
+	local from = st.schema or 0
+	if from > SCHEMA_VERSION then
+		log("! state schema %s is newer than mod (%s): старый мод на новом сейве?", from, SCHEMA_VERSION)
+		return
+	end
+	while (st.schema or 0) < SCHEMA_VERSION do
+		local v = st.schema or 0
+		local step = MIGRATIONS[v]
+		if step then
+			step(st)
+		end
+		st.schema = v + 1
+		log("state migrated: schema %s -> %s", v, st.schema)
+	end
+end
+
+-- Состояние без создания: nil в играх, где режим ни разу не включали.
+local function peek_state()
+	return alife_storage_manager.get_state().zch
+end
+
+-- Состояние режима; создаётся при первом обращении. Звать только когда режим включается или активен,
+-- чтобы не засорять сейвы обычных игр.
+function state()
+	local game_state = alife_storage_manager.get_state()
+	if not game_state.zch then
+		game_state.zch = new_state()
+	end
+	return game_state.zch
+end
+
+-------------------------------------------------------------------------------
+-- Флаг режима
+-------------------------------------------------------------------------------
+
+local function config_flag_set()
+	local config = axr_main.config
+	return config and config:r_value(CONFIG_SECTION, CONFIG_KEY, 1) == true
+end
+
+-- Режим «Зачистка» активен в этой игре.
+-- Флаг в конфиге учитывается, чтобы режим был активен и до первого on_game_load новой игры.
+function is_active()
+	if config_flag_set() then
+		return true
+	end
+	local st = peek_state()
+	return st ~= nil and st.enabled == true
+end
+
+-- Включить режим в текущей игре. reason — для лога.
+function enable(reason)
+	local st = state()
+	if st.enabled then
+		dbg("enable(%s): already active, run=%s", reason, st.run_id)
+		return
+	end
+	st.enabled = true
+	st.run_id = st.run_id or new_run_id()
+	log("mode ENABLED (%s), run=%s", reason, st.run_id)
+end
+
+-- Только для отладки: выключить режим в текущей игре.
+function disable(reason)
+	local st = peek_state()
+	if not st then
+		return
+	end
+	st.enabled = false
+	log("mode DISABLED (%s)", reason)
+end
+
+-- Перенос флага из axr_main.config в сейв (новая игра с галочкой).
+local function consume_config_flag()
+	if not config_flag_set() then
+		return
+	end
+	if not USE_MARSHAL then
+		log("! marshal недоступен: состояние режима не сохранится")
+		return
+	end
+	enable("new game")
+	axr_main.config:w_value(CONFIG_SECTION, CONFIG_KEY)
+	axr_main.config:save()
+end
+
+-------------------------------------------------------------------------------
+-- Колбэки
+-------------------------------------------------------------------------------
+
 local function on_game_load()
-	log("loaded, level=%s", level.name())
+	if peek_state() then
+		migrate(peek_state())
+	end
+	consume_config_flag()
+	local st = peek_state() or {}
+	log("loaded, level=%s, active=%s, schema=%s, run=%s",
+		level.name(), tostring(is_active()), tostring(st.schema), tostring(st.run_id))
+end
+
+local function save_state(m_data)
+	if is_active() then
+		dbg("save_state: run=%s", tostring((peek_state() or {}).run_id))
+	end
 end
 
 function on_game_start()
 	RegisterScriptCallback("on_game_load", on_game_load)
+	RegisterScriptCallback("save_state", save_state)
 end
