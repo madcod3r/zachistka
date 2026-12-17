@@ -42,13 +42,80 @@ function format(fmt, ...)
 	return string.format(fmt, unpack(args, 1, n))
 end
 
+-- Свой файл лога: appdata/logs/zch.log. Дописывается между запусками игры (лог движка
+-- xray_*.log обнуляется при каждом запуске). Каждая строка сразу сбрасывается на диск — переживает
+-- вылет. Больше LOG_FILE_MAX_BYTES при старте — переименовывается в zch.prev.log.
+-- Любая ошибка файла молча отключает запись в файл: лог в консоль/движок работает всегда.
+LOG_FILE_NAME = "zch.log"
+local LOG_FILE_PREV = "zch.prev.log"
+local LOG_FILE_MAX_BYTES = 2 * 1024 * 1024
+local log_file = nil        -- открытый файл
+local log_file_failed = false
+
+local function log_path(name)
+	return getFS():update_path("$logs$", name)
+end
+
+local function rotate_if_big(path)
+	local f = io.open(path, "rb")
+	if not f then
+		return
+	end
+	local size = f:seek("end")
+	f:close()
+	if size and size > LOG_FILE_MAX_BYTES then
+		local prev = log_path(LOG_FILE_PREV)
+		os.remove(prev)
+		os.rename(path, prev)
+	end
+end
+
+local function open_log_file()
+	if log_file or log_file_failed then
+		return log_file
+	end
+	local ok = pcall(function()
+		local path = log_path(LOG_FILE_NAME)
+		rotate_if_big(path)
+		log_file = io.open(path, "a")
+		if log_file then
+			log_file:write(string.format("\n===== game started %s =====\n", os.date("%Y-%m-%d %H:%M:%S")))
+			log_file:flush()
+		end
+	end)
+	if not (ok and log_file) then
+		log_file_failed = true
+		log_file = nil
+	end
+	return log_file
+end
+
+local function write_file(line)
+	local f = open_log_file()
+	if not f then
+		return
+	end
+	if not pcall(function()
+		f:write(os.date("%H:%M:%S "), line, "\n")
+		f:flush()
+	end) then
+		log_file_failed = true
+		log_file = nil
+	end
+end
+
+local function emit(line)
+	printf("%s", line)
+	write_file(line)
+end
+
 function log(fmt, ...)
-	printf("%s", LOG_PREFIX .. format(fmt, ...))
+	emit(LOG_PREFIX .. format(fmt, ...))
 end
 
 function dbg(fmt, ...)
 	if debug_logging then
-		printf("%s", LOG_PREFIX .. "[dbg] " .. format(fmt, ...))
+		emit(LOG_PREFIX .. "[dbg] " .. format(fmt, ...))
 	end
 end
 
