@@ -1,13 +1,15 @@
 --[[
 	Зачистка (zch) — ящики хайдаута и их перенос между уровнями (шаг 0.8).
 
-	Два способа, проверяем оба:
-	  A. move — переносим сам ящик (alife():teleport_object). Предметы — дети ящика и едут с ним,
-	     их id не меняются, поэтому сохраняется всё, включая данные модов по id (состояние деталей
-	     оружия item_parts в get_state().se_object[id]).
-	  B. copy — сериализуем предметы (как Ironman Roguelite: utils_stpk) и пересоздаём в новом
-	     ящике в точке назначения; данные se_object[id] копируются на новый id. Запасной вариант,
-	     если A не работает. В отладке исходник не трогаем, чтобы сравнить.
+	Способ: переносим сам ящик (alife():teleport_object), пока он вне сети. Предметы — дети ящика
+	и едут с ним, их id не меняются, поэтому сохраняется всё, включая данные модов по id
+	(состояние деталей оружия item_parts в get_state().se_object[id]).
+
+	НЕ ДЕЛАТЬ (проверено в игре 2026-12-17/18):
+	  - пересоздавать предметы через utils_stpk.set_*_data (способ Ironman Roguelite) — FATAL ERROR
+	    сразу или «битые» объекты, ломающие сохранение и смену уровня;
+	  - телепортировать ящик, пока он в сети;
+	  - обходить все id через alife():object — падало с ошибкой luabind.
 
 	Ящик — штатный рюкзак-тайник «inv_backpack» (inventory_box из items_minimod).
 ]]
@@ -44,8 +46,7 @@ function is_box(id)
 	return se ~= nil and se:section_name() == BOX_SECTION
 end
 
--- Предметы ящика (серверные объекты). Только для ящика в сети: обход всех id в игре ломался
--- (ошибка luabind в alife():object → окно фатальной ошибки GAMMA). Ящик вне сети → nil.
+-- Предметы ящика (серверные объекты). Только для ящика в сети; ящик вне сети → nil.
 function items_of(box_id)
 	local box = level.object_by_id(box_id)
 	if not box then
@@ -63,79 +64,10 @@ function items_of(box_id)
 	return list
 end
 
----------------------------------------------------------------- сериализация (способ B)
-
-local function kind_of(se)
-	if IsWeapon(se) then
-		return "weapon"
-	elseif IsAmmo(se) then
-		return "ammo"
-	end
-	return "item"
-end
-
-local GETTERS = {
-	weapon = function(se) return utils_stpk.get_weapon_data(se) end,
-	ammo = function(se) return utils_stpk.get_ammo_data(se) end,
-	item = function(se) return utils_stpk.get_item_data(se) end,
-}
-local SETTERS = {
-	weapon = function(t, se) utils_stpk.set_weapon_data(t, se) end,
-	ammo = function(t, se) utils_stpk.set_ammo_data(t, se) end,
-	item = function(t, se) utils_stpk.set_item_data(t, se) end,
-}
--- Поля, которые переносим (как в Ironman Roguelite); место и идентичность объекта не трогаем.
-local FIELDS = {
-	common = { "condition", "upgrades", "visual_name", "visual_flags", "object_flags", "custom_data" },
-	weapon = { "ammo_current", "ammo_elapsed", "weapon_state", "addon_flags", "ammo_type" },
-	ammo = { "ammo_left" },
-	item = {},
-}
-
-local function pick(data, kind)
-	local out = {}
-	for _, list in ipairs({ FIELDS.common, FIELDS[kind] }) do
-		for _, f in ipairs(list) do
-			out[f] = data[f]
-		end
-	end
-	return out
-end
-
-function serialize(se)
-	local kind = kind_of(se)
-	local se_data = alife_storage_manager.get_state().se_object[se.id]
-	return {
-		section = se:section_name(),
-		kind = kind,
-		data = pick(GETTERS[kind](se), kind),
-		se_data = se_data and dup_table(se_data) or nil,
-	}
-end
-
--- Пересоздать предмет внутри ящика. Возвращает новый серверный объект.
-function restore(entry, box)
-	local se = alife_create(entry.section, box.position, box.m_level_vertex_id, box.m_game_vertex_id, box.id, false)
-	if not se then
-		return nil
-	end
-	local data = GETTERS[entry.kind](se)
-	for k, v in pairs(entry.data) do
-		data[k] = v
-	end
-	SETTERS[entry.kind](data, se)
-	alife():register(se)
-	if entry.se_data then
-		alife_storage_manager.get_state().se_object[se.id] = dup_table(entry.se_data)
-	end
-	return se
-end
-
 ---------------------------------------------------------------- перенос
 
--- A: перенести ящик целиком. Ящик в сети переносить нельзя (в игре это ломало смену уровня и
--- падало при обходе предметов), поэтому такой перенос ставится в очередь и выполняется, когда ящик
--- уйдёт из сети — обычно сразу после загрузки другого уровня. Очередь хранится в сейве.
+-- Ящик в сети не переносим: перенос ставится в очередь (в сейве) и выполняется, когда ящик уйдёт
+-- из сети — обычно сразу после загрузки другого уровня.
 local function pending()
 	local st = zch_main.state()
 	st.stash_moves = st.stash_moves or {}
@@ -175,34 +107,6 @@ function apply_pending()
 	end
 end
 
--- B: пересоздать все предметы ящика на месте (тот же ящик, он в сети). Проверка сериализации
--- без смены уровня: копия в ящик на другом уровне в игре ломала сохранение и смену уровня.
--- Возвращает число пересозданных предметов или nil и текст ошибки.
-function roundtrip(box_id)
-	local items = items_of(box_id)
-	if not items then
-		return nil, "stash is offline"
-	end
-	local entries = {}
-	for _, se in ipairs(items) do
-		entries[#entries + 1] = serialize(se)
-	end
-	for _, se in ipairs(items) do
-		alife_release(se)
-	end
-	local box = alife_object(box_id)
-	local n = 0
-	for _, entry in ipairs(entries) do
-		if restore(entry, box) then
-			n = n + 1
-		else
-			zch_main.log("! stash roundtrip: failed to restore %s", entry.section)
-		end
-	end
-	zch_main.log("stash %s roundtrip: %d/%d items", box_id, n, #entries)
-	return n
-end
-
 ---------------------------------------------------------------- описание для сравнения
 
 local function sorted_pairs_str(t)
@@ -229,22 +133,35 @@ local function upgrades_str(u)
 	return table.concat(copy_u, ",")
 end
 
--- Строка-отпечаток предмета: одинаковые предметы до и после переноса дают одинаковую строку.
+-- Строка-отпечаток предмета (только чтение): одинаковые предметы до и после переноса дают
+-- одинаковую строку. Данные читаются через utils_stpk.get_* — чтение в игре работало.
 function fingerprint(se)
-	local e = serialize(se)
-	local d = e.data
-	local s = string.format("%s cond=%.3f upg=%s", e.section, d.condition or -1, upgrades_str(d.upgrades))
-	if e.kind == "weapon" then
-		s = s .. string.format(" ammo=%s/%s type=%s addons=%s", tostring(d.ammo_elapsed), tostring(d.ammo_current),
-			tostring(d.ammo_type), tostring(d.addon_flags))
-	elseif e.kind == "ammo" then
-		s = s .. " left=" .. tostring(d.ammo_left)
+	local d
+	local extra = ""
+	if IsWeapon(se) then
+		d = utils_stpk.get_weapon_data(se)
+		extra = string.format(" ammo=%s type=%s addons=%s", tostring(d.ammo_elapsed), tostring(d.ammo_type),
+			tostring(d.addon_flags))
+	elseif IsAmmo(se) then
+		d = utils_stpk.get_ammo_data(se)
+		extra = " left=" .. tostring(d.ammo_left)
+	else
+		d = utils_stpk.get_item_data(se)
 	end
-	local parts = e.se_data and e.se_data.parts
-	if parts then
-		s = s .. " parts=" .. sorted_pairs_str(parts)
+	local s = string.format("%s cond=%.3f upg=%s%s", se:section_name(), d.condition or -1, upgrades_str(d.upgrades), extra)
+	local se_data = alife_storage_manager.get_state().se_object[se.id]
+	if se_data and se_data.parts then
+		s = s .. " parts=" .. sorted_pairs_str(se_data.parts)
 	end
 	return s
+end
+
+local function fingerprints(box_id)
+	local out = {}
+	for _, se in ipairs(items_of(box_id) or {}) do
+		out[#out + 1] = fingerprint(se)
+	end
+	return out
 end
 
 -- Описание ящика: где он и что в нём. Возвращает краткую строку, подробности пишет в лог.
@@ -253,18 +170,18 @@ function dump(box_id)
 		return "not a stash: " .. tostring(box_id)
 	end
 	local se = alife_object(box_id)
+	local where = level_of_gvid(se.m_game_vertex_id)
 	local items = items_of(box_id)
 	if not items then
-		zch_main.log("stash %s at %s: offline, contents unknown", box_id, level_of_gvid(se.m_game_vertex_id))
-		return string.format("stash %s: %s, offline (contents visible when you are near)", box_id,
-			level_of_gvid(se.m_game_vertex_id))
+		zch_main.log("stash %s at %s: offline, contents unknown", box_id, where)
+		return string.format("stash %s: %s, offline (contents visible when you are near)", box_id, where)
 	end
-	zch_main.log("stash %s at %s (%s), online=%s, items=%d", box_id, level_of_gvid(se.m_game_vertex_id),
-		string.format("%.1f, %.1f, %.1f", se.position.x, se.position.y, se.position.z), tostring(se.online), #items)
+	zch_main.log("stash %s at %s (%.1f, %.1f, %.1f), items=%d", box_id, where, se.position.x, se.position.y,
+		se.position.z, #items)
 	for _, item in ipairs(items) do
 		zch_main.log("  [%s] %s", item.id, fingerprint(item))
 	end
-	return string.format("stash %s: %s, %d items (details in log)", box_id, level_of_gvid(se.m_game_vertex_id), #items)
+	return string.format("stash %s: %s, %d items (details in log)", box_id, where, #items)
 end
 
 -- Отслеживаемые ящики (без удалённых).
@@ -281,6 +198,109 @@ function list()
 	return ids
 end
 
+---------------------------------------------------------------- самопроверка (zch test stash)
+-- Одна команда, дальше всё само:
+--   0 с:  рюкзак рядом с игроком, в нём АК-74 (износ), пачка патронов, аптечка — штатным
+--         alife_create_item (как тайники Anomaly);
+--   1 с:  в стволе 13 патронов и тестовые «детали»; отпечатки «до» в сейв; перенос ящика на Свалку
+--         в очередь; переход игрока на Свалку;
+--   после загрузки: ящик (вне сети на Кордоне) переносится к игроку, ждём, пока он в сети,
+--         сравниваем отпечатки, итог на экран и в лог.
+
+SELF_TEST_SMART = "gar_smart_terrain_1_5"
+local STEP_SEC = 1
+local WAIT_ONLINE_SEC = 30
+local TEST_GUN = "wpn_ak74"
+local TEST_PARTS = { prt_w_barrel_1 = 87, prt_w_trigger_components_1 = 64 }
+
+local function report(text)
+	zch_main.log("stash test: %s", text)
+	actor_menu.set_msg(1, "zch: " .. text, 10)
+end
+
+local function test_state()
+	return zch_main.state().stash_test
+end
+
+local function fill_step(box_id)
+	local gun
+	for _, se in ipairs(items_of(box_id) or {}) do
+		if se:section_name() == TEST_GUN then
+			gun = se
+		end
+	end
+	if not gun then
+		report("FAIL - test items did not appear in the stash")
+		return true
+	end
+	local obj = level.object_by_id(gun.id)
+	if obj then
+		obj:set_ammo_elapsed(13)
+	end
+	alife_storage_manager.get_state().se_object[gun.id] = { name = gun:name(), parts = dup_table(TEST_PARTS) }
+
+	local target = zch_travel.smart_point(SELF_TEST_SMART)
+	if not target then
+		report("FAIL - smart " .. SELF_TEST_SMART .. " not found")
+		return true
+	end
+	zch_main.state().stash_test = { box_id = box_id, before = fingerprints(box_id), level = target.level }
+	move(box_id, { x = target.x + 1.5, y = target.y, z = target.z, lvid = target.lvid, gvid = target.gvid,
+		level = target.level })
+	report("stash filled, moving you and the stash to " .. target.level)
+	zch_travel.travel(target)
+	return true
+end
+
+-- Возвращает строку для консоли.
+function self_test()
+	if test_state() then
+		return "stash test is already running"
+	end
+	local box_id = create_box(zch_travel.capture_actor_point())
+	if not box_id then
+		return "FAIL: cannot create stash"
+	end
+	local se_box = alife_object(box_id)
+	alife_create_item(TEST_GUN, se_box, { cond = 0.73 })
+	alife_create_item("ammo_5.45x39_fmj", se_box, { ammo = 17 })
+	alife_create_item("medkit", se_box)
+	CreateTimeEvent("zch_stash", "fill", STEP_SEC, fill_step, box_id)
+	return "stash " .. box_id .. " created; close the menu, the test continues by itself"
+end
+
+-- Вызывается раз в секунду: после загрузки уровня назначения ждёт ящик и сравнивает.
+local function check_self_test()
+	local t = test_state()
+	if not t or level.name() ~= t.level then
+		return
+	end
+	if not is_box(t.box_id) then
+		report("FAIL - stash " .. tostring(t.box_id) .. " disappeared")
+		zch_main.state().stash_test = nil
+		return
+	end
+	local items = items_of(t.box_id)
+	if not items or #items < #t.before then
+		t.waited = (t.waited or 0) + 1
+		if t.waited >= WAIT_ONLINE_SEC then
+			report(string.format("FAIL - stash not here after %d s (%s items)", WAIT_ONLINE_SEC,
+				items and #items or "offline"))
+			zch_main.state().stash_test = nil
+		end
+		return
+	end
+	local after = fingerprints(t.box_id)
+	for i, line in ipairs(t.before) do
+		zch_main.log("stash test before: %s", line)
+		zch_main.log("stash test after:  %s", after[i] or "-")
+	end
+	local same = table.concat(t.before, "|") == table.concat(after, "|")
+	report(string.format("%s - stash %s moved to %s, %d items, %s", same and "OK" or "DIFF", t.box_id, t.level,
+		#after, same and "nothing lost" or "something changed, see log"))
+	zch_main.state().stash_test = nil
+end
+
 ---------------------------------------------------------------- колбэки
 
 local CHECK_PERIOD_MS = 1000
@@ -293,8 +313,14 @@ local function actor_on_update()
 	end
 	next_check = now + CHECK_PERIOD_MS
 	local st = alife_storage_manager.get_state().zch
-	if st and st.stash_moves and next(st.stash_moves) then
+	if not st then
+		return
+	end
+	if st.stash_moves and next(st.stash_moves) then
 		apply_pending()
+	end
+	if st.stash_test then
+		check_self_test()
 	end
 end
 
@@ -305,85 +331,4 @@ end
 function on_game_start()
 	RegisterScriptCallback("actor_on_update", actor_on_update)
 	RegisterScriptCallback("on_game_load", on_game_load)
-end
-
----------------------------------------------------------------- самопроверка (zch test stash)
-
--- Тестовое содержимое: ствол с износом, частично заряженный, с деталями; пачка патронов; аптечка.
-local TEST_ITEMS = {
-	{ section = "wpn_ak74", kind = "weapon", data = { condition = 0.73, ammo_elapsed = 13 },
-		se_data = { parts = { prt_w_barrel_1 = 87, prt_w_trigger_components_1 = 64 } } },
-	{ section = "ammo_5.45x39_fmj", kind = "ammo", data = { ammo_left = 17 } },
-	{ section = "medkit", kind = "item", data = { condition = 1 } },
-}
-
-local function fingerprints(box_id)
-	local out = {}
-	for _, se in ipairs(items_of(box_id) or {}) do
-		out[#out + 1] = fingerprint(se)
-	end
-	return out
-end
-
--- Одна команда, дальше всё само (предметы появляются в ящике через кадр, поэтому шаги по таймеру):
---   0 с: ящик рядом с игроком + тестовые предметы;
---   1 с: отпечатки «до», пересоздание всех предметов;
---   2 с: отпечатки «после», сравнение, итог на экран и в лог, сейв SELF_TEST_SAVE.
-SELF_TEST_SAVE = "zch_stash_test"
-local STEP_SEC = 1
-local test = nil   -- { box_id, before }
-
-local function report(text)
-	zch_main.log("stash test: %s", text)
-	actor_menu.set_msg(1, "zch: " .. text, 10)
-end
-
-local function finish_step()
-	local after = fingerprints(test.box_id)
-	local before = test.before
-	for i, line in ipairs(before) do
-		zch_main.log("stash test before: %s", line)
-		zch_main.log("stash test after:  %s", after[i] or "-")
-	end
-	local same = #before > 0 and table.concat(before, "|") == table.concat(after, "|")
-	report(string.format("%s - stash %s, %d items, %s. Saved as %s", same and "OK" or "DIFF", test.box_id,
-		#before, same and "nothing lost" or "something changed, see log", SELF_TEST_SAVE))
-	test = nil
-	exec_console_cmd("save " .. SELF_TEST_SAVE)
-	return true
-end
-
-local function roundtrip_step()
-	test.before = fingerprints(test.box_id)
-	if #test.before == 0 then
-		report("FAIL - test items did not appear in the stash")
-		test = nil
-		return true
-	end
-	local n, err = roundtrip(test.box_id)
-	if not n then
-		report("FAIL - " .. tostring(err))
-		test = nil
-		return true
-	end
-	CreateTimeEvent("zch_stash", "finish", STEP_SEC, finish_step)
-	return true
-end
-
--- Возвращает строку для консоли; итог появится на экране через пару секунд.
-function self_test()
-	if test then
-		return "stash test is already running"
-	end
-	local box_id = create_box(zch_travel.capture_actor_point())
-	if not box_id then
-		return "FAIL: cannot create stash"
-	end
-	local box = alife_object(box_id)
-	for _, entry in ipairs(TEST_ITEMS) do
-		restore(entry, box)
-	end
-	test = { box_id = box_id }
-	CreateTimeEvent("zch_stash", "roundtrip", STEP_SEC, roundtrip_step)
-	return "stash " .. box_id .. " created, result on screen in ~2 s"
 end
