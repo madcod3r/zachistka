@@ -146,6 +146,23 @@ cd ~/Games/STALKER/ANOMALY/tools && WINEPREFIX=<отдельный префик�
 - Точка смарта (`position`) — это центр смарта, а не точка высадки: для энкаунтеров точки входа/выхода
   размечаем отдельно (`zch pos`, шаг 0.9). Направление взгляда у смарта нет (yaw=0).
 
+## 0.5. Отряды (реализация: `zch_squad.script`)
+
+- Создание: `SIMBOARD:create_squad(smart_se, squad_section)` — создаёт отряд и NPC, привязывает к смарту,
+  шлёт `squad_on_npc_creation`.
+- **GAMMA:** `sim_board.script` и `sim_squad_scripted.script` переопределены модом «G.A.M.M.A. ZCP 1.4 Balanced
+  Spawns» (SMR). Его `create_squad` вызывает `smr_pop.adjust_squad_size`, который для секций с `common = true`
+  меняет число людей в отряде. Секции энкаунтеров — без `common`, тогда состав точный (`npc = ...`).
+- Удержание: `squad.scripted_target = <имя смарта>`. В `specific_update` отряд идёт к цели, стоит `idle_time`,
+  потом снова получает ту же цель — с A-Life не уходит. Поле пишется в сейв самим отрядом
+  (`STATE_Write`, строка `"nil"` = нет цели). Снять удержание — `scripted_target = nil`.
+- Удаление: `alife_release(squad)` → `squad:remove_squad()` (снимает с смарта и освобождает NPC).
+- Отслеживание: `state().squads[id] = {section, smart}`; записи исчезнувших отрядов убираются в `list()`.
+- Онлайн-позиция NPC — `level.object_by_id(id):position()`, офлайн — `alife_object(id).position`.
+- **Проверить в игре:** держат ли отряды смарт при пропуске времени, офлайн (уйти далеко) и после
+  сохранения/загрузки; не уводит ли их какой-то мод GAMMA; повторяется ли `! error in stalker ... with visual`
+  для наших отрядов.
+
 ## Кодировка
 
 Движок выводит строки (консоль отладки, сообщения, лог) в **cp1251**, а скрипты мода — в UTF-8.

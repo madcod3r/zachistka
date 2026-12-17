@@ -1,0 +1,168 @@
+--[[
+	Зачистка (zch) — отряды энкаунтеров.
+
+	Отряд создаётся штатным SIMBOARD:create_squad на смарте и удерживается на нём через
+	squad.scripted_target = <имя смарта>: в sim_squad_scripted:specific_update отряд, дойдя до цели,
+	стоит idle_time, затем снова получает ту же цель — и так бесконечно, A-Life его не уводит.
+	scripted_target пишется в сейв самим отрядом (sim_squad_scripted:STATE_Write).
+
+	В GAMMA create_squad переопределён модом ZCP (SMR): для секций с common = true он меняет размер
+	отряда (smr_pop.adjust_squad_size). Секции энкаунтеров делаем без common — состав будет точным.
+
+	Созданные отряды запоминаются в состоянии режима (state().squads[id]), чтобы их можно было найти
+	и удалить после сохранения/загрузки.
+]]
+
+local NO_ID = 65535
+
+local function tracked()
+	local st = zch_main.state()
+	st.squads = st.squads or {}
+	return st.squads
+end
+
+local function squad_object(id)
+	local se = id and alife_object(id)
+	if se and (se:clsid() == clsid.online_offline_group_s or se:clsid() == clsid.online_offline_group) then
+		return se
+	end
+	return nil
+end
+
+local function smart_name(id)
+	local se = id and id ~= NO_ID and alife_object(id)
+	return se and se:name() or "none"
+end
+
+-- Ближайший к точке смарт текущего уровня.
+function nearest_smart(pos)
+	local current = level.name()
+	local best, best_dist
+	for name, smart in pairs(SIMBOARD.smarts_by_names) do
+		local p = zch_travel.smart_point(name)
+		if p and p.level == current then
+			local dist = pos:distance_to(smart.position)
+			if not best_dist or dist < best_dist then
+				best, best_dist = smart, dist
+			end
+		end
+	end
+	return best, best_dist
+end
+
+function hold(squad, smart)
+	squad.scripted_target = smart:name()
+end
+
+function release_hold(squad)
+	squad.scripted_target = nil
+end
+
+-- Создать отряд секции section на смарте smart_name и удерживать его там.
+-- Возвращает отряд или nil и причину.
+function spawn(section, smart_name_arg)
+	if not ini_sys:section_exist(section) then
+		return nil, "squad section not found: " .. tostring(section)
+	end
+	local smart = SIMBOARD.smarts_by_names[smart_name_arg]
+	if not smart then
+		return nil, "smart not found: " .. tostring(smart_name_arg)
+	end
+	local squad = SIMBOARD:create_squad(smart, section)
+	if not squad then
+		return nil, "create_squad failed"
+	end
+	hold(squad, smart)
+	tracked()[squad.id] = { section = section, smart = smart_name_arg }
+	zch_main.log("squad spawned: id=%s section=%s smart=%s members=%s",
+		squad.id, section, smart_name_arg, squad:npc_count())
+	return squad
+end
+
+-- Позиция участника: у онлайн-объекта — реальная, у офлайн — серверная.
+local function member_position(id)
+	local obj = level.object_by_id(id)
+	if obj then
+		return obj:position(), obj:alive(), true
+	end
+	local se = alife_object(id)
+	return se and se.position, true, false
+end
+
+-- Описание отряда: таблица с полями для лога и консоли.
+function describe(id)
+	local squad = squad_object(id)
+	if not squad then
+		return nil
+	end
+	local target = squad.scripted_target and SIMBOARD.smarts_by_names[squad.scripted_target]
+	local center = target and target.position
+	local actor_pos = db.actor and db.actor:position()
+	local info = {
+		id = squad.id,
+		section = squad:section_name(),
+		faction = squad.player_id,
+		online = squad.online and true or false,
+		smart = smart_name(squad.smart_id),
+		scripted_target = squad.scripted_target or "nil",
+		action = squad.current_action,
+		count = squad:npc_count(),
+		members = {},
+	}
+	for k in squad:squad_members() do
+		local pos, alive, online = member_position(k.id)
+		info.members[#info.members + 1] = {
+			id = k.id,
+			alive = alive,
+			online = online,
+			to_smart = pos and center and pos:distance_to(center),
+			to_actor = pos and actor_pos and pos:distance_to(actor_pos),
+		}
+	end
+	return info
+end
+
+local function fmt_dist(d)
+	return d and string.format("%.0f", d) or "?"
+end
+
+function format_info(info)
+	local parts = {}
+	for _, m in ipairs(info.members) do
+		parts[#parts + 1] = string.format("%s(%s%s smart=%sm actor=%sm)", m.id,
+			m.alive and "alive" or "dead", m.online and ",on" or ",off", fmt_dist(m.to_smart), fmt_dist(m.to_actor))
+	end
+	return string.format("squad %s [%s/%s] online=%s smart=%s target=%s action=%s count=%s: %s",
+		info.id, info.section, tostring(info.faction), tostring(info.online), info.smart,
+		info.scripted_target, tostring(info.action), info.count, table.concat(parts, " "))
+end
+
+-- id отслеживаемых отрядов (живых) по возрастанию; мёртвые записи убираются.
+function list()
+	local ids = {}
+	local t = tracked()
+	for id in pairs(t) do
+		if squad_object(id) then
+			ids[#ids + 1] = id
+		else
+			t[id] = nil
+		end
+	end
+	table.sort(ids)
+	return ids
+end
+
+function remove(id)
+	local squad = squad_object(id)
+	tracked()[id] = nil
+	if not squad then
+		return false
+	end
+	alife_release(squad)
+	zch_main.log("squad removed: id=%s", id)
+	return true
+end
+
+function find(id)
+	return squad_object(id)
+end

@@ -15,6 +15,11 @@
 	  zch tp x y z        — телепорт с затемнением внутри уровня
 	  zch smarts [текст]  — смарт-террейны текущего уровня (полный список в логе)
 	  zch tp_smart имя    — к смарту; на другом уровне — переход с загрузкой
+	  zch squad spawn секция [смарт] — отряд на смарте (по умолчанию ближайший), удержание на нём
+	  zch squad list      — отряды режима (подробно в логе)
+	  zch squad free id   — снять удержание (отряд снова живёт по A-Life)
+	  zch squad hold id [смарт] — снова удерживать (на его смарте или на указанном)
+	  zch squad remove id|all — удалить отряд(ы)
 
 	Телепорт начинается после закрытия меню отладки.
 ]]
@@ -86,6 +91,101 @@ function subcommands.tp_smart(args)
 		return "zch tp_smart: rejected, see log"
 	end
 	return "zch tp_smart := " .. zch_travel.format_point(p)
+end
+
+local squad_cmds = {}
+
+function squad_cmds.spawn(args)
+	local section = args[1]
+	if not section then
+		return "zch squad spawn: usage zch squad spawn <squad_section> [smart_name]"
+	end
+	local smart = args[2]
+	local dist = nil
+	if not smart then
+		local nearest
+		nearest, dist = zch_squad.nearest_smart(db.actor:position())
+		if not nearest then
+			return "zch squad spawn: no smart on this level"
+		end
+		smart = nearest:name()
+	end
+	local squad, err = zch_squad.spawn(section, smart)
+	if not squad then
+		return "zch squad spawn: " .. err
+	end
+	return string.format("zch squad spawn := id=%s, %s members at %s%s", squad.id, squad:npc_count(), smart,
+		dist and string.format(" (%.0fm away)", dist) or "")
+end
+
+function squad_cmds.list()
+	local ids = zch_squad.list()
+	local short = {}
+	for _, id in ipairs(ids) do
+		local info = zch_squad.describe(id)
+		zch_main.log("%s", zch_squad.format_info(info))
+		short[#short + 1] = string.format("%s:%s/%s@%s", id, info.count, tostring(info.online and "on" or "off"),
+			info.scripted_target)
+	end
+	if #ids == 0 then
+		return "zch squad list := none"
+	end
+	return "zch squad list := " .. table.concat(short, ", ") .. " (details in log)"
+end
+
+local function squad_arg(args)
+	local id = tonumber(args[1])
+	local squad = id and zch_squad.find(id)
+	return squad, id
+end
+
+function squad_cmds.free(args)
+	local squad, id = squad_arg(args)
+	if not squad then
+		return "zch squad free: squad not found: " .. tostring(args[1])
+	end
+	zch_squad.release_hold(squad)
+	zch_main.log("squad %s: hold released", id)
+	return "zch squad free := " .. id
+end
+
+function squad_cmds.hold(args)
+	local squad, id = squad_arg(args)
+	if not squad then
+		return "zch squad hold: squad not found: " .. tostring(args[1])
+	end
+	local name = args[2] or (squad.smart_id and squad.smart_id ~= 65535 and alife_object(squad.smart_id):name())
+	local smart = name and SIMBOARD.smarts_by_names[name]
+	if not smart then
+		return "zch squad hold: smart not found: " .. tostring(name)
+	end
+	zch_squad.hold(squad, smart)
+	zch_main.log("squad %s: hold at %s", id, name)
+	return "zch squad hold := " .. id .. " @ " .. name
+end
+
+function squad_cmds.remove(args)
+	if args[1] == "all" then
+		local ids = zch_squad.list()
+		for _, id in ipairs(ids) do
+			zch_squad.remove(id)
+		end
+		return string.format("zch squad remove := %d removed", #ids)
+	end
+	local id = tonumber(args[1])
+	if not (id and zch_squad.remove(id)) then
+		return "zch squad remove: squad not found: " .. tostring(args[1])
+	end
+	return "zch squad remove := " .. id
+end
+
+function subcommands.squad(args)
+	local sub = table.remove(args, 1)
+	local fn = sub and squad_cmds[string.lower(sub)]
+	if not fn then
+		return "zch squad := spawn <section> [smart] | list | free <id> | hold <id> [smart] | remove <id|all>"
+	end
+	return fn(args)
 end
 
 function subcommands.status()
