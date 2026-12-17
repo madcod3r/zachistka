@@ -1,0 +1,19 @@
+--[[
+	Зачистка (zch) — точка входа режима.
+	Этап 0.1: только проверка, что мод подхватывается игрой.
+	Флаг режима, состояние и колбэки — шаг 0.3.
+]]
+
+LOG_PREFIX = "[zch] "
+
+function log(fmt, ...)
+	printf(LOG_PREFIX .. fmt, ...)
+end
+
+local function on_game_load()
+	log("loaded, level=%s", level.name())
+end
+
+function on_game_start()
+	RegisterScriptCallback("on_game_load", on_game_load)
+end

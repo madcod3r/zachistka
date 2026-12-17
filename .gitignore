@@ -1,0 +1,6 @@
+# MO2 пишет свой meta.ini в папку мода
+mod/meta.ini
+# Распакованный справочник Anomaly и логи — не в репозитории
+anomaly-unpacked/
+*.log
+.DS_Store
