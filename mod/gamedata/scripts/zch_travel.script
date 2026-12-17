@@ -80,6 +80,8 @@ end
 -- Перенос внутри уровня
 -------------------------------------------------------------------------------
 
+local CHANGE_LEVEL_TIMEOUT_SEC = 15
+
 local function release(on_done)
 	level.enable_input()
 	busy = false
@@ -146,6 +148,15 @@ function change_level(target)
 	busy = true
 	zch_main.log("change level -> %s", format_point(target))
 	ChangeLevel(to_vector(target), target.lvid, target.gvid, VEC_ZERO, true)
+	-- При удачном переходе скрипты перезагрузятся и таймер не сработает. Если переход сорвался
+	-- (в игре такое было из-за ошибки при сохранении), снимаем флаг, иначе все переносы залипнут.
+	CreateTimeEvent(TIMER_EVENT, "level_change_timeout", CHANGE_LEVEL_TIMEOUT_SEC, function()
+		if busy then
+			busy = false
+			zch_main.log("! change level did not happen, travel unlocked")
+		end
+		return true
+	end)
 	return true
 end
 

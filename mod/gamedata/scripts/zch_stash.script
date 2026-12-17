@@ -13,7 +13,6 @@
 ]]
 
 BOX_SECTION = "inv_backpack"
-local MAX_ID = 65534
 
 local function tracked()
 	local st = zch_main.state()
@@ -45,26 +44,21 @@ function is_box(id)
 	return se ~= nil and se:section_name() == BOX_SECTION
 end
 
--- Предметы ящика (серверные объекты). Ящик в сети — через сам ящик; вне сети — обход всех id.
+-- Предметы ящика (серверные объекты). Только для ящика в сети: обход всех id в игре ломался
+-- (ошибка luabind в alife():object → окно фатальной ошибки GAMMA). Ящик вне сети → nil.
 function items_of(box_id)
+	local box = level.object_by_id(box_id)
+	if not box then
+		return nil
+	end
 	local list = {}
 	local sim = alife()
-	local box = level.object_by_id(box_id)
-	if box then
-		box:iterate_inventory_box(function(_, item)
-			local se = sim:object(item:id())
-			if se then
-				list[#list + 1] = se
-			end
-		end, box)
-	else
-		for id = 1, MAX_ID do
-			local se = sim:object(id)
-			if se and se.parent_id == box_id then
-				list[#list + 1] = se
-			end
+	box:iterate_inventory_box(function(_, item)
+		local se = sim:object(item:id())
+		if se then
+			list[#list + 1] = se
 		end
-	end
+	end, box)
 	table.sort(list, function(a, b) return a:section_name() < b:section_name() end)
 	return list
 end
@@ -181,30 +175,32 @@ function apply_pending()
 	end
 end
 
--- B: скопировать содержимое в новый ящик в точке. Возвращает id нового ящика и число предметов.
-function copy(box_id, point)
-	if not is_box(box_id) then
-		return nil, "not a stash: " .. tostring(box_id)
+-- B: пересоздать все предметы ящика на месте (тот же ящик, он в сети). Проверка сериализации
+-- без смены уровня: копия в ящик на другом уровне в игре ломала сохранение и смену уровня.
+-- Возвращает число пересозданных предметов или nil и текст ошибки.
+function roundtrip(box_id)
+	local items = items_of(box_id)
+	if not items then
+		return nil, "stash is offline"
 	end
 	local entries = {}
-	for _, se in ipairs(items_of(box_id)) do
+	for _, se in ipairs(items) do
 		entries[#entries + 1] = serialize(se)
 	end
-	local new_id = create_box(point)
-	if not new_id then
-		return nil, "cannot create stash"
+	for _, se in ipairs(items) do
+		alife_release(se)
 	end
-	local box = alife_object(new_id)
+	local box = alife_object(box_id)
 	local n = 0
 	for _, entry in ipairs(entries) do
 		if restore(entry, box) then
 			n = n + 1
 		else
-			zch_main.log("stash copy: failed to restore %s", entry.section)
+			zch_main.log("! stash roundtrip: failed to restore %s", entry.section)
 		end
 	end
-	zch_main.log("stash %s copied to %s: %d/%d items", box_id, new_id, n, #entries)
-	return new_id, n
+	zch_main.log("stash %s roundtrip: %d/%d items", box_id, n, #entries)
+	return n
 end
 
 ---------------------------------------------------------------- описание для сравнения
@@ -258,6 +254,11 @@ function dump(box_id)
 	end
 	local se = alife_object(box_id)
 	local items = items_of(box_id)
+	if not items then
+		zch_main.log("stash %s at %s: offline, contents unknown", box_id, level_of_gvid(se.m_game_vertex_id))
+		return string.format("stash %s: %s, offline (contents visible when you are near)", box_id,
+			level_of_gvid(se.m_game_vertex_id))
+	end
 	zch_main.log("stash %s at %s (%s), online=%s, items=%d", box_id, level_of_gvid(se.m_game_vertex_id),
 		string.format("%.1f, %.1f, %.1f", se.position.x, se.position.y, se.position.z), tostring(se.online), #items)
 	for _, item in ipairs(items) do
@@ -304,4 +305,85 @@ end
 function on_game_start()
 	RegisterScriptCallback("actor_on_update", actor_on_update)
 	RegisterScriptCallback("on_game_load", on_game_load)
+end
+
+---------------------------------------------------------------- самопроверка (zch test stash)
+
+-- Тестовое содержимое: ствол с износом, частично заряженный, с деталями; пачка патронов; аптечка.
+local TEST_ITEMS = {
+	{ section = "wpn_ak74", kind = "weapon", data = { condition = 0.73, ammo_elapsed = 13 },
+		se_data = { parts = { prt_w_barrel_1 = 87, prt_w_trigger_components_1 = 64 } } },
+	{ section = "ammo_5.45x39_fmj", kind = "ammo", data = { ammo_left = 17 } },
+	{ section = "medkit", kind = "item", data = { condition = 1 } },
+}
+
+local function fingerprints(box_id)
+	local out = {}
+	for _, se in ipairs(items_of(box_id) or {}) do
+		out[#out + 1] = fingerprint(se)
+	end
+	return out
+end
+
+-- Одна команда, дальше всё само (предметы появляются в ящике через кадр, поэтому шаги по таймеру):
+--   0 с: ящик рядом с игроком + тестовые предметы;
+--   1 с: отпечатки «до», пересоздание всех предметов;
+--   2 с: отпечатки «после», сравнение, итог на экран и в лог, сейв SELF_TEST_SAVE.
+SELF_TEST_SAVE = "zch_stash_test"
+local STEP_SEC = 1
+local test = nil   -- { box_id, before }
+
+local function report(text)
+	zch_main.log("stash test: %s", text)
+	actor_menu.set_msg(1, "zch: " .. text, 10)
+end
+
+local function finish_step()
+	local after = fingerprints(test.box_id)
+	local before = test.before
+	for i, line in ipairs(before) do
+		zch_main.log("stash test before: %s", line)
+		zch_main.log("stash test after:  %s", after[i] or "-")
+	end
+	local same = #before > 0 and table.concat(before, "|") == table.concat(after, "|")
+	report(string.format("%s - stash %s, %d items, %s. Saved as %s", same and "OK" or "DIFF", test.box_id,
+		#before, same and "nothing lost" or "something changed, see log", SELF_TEST_SAVE))
+	test = nil
+	exec_console_cmd("save " .. SELF_TEST_SAVE)
+	return true
+end
+
+local function roundtrip_step()
+	test.before = fingerprints(test.box_id)
+	if #test.before == 0 then
+		report("FAIL - test items did not appear in the stash")
+		test = nil
+		return true
+	end
+	local n, err = roundtrip(test.box_id)
+	if not n then
+		report("FAIL - " .. tostring(err))
+		test = nil
+		return true
+	end
+	CreateTimeEvent("zch_stash", "finish", STEP_SEC, finish_step)
+	return true
+end
+
+-- Возвращает строку для консоли; итог появится на экране через пару секунд.
+function self_test()
+	if test then
+		return "stash test is already running"
+	end
+	local box_id = create_box(zch_travel.capture_actor_point())
+	if not box_id then
+		return "FAIL: cannot create stash"
+	end
+	local box = alife_object(box_id)
+	for _, entry in ipairs(TEST_ITEMS) do
+		restore(entry, box)
+	end
+	test = { box_id = box_id }
+	CreateTimeEvent("zch_stash", "roundtrip", STEP_SEC, roundtrip_step)
+	return "stash " .. box_id .. " created, result on screen in ~2 s"
 end

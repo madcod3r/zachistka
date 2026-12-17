@@ -25,8 +25,9 @@
 	  zch ai reset        — сбросить тревогу всех отрядов режима
 	  zch ai post id|near [hide] — NPC на пост в вашей текущей точке (near — ближайший NPC режима)
 	  zch silence         — убрать посторонние отряды сейчас (только при активном режиме)
-	  zch stash new | list | dump [id] | move <id> <smart|here> | copy <id> <smart|here>
-	                      — ящики хайдаута: создать, показать, перенести целиком, скопировать содержимое
+	  zch stash new | list | dump [id] | move <id> <smart|here>
+	                      — ящики хайдаута: создать, показать, перенести целиком
+	  zch test stash      — самопроверка сериализации ящика одной командой (итог на экране, сейв)
 	  zch test имя [nokit] — сценарий боя из configs\zch\test_scenarios.ltx (например, atp)
 
 	Телепорт начинается после закрытия меню отладки.
@@ -292,6 +293,9 @@ end
 
 function subcommands.test(args)
 	local name = args[1]
+	if name and string.lower(name) == "stash" then
+		return "zch test stash := " .. zch_stash.self_test()
+	end
 	if not name then
 		return "zch test: usage zch test <scenario> [nokit]; scenarios: configs\\zch\\test_scenarios.ltx (atp)"
 	end
@@ -348,23 +352,11 @@ function stash_cmds.move(args)
 	return "zch stash move: " .. r
 end
 
-function stash_cmds.copy(args)
-	local point = stash_point(args[2])
-	if not point then
-		return "zch stash copy: smart not found"
-	end
-	local new_id, n = zch_stash.copy(tonumber(args[1]), point)
-	if not new_id then
-		return "zch stash copy: " .. tostring(n)
-	end
-	return string.format("zch stash copy := new stash %s on %s, %d items", new_id, tostring(point.level), n)
-end
-
 function subcommands.stash(args)
 	local sub = table.remove(args, 1)
 	local fn = sub and stash_cmds[string.lower(sub)]
 	if not fn then
-		return "zch stash := new | list | dump [id] | move <id> <smart|here> | copy <id> <smart|here>"
+		return "zch stash := new | list | dump [id] | move <id> <smart|here>  (check: zch test stash)"
 	end
 	return fn(args)
 end

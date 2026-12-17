@@ -68,6 +68,9 @@ assert(zch("smarts nothing"):find(":= 0 on l01_escape", 1, true))
 -- tp_smart на этом уровне — телепорт; на другом — ChangeLevel
 zch("tp_smart esc_smart_a"); run_timers(); assert(actor.pos.x == 10 and changed == nil)
 zch("tp_smart gar_smart_b"); assert(changed and changed.lvid == 8 and changed.gvid == 2 and changed.anim == true)
+-- переход сорвался (скрипты не перезагрузились): пока таймаут не прошёл — занято, потом — свободно
+assert(zch_travel.is_busy() and #timers == 1 and timers[1].sec == 15)
+run_timers(); assert(not zch_travel.is_busy(), "travel unlocked after failed level change")
 -- точка вне AI-сетки: предупреждение, но перенос выполняется
 load_mod("zch_travel"); load_mod("zch_debug") -- сбросить busy после ChangeLevel (в игре — перезагрузка скриптов)
 zch("tp 9999 0 0"); run_timers(); assert(actor.pos.x == 9999)

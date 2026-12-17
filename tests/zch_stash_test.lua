@@ -44,6 +44,12 @@ function game_graph() return { vertex = function(_, g) return { level_id = funct
 local gs = { se_object = {}, zch = { schema = 1, enabled = true } }
 alife_storage_manager = { get_state = function() return gs end }
 axr_main = { config = { r_value=function() end, w_value=function() end, save=function() end } }
+local timers, msgs, console = {}, {}, {}
+function CreateTimeEvent(ev, act, sec, f, ...) timers[#timers + 1] = { f = f, p = { ... } } end
+local function run_timers() while #timers > 0 do local t = table.remove(timers, 1); t.f(unpack(t.p)) end end
+actor_menu = { set_msg = function(_, text) msgs[#msgs + 1] = text end }
+function exec_console_cmd(c) console[#console + 1] = c end
+function alife_release(se) objects[se.id] = nil end
 local callbacks = {}
 function RegisterScriptCallback(name, fn) callbacks[name] = fn end
 local now = 0
@@ -79,41 +85,52 @@ gs.se_object[gun.id] = { name = "gun", parts = { barrel = 0.9, trigger = 0.7 } }
 local ammo = new_obj("ammo_5.45x39_fmj", vector(), 11, 22, box_id); ammo.data = { condition = 1, upgrades = {}, ammo_left = 17 }
 new_obj("medkit", vector(), 11, 22, box_id)
 new_obj("medkit", vector(), 11, 22, 999)   -- чужой предмет
-assert(#zch_stash.items_of(box_id) == 3)
 
+-- ящик вне сети: содержимое не перебираем (обход всех id в игре ломался)
+assert(zch_stash.items_of(box_id) == nil)
+assert(zch("stash dump"):find("offline"))
+assert(select(2, zch_stash.roundtrip(box_id)) == "stash is offline")
+
+-- ящик в сети
+online_boxes[box_id] = true; objects[box_id].online = true
+assert(#zch_stash.items_of(box_id) == 3)
 local fp_gun = zch_stash.fingerprint(gun)
 assert(fp_gun == "wpn_ak74 cond=0.830 upg=up_a,up_b ammo=27/27 type=1 addons=4 parts=barrel=0.90,trigger=0.70", fp_gun)
 assert(zch_stash.fingerprint(ammo):find("left=17"))
 assert(zch("stash dump"):find("3 items"))
 
--- B: копия в ящик на другом уровне — отпечатки совпадают, детали перенесены на новый id
-local r = zch("stash copy " .. box_id .. " gar_smart_terrain_1_5")
-local new_box = tonumber(r:match("new stash (%d+)")); assert(r:find("l02_garbage") and r:find("3 items"))
-local before, after = {}, {}
-for _, se in ipairs(zch_stash.items_of(box_id)) do before[#before + 1] = zch_stash.fingerprint(se) end
-for _, se in ipairs(zch_stash.items_of(new_box)) do after[#after + 1] = zch_stash.fingerprint(se); assert(registered[se.id]) end
-assert(table.concat(before, "|") == table.concat(after, "|"), "copy keeps everything")
-local new_gun = zch_stash.items_of(new_box)[3]; assert(new_gun.sec == "wpn_ak74" and new_gun.id ~= gun.id)
-gs.se_object[new_gun.id].parts.barrel = 0.1; assert(gs.se_object[gun.id].parts.barrel == 0.9, "deep copy")
+-- пересоздание на месте: новые id, те же отпечатки, детали скопированы глубоко
+local function fps() local t = {}; for _, se in ipairs(zch_stash.items_of(box_id)) do t[#t + 1] = zch_stash.fingerprint(se) end; return table.concat(t, "|") end
+local before = fps()
+assert(zch_stash.roundtrip(box_id) == 3)
+assert(objects[gun.id] == nil, "old gun released")
+assert(fps() == before, "roundtrip keeps everything")
+local new_gun = zch_stash.items_of(box_id)[3]; assert(new_gun.sec == "wpn_ak74" and registered[new_gun.id])
+new_gun.data.condition = 0.5; gs.se_object[new_gun.id].parts.barrel = 0.1
+assert(gs.se_object[gun.id].parts.barrel == 0.9, "deep copy of parts")
 
--- ящик в сети: предметы через сам ящик, то же содержимое
-online_boxes[box_id] = true; objects[box_id].online = true
-assert(#zch_stash.items_of(box_id) == 3)
+-- самопроверка одной командой: ящик создаётся вне сети, через кадр он в сети
+local orig_create = zch_stash.create_box
+zch_stash.create_box = function(p) local id = orig_create(p); online_boxes[id] = true; objects[id].online = true; return id end
+local r = zch("test stash"); assert(r:find("result on screen"))
+assert(zch("test stash"):find("already running"))
+run_timers()
+assert(msgs[#msgs]:find("^zch: OK %- stash %d+, 3 items, nothing lost"), msgs[#msgs])
+assert(console[#console] == "save zch_stash_test")
+zch_stash.create_box = orig_create
+
 -- A: ящик в сети не переносится сразу, а ставится в очередь
 assert(zch("stash move " .. box_id .. " gar_smart_terrain_1_5"):find("queued"))
 assert(teleported == nil)
 now = 1000; callbacks.actor_on_update(); assert(teleported == nil, "still online")
--- после загрузки другого уровня ящик вне сети — перенос выполняется
 online_boxes[box_id] = nil; objects[box_id].online = false
 callbacks.on_game_load(); now = 1100; callbacks.actor_on_update()
 assert(teleported.id == box_id and teleported.gvid == 600 and teleported.lvid == 77)
 assert(next(gs.zch.stash_moves) == nil, "queue cleared")
--- ящик вне сети переносится сразу
 assert(zch("stash move " .. box_id .. " here"):find("l01_escape") and teleported.gvid == 22)
 assert(zch("stash move 12345 here"):find("not a stash"))
-assert(zch("stash copy " .. box_id .. " nowhere"):find("smart not found"))
-assert(zch("stash list"):find(box_id .. ", " .. new_box))
--- лог: штатный printf понимает только %s, наши %d должны быть уже подставлены
+assert(zch("stash move " .. box_id .. " nowhere"):find("smart not found"))
+assert(zch("stash list"):find(tostring(box_id)))
+assert(zch("stash"):find("test stash"))
 assert(not zch_main.format("items=%d", 3):find("%%"))
-assert(zch("stash"):find("new | list"))
 print("ALL OK")
