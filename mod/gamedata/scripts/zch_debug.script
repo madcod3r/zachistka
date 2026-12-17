@@ -27,7 +27,10 @@
 	  zch silence         — убрать посторонние отряды сейчас (только при активном режиме)
 	  zch stash new | list | dump [id] | move <id> <smart|here>
 	                      — ящики хайдаута: создать, показать, перенести целиком
-	  zch test stash      — самопроверка сериализации ящика одной командой (итог на экране, сейв)
+	  zch test stash      — проверка переноса ящика на Свалку одной командой (итог на экране)
+	  zch spot группа вид [метка] — записать текущую точку в appdata/logs/zch_spots.txt
+	                      (виды: entry back enemy spawn portal box; группа латиницей: atp, hideout)
+	  zch spot list [группа] | undo — показать точки / убрать последнюю
 	  zch test имя [nokit] — сценарий боя из configs\zch\test_scenarios.ltx (например, atp)
 
 	Телепорт начинается после закрытия меню отладки.
@@ -359,6 +362,35 @@ function subcommands.stash(args)
 		return "zch stash := new | list | dump [id] | move <id> <smart|here>  (check: zch test stash)"
 	end
 	return fn(args)
+end
+
+function subcommands.spot(args)
+	local first = args[1] and string.lower(args[1])
+	if not first then
+		return "zch spot := <group> <kind> [label] | list [group] | undo   kinds: " .. zch_spots.kinds_help()
+	end
+	if first == "undo" then
+		local removed = zch_spots.undo()
+		if removed then
+			zch_main.log("spot removed: %s", removed)
+		end
+		return "zch spot undo := " .. (removed or "nothing to remove")
+	end
+	if first == "list" then
+		local lines = zch_spots.list(args[2] and string.lower(args[2]))
+		for _, line in ipairs(lines) do
+			zch_main.log("spot: %s", line)
+		end
+		return string.format("zch spot list := %d spots (in log)%s", #lines,
+			#lines > 0 and ", last: " .. lines[#lines] or "")
+	end
+	local kind = args[2] and string.lower(args[2])
+	local key, line = zch_spots.add(first, kind, table.concat(args, "_", 3), zch_travel.capture_actor_point())
+	if not key then
+		return "zch spot: " .. line .. "; kinds: " .. zch_spots.kinds_help()
+	end
+	zch_main.log("spot: %s", line)
+	return "zch spot := " .. line
 end
 
 function subcommands.silence()

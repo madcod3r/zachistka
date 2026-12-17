@@ -1,0 +1,119 @@
+--[[
+	Зачистка (zch) — разметка точек на уровне (шаг 0.9). Только для разработки.
+
+	Игрок встаёт на место, смотрит куда нужно и вводит `zch spot <группа> <вид> [метка]`.
+	Точка (позиция, направление взгляда, lvid/gvid, уровень) дописывается строкой в
+	ANOMALY/appdata/logs/zch_spots.txt — оттуда разметка переносится в данные мода (этап 1).
+
+	Формат строки:  <группа>.<вид>.<n> = x, y, z, yaw, lvid, gvid, level ; метка
+	  группа — энкаунтер или хайдаут латиницей: atp, elevator, hideout ...
+	  n — номер по порядку внутри группы и вида, считается по файлу.
+]]
+
+SPOTS_FILE = "zch_spots.txt"
+
+KINDS = {
+	entry = "landing point (portal entry), look towards the target",
+	back = "return portal after clear-out",
+	enemy = "enemy position",
+	spawn = "player start / arrival point in the hideout",
+	portal = "where the outgoing portal opens in the hideout",
+	box = "personal stash box in the hideout",
+}
+
+local function path()
+	return getFS():update_path("$logs$", SPOTS_FILE)
+end
+
+local function read_lines()
+	local lines = {}
+	local f = io.open(path(), "r")
+	if not f then
+		return lines
+	end
+	for line in f:lines() do
+		if line ~= "" then
+			lines[#lines + 1] = line
+		end
+	end
+	f:close()
+	return lines
+end
+
+local function write_lines(lines)
+	local f = assert(io.open(path(), "w"))
+	for _, line in ipairs(lines) do
+		f:write(line, "\n")
+	end
+	f:close()
+end
+
+local function next_number(lines, prefix)
+	local n = 0
+	for _, line in ipairs(lines) do
+		if line:sub(1, #prefix) == prefix then
+			n = n + 1
+		end
+	end
+	return n + 1
+end
+
+-- Метка: только латиница, цифры, _ и - (строки движка в cp1251, кириллица в файле не нужна).
+local function clean_label(label)
+	if not label or label == "" then
+		return nil
+	end
+	return (label:gsub("[^%w_%-]", "_"))
+end
+
+-- Добавить точку. Возвращает ключ и строку или nil и текст ошибки.
+function add(group, kind, label, point)
+	if not (group and group:match("^[a-z0-9_]+$")) then
+		return nil, "group must be latin lowercase, digits, _ (e.g. atp)"
+	end
+	if not KINDS[kind] then
+		return nil, "unknown kind '" .. tostring(kind) .. "'"
+	end
+	local lines = read_lines()
+	local prefix = group .. "." .. kind .. "."
+	local key = prefix .. next_number(lines, prefix)
+	local line = string.format("%s = %.2f, %.2f, %.2f, %.3f, %s, %s, %s", key, point.x, point.y, point.z,
+		point.yaw or 0, tostring(point.lvid), tostring(point.gvid), tostring(point.level))
+	label = clean_label(label)
+	if label then
+		line = line .. " ; " .. label
+	end
+	lines[#lines + 1] = line
+	write_lines(lines)
+	return key, line
+end
+
+-- Убрать последнюю точку. Возвращает удалённую строку или nil.
+function undo()
+	local lines = read_lines()
+	local last = table.remove(lines)
+	if last then
+		write_lines(lines)
+	end
+	return last
+end
+
+-- Точки (строки), по желанию только одной группы.
+function list(group)
+	local out = {}
+	for _, line in ipairs(read_lines()) do
+		if not group or line:sub(1, #group + 1) == group .. "." then
+			out[#out + 1] = line
+		end
+	end
+	return out
+end
+
+function kinds_help()
+	local names = {}
+	for name in pairs(KINDS) do
+		names[#names + 1] = name
+	end
+	table.sort(names)
+	return table.concat(names, " | ")
+end
