@@ -61,7 +61,7 @@ local MIGRATIONS = {}
 local function migrate(st)
 	local from = st.schema or 0
 	if from > SCHEMA_VERSION then
-		log("! state schema %s is newer than mod (%s): старый мод на новом сейве?", from, SCHEMA_VERSION)
+		log("! state schema %s is newer than mod (%s): old mod on a newer save?", from, SCHEMA_VERSION)
 		return
 	end
 	while (st.schema or 0) < SCHEMA_VERSION do
@@ -137,7 +137,7 @@ local function consume_config_flag()
 		return
 	end
 	if not USE_MARSHAL then
-		log("! marshal недоступен: состояние режима не сохранится")
+		log("! marshal unavailable: mode state will not be saved")
 		return
 	end
 	enable("new game")
