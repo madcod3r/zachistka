@@ -1,0 +1,61 @@
+--[[
+	Зачистка (zch) — без мусора для крафта в инвентаре (решение автора 2026-12-18).
+
+	GAMMA после аптечек и стимуляторов выдаёт пустую банку, шприц, плёнку, текстолит (DLTX Minimodpack
+	«more drops from drugs», itms_manager). В режиме крафта нет — такие предметы (список [junk] items
+	в economy.ltx) удаляются, как только попали в инвентарь игрока (actor_on_item_take), откуда бы ни
+	взялись: от аптечки или с трупа.
+]]
+
+local REMOVE_DELAY_S = 0
+local cache = nil
+
+local function trim(v)
+	return (string.gsub(v or "", "^%s*(.-)%s*$", "%1"))
+end
+
+function junk()
+	if cache then
+		return cache
+	end
+	cache = {}
+	local f = ini_file(zch_economy.ECONOMY_LTX)
+	for raw in string.gmatch(f:r_string_ex("junk", "items") or "", "[^,]+") do
+		local s = trim(raw)
+		if s ~= "" then
+			cache[s] = true
+		end
+	end
+	return cache
+end
+
+function is_junk(section)
+	return section ~= nil and junk()[section] == true
+end
+
+local function remove(id, section)
+	local se = alife_object(id)
+	if se then
+		alife_release(se)
+		zch_main.dbg("junk: %s %s removed", section, id)
+	end
+end
+
+local function on_take(obj)
+	if not (obj and zch_main.is_active()) then
+		return
+	end
+	local section, id = obj:section(), obj:id()
+	if not is_junk(section) then
+		return
+	end
+	-- не из колбэка движка: удалить на следующем кадре
+	CreateTimeEvent("zch_junk", "remove_" .. id, REMOVE_DELAY_S, function()
+		remove(id, section)
+		return true
+	end)
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_item_take", on_take)
+end

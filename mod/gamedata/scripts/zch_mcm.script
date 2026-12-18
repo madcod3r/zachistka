@@ -15,8 +15,8 @@
 	  любому торговцу.
 	Мир (zch_hazards): no_radiation — поля радиации выключены; anomaly_radius — аномалии в этом радиусе
 	  от входов энкаунтеров, точки высадки и постов выключены, м (0 — не трогать).
-	Клавиша (шаг 2.6+): key_encounters — окно «Энкаунтеры» (zch_ui); только в режиме, без открытых меню,
-	не во время боя и переноса. Пункт в КПК — этап 3.
+	Клавиши окна нет (решение автора 2026-12-18: энкаунтеры и челленджи — только в КПК, вкладка
+	«Зачистка» и карта; отдельное окно — отладочная команда `zch ui`).
 	Отладка: подробный лог; кнопки «мгновенная зачистка» и «к энкаунтеру» (только в режиме, на уровне).
 
 	Без MCM — значения по умолчанию (defaults). get(key) — значение настройки.
@@ -39,7 +39,6 @@ defaults = {
 	price_buy = 1.0,
 	price_sell = 1.0,
 	price_gear = 1.0,
-	key_encounters = DIK_keys and DIK_keys.DIK_F8 or -1,
 	debug_log = true,
 }
 
@@ -85,7 +84,6 @@ function on_mcm_load()
 		{ id = "challenge_min_hp", type = "track", val = 2, min = 10, max = 95, step = 5, def = defaults.challenge_min_hp },
 		{ id = "no_radiation", type = "check", val = 1, def = defaults.no_radiation },
 		{ id = "anomaly_radius", type = "track", val = 2, min = 0, max = 50, step = 5, def = defaults.anomaly_radius },
-		{ id = "key_encounters", type = "key_bind", val = 2, def = defaults.key_encounters },
 		{ id = "line_prices", type = "line" },
 		{ id = "price_buy", type = "track", val = 2, min = 0.1, max = 3, step = 0.05, prec = 2, def = defaults.price_buy },
 		{ id = "price_sell", type = "track", val = 2, min = 0.1, max = 3, step = 0.05, prec = 2, def = defaults.price_sell },
@@ -95,37 +93,6 @@ function on_mcm_load()
 		{ id = "btn_clear", type = "button", functor = { btn_clear }, precondition = { in_mode } },
 		{ id = "btn_to_encounter", type = "button", functor = { btn_to_encounter }, precondition = { in_mode } },
 	} }
-end
-
----------------------------------------------------------------- клавиша окна «Энкаунтеры»
-
--- Можно открыть окно? -> nil или id строки с причиной (пусто — молча не открывать).
-function encounters_blocked()
-	if not (level.present() and db.actor and db.actor:alive() and zch_main.is_active()) then
-		return ""
-	end
-	if actor_menu and actor_menu.get_last_mode and actor_menu.get_last_mode() ~= 0 then
-		return ""
-	end
-	if zch_fight.current() then
-		return "st_zch_key_fight"
-	end
-	if zch_travel.is_busy() then
-		return ""
-	end
-	return nil
-end
-
-local function on_key_press(key)
-	if key ~= tonumber(get("key_encounters")) then
-		return
-	end
-	local why = encounters_blocked()
-	if why == nil then
-		zch_ui.open()   -- модуль окна грузится здесь, не на старте игры
-	elseif why ~= "" then
-		actor_menu.set_msg(1, game.translate_string(why), 4)
-	end
 end
 
 local function apply_options()
@@ -139,5 +106,4 @@ end
 function on_game_start()
 	RegisterScriptCallback("on_option_change", on_option_change)
 	RegisterScriptCallback("on_game_load", apply_options)
-	RegisterScriptCallback("on_key_press", on_key_press)
 end

@@ -48,11 +48,8 @@
 	<string id="st_zch_pda_busy">
 		<text>Wait: a transfer is in progress.</text>
 	</string>
-	<string id="st_zch_map_hint">
-		<text>Right click: land here</text>
-	</string>
 	<string id="st_zch_map_land">
-		<text>Land:</text>
+		<text>Start the sweep</text>
 	</string>
 	<string id="st_zch_ui_hint">
 		<text>Pick an encounter and a landing point.</text>
@@ -263,12 +260,6 @@
 	</string>
 	<string id="ui_mcm_zch_price_gear_desc">
 		<text>Price of weapons, armor and helmets sold to any trader in the mode (on top of the base factor in economy.ltx).</text>
-	</string>
-	<string id="ui_mcm_zch_key_encounters">
-		<text>Encounters window key</text>
-	</string>
-	<string id="ui_mcm_zch_key_encounters_desc">
-		<text>Opens the Encounters window in the mode (not during a fight).</text>
 	</string>
 	<string id="st_zch_key_fight">
 		<text>Finish the current encounter first.</text>

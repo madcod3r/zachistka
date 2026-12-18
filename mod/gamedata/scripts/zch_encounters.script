@@ -347,10 +347,14 @@ function composition(enc)
 end
 
 -- Игровое название энкаунтера: название смарта на карте КПК.
+-- Название смарта без зоны: «Кордон. Элеватор» -> «Элеватор» (зона и так ясна, решение автора 2026-12-18).
 function title(enc)
 	local id = "st_" .. tostring(enc.smart) .. "_name"
 	local text = game.translate_string(id)
-	return (text and text ~= id) and text or enc.group
+	if not text or text == id then
+		return enc.group
+	end
+	return string.match(text, "^[^%.]+%.%s+(.+)$") or text
 end
 
 -- Подпись энкаунтера (список окна, метка на карте): "Хутор **" или "Хутор ** (зачищен)".

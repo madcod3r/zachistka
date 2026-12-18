@@ -1,0 +1,7 @@
+<w>
+	<!-- Zachistka (zch): own UI icons (textures\ui\ui_zch_icons.dds, tools/icons/make_zch_icons.py). -->
+	<file name="ui\ui_zch_icons">
+		<texture id="ui_zch_enc_spot" x="64" y="0" width="32" height="32" />
+		<texture id="ui_zch_enc_cleared_spot" x="96" y="0" width="32" height="32" />
+	</file>
+</w>

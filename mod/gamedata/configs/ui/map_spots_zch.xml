@@ -1,14 +1,16 @@
 <!-- Zachistka (zch): PDA map spots of encounters (stage 3). Included into ui\map_spots*.xml by
-     modxml_zch.script (DXML), like Milspec PDA does. Red - not cleared, green - cleared. -->
+     modxml_zch.script (DXML), like Milspec PDA does. Red target - not cleared, green check - cleared
+     (own icons, textures_descr\ui_zch.xml). location_level 10 - above the campfires of mod 226 (1), so the
+     encounter is drawn over a campfire and gets the hover. -->
 <zch_enc_location>
 	<level_map spot="zch_enc_spot"/>
 </zch_enc_location>
-<zch_enc_spot width="22" height="22" stretch="1" alignment="c" location_level="-1">
-	<texture r="255" g="90" b="70">ui_inGame2_PDA_icon_Stalker_Special</texture>
+<zch_enc_spot width="30" height="30" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_enc_spot</texture>
 </zch_enc_spot>
 <zch_enc_cleared_location>
 	<level_map spot="zch_enc_cleared_spot"/>
 </zch_enc_cleared_location>
-<zch_enc_cleared_spot width="22" height="22" stretch="1" alignment="c" location_level="-1">
-	<texture r="120" g="230" b="120">ui_inGame2_PDA_icon_Stalker_Special</texture>
+<zch_enc_cleared_spot width="30" height="30" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_enc_cleared_spot</texture>
 </zch_enc_cleared_spot>

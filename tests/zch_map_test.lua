@@ -48,12 +48,12 @@ end }
 local M = load("zch_map")
 M.on_game_start(); M.on_game_start()
 
--- 1. метки: красная / зелёная, подсказка — подпись + правый клик; энкаунтер без смарта пропущен
+-- 1. метки: красная / зелёная, подсказка — только подпись; энкаунтер без смарта пропущен
 callbacks.actor_on_first_update()
 assert(spots[101][M.SPOT_CLEARED] and not spots[101][M.SPOT], "cleared -> green")
 assert(spots[102][M.SPOT] and not spots[102][M.SPOT_CLEARED], "not cleared -> red")
-assert(spots[101][M.SPOT_CLEARED] == "T_atp ** st_zch_ui_cleared\nst_zch_map_hint", spots[101][M.SPOT_CLEARED])
-assert(spots[102][M.SPOT] == "T_farm *\nst_zch_map_hint")
+assert(spots[101][M.SPOT_CLEARED] == "T_atp ** st_zch_ui_cleared", spots[101][M.SPOT_CLEARED])
+assert(spots[102][M.SPOT] == "T_farm *", "hint: just the label")
 statuses.farm = "cleared"; assert(M.refresh() == 2)
 assert(spots[102][M.SPOT_CLEARED] and not spots[102][M.SPOT], "status change -> recolored, old spot removed")
 active = false; assert(M.refresh() == 0, "mode off: no spots")
@@ -67,7 +67,7 @@ active = true; items = {}
 pda.property_box_add_properties(box, 999, "l01_escape", "")
 assert(#items == 0 and remembered == 999, "mode: other spots - no items, id still remembered")
 pda.property_box_add_properties(box, 101, "l01_escape", "")
-assert(#items == 1 and items[1] == "st_zch_map_land T_atp" and remembered == 101, "mode: only ours")
+assert(#items == 1 and items[1] == "st_zch_map_land" and remembered == 101, "mode: only ours")
 
 -- 3. клик: портал на первую точку, КПК закрыт; ошибка — сообщение; чужой пункт — ничего
 local chosen, closed, msg
@@ -75,10 +75,10 @@ zch_ui = { try_choose = function(g, i) chosen = g .. ":" .. i; return nil end, c
 actor_menu = { set_msg = function(_, t) msg = t end }
 callbacks.map_spot_menu_property_clicked(box, 101, "l01_escape", "fast travel")
 assert(chosen == nil)
-callbacks.map_spot_menu_property_clicked(box, 101, "l01_escape", "st_zch_map_land T_atp")
+callbacks.map_spot_menu_property_clicked(box, 101, "l01_escape", "st_zch_map_land")
 assert(chosen == "atp:1" and closed and msg == "st_zch_ui_opened")
 closed = nil
 zch_ui.try_choose = function() return "st_zch_key_fight" end
-callbacks.map_spot_menu_property_clicked(box, 102, "l01_escape", "st_zch_map_land T_farm")
+callbacks.map_spot_menu_property_clicked(box, 102, "l01_escape", "st_zch_map_land")
 assert(not closed and msg == "st_zch_key_fight" and logged[#logged]:find("st_zch_key_fight"))
 print("ALL OK")

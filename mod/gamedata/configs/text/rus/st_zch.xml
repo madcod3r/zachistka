@@ -48,11 +48,8 @@
 	<string id="st_zch_pda_busy">
 		<text>Подожди: идёт перенос.</text>
 	</string>
-	<string id="st_zch_map_hint">
-		<text>Правый клик: высадиться</text>
-	</string>
 	<string id="st_zch_map_land">
-		<text>Высадиться:</text>
+		<text>Начать зачистку</text>
 	</string>
 	<string id="st_zch_ui_hint">
 		<text>Выберите энкаунтер и точку высадки.</text>
@@ -263,12 +260,6 @@
 	</string>
 	<string id="ui_mcm_zch_price_gear_desc">
 		<text>Цена стволов, брони и шлемов при продаже любому торговцу в режиме (поверх базового множителя в economy.ltx).</text>
-	</string>
-	<string id="ui_mcm_zch_key_encounters">
-		<text>Клавиша окна «Энкаунтеры»</text>
-	</string>
-	<string id="ui_mcm_zch_key_encounters_desc">
-		<text>Открывает окно «Энкаунтеры» в режиме (не во время боя).</text>
 	</string>
 	<string id="st_zch_key_fight">
 		<text>Сначала закончи текущий энкаунтер.</text>
