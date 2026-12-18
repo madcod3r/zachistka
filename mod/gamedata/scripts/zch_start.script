@@ -45,10 +45,9 @@ end
 function read_config()
 	local ini = ini_file(MODE_LTX)
 	return {
-		-- комплект: секция kit_<MCM kit> (pistol, shotgun, smg), иначе [start] kit
-		-- плюс [start] gear (броня и шлем) — к любому комплекту
-		kit = with_gear(zch_test.parse_kit(ini:r_string_ex("kit_" .. tostring(zch_mcm.get("kit")), "kit")
-			or ini:r_string_ex("start", "kit")), zch_test.parse_kit(ini:r_string_ex("start", "gear"))),
+		-- комплект [start] kit (всегда пистолет, выбора нет — решение автора 2026-12-18) + [start] gear
+		kit = with_gear(zch_test.parse_kit(ini:r_string_ex("start", "kit")),
+			zch_test.parse_kit(ini:r_string_ex("start", "gear"))),
 		keep = zch_test.parse_list(ini:r_string_ex("start", "keep") or ""),
 		money = ini:r_float_ex("start", "money") or 0,
 	}

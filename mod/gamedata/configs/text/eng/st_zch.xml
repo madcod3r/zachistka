@@ -180,21 +180,6 @@
 	<string id="ui_mcm_zch_cond_cmd_max_desc">
 		<text>Upper bound of the condition of the commander's gear.</text>
 	</string>
-	<string id="ui_mcm_zch_kit">
-		<text>Free kit</text>
-	</string>
-	<string id="ui_mcm_zch_kit_desc">
-		<text>What you get at the start of a run and after each death.</text>
-	</string>
-	<string id="ui_mcm_lst_zch_kit_pistol">
-		<text>PM pistol</text>
-	</string>
-	<string id="ui_mcm_lst_zch_kit_shotgun">
-		<text>Sawn-off shotgun</text>
-	</string>
-	<string id="ui_mcm_lst_zch_kit_smg">
-		<text>MP5</text>
-	</string>
 	<string id="ui_mcm_zch_rollback_death">
 		<text>Loading after contact = death</text>
 	</string>

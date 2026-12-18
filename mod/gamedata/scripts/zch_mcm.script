@@ -5,7 +5,6 @@
 	  enemy_mult    — множитель числа врагов энкаунтера (командир всегда один, остальные — по кругу
 	                  из состава; не меньше одного);
 	  rank_shift    — сдвиг ранга врагов (−2…+2 уровня секции NPC);
-	  kit           — бесплатный комплект (старт и смерть): секция kit_<значение> в zch\mode.ltx;
 	  rollback_death — откат на сейв после контакта = смерть (выкл — только сообщение, SPEC §3.8);
 	  cond_min/cond_max         — состояние снаряжения с обычных врагов, % (шаг 2.3);
 	  cond_cmd_min/cond_cmd_max — то же с командира (SPEC §3.14: «у командиров хорошее»).
@@ -26,7 +25,6 @@ local MENU = "zch"
 defaults = {
 	enemy_mult = 1.0,
 	rank_shift = 0,
-	kit = "pistol",
 	rollback_death = true,
 	cond_min = 50,
 	cond_max = 80,
@@ -41,8 +39,6 @@ defaults = {
 	key_encounters = DIK_keys and DIK_keys.DIK_F8 or -1,
 	debug_log = true,
 }
-
-KITS = { "pistol", "shotgun", "smg" }
 
 function get(key)
 	if ui_mcm and ui_mcm.get then
@@ -73,15 +69,10 @@ end
 ---------------------------------------------------------------- меню
 
 function on_mcm_load()
-	local kits = {}
-	for _, k in ipairs(KITS) do
-		kits[#kits + 1] = { k, "zch_kit_" .. k }
-	end
 	return { id = MENU, sh = true, gr = {
 		{ id = "title", type = "slide", link = "ui_options_slider_player", text = "ui_mcm_menu_zch", size = { 512, 50 }, spacing = 20 },
 		{ id = "enemy_mult", type = "track", val = 2, min = 0.5, max = 2, step = 0.1, prec = 1, def = defaults.enemy_mult },
 		{ id = "rank_shift", type = "track", val = 2, min = -2, max = 2, step = 1, def = defaults.rank_shift },
-		{ id = "kit", type = "list", val = 0, content = kits, def = defaults.kit },
 		{ id = "rollback_death", type = "check", val = 1, def = defaults.rollback_death },
 		{ id = "cond_min", type = "track", val = 2, min = 5, max = 100, step = 5, def = defaults.cond_min },
 		{ id = "cond_max", type = "track", val = 2, min = 5, max = 100, step = 5, def = defaults.cond_max },
