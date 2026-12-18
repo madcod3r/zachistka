@@ -1,0 +1,64 @@
+--[[
+	Зачистка (zch) — «чистый мир» режима, часть 1 (шаг 1.3, SPEC §5: без выживания и заданий).
+
+	• Выживание выключено: жажда и сон GAMMA — toggle_feature(false) (так же их выключает настройка
+	  сложности), голод — сытость держится 1. Проверка раз в CHECK_PERIOD_MS: game_difficulties
+	  включает жажду и сон при загрузке и при смене настроек, порядок колбэков не важен.
+	• Задания NPC («Есть работа?») скрыты: modxml_zch.script добавляет к диалогам заданий
+	  предусловие zch_safety.tasks_allowed.
+	• A-Life, респаун и выбросы — zch_silence (шаг 0.7).
+]]
+
+local CHECK_PERIOD_MS = 5000
+local next_check = 0
+local survival_off = false
+
+-- Предусловие диалогов заданий (modxml_zch): в режиме заданий нет.
+function tasks_allowed(a, b)
+	return not (zch_main and zch_main.is_active())
+end
+
+local function feature_off(module_name)
+	local m = _G[module_name]
+	if m and m.toggle_feature then
+		m.toggle_feature(false)
+		return true
+	end
+	return false
+end
+
+-- Выключить выживание; true при первом выключении (для лога).
+function suppress_survival()
+	feature_off("actor_status_thirst")
+	feature_off("actor_status_sleep")
+	if db.actor and db.actor.satiety < 1 then
+		db.actor.satiety = 1
+	end
+	local first = not survival_off
+	survival_off = true
+	return first
+end
+
+local function actor_on_update()
+	local now = time_global()
+	if now < next_check then
+		return
+	end
+	next_check = now + CHECK_PERIOD_MS
+	if not zch_main.is_active() then
+		return
+	end
+	if suppress_survival() then
+		zch_main.log("survival off: thirst, sleep, hunger")
+	end
+end
+
+local function on_game_load()
+	next_check = 0
+	survival_off = false
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("on_game_load", on_game_load)
+end

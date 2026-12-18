@@ -1,0 +1,59 @@
+-- Тест zch_safety и modxml_zch на заглушках движка. Запуск: lua5.1 tests/zch_safety_test.lua
+local SCRIPTS = (arg and arg[0]:match("^(.*)/tests/") or ".") .. "/mod/gamedata/scripts"
+local function engine_fmt(fmt, ...) local p, i = { ... }, 0; return (tostring(fmt):gsub("%%s", function() i = i + 1; return tostring(p[i]) end)) end
+local printed = {}
+function printf(fmt, ...) local s = engine_fmt(fmt, ...); printed[#printed + 1] = s; print(s) end
+USE_MARSHAL = true; DEV_DEBUG = false
+
+local cfg = {}
+axr_main = { config = { r_value = function(_, s, k, t) local v = cfg[s .. "&" .. k]; if t == 1 then return v == "true" end; return v end,
+	w_value = function(_, s, k, v) cfg[s .. "&" .. k] = v end, save = function() end } }
+local gs = {}
+alife_storage_manager = { get_state = function() return gs end }
+local callbacks = {}
+function RegisterScriptCallback(name, fn) callbacks[name] = callbacks[name] or {}; table.insert(callbacks[name], fn) end
+local function fire(name, ...) for _, fn in ipairs(callbacks[name] or {}) do fn(...) end end
+local now = 0
+function time_global() return now end
+level = { name = function() return "l01_escape" end }
+
+-- выживание GAMMA
+local thirst_on, sleep_on = true, true
+actor_status_thirst = { toggle_feature = function(v) thirst_on = v end }
+actor_status_sleep = { toggle_feature = function(v) sleep_on = v end }
+db = { actor = { satiety = 0.3 } }
+
+local function load_mod(name)
+	local env = setmetatable({}, { __index = _G }); _G[name] = env
+	setfenv(assert(loadfile(SCRIPTS .. "/" .. name .. ".script")), env)(); if env.on_game_start then env.on_game_start() end
+end
+load_mod("zch_main"); load_mod("zch_safety"); load_mod("modxml_zch")
+
+-- режим выключен: выживание и задания как обычно
+fire("on_game_load"); fire("actor_on_update")
+assert(thirst_on and sleep_on and db.actor.satiety == 0.3)
+assert(zch_safety.tasks_allowed() == true)
+
+-- режим включён
+zch_main.enable("test")
+fire("on_game_load"); now = 1; fire("actor_on_update")
+assert(not thirst_on and not sleep_on and db.actor.satiety == 1, "survival off")
+assert(zch_safety.tasks_allowed() == false, "tasks hidden")
+-- настройки сложности снова включили жажду, голод упал -> через период снова выключено
+thirst_on = true; db.actor.satiety = 0.5
+now = 2000; fire("actor_on_update"); assert(thirst_on, "throttled")
+now = 6000; fire("actor_on_update"); assert(not thirst_on and db.actor.satiety == 1)
+
+-- DXML: предусловие в начало четырёх диалогов заданий, только в dialogs.xml
+local inserted = {}
+local xml = {
+	query = function(_, q) local id = q:match("^dialog%[id=(.-)%]$"); return id and id ~= "dm_sim_ordered_task_dialog2" and { { id = id, kids = {} } } or {} end,
+	insertFromXMLString = function(_, s, el, pos) inserted[#inserted + 1] = { s = s, id = el.id, pos = pos } end,
+}
+fire("on_xml_read", [[gameplay\dialogs_escape.xml]], xml); assert(#inserted == 0)
+modxml_zch.on_xml_read()
+fire("on_xml_read", [[gameplay\dialogs.xml]], xml)
+assert(#inserted == 3 and inserted[1].id == "dm_ordered_task_dialog" and inserted[1].pos == 0)
+assert(inserted[1].s == "<precondition>zch_safety.tasks_allowed</precondition>")
+assert(printed[#printed]:find("3/4"), "missing dialog tolerated and reported")
+print("ALL OK")

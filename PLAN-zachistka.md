@@ -189,6 +189,11 @@ run|seq|encounter` в `axr_main.config`; откат до 1.10 — лог и со
 
 **Проверка:** час игрового времени — голод/сон не растут, случайных отрядов нет.
 
+_Сделано (2026-12-18):_ `zch_safety.script` — раз в 5 с жажда и сон GAMMA выключены
+(`toggle_feature(false)`), сытость = 1. Задания NPC скрыты через DXML: `modxml_zch.script` добавляет
+предусловие `zch_safety.tasks_allowed` к `dm_ordered_task_dialog(2)` и `dm_sim_ordered_task_dialog(2)`
+в `gameplay\dialogs.xml`; в обычной игре диалоги не меняются.
+
 ### 1.4. Хайдаут Кордона
 - `configs/zch/zch_zones.ltx`: зона 1 — позиция хайдаута, ящики, торговец/техник.
   Техник Кордона (со Старой фермы) — рядом с Сидоровичем; ферма в режиме — энкаунтер.

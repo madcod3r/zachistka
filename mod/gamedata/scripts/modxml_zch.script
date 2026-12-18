@@ -1,0 +1,38 @@
+--[[
+	Зачистка (zch) — правки XML через DXML (dxml_core грузит modxml_*.script сам).
+
+	Диалоги заданий NPC («Есть работа?») получают предусловие zch_safety.tasks_allowed: в режиме
+	«Зачистка» их нет, в обычной игре ничего не меняется (шаг 1.3).
+]]
+
+local DIALOGS_XML = [[gameplay\dialogs.xml]]
+local TASK_DIALOGS = {
+	"dm_ordered_task_dialog",
+	"dm_ordered_task_dialog2",
+	"dm_sim_ordered_task_dialog",
+	"dm_sim_ordered_task_dialog2",
+}
+local PRECONDITION = "<precondition>zch_safety.tasks_allowed</precondition>"
+
+-- Возвращает число изменённых диалогов.
+function patch_dialogs(xml_obj)
+	local patched = 0
+	for _, id in ipairs(TASK_DIALOGS) do
+		local res = xml_obj:query("dialog[id=" .. id .. "]")
+		local el = type(res) == "table" and res[1]
+		if el then
+			xml_obj:insertFromXMLString(PRECONDITION, el, 0)
+			patched = patched + 1
+		end
+	end
+	return patched
+end
+
+function on_xml_read()
+	RegisterScriptCallback("on_xml_read", function(xml_file_name, xml_obj)
+		if xml_file_name == DIALOGS_XML then
+			local n = patch_dialogs(xml_obj)
+			printf("[zch] task dialogs hidden in mode: %s/%s", n, #TASK_DIALOGS)
+		end
+	end)
+end

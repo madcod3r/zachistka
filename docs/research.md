@@ -393,6 +393,14 @@ cd ~/Games/STALKER/ANOMALY/tools && WINEPREFIX=<отдельный префик�
   делает Soulslike (удаляет все сейвы своего забега, кроме последнего).
 - `axr_main.config:w_value(s, k)` без значения пишет пустую строку; `save()` пишет файл сразу.
 
+## Шаг 1.3 — чистый мир
+
+- DXML в GAMMA: `dxml_core.script` сам грузит все `modxml_*.script` и зовёт их `on_xml_read()`;
+  в колбэке `on_xml_read(xml_file_name, xml_obj)` — `xml_obj:query("dialog[id=…]")`,
+  `xml_obj:insertFromXMLString(str, el, pos)`. Так добавлено предусловие к диалогам заданий.
+- Диалог «Есть работа?» — `dm_ordered_task_dialog(2)` (у торговцев и сюжетных) и
+  `dm_sim_ordered_task_dialog(2)` (у обычных сталкеров) в `gameplay\dialogs.xml`.
+
 ## Логи
 
 - Лог движка `ANOMALY/appdata/logs/xray_steamuser.log` обнуляется при каждом запуске игры, но до
