@@ -14,6 +14,7 @@ function V:set(x, y, z) self.x, self.y, self.z = x, y, z; return self end
 function V:magnitude() return math.sqrt(self.x ^ 2 + self.y ^ 2 + self.z ^ 2) end
 function V:normalize() local m = self:magnitude(); self.x, self.y, self.z = self.x / m, self.y / m, self.z / m; return self end
 function V:getH() return 0 end
+function V:distance_to(o) return math.sqrt((self.x-o.x)^2 + (self.y-o.y)^2 + (self.z-o.z)^2) end
 
 -- ini_file: простой разбор LTX из configs
 function ini_file(path)
@@ -91,6 +92,11 @@ SIMBOARD = { smarts_by_names = {
 	esc_smart_terrain_2_12 = { id = 212, position = vector():set(0, 0, 0), m_game_vertex_id = 6 } } }
 function game_graph() return { vertex = function() return { level_id = function() return 1 end } end } end
 function alife() return { level_name = function() return "l01_escape" end } end
+local wolf = { position = function() return vector():set(22, 0, 1) end }
+function get_story_object_id(sid) return sid == "esc_2_12_stalker_wolf" and 900 or nil end
+local function fire_at(x, z) return { object = { position = function() return vector():set(x, 0, z) end } } end
+db.campfire_table_by_smart_names = {}
+level.object_by_id = function() return nil end
 axr_main = {}
 local cmds = {}; debug_cmd_list = { command_get_list = function() return cmds end }
 
@@ -128,10 +134,18 @@ local real_name = level.name
 level.name = function() return "l02_garbage" end
 local hp, herr = zch_portal.hideout_point(); assert(hp == nil and herr == "go to the hideout level first")
 level.name = real_name
-snap_to = vector():set(0, 0, 0.5)
+hp, herr = zch_portal.hideout_point(); assert(hp == nil and herr:find("come to the hideout campfire"), herr)
+-- два костра деревни; Волк у костра (20, 0) -> центр там (без Волка в сети был бы ближний к центру смарта)
+db.campfire_table_by_smart_names.esc_smart_terrain_2_12 = { [1] = fire_at(-5, 0), [2] = fire_at(20, 0) }
+local h = zch_encounters.hideout()
+assert(h.center_npc == "esc_2_12_stalker_wolf")
+assert(zch_portal.hideout_center(h, SIMBOARD.smarts_by_names.esc_smart_terrain_2_12).x == -5, "no Wolf online")
+level.object_by_id = function(id) return id == 900 and wolf or nil end
+assert(zch_portal.hideout_center(h, SIMBOARD.smarts_by_names.esc_smart_terrain_2_12).x == 20, "Wolf's fire")
+snap_to = vector():set(20, 0, 0.5)
 hp, herr = zch_portal.hideout_point(); assert(hp == nil and herr:find("no place"), herr)
 snap_to = nil
-hp = zch_portal.hideout_point(); assert(hp.z == 12 and hp.x == 0 and hp.lvid == 777 and hp.gvid == 6)
+hp = zch_portal.hideout_point(); assert(hp.z == 12 and hp.x == 20 and hp.lvid == 777 and hp.gvid == 6)
 assert(gs.zch.hideout_portal == hp)
 level.name = function() return "l02_garbage" end
 assert(zch_portal.hideout_point() == hp, "remembered, works from another level")
@@ -155,7 +169,7 @@ assert(zch("portal nope"):find("unknown encounter"))
 assert(zch("portal atp 5"):find("no landing point 5"))
 assert(zch("portal atp 2"):find("opened in the hideout %-> atp point 2"))
 local p = zch_portal.current()
-assert(p and p.kind == "out" and p.z == 12 and p.lvid == 777 and p.target.lvid == 344427)
+assert(p and p.kind == "out" and p.x == 20 and p.z == 12 and p.lvid == 777 and p.target.lvid == 344427)
 assert(objects[p.marker_id].sec == "space_restrictor")
 assert(given[1] == "zch_clear_task" and zch_task.current().stage == "portal")
 assert(task_functor.zch_task_title() == "Clear: ATP")
@@ -164,7 +178,7 @@ assert(task_functor.zch_task_target() == p.marker_id, "target is the portal")
 assert(fx_log[#fx_log - 1] == "play anomaly2\\teleport_idle" and fx_log[#fx_log] == "snd anomaly\\teleport_idle")
 
 -- портал открылся там, где стоит игрок: не срабатывает, пока игрок не отойдёт
-actor_pos = vector():set(0, 0, 12); now = 500; fire("actor_on_update")
+actor_pos = vector():set(20, 0, 12); now = 500; fire("actor_on_update")
 assert(travelled == nil and zch_portal.current() and not zch_portal.current().armed, "not entered at once")
 
 -- смена выбора до входа: старый портал закрыт, задание то же
@@ -177,7 +191,7 @@ zch("portal atp 1")
 -- далеко от портала — ничего; подошёл — вход, телепорт, портал исчез, цель — смарт
 actor_pos = vector():set(0, 0, 0); now = 1000; fire("actor_on_update")
 assert(travelled == nil and zch_portal.current())
-actor_pos = vector():set(0.5, 0.3, 11.5); now = 2000; fire("actor_on_update")
+actor_pos = vector():set(20.5, 0.3, 11.5); now = 2000; fire("actor_on_update")
 assert(travelled and travelled.lvid == 448297, "teleported to the landing point")
 assert(zch_portal.current() == nil and objects[old_marker] == nil)
 assert(fx_log[#fx_log]:find("teleport_idle") or true)

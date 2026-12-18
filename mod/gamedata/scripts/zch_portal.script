@@ -88,11 +88,30 @@ local HIDEOUT_RADII = { 12, 10, 14 }
 local HIDEOUT_DIRECTIONS = 8
 local HIDEOUT_MAX_DY = 3
 
--- Автовыбор: первая вершина сетки на 10-14 м от центра смарта (по кругу с севера), почти на той же
--- высоте. Результат детерминирован, но считать можно только на уровне хайдаута, поэтому он
--- запоминается в сейве (state().hideout_portal).
-local function pick_near(smart)
-	local c = smart.position
+-- Центр хайдаута — костёр смарта хайдаута, ближайший к center_npc (Волк); без NPC — к центру смарта.
+-- Костры известны движку, только пока они в сети (игрок рядом). Возвращает позицию или nil.
+function hideout_center(h, smart)
+	local base = smart.position
+	local npc_id = h.center_npc and get_story_object_id(h.center_npc)
+	local npc = npc_id and level.object_by_id(npc_id)
+	if npc then
+		base = npc:position()
+	end
+	local best, best_d = nil, nil
+	for _, binder in pairs(db.campfire_table_by_smart_names[h.smart] or {}) do
+		local p = binder.object and binder.object:position()
+		local d = p and p:distance_to(base)
+		if d and (not best_d or d < best_d) then
+			best, best_d = p, d
+		end
+	end
+	return best
+end
+
+-- Автовыбор: первая вершина сетки на 10-14 м от центра хайдаута (по кругу с севера), почти на той же
+-- высоте. Считать можно только у хайдаута (костры в сети), поэтому результат запоминается в сейве
+-- (state().hideout_portal).
+local function pick_near(c, gvid)
 	for _, r in ipairs(HIDEOUT_RADII) do
 		for k = 0, HIDEOUT_DIRECTIONS - 1 do
 			local a = math.rad(360 * k / HIDEOUT_DIRECTIONS)
@@ -101,8 +120,7 @@ local function pick_near(smart)
 			if lvid and lvid < NO_VERTEX then
 				local p = level.vertex_position(lvid)
 				if flat_dist(p, want) <= MAX_SNAP_DIST and math.abs(p.y - c.y) <= HIDEOUT_MAX_DY then
-					return { x = p.x, y = p.y, z = p.z, yaw = 0, lvid = lvid, gvid = smart.m_game_vertex_id,
-						level = level.name() }
+					return { x = p.x, y = p.y, z = p.z, yaw = 0, lvid = lvid, gvid = gvid, level = level.name() }
 				end
 			end
 		end
@@ -127,7 +145,11 @@ function hideout_point()
 	if alife():level_name(game_graph():vertex(smart.m_game_vertex_id):level_id()) ~= level.name() then
 		return nil, "go to the hideout level first"
 	end
-	local p = pick_near(smart)
+	local center = hideout_center(h, smart)
+	if not center then
+		return nil, "come to the hideout campfire first (" .. h.smart .. ")"
+	end
+	local p = pick_near(center, smart.m_game_vertex_id)
 	if not p then
 		return nil, "no place for the portal near " .. h.smart
 	end
