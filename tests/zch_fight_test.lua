@@ -118,7 +118,6 @@ local arrive_handlers = {}
 zch_portal = { on_enter = function(fn) portal_handlers[#portal_handlers + 1] = fn end,
 	on_arrive = function(fn) arrive_handlers[#arrive_handlers + 1] = fn end,
 	hideout_point = function() return HOME end,
-	return_point = function(name) return RETURN_POINTS and RETURN_POINTS[name] end,
 	open = function(at, target, kind) opened = { at = at, target = target, kind = kind } end }
 local task
 zch_task = { current = function() return task end,
@@ -240,12 +239,7 @@ assert(f and f.group == "farm" and f.landing == LANDING and zch_encounters.statu
 -- зачистка: портал возврата в точке высадки
 for id in pairs(f.npcs) do objects[id].alive_flag = false; fire("npc_on_death_callback", { id = function() return id end }, nil) end
 assert(opened.at == LANDING and opened.kind == "back")
--- у центра смарта нашлось место — портал возврата там, а не в точке высадки
-RETURN_POINTS = { esc_smart_terrain_5_9 = { x = 7, y = 7, z = 7 } }
-assert(zch_fight.start("elevator"))
-for id in pairs(zch_fight.current().npcs) do objects[id].alive_flag = false; fire("npc_on_death_callback", { id = function() return id end }, nil) end
-assert(opened.at == RETURN_POINTS.esc_smart_terrain_5_9)
-RETURN_POINTS = nil
+
 -- MCM «зачистить сейчас»: онлайн — kill (смерть через колбэк), офлайн — сразу отметка
 task = nil
 assert(zch_fight.kill_all("t") == nil, "no fight")

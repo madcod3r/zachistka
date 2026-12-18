@@ -260,11 +260,11 @@ end
 
 ---------------------------------------------------------------- зачистка
 
--- Портал возврата: точка back энкаунтера, иначе у центра смарта (там, где был бой — его видно и легко
--- найти; проверка 2026-12-19), иначе точка высадки, иначе первая точка входа.
+-- Портал возврата: точка back энкаунтера, иначе точка высадки, иначе первая точка входа. (У центра смарта
+-- пробовали — решение автора 2026-12-19: там лежат трупы, которые ещё лутать; выход — там же, где вход.)
 local function open_return(f)
 	local enc = zch_encounters.get(f.group)
-	local at = enc and (enc.back or zch_portal.return_point(enc.smart) or f.landing or enc.entries[1])
+	local at = enc and (enc.back or f.landing or enc.entries[1])
 	local home, why = zch_portal.hideout_point()
 	if not (at and home) then
 		zch_main.log("! fight %s: return portal not opened: %s", f.group, tostring(why or "no point"))

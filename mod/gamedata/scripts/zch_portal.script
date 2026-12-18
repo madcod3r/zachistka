@@ -187,15 +187,12 @@ end
 ---------------------------------------------------------------- высадка и возврат у энкаунтера
 
 -- Проверка в игре 2026-12-19: высадка АТП в 90 м от смарта (автоточки r90) — за кустами АТП не видно,
--- портал возврата там же трудно найти. Высадка подтягивается ближе, возврат — у центра смарта.
+-- портал возврата там же трудно найти. Высадка подтягивается ближе (портал возврата открывается там же).
 local LANDING_MAX = 60                         -- дальше — подтянуть
 local LANDING_DISTS = { 50, 45, 55, 40, 60, 35 }
 local LANDING_SNAP = 3
 local EYE = 1.6
 local TARGET_HEIGHT = 1.5
-local RETURN_RADII = { 6, 9, 12, 15, 18 }
-local RETURN_DIRECTIONS = 16
-local RETURN_MAX_DY = 4
 
 -- Видно ли центр c с точки p (луч от глаз до центра не задел статическую геометрию).
 function visible(p, c)
@@ -243,20 +240,6 @@ function landing_point(entry, smart)
 		end
 	end
 	return fallback or entry
-end
-
--- Портал возврата у центра смарта энкаунтера (под открытым небом, иначе любая вершина рядом) или nil.
-function return_point(smart_name)
-	local smart = SIMBOARD and SIMBOARD.smarts_by_names[smart_name]
-	if not smart then
-		return nil
-	end
-	if alife():level_name(game_graph():vertex(smart.m_game_vertex_id):level_id()) ~= level.name() then
-		return nil
-	end
-	local c, gvid = smart.position, smart.m_game_vertex_id
-	return pick_near(c, gvid, RETURN_RADII, RETURN_DIRECTIONS, RETURN_MAX_DY, true)
-		or pick_near(c, gvid, RETURN_RADII, RETURN_DIRECTIONS, RETURN_MAX_DY)
 end
 
 -- Точка портала в хайдауте: из конфига, иначе запомненная, иначе автовыбор (на уровне хайдаута).
