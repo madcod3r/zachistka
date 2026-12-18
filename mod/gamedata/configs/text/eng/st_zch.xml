@@ -285,4 +285,13 @@
 	<string id="st_zch_repair_btn">
 		<text>Repair</text>
 	</string>
+	<string id="ui_mcm_zch_key_encounters">
+		<text>Encounters window key</text>
+	</string>
+	<string id="ui_mcm_zch_key_encounters_desc">
+		<text>Opens the Encounters window in the mode (not during a fight).</text>
+	</string>
+	<string id="st_zch_key_fight">
+		<text>Finish the current encounter first.</text>
+	</string>
 </string_table>

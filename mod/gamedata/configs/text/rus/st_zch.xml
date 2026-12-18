@@ -285,4 +285,13 @@
 	<string id="st_zch_repair_btn">
 		<text>ѕочинить</text>
 	</string>
+	<string id="ui_mcm_zch_key_encounters">
+		<text> лавиша окна ЂЁнкаунтерыї</text>
+	</string>
+	<string id="ui_mcm_zch_key_encounters_desc">
+		<text>ќткрывает окно ЂЁнкаунтерыї в режиме (не во врем€ бо€).</text>
+	</string>
+	<string id="st_zch_key_fight">
+		<text>—начала закончи текущий энкаунтер.</text>
+	</string>
 </string_table>
