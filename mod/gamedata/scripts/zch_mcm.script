@@ -9,8 +9,8 @@
 	  cond_min/cond_max         — состояние снаряжения с обычных врагов, % (шаг 2.3);
 	  cond_cmd_min/cond_cmd_max — то же с командира (SPEC §3.14: «у командиров хорошее»).
 	Цены (шаг 2.6, zch_economy.mcm_factor, ×, по умолчанию 1): price_buy — сколько торговец хайдаута
-	  платит за лут; price_sell — цены его товаров; price_gear — продажа стволов и брони любому торговцу;
-	  price_repair — ремонт на верстаке хайдаута (zch_repair).
+	  платит за лут; price_sell — цены его товаров (и ремнаборов); price_gear — продажа стволов и брони
+	  любому торговцу.
 	Мир (zch_hazards): no_radiation — поля радиации выключены; anomaly_radius — аномалии в этом радиусе
 	  от входов энкаунтеров, точки высадки и постов выключены, м (0 — не трогать).
 	Клавиша (шаг 2.6+): key_encounters — окно «Энкаунтеры» (zch_ui); только в режиме, без открытых меню,
@@ -35,7 +35,6 @@ defaults = {
 	price_buy = 1.0,
 	price_sell = 1.0,
 	price_gear = 1.0,
-	price_repair = 1.0,
 	key_encounters = DIK_keys and DIK_keys.DIK_F8 or -1,
 	debug_log = true,
 }
@@ -85,7 +84,6 @@ function on_mcm_load()
 		{ id = "price_buy", type = "track", val = 2, min = 0.1, max = 3, step = 0.05, prec = 2, def = defaults.price_buy },
 		{ id = "price_sell", type = "track", val = 2, min = 0.1, max = 3, step = 0.05, prec = 2, def = defaults.price_sell },
 		{ id = "price_gear", type = "track", val = 2, min = 0.1, max = 3, step = 0.05, prec = 2, def = defaults.price_gear },
-		{ id = "price_repair", type = "track", val = 2, min = 0.1, max = 3, step = 0.05, prec = 2, def = defaults.price_repair },
 		{ id = "line_debug", type = "line" },
 		{ id = "debug_log", type = "check", val = 1, def = defaults.debug_log },
 		{ id = "btn_clear", type = "button", functor = { btn_clear }, precondition = { in_mode } },

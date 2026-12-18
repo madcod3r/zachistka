@@ -156,11 +156,17 @@ local function move_workbench(h, p)
 	return true
 end
 
--- Доступ к верстаку (bind_awr.access): механика режим удаляет без смерти, поэтому «механик мёртв»
--- не срабатывает — доступ к мастерской GAMMA даёт инфопоршень механика. Выдаёт или снимает его
--- zch_repair по тиру зоны (T1 — ремонт за деньги, мастерская GAMMA закрыта; шаг 2.6).
+-- Доступ к верстаку (bind_awr.access): механика режим удаляет без смерти — выдаём инфопоршень, который
+-- механик даёт сам («Vices are free» GAMMA и так открывает все верстаки при загрузке).
 local function grant_workbench_access(h)
-	zch_repair.sync_access(h)
+	if not h.workbench_mechanic then
+		return
+	end
+	local info = string.format("awr_%s_access", h.workbench_mechanic)
+	if not db.actor:has_info(info) then
+		db.actor:give_info_portion(info)
+		zch_main.log("hideout: workbench access granted (%s)", info)
+	end
 end
 
 -- Стол под верстак (на ферме тиски стоят на верстаке-геометрии уровня, на полу у костра — странно):

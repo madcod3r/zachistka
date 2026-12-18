@@ -161,7 +161,8 @@ local function read_encounter(f, group, err)
 	local enc = { group = group, smart = f:r_string_ex(group, "smart"), entries = {}, npcs = {},
 		descr = f:r_string_ex(group, "descr"), faction = f:r_string_ex(group, "faction"),
 		difficulty = tonumber(f:r_string_ex(group, "difficulty")) or 1,
-		radius = tonumber(f:r_string_ex(group, "radius")) or DEFAULT_RADIUS }
+		radius = tonumber(f:r_string_ex(group, "radius")) or DEFAULT_RADIUS,
+		tier_bonus = tonumber(f:r_string_ex(group, "tier_bonus")) }
 	if not enc.smart then
 		return nil, "no smart"
 	end

@@ -4,6 +4,7 @@
 ;   radius     - fight zone radius, m (map marks, "enemy in the zone" checks)
 ;   faction    - enemy faction: stalker bandit army dolg freedom csky ecolog killer monolith renegade greh isg
 ;   descr      - string id of the PDA description (configs\text\*\st_zch.xml)
+;   tier_bonus - optional cap of the role's next-tier gun bonus (0 - commander and mg carry zone-tier guns)
 ;   npc_N      - squad member: role, rank[, weapon[, outfit]]
 ;                role: assault sniper mg shotgun commander (at most one commander: the stronger NPC)
 ;                rank: novice trainee experienced professional veteran expert master legend
@@ -51,6 +52,7 @@ difficulty = 2
 radius     = 70
 faction    = bandit
 descr      = st_zch_enc_atp_descr
+tier_bonus = 0                               ; first encounter: the commander carries a T1 gun too
 npc_1      = assault, trainee
 npc_2      = assault, trainee
 npc_3      = assault, novice

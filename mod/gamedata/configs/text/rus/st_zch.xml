@@ -237,21 +237,6 @@
 	<string id="ui_mcm_zch_price_gear_desc">
 		<text>Цена стволов, брони и шлемов при продаже любому торговцу в режиме (поверх базового множителя в economy.ltx).</text>
 	</string>
-	<string id="ui_mcm_zch_price_repair">
-		<text>Ремонт на верстаке, x</text>
-	</string>
-	<string id="ui_mcm_zch_price_repair_desc">
-		<text>Стоимость ремонта стволов и брони за деньги на верстаке хайдаута.</text>
-	</string>
-	<string id="st_zch_repair_no_money">
-		<text>Не хватает денег.</text>
-	</string>
-	<string id="st_zch_repair_gone">
-		<text>Предмета уже нет в инвентаре.</text>
-	</string>
-	<string id="st_zch_repair_money">
-		<text>Деньги:</text>
-	</string>
 	<string id="ui_mcm_zch_key_encounters">
 		<text>Клавиша окна «Энкаунтеры»</text>
 	</string>
@@ -260,11 +245,5 @@
 	</string>
 	<string id="st_zch_key_fight">
 		<text>Сначала закончи текущий энкаунтер.</text>
-	</string>
-	<string id="st_zch_repair_price">
-		<text>Ремонт до 100% за деньги:</text>
-	</string>
-	<string id="st_zch_repair_full">
-		<text>Предмет в полном порядке, чинить нечего.</text>
 	</string>
 </string_table>

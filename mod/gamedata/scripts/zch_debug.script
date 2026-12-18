@@ -28,7 +28,6 @@
 	  zch stash new | list | dump [id] | move <id> <smart|here>
 	                      — ящики хайдаута: создать, показать, перенести целиком
 	  zch trade [restock|reload] — ассортимент торговца хайдаута (лог) / пополнить сейчас
-	  zch repair [reload] — ремонт за деньги (техник T1): снаряжение игрока и цены в лог
 	  zch test stash      — проверка переноса ящика на Свалку одной командой (итог на экране)
 	  zch spot группа вид [метка] — записать текущую точку в appdata/logs/zch_spots.txt
 	                      (виды: entry back enemy spawn portal box; группа латиницей: atp, hideout)
@@ -634,19 +633,6 @@ function subcommands.loot(args)
 	end
 	return string.format("zch loot := %s T%d roll %d: %s", enc.group, zch_encounters.zone_tier(),
 		zch_encounters.roll(enc.group), table.concat(weapons, ", "))
-end
-
--- zch repair [reload] — снаряжение игрока и цены ремонта в лог (окно — мастерская GAMMA у верстака)
-function subcommands.repair(args)
-	if args[1] == "reload" then
-		zch_repair.reload()
-	end
-	local items = zch_repair.actor_items()
-	for _, e in ipairs(items) do
-		zch_main.log("repair: %s %d%% = %d", e.section, math.floor(e.cond * 100 + 0.5), e.price)
-	end
-	return string.format("zch repair := %d items, T%d repair_mode=%s", #items, zch_encounters.zone_tier(),
-		tostring(zch_repair.repair_mode(zch_encounters.zone_tier())))
 end
 
 -- zch trade [restock] — ассортимент торговца по тиру зоны (подробно в логе); restock — пополнить сейчас

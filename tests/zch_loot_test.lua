@@ -83,6 +83,11 @@ assert(in_list(plan[3].weapon, T.weapons(1, "sniper")))
 assert(in_list(plan[4].weapon, T.weapons(2, "mg")) and plan[4].tier == 2, "mg: next tier (tier_bonus 1)")
 assert(in_list(plan[5].weapon, T.weapons(2, "rifle")) and plan[5].tier == 2, "commander: next-tier rifle")
 assert(plan[5].helmet and in_list(plan[5].helmet, T.helmets(1)), "commander: helmet 100%")
+-- потолок бонуса энкаунтера (АТП: tier_bonus = 0) — командир и пулемётчик со стволом тира зоны
+local capped = L.plan({ group = "atp", faction = "bandit", tier_bonus = 0 }, npcs)
+assert(capped[5].tier == 1 and in_list(capped[5].weapon, T.weapons(1, "smg")), "capped commander: T1 smg")
+assert(capped[4].tier == 1, "capped mg: T1")
+assert(capped[1].weapon == plan[1].weapon, "others unchanged")
 for i = 1, #plan do
 	assert(in_list(plan[i].outfit, T.outfits(1, "bandit")), "bandit or common T1 outfit")
 	assert(plan[i].secondary == nil or in_list(plan[i].secondary, T.weapons(1, "pistol")))

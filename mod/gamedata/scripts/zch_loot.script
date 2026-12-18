@@ -6,7 +6,7 @@
 	  (поле nil — не выдавать; false в составе — своё из профиля NPC, тоже nil здесь).
 	  - Оружие: роль -> [role_<роль>] classes в configs\zch\tiers.ltx, первый класс, где в тире есть
 	    предметы; тир = тир зоны + tier_bonus (командир — ствол следующего тира); если там пусто —
-	    тиры ниже, до тира зоны.
+	    тиры ниже, до тира зоны. Ключ энкаунтера tier_bonus — потолок бонуса (АТП: 0, командир с T1).
 	  - Запасной ствол: [loot] secondary с шансом secondary_chance (тир зоны).
 	  - Броня: броня фракции + общая (outfit_any) тира зоны; шлем — с шансом роли helmet.
 	  - Секция в составе энкаунтера (npc_N) главнее таблицы; "-" — своё из профиля NPC.
@@ -109,9 +109,11 @@ end
 
 ---------------------------------------------------------------- выбор
 
--- Оружие роли: тир зоны + бонус, при пустом — тиры ниже до тира зоны. -> секция, тир
-local function role_weapon(rnd, rule, zone_tier)
-	for t = zone_tier + rule.tier_bonus, zone_tier, -1 do
+-- Оружие роли: тир зоны + бонус (не больше потолка энкаунтера cap), при пустом — тиры ниже до тира
+-- зоны. -> секция, тир
+local function role_weapon(rnd, rule, zone_tier, cap)
+	local bonus = cap and math.min(rule.tier_bonus, cap) or rule.tier_bonus
+	for t = zone_tier + bonus, zone_tier, -1 do
 		for _, class in ipairs(rule.classes) do
 			local list = zch_tiers.weapons(t, class)
 			if #list > 0 then
@@ -131,10 +133,10 @@ local function chosen(from_composition, from_table)
 end
 
 -- Снаряжение одного NPC (у каждого свой генератор — правка одной строки состава не меняет остальных).
-local function gear_for(rnd, npc, faction, zone_tier)
+local function gear_for(rnd, npc, faction, zone_tier, cap)
 	local r = rules()
 	local rule = r.roles[npc.role] or { classes = {}, tier_bonus = 0, helmet = DEFAULT_CHANCE }
-	local weapon, tier = role_weapon(rnd, rule, zone_tier)
+	local weapon, tier = role_weapon(rnd, rule, zone_tier, cap)
 	local secondary = r.secondary and pick(rnd, zch_tiers.weapons(zone_tier, r.secondary)) or nil
 	local with_secondary = rnd() < r.secondary_chance
 	local outfit = pick(rnd, zch_tiers.outfits(zone_tier, faction))
@@ -160,7 +162,7 @@ function plan(enc, npcs, seed)
 	local zone_tier = zch_encounters.zone_tier()
 	local out = {}
 	for i, npc in ipairs(npcs) do
-		out[i] = gear_for(new_rng(hash(seed .. ":" .. i)), npc, enc.faction, zone_tier)
+		out[i] = gear_for(new_rng(hash(seed .. ":" .. i)), npc, enc.faction, zone_tier, enc.tier_bonus)
 	end
 	return out
 end

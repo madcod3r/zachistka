@@ -173,9 +173,9 @@ local first_outfit
 for _, sec in ipairs(items[first.id]) do if sec:match("_outfit$") then first_outfit = sec end end
 assert(in_list(first_outfit, zch_tiers.outfits(1, "bandit")), "T1 bandit outfit: " .. tostring(first_outfit))
 local commander = squad.members[5]
--- командир: ствол следующего тира (T2: семейство АК)
-assert(objects[commander].sec == "zch_enc_bandit_2" and in_list(items[commander][1], zch_tiers.weapons(2, "rifle")),
-	"commander -> T2 rifle: " .. tostring(items[commander][1]))
+-- командир АТП: ствол тира зоны (tier_bonus = 0 у первого энкаунтера, решение автора 2026-12-18)
+assert(objects[commander].sec == "zch_enc_bandit_2" and in_list(items[commander][1], zch_tiers.weapons(1, "smg")),
+	"ATP commander -> T1 smg: " .. tostring(items[commander][1]))
 assert(in_list(items[commander][#items[commander]], zch_tiers.helmets(1)), "commander always has a helmet")
 -- то же снаряжение при повторном плане того же боя (превью, повтор после смерти)
 local atp_npcs = zch_fight.scaled_npcs(zch_encounters.get("atp").npcs, 1)

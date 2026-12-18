@@ -97,8 +97,6 @@ function SIMBOARD:create_squad(smart, section)
 	return sq
 end
 local infos = {}
-local synced = nil
-zch_repair = { sync_access = function(h) synced = h end }
 db = { actor = { has_info = function(_, i) return infos[i] end, give_info_portion = function(_, i) infos[i] = true end }, campfire_table_by_smart_names = { esc_smart_terrain_2_12 = { { object = { position = function() return fire_pos end } } } } }
 
 grok_bo = { invincible_npcs_sections = {} }
@@ -145,7 +143,7 @@ objects[BENCH].online = false
 tick()
 assert(switch[BENCH].online == true and switch[BENCH].offline == false and st.workbench_switch == nil, "switch flags restored")
 assert(st.workbench_done and math.abs(math.sqrt((teleported[BENCH].x - fire_pos.x)^2 + (teleported[BENCH].z - fire_pos.z)^2) - 6) < 0.01, "workbench 6 m from the fire")
-assert(synced and synced.workbench_mechanic == "esc_smart_terrain_5_7_loner_mechanic_stalker", "workbench access synced (zch_repair)")
+assert(infos.awr_esc_smart_terrain_5_7_loner_mechanic_stalker_access, "workbench access granted")
 local tbl = objects[st.workbench_table]
 assert(tbl and tbl.sec == "zch_workbench_table", "table under the workbench")
 assert(math.abs(teleported[BENCH].y - (tbl.pos.y + 0.94)) < 1e-6 and teleported[BENCH].x == tbl.pos.x, "vice on the table top")

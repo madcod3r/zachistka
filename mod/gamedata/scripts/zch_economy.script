@@ -21,8 +21,7 @@
 	списка торговца, × множитель [prices] weapon / armor из economy.ltx × MCM price_gear.
 
 	Множители цен в MCM (шаг 2.6): price_buy / price_sell — скидки торговца хайдаута (что он платит за
-	лут и сколько просит за товар), price_gear — продажа стволов и брони, price_repair — ремонт на
-	верстаке (zch_repair). Все по умолчанию 1.
+	лут и сколько просит за товар), price_gear — продажа стволов и брони. Все по умолчанию 1.
 
 	stock(tier) -> { [секция] = число }; restock_plan(stock, items, keep) -> { spawn = {sec = n}, release = {id} }.
 	`zch trade` — ассортимент текущего тира в лог, `zch trade restock` — пополнить сейчас (торговец в онлайне).
@@ -292,7 +291,7 @@ end
 
 ---------------------------------------------------------------- множители цен (MCM, шаг 2.6)
 
--- Множитель цены из MCM (price_buy, price_sell, price_gear, price_repair); без MCM или мусор -> 1.
+-- Множитель цены из MCM (price_buy, price_sell, price_gear); без MCM или мусор -> 1.
 function mcm_factor(key)
 	local v = zch_mcm and tonumber(zch_mcm.get(key))
 	if not v or v <= 0 then
