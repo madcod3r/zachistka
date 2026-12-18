@@ -1,0 +1,94 @@
+--[[
+	Зачистка (zch) — энкаунтеры на карте КПК (этап 3; решение автора 2026-12-18).
+
+	На смарте каждого энкаунтера зоны — метка: красная (не зачищен) или зелёная (зачищен), в подсказке
+	название, звёзды сложности и статус. Правый клик по метке -> «Высадиться: …» открывает портал в
+	хайдауте на первую точку высадки (zch_ui.try_choose: только в режиме, вне боя и переноса) и
+	закрывает КПК. Выбрать другую точку — вкладка «Зачистка» или F8.
+	Типы меток — configs\ui\map_spots_zch.xml (DXML-include, modxml_zch). Метки обновляются после
+	загрузки и при смене статуса энкаунтера (zch_encounters.set_status -> refresh).
+]]
+
+SPOT = "zch_enc_location"
+SPOT_CLEARED = "zch_enc_cleared_location"
+local FIRST_ENTRY = 1
+local MSG_SEC = 5
+
+local function remove_spot(id, spot)
+	if level.map_has_object_spot(id, spot) ~= 0 then
+		level.map_remove_object_spot(id, spot)
+	end
+end
+
+-- Подсказка метки: «Хутор * (зачищен)» + строка про правый клик.
+function hint(enc)
+	return zch_encounters.label(enc) .. "\n" .. game.translate_string("st_zch_map_hint")
+end
+
+-- Поставить/обновить метки всех энкаунтеров зоны. -> число меток
+function refresh()
+	if not (level.present() and zch_main.is_active()) then
+		return 0
+	end
+	local n = 0
+	for _, enc in ipairs(zch_encounters.list()) do
+		local id = zch_encounters.smart_id(enc)
+		if id then
+			remove_spot(id, SPOT)
+			remove_spot(id, SPOT_CLEARED)
+			local cleared = zch_encounters.status(enc.group) == zch_encounters.STATUS_CLEARED
+			level.map_add_object_spot_ser(id, cleared and SPOT_CLEARED or SPOT, hint(enc))
+			n = n + 1
+		end
+	end
+	return n
+end
+
+-- Энкаунтер по id смарта (метки) или nil.
+function encounter_at(id)
+	for _, enc in ipairs(zch_encounters.list()) do
+		if zch_encounters.smart_id(enc) == id then
+			return enc
+		end
+	end
+	return nil
+end
+
+local function land_label(enc)
+	return game.translate_string("st_zch_map_land") .. " " .. zch_encounters.title(enc)
+end
+
+local function on_add_property(property_ui, id, level_name, hint_text)
+	local enc = zch_main.is_active() and encounter_at(id)
+	if enc then
+		property_ui:AddItem(land_label(enc))
+	end
+end
+
+local function on_property_clicked(property_ui, id, level_name, prop)
+	local enc = zch_main.is_active() and encounter_at(id)
+	if not (enc and prop == land_label(enc)) then
+		return
+	end
+	local err = zch_ui.try_choose(enc.group, FIRST_ENTRY)
+	if err then
+		zch_main.log("! map: %s", err)
+		actor_menu.set_msg(1, err, MSG_SEC)
+		return
+	end
+	actor_menu.set_msg(1, game.translate_string("st_zch_ui_opened"), MSG_SEC)
+	zch_ui.close_pda()
+end
+
+local function on_first_update()
+	local n = refresh()
+	if n > 0 then
+		zch_main.dbg("map: %d encounter spots", n)
+	end
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_first_update", on_first_update)
+	RegisterScriptCallback("map_spot_menu_add_property", on_add_property)
+	RegisterScriptCallback("map_spot_menu_property_clicked", on_property_clicked)
+end

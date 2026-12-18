@@ -80,7 +80,7 @@ end
 
 -- Закрыть КПК (3D КПК — убрать из рук, как actor_effects для клавиши карты).
 local PDA_SLOT_NONE = 0
-local function close_pda()
+function close_pda()
 	if get_console_cmd(1, "g_3d_pda") then
 		db.actor:activate_slot(PDA_SLOT_NONE)
 		return
@@ -89,15 +89,6 @@ local function close_pda()
 	if menu and menu:IsShown() then
 		menu:HideDialog()
 	end
-end
-
--- Строка энкаунтера в списке: "Хутор **" или "Хутор ** (зачищен)".
-function enc_label(enc)
-	local text = string.format("%s %s", zch_encounters.title(enc), string.rep("*", enc.difficulty or 1))
-	if zch_encounters.status(enc.group) == zch_encounters.STATUS_CLEARED then
-		text = text .. " " .. game.translate_string("st_zch_ui_cleared")
-	end
-	return text
 end
 
 local function entry_text(i, p)
@@ -157,7 +148,7 @@ function UIEncounters:Reload()
 		local rgb = zch_encounters.status(b.enc.group) == zch_encounters.STATUS_CLEARED and CLEARED_RGB
 			or DEFAULT_RGB
 		b.btn:TextControl():SetTextColor(GetARGB(255, rgb[1], rgb[2], rgb[3]))
-		b.text = enc_label(b.enc)
+		b.text = zch_encounters.label(b.enc)
 	end
 	local first = zch_encounters.list()[1]
 	local group = self.group and zch_encounters.get(self.group) and self.group or (first and first.group)

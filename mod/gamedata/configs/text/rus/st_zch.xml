@@ -48,6 +48,12 @@
 	<string id="st_zch_pda_busy">
 		<text>Подожди: идёт перенос.</text>
 	</string>
+	<string id="st_zch_map_hint">
+		<text>Правый клик: высадиться</text>
+	</string>
+	<string id="st_zch_map_land">
+		<text>Высадиться:</text>
+	</string>
 	<string id="st_zch_ui_hint">
 		<text>Выберите энкаунтер и точку высадки.</text>
 	</string>

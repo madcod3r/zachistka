@@ -134,8 +134,18 @@ function patch_pda_tabs(xml_obj)
 	return #buttons
 end
 
+-- Метки энкаунтеров на карте КПК (этап 3; zch_map): свои типы меток — include в map_spots*.xml.
+MAP_SPOT_FILES = { [ [[ui\map_spots.xml]] ] = true, [ [[ui\map_spots_16.xml]] ] = true,
+	[ [[ui\map_spots_21.xml]] ] = true }
+local MAP_SPOTS_INCLUDE = [[
+#include "ui\map_spots_zch.xml"
+]]
+
 function on_xml_read()
 	RegisterScriptCallback("on_xml_read", function(xml_file_name, xml_obj)
+		if MAP_SPOT_FILES[xml_file_name] then
+			xml_obj:insertFromXMLString(MAP_SPOTS_INCLUDE)
+		end
 		if PDA_FILES[xml_file_name] then
 			local n = patch_pda_tabs(xml_obj)
 			if n then

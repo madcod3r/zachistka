@@ -48,6 +48,12 @@
 	<string id="st_zch_pda_busy">
 		<text>Wait: a transfer is in progress.</text>
 	</string>
+	<string id="st_zch_map_hint">
+		<text>Right click: land here</text>
+	</string>
+	<string id="st_zch_map_land">
+		<text>Land:</text>
+	</string>
 	<string id="st_zch_ui_hint">
 		<text>Pick an encounter and a landing point.</text>
 	</string>
