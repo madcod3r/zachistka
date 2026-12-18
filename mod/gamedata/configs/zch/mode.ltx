@@ -3,8 +3,9 @@
 [start]
 ; New game in the mode: the inventory is cleared except "keep" (section prefixes),
 ; then "kit" is given (section[:count], count of boxes for ammo); items with a slot are equipped.
-; Spec 3.1: a cheap pistol, 2-3 magazines, bandages, a little money.
-kit   = wpn_pm, ammo_9x18_fmj:2, bandage:3
+; Spec 3.1: a cheap pistol, a few magazines, bandages, a little money.
+; Ammo: about 4 magazines of the weapon (GAMMA box = 15 rounds for 9x18/9x19, 10 shells for 12x70).
+kit   = wpn_pm, ammo_9x18_fmj:3, bandage:3
 money = 1500
 ; Only these things of the GAMMA loadout stay (PDA, flashlight, knife, the worn backpack);
 ; everything else (matches, bolts, detectors, batteries, food...) is removed. All slotted items get equipped.
@@ -12,13 +13,13 @@ keep  = device_pda, device_torch, wpn_knife, itm_backpack
 
 ; Free kit presets (MCM "Free kit"): used at the start and after death instead of [start] kit.
 [kit_pistol]
-kit = wpn_pm, ammo_9x18_fmj:2, bandage:3
+kit = wpn_pm, ammo_9x18_fmj:3, bandage:3          ; 45 rounds, PM mag 8
 
 [kit_shotgun]
-kit = wpn_toz34_obrez, ammo_12x70_buck:2, bandage:3
+kit = wpn_toz34_obrez, ammo_12x70_buck:3, bandage:3 ; 30 shells
 
 [kit_smg]
-kit = wpn_mp5, ammo_9x19_fmj:2, bandage:3
+kit = wpn_mp5, ammo_9x19_fmj:8, bandage:3         ; 120 rounds, MP5 mag 30
 
 [portal]
 ; Portal effect (particles.xr). Vanilla anomaly2\teleport_idle is barely visible in GAMMA (air distortion only).
