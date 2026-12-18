@@ -320,6 +320,33 @@ cd ~/Games/STALKER/ANOMALY/tools && WINEPREFIX=<отдельный префик�
   к игроку (иначе точка без привязки к сетке) и «взводится», только когда игрок отошёл; проверка
   результата в окне.
 
+## Шаг 0.11 — Сидорович, техник, торговля, выживание (2026-12-18, по файлам игры)
+
+- **Сидорович** (`esc_m_trader`, секция `m_trader`, `configs/creatures/m_person.ltx`): класс
+  `AI_TRD_S` — особый торговец, не сталкер. Не ходит, логика — `mob_trader` с анимациями за столом
+  (`desk_idle`, `diagonal_idle_short`), модель `stalker_trader_1`. Перенести к костру можно только
+  телепортом сервера, но он будет «сидеть за столом» в воздухе. **Вывод: Сидоровича к костру не
+  выводим.** Варианты — в вопросе автору (итог шага).
+- **Техник Кордона** (`esc_smart_terrain_5_7_loner_mechanic_stalker`, story id, класс — обычный
+  сталкер `stalker_strong`): переносим — телепорт вне сети + своя логика «стоять на месте у костра»
+  (как `zch ai post`, шаг 0.6). Рядом с ним верстак `esc_awr_tiski_01` (физобъект, `bind_awr`,
+  доступ по инфопоршню `awr_<техник>_access`) — переносится так же, `TeleportObject`.
+- **Апгрейды по тирам:** `inventory_upgrades.get_global_precondition_functor` — тир апгрейда по
+  секции, доступ при инфопоршне `<техник>_upgrade_tier_N` (N = 1..3, их дают за наборы
+  инструментов). Ограничение по зоне: обернуть эту функцию — при активном режиме тир выше
+  разрешённого зоной → 2 («недоступно»). Файлы GAMMA не трогаем.
+- **Торговля:** `trade_manager.trade_init(npc, cfg)` / `update(npc)`; файл торговли задаёт
+  `buy_condition`, `sell_condition`, `buy_supplies` (condlist). GAMMA переопределяет
+  `trade_stalker_sidorovich.ltx` (G.A.M.M.A. Economy). **Способ:** при активном режиме для торговца
+  хайдаута подменять конфиг целиком на свой (`items\trade\zch_trader_t<тир>.ltx`) обёрткой над
+  `trade_manager.update` — правку файлов GAMMA и DLTX-копию длинных condlist'ов не делаем.
+- **Жажда и сон:** `actor_status_thirst` / `actor_status_sleep` (переопределены G.A.M.M.A. UI /
+  Sleep Balance) — у обоих есть `toggle_feature(false)`, этим же выключает их настройка сложности
+  («thirst», «sleep» в `game_difficulties`). В режиме — вызвать после загрузки (на первом
+  `actor_on_update`, чтобы не зависеть от порядка колбэков `on_game_load`).
+- **Голод:** сытость — движковая (`satiety_v` в `actor.ltx`), значение `db.actor.satiety` можно
+  присваивать. В режиме — держать 1 (раз в несколько секунд).
+
 ## Логи
 
 - Лог движка `ANOMALY/appdata/logs/xray_steamuser.log` обнуляется при каждом запуске игры, но до
