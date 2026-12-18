@@ -1,0 +1,217 @@
+--[[
+	Зачистка (zch) — хайдаут Кордона у костра Фаната (шаг 1.4, SPEC §3.3).
+
+	Один раз за забег, когда игрок на уровне хайдаута и центр известен (костёр Фаната в сети):
+	  • личные ящики (inv_backpack, zch_stash) — по кругу на южной стороне костра; id в сейве;
+	  • техник Кордона переезжает со Старой фермы к костру: пока он вне сети — переносом сервера
+	    (отряд — set_squad_position + scripted_target на смарт хайдаута, одиночка — teleport_object),
+	    в сети — встаёт на пост (zch_ai.set_post) у костра;
+	  • его верстак переносится рядом (только вне сети: перенос объекта в сети ломал игру, шаг 0.8).
+	Портал хайдаута выбирается с северной стороны (zch_portal.pick_near идёт с севера), здесь — юг.
+	Ящик бесплатного комплекта — со смертью (шаг 1.10).
+]]
+
+local CHECK_PERIOD_MS = 2000
+local BOX_RADIUS = 4
+local BOX_ANGLES = { 150, 180, 210, 120, 240, 90, 270 }   -- 0 = север, по часовой
+local MECHANIC_RADIUS = 7
+local MECHANIC_ANGLES = { 135, 225, 110, 250 }
+local WORKBENCH_RADIUS = 7
+local WORKBENCH_DA = 20       -- верстак в стольких градусах от техника
+local MAX_DY = 2
+local SNAP = 1.5
+
+local next_check = 0
+
+local function hs()
+	local st = zch_main.state()
+	st.hideout = st.hideout or {}
+	return st.hideout
+end
+
+-- Вершина сетки на расстоянии r от c в направлении angle (градусы от севера); nil, если не подходит.
+function point_at(c, gvid, r, angle)
+	local a = math.rad(angle)
+	local want = vector():set(c.x + math.sin(a) * r, c.y, c.z + math.cos(a) * r)
+	local lvid = level.vertex_id(want)
+	if not lvid or lvid >= NO_VERTEX then
+		return nil
+	end
+	local p = level.vertex_position(lvid)
+	if math.sqrt((p.x - want.x) ^ 2 + (p.z - want.z) ^ 2) > SNAP or math.abs(p.y - c.y) > MAX_DY then
+		return nil
+	end
+	-- лицом к огню
+	local yaw = -vector():set(c.x - p.x, 0, c.z - p.z):getH()
+	return { x = p.x, y = p.y, z = p.z, yaw = yaw, lvid = lvid, gvid = gvid, level = level.name(), angle = angle }
+end
+
+local function first_point(c, gvid, r, angles, used)
+	for _, a in ipairs(angles) do
+		if not used[a] then
+			local p = point_at(c, gvid, r, a)
+			if p then
+				used[a] = true
+				return p
+			end
+		end
+	end
+	return nil
+end
+
+---------------------------------------------------------------- ящики
+
+local function place_boxes(h, c, gvid)
+	local want = math.floor(h.boxes or 0)
+	local boxes = hs().boxes or {}
+	if #boxes >= want then
+		return true
+	end
+	local used = {}
+	for i = #boxes + 1, want do
+		local p = first_point(c, gvid, BOX_RADIUS, BOX_ANGLES, used)
+		local id = p and zch_stash.create_box(p)
+		if not id then
+			zch_main.log("! hideout: no place for box %s/%s", i, want)
+			break
+		end
+		boxes[#boxes + 1] = id
+	end
+	hs().boxes = boxes
+	zch_main.log("hideout boxes: %s", table.concat(boxes, ","))
+	return #boxes >= want
+end
+
+---------------------------------------------------------------- техник и верстак
+
+local function to_vector(p)
+	return vector():set(p.x, p.y, p.z)
+end
+
+-- Перенести техника к точке p. true — готово (или переносить некого).
+local function move_mechanic(h, p)
+	local id = h.mechanic and get_story_object_id(h.mechanic)
+	local se = id and alife_object(id)
+	if not se then
+		zch_main.log("! hideout: mechanic %s not found", tostring(h.mechanic))
+		return true
+	end
+	if se.alive and not se:alive() then
+		zch_main.log("hideout: mechanic %s is dead", h.mechanic)
+		return true
+	end
+	local npc = level.object_by_id(id)
+	if npc then
+		if npc:position():distance_to(to_vector(p)) > 3 then
+			npc:set_npc_position(to_vector(p))
+		end
+		zch_ai.set_post(npc, p.lvid, "guard")
+		return true
+	end
+	local squad = se.group_id and se.group_id ~= 65535 and alife_object(se.group_id)
+	if squad and squad.set_squad_position then
+		squad.scripted_target = h.smart
+		squad:set_squad_position(to_vector(p))
+	else
+		alife():teleport_object(id, p.gvid, p.lvid, to_vector(p))
+	end
+	zch_main.log("hideout: mechanic %s moved offline to %s, post when online", id, zch_travel.format_point(p))
+	return false   -- пост — когда выйдет в сеть
+end
+
+-- true — верстак на месте (или его нет); false — ждать, пока уйдёт из сети.
+local function move_workbench(h, p)
+	local id = h.workbench and bind_awr and bind_awr.vice_id and bind_awr.vice_id[h.workbench]
+	local se = id and alife_object(id)
+	if not se then
+		zch_main.log("! hideout: workbench %s not found", tostring(h.workbench))
+		return true
+	end
+	if se.online then
+		zch_main.dbg("hideout: workbench %s is online, move later", id)
+		return false
+	end
+	alife():teleport_object(id, p.gvid, p.lvid, to_vector(p))
+	zch_main.log("hideout: workbench %s moved to %s", id, zch_travel.format_point(p))
+	return true
+end
+
+local function place_mechanic(h, c, gvid)
+	local st = hs()
+	if not st.mechanic_point then
+		local p = first_point(c, gvid, MECHANIC_RADIUS, MECHANIC_ANGLES, {})
+		if not p then
+			zch_main.log("! hideout: no place for the mechanic")
+			st.mechanic_done, st.workbench_done = true, true
+			return
+		end
+		st.mechanic_point = p
+		local wb = point_at(c, gvid, WORKBENCH_RADIUS, p.angle + WORKBENCH_DA)
+			or point_at(c, gvid, WORKBENCH_RADIUS, p.angle - WORKBENCH_DA)
+		st.workbench_point = wb
+	end
+	if not st.workbench_done then
+		st.workbench_done = not st.workbench_point or move_workbench(h, st.workbench_point)
+	end
+	if not st.mechanic_done then
+		local npc_id = h.mechanic and get_story_object_id(h.mechanic)
+		if st.mechanic_moved and npc_id and not level.object_by_id(npc_id) then
+			return   -- уже перенесён вне сети, ждём выхода в сеть
+		end
+		st.mechanic_done = move_mechanic(h, st.mechanic_point)
+		st.mechanic_moved = true
+	end
+end
+
+---------------------------------------------------------------- цикл
+
+-- Всё на месте?
+function is_ready()
+	local st = hs()
+	return st.boxes_done and st.mechanic_done and st.workbench_done
+end
+
+-- Одна попытка обустроить хайдаут. Возвращает true, если всё готово; иначе nil и причина.
+function setup()
+	local h = zch_encounters.hideout()
+	local smart = h.smart and SIMBOARD.smarts_by_names[h.smart]
+	if not smart then
+		return nil, "hideout smart not found"
+	end
+	if alife():level_name(game_graph():vertex(smart.m_game_vertex_id):level_id()) ~= level.name() then
+		return nil, "not on the hideout level"
+	end
+	local c = zch_portal.hideout_center(h, smart)
+	if not c then
+		return nil, "hideout campfire not online yet"
+	end
+	local st = hs()
+	if not st.boxes_done then
+		st.boxes_done = place_boxes(h, c, smart.m_game_vertex_id)
+	end
+	place_mechanic(h, c, smart.m_game_vertex_id)
+	return is_ready()
+end
+
+local function actor_on_update()
+	local now = time_global()
+	if now < next_check then
+		return
+	end
+	next_check = now + CHECK_PERIOD_MS
+	if not zch_main.is_active() or is_ready() or zch_travel.is_busy() then
+		return
+	end
+	if setup() then
+		zch_main.log("hideout ready")
+	end
+end
+
+local function on_game_load()
+	next_check = 0
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("on_game_load", on_game_load)
+end

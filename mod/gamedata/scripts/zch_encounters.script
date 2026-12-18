@@ -75,7 +75,9 @@ end
 function hideout()
 	local f = ini()
 	return { smart = f:r_string_ex("hideout", "smart"), center_npc = f:r_string_ex("hideout", "center_npc"),
-		portal = parse_point(f:r_string_ex("hideout", "portal")) }
+		portal = parse_point(f:r_string_ex("hideout", "portal")),
+		mechanic = f:r_string_ex("hideout", "mechanic"), workbench = f:r_string_ex("hideout", "workbench"),
+		boxes = tonumber(f:r_string_ex("hideout", "boxes")) or 0 }
 end
 
 local function data()
