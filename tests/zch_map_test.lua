@@ -39,8 +39,14 @@ do
 end
 local callbacks = {}
 RegisterScriptCallback = function(n, f) callbacks[n] = f end
+-- pda.script: движок зовёт property_box_add_properties, она запоминает id и рассылает колбэк модам
+local remembered
+pda = { property_box_add_properties = function(ui, id, lvl, h)
+	remembered = id
+	ui:AddItem("Fast travel"); ui:AddWhatever(1)
+end }
 local M = load("zch_map")
-M.on_game_start()
+M.on_game_start(); M.on_game_start()
 
 -- 1. метки: красная / зелёная, подсказка — подпись + правый клик; энкаунтер без смарта пропущен
 callbacks.actor_on_first_update()
@@ -54,13 +60,14 @@ active = false; assert(M.refresh() == 0, "mode off: no spots")
 
 -- 2. правый клик: пункт только у меток энкаунтеров и только в режиме
 local items = {}
-local box = { AddItem = function(_, t) items[#items + 1] = t end }
-callbacks.map_spot_menu_add_property(box, 101, "l01_escape", "")
-assert(#items == 0, "mode off")
-active = true
-callbacks.map_spot_menu_add_property(box, 999, "l01_escape", "")
-callbacks.map_spot_menu_add_property(box, 101, "l01_escape", "")
-assert(#items == 1 and items[1] == "st_zch_map_land T_atp")
+local box = { AddItem = function(_, t) items[#items + 1] = t end, AddWhatever = function() end }
+pda.property_box_add_properties(box, 101, "l01_escape", "")
+assert(#items == 1 and items[1] == "Fast travel", "mode off: other mods' items as before")
+active = true; items = {}
+pda.property_box_add_properties(box, 999, "l01_escape", "")
+assert(#items == 0 and remembered == 999, "mode: other spots - no items, id still remembered")
+pda.property_box_add_properties(box, 101, "l01_escape", "")
+assert(#items == 1 and items[1] == "st_zch_map_land T_atp" and remembered == 101, "mode: only ours")
 
 -- 3. клик: портал на первую точку, КПК закрыт; ошибка — сообщение; чужой пункт — ничего
 local chosen, closed, msg

@@ -5,6 +5,9 @@
 	название, звёзды сложности и статус. Правый клик по метке -> «Высадиться: …» открывает портал в
 	хайдауте на первую точку высадки (zch_ui.try_choose: только в режиме, вне боя и переноса) и
 	закрывает КПК. Выбрать другую точку — вкладка «Зачистка» или F8.
+	Меню правого клика в режиме — только «Высадиться» (решение автора 2026-12-18): обёртка
+	pda.property_box_add_properties (её зовёт движок) не рассылает map_spot_menu_add_property другим
+	модам — без быстрого перемещения, проводника, маркеров и точек маршрута. Вне режима — как было.
 	Типы меток — configs\ui\map_spots_zch.xml (DXML-include, modxml_zch). Метки обновляются после
 	загрузки и при смене статуса энкаунтера (zch_encounters.set_status -> refresh).
 ]]
@@ -65,6 +68,27 @@ local function on_add_property(property_ui, id, level_name, hint_text)
 	end
 end
 
+-- Меню-пустышка: пункты других модов уходят в никуда (любой метод — пустая функция).
+local NOOP = function() end
+EMPTY_MENU = setmetatable({}, { __index = function() return NOOP end })
+
+-- Меню правого клика: в режиме — только наш пункт, вне режима — оригинал (рассылка всем модам).
+local function patch_menu()
+	if not (pda and pda.property_box_add_properties) or pda.zch_menu_patched then
+		return
+	end
+	local original = pda.property_box_add_properties
+	pda.property_box_add_properties = function(property_ui, id, level_name, hint_text, ...)
+		if not zch_main.is_active() then
+			return original(property_ui, id, level_name, hint_text, ...)
+		end
+		-- id и уровень для property_box_clicked (он шлёт map_spot_menu_property_clicked)
+		original(EMPTY_MENU, id, level_name, hint_text, ...)
+		on_add_property(property_ui, id, level_name, hint_text)
+	end
+	pda.zch_menu_patched = true
+end
+
 local function on_property_clicked(property_ui, id, level_name, prop)
 	local enc = zch_main.is_active() and encounter_at(id)
 	if not (enc and prop == land_label(enc)) then
@@ -88,7 +112,7 @@ local function on_first_update()
 end
 
 function on_game_start()
+	patch_menu()
 	RegisterScriptCallback("actor_on_first_update", on_first_update)
-	RegisterScriptCallback("map_spot_menu_add_property", on_add_property)
 	RegisterScriptCallback("map_spot_menu_property_clicked", on_property_clicked)
 end
