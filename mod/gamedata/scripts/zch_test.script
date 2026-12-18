@@ -80,7 +80,12 @@ function equip(ids)
 			local slot = item_slot(sec)
 			if slot > 0 and not taken[slot] then
 				taken[slot] = true
-				db.actor:move_to_slot(obj, slot)
+				-- уже в слоте (движок кладёт выданное оружие в свободный слот сам) — не трогать:
+				-- повторный move_to_slot / activate_slot заново достаёт оружие (проверка 2026-12-18)
+				local cur = db.actor:item_in_slot(slot)
+				if not (cur and cur:id() == id) then
+					db.actor:move_to_slot(obj, slot)
+				end
 			end
 			local mag = IsWeapon(obj) and ini_sys:r_float_ex(sec, "ammo_mag_size")
 			if mag and mag > 0 then
@@ -89,7 +94,7 @@ function equip(ids)
 		end
 	end
 	local active = taken[3] and 3 or (taken[2] and 2 or nil)
-	if active then
+	if active and db.actor:active_slot() ~= active then
 		db.actor:activate_slot(active)
 	end
 	if missing > 0 then

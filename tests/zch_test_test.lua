@@ -71,8 +71,11 @@ db = { actor = { position = function() return actor.pos end, direction = functio
 	set_actor_position = function(_, v) actor.pos = v end, set_actor_direction = function(_, y) actor.yaw = y end,
 	iterate_inventory = function(self, fn, owner) local l = {} for _, o in pairs(inv) do l[#l+1] = o end
 		for _, o in ipairs(l) do fn(owner, o) end end,
-	move_to_slot = function(_, o, slot) actor.slots = actor.slots or {}; actor.slots[slot] = o:section() end,
-	activate_slot = function(_, slot) actor.active = slot end } }
+	move_to_slot = function(_, o, slot) actor.slots = actor.slots or {}; actor.slots[slot] = o:section()
+		actor.slot_ids = actor.slot_ids or {}; actor.slot_ids[slot] = o:id(); actor.moves = (actor.moves or 0) + 1 end,
+	item_in_slot = function(_, slot) local id = actor.slot_ids and actor.slot_ids[slot]; return id and { id = function() return id end } end,
+	active_slot = function() return actor.active or 0 end,
+	activate_slot = function(_, slot) actor.active = slot; actor.activations = (actor.activations or 0) + 1 end } }
 local cur_level = "l02_garbage"; local changed
 level = { name = function() return cur_level end, vertex_id = function() return 5 end,
 	disable_input = function() end, enable_input = function() end, add_pp_effector = function() end,
@@ -137,6 +140,14 @@ run_timers(); assert(actor.pos.x == 212 and actor.pos.z == 62)
 assert(actor.slots[3] == "wpn_ak74" and actor.slots[2] == "wpn_pm" and actor.slots[7] == "stalker_outfit"
 	and actor.slots[1] == "wpn_knife" and actor.slots[4] == "grenade_f1" and actor.active == 3)
 for _, o in pairs(inv) do if MAG[o.sec] then assert(o.ammo == MAG[o.sec]) end end
+-- повторное надевание тех же вещей: ничего не перекладывается и оружие заново не достаётся
+do
+	local ids = {}
+	for slot, id in pairs(actor.slot_ids) do ids[#ids + 1] = id end
+	local moves, acts = actor.moves, actor.activations
+	zch_test.equip(ids)
+	assert(actor.moves == moves and actor.activations == acts, "equip is idempotent")
+end
 -- повторный запуск: тот же набор, без дублей
 zch("test atp"); run_timers()
 local n = 0; for _, o in pairs(inv) do if o.sec == "wpn_ak74" then n = n + 1 end end

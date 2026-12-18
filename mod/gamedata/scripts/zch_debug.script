@@ -491,7 +491,8 @@ function subcommands.contact(args)
 		m and (m.run_id .. " #" .. m.seq .. " " .. m.encounter) or "none", tostring(st.save_seq or 0))
 end
 
--- zch hideout [setup|workbench] — состояние хайдаута; setup — обустроить сейчас; workbench — перенести верстак заново.
+-- zch hideout [setup|workbench|trader] — состояние хайдаута; setup — обустроить сейчас;
+-- workbench — найти и перенести верстак заново; trader — создать торговца, если его нет.
 function subcommands.hideout(args)
 	if not zch_main.is_active() then
 		return "zch hideout: mode is not active (zch enable)"
@@ -499,7 +500,11 @@ function subcommands.hideout(args)
 	local why
 	if args[1] == "workbench" then
 		local st = zch_main.state().hideout or {}
-		st.workbench_done, st.workbench_tries = nil, nil
+		st.workbench_done, st.workbench_id = nil, nil
+		args[1] = "setup"
+	elseif args[1] == "trader" then
+		local st = zch_main.state().hideout or {}
+		st.trader_done = nil
 		args[1] = "setup"
 	end
 	if args[1] == "setup" then
@@ -507,9 +512,12 @@ function subcommands.hideout(args)
 		why = reason
 	end
 	local st = zch_main.state().hideout or {}
-	return string.format("zch hideout := boxes=%s [%s] workbench=%s%s",
+	local h = zch_encounters.hideout()
+	local trader_id = h.trader and get_story_object_id(h.trader)
+	return string.format("zch hideout := boxes=%s [%s] workbench=%s [%s] trader=%s%s",
 		tostring(st.boxes_done), table.concat(st.boxes or {}, ","),
-		tostring(st.workbench_done), why and (" (" .. why .. ")") or "")
+		tostring(st.workbench_done), tostring(st.workbench_id), tostring(trader_id),
+		why and (" (" .. why .. ")") or "")
 end
 
 function subcommands.status()

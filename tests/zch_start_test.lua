@@ -195,7 +195,32 @@ function alife_release_id(id) released[#released + 1] = id end
 ini_sys = { section_exist = function() return true end }
 local created = {}
 function alife_create_item(sec) created[#created + 1] = sec; return { id = 500 + #created } end
+-- стартовая точка: в моде лежит только DLTX-добавка к plugins\new_game_start_locations.ltx
+local real_ini_file = ini_file
+function ini_file(path)
+	if path == "plugins\\new_game_start_locations.ltx" then
+		path = "plugins\\mod_new_game_start_locations_zch.ltx"
+	end
+	return real_ini_file(path)
+end
+local level_change
+function ChangeLevel(pos, lvid, gvid, angle) level_change = { pos = pos, angle = angle } end
+VEC_ZERO = vector():set(0, 0, 0)
 for _, m in ipairs({ "zch_travel", "zch_encounters", "zch_portal", "zch_test", "zch_start" }) do load_mod(m) end
+
+-- перенос игры на стартовую точку режима: взгляд сразу на костёр хайдаута (точка center)
+do
+	local start = vector():set(-206.50, -19.87, -136.50)
+	ChangeLevel(start, 46472, 378, VEC_ZERO)
+	local want = vector():set(-206.6 - start.x, 0, -140.5 - start.z):getH()
+	assert(math.abs(level_change.angle.y - want) < 1e-9 and level_change.angle.x == 0, "start faces the campfire")
+	-- любой другой перенос не трогаем
+	ChangeLevel(vector():set(10, 0, 10), 1, 2, VEC_ZERO)
+	assert(level_change.angle == VEC_ZERO, "other level changes keep their angles")
+	local custom = vector():set(0, 1, 0)
+	ChangeLevel(start, 46472, 378, custom)
+	assert(level_change.angle == custom, "explicit angles are kept")
+end
 local tp
 zch_travel.teleport_in_level = function(p) tp = p; return true end
 local equipped

@@ -6,7 +6,8 @@
 [hideout]
 smart  = esc_smart_terrain_2_12    ; Rookie village
 center = -206.6, -20.2, -140.5      ; hideout center = the village campfire nearest to this point (Fanat's fire)
-trader = esc_m_trader               ; zone trader (Sidorovich, stays in his bunker); kept by zch_silence
+trader = zch_hideout_trader         ; story_id of the zone trader at the campfire; kept by zch_silence
+trader_squad = zch_hideout_trader_squad ; his squad, spawned once per run on the smart (zch_hideout)
 ; portal - fixed portal point "x, y, z, yaw, lvid, gvid, level" ("zch spot hideout portal").
 ; Not set: picked automatically on the nav mesh 10-14 m from the smart center (zch_portal).
 ; Hideout around the campfire (zch_hideout), placed once per run, south of the fire
@@ -14,6 +15,10 @@ trader = esc_m_trader               ; zone trader (Sidorovich, stays in his bunk
 ; upgrades and repairs are done at the workbench (GAMMA), the zone trader is the only NPC kept.
 boxes     = 3                                              ; personal stashes (blue boxes, zch_stash_box)
 workbench = esc_awr_tiski_01                               ; Cordon workbench (bind_awr), moved from the Old Farm
+workbench_mechanic = esc_smart_terrain_5_7_loner_mechanic_stalker ; its mechanic (items\settings\itms_manager.ltx [workshop_angles]):
+                                                           ; he is removed by zch_silence, so the actor gets awr_<mechanic>_access
+workbench_table     = zch_workbench_table   ; table under the vice (mod_system_zch.ltx), spawned once at the workbench point
+workbench_table_top = 0.94                  ; table top height, m: the vice is put there
 
 [encounters]
 atp

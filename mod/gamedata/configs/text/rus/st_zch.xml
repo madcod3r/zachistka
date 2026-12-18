@@ -72,4 +72,10 @@
 	<string id="st_zch_rollback">
 		<text>Загружено сохранение до боя. В режиме «Зачистка» это считается смертью.</text>
 	</string>
+	<string id="st_zch_hideout_trader_name">
+		<text>Барыга</text>
+	</string>
+	<string id="st_zch_hideout_trader_bio">
+		<text>Держит лагерь у костра и продаёт всё, что достаёт Сидорович.</text>
+	</string>
 </string_table>

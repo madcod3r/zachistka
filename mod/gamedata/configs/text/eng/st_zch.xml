@@ -72,4 +72,10 @@
 	<string id="st_zch_rollback">
 		<text>You loaded a save from before the fight. In Clear-out mode that counts as death.</text>
 	</string>
+	<string id="st_zch_hideout_trader_name">
+		<text>Huckster</text>
+	</string>
+	<string id="st_zch_hideout_trader_bio">
+		<text>Keeps the camp by the fire and sells whatever Sidorovich gets his hands on.</text>
+	</string>
 </string_table>

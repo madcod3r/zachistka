@@ -6,6 +6,11 @@
 	диалоги других модов) добавляется предусловие zch_safety.dialog_allowed: в режиме они скрыты,
 	в обычной игре ничего не меняется (шаг 1.3, проверка: задания у техника и куча лишнего у Сидоровича).
 	Работает по списку разрешённых, поэтому ловит и диалоги, которые другие моды добавят позже.
+
+	Ещё здесь профиль торговца хайдаута (шаг 1.4): specific_character в character_desc_escape.xml и
+	character в npc_profile_mlr.xml. Секция NPC — zch_hideout_trader (mod_system_zch.ltx), отряд —
+	zch_hideout_trader_squad, ассортимент — trade в его работе (scripts\zch\zch_hideout_trader.ltx).
+	Внешность — Кашпировского из лагеря на ферме (его отряд режим всё равно убирает).
 ]]
 
 local GAMEPLAY_PREFIX = [[gameplay\]]
@@ -16,6 +21,36 @@ KEEP = {
 	actor_break_dialog = true,  -- служебный выход из диалога
 }
 local PRECONDITION = "<precondition>zch_safety.dialog_allowed</precondition>"
+
+TRADER_ID = "zch_hideout_trader"
+INSERTS = {
+	[ [[gameplay\character_desc_escape.xml]] ] = [[
+	<specific_character id="zch_hideout_trader" team_default="1">
+		<name>st_zch_hideout_trader_name</name>
+		<icon>ui_inGame2_kashpirovsky</icon>
+		<map_icon x="1" y="0"></map_icon>
+		<bio>st_zch_hideout_trader_bio</bio>
+		<class>zch_hideout_trader</class>
+		<community>trader</community>
+		<terrain_sect>stalker_terrain</terrain_sect>
+		<snd_config>characters_voice\human\stalker_3\</snd_config>
+		<rank>1500</rank>
+		<money min="1000000" max="1000000" infinitive="1"/>
+		<reputation>1000</reputation>
+		<visual>actors\stalker_neutral\stalker_neutral_1e_face_kashpirovsky</visual>
+		<supplies>
+			[spawn] \n
+		</supplies>
+		<critical_wound_weights>55,30,15</critical_wound_weights>
+		<actor_dialog>dm_init_trader</actor_dialog>
+		<actor_dialog>actor_break_dialog</actor_dialog>
+	</specific_character>]],
+	[ [[gameplay\npc_profile_mlr.xml]] ] = [[
+	<character id="zch_hideout_trader">
+		<class>zch_hideout_trader</class>
+		<specific_character>zch_hideout_trader</specific_character>
+	</character>]],
+}
 
 -- Возвращает число скрытых (в режиме) диалогов в файле.
 function patch_dialogs(xml_obj)
@@ -37,6 +72,11 @@ end
 
 function on_xml_read()
 	RegisterScriptCallback("on_xml_read", function(xml_file_name, xml_obj)
+		local insert = INSERTS[xml_file_name]
+		if insert then
+			xml_obj:insertFromXMLString(insert)
+			printf("[zch] %s: %s profile added", xml_file_name, TRADER_ID)
+		end
 		if xml_file_name:sub(1, #GAMEPLAY_PREFIX) == GAMEPLAY_PREFIX then
 			local n = patch_dialogs(xml_obj)
 			if n > 0 then

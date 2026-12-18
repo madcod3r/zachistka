@@ -26,19 +26,6 @@ local function is_squad(se)
 	return se and (se:clsid() == clsid.online_offline_group_s or se:clsid() == clsid.online_offline_group)
 end
 
--- Отряд враждебен игроку: мутанты или фракция во вражде с фракцией игрока.
-function is_hostile(squad)
-	local faction = squad.player_id
-	if not faction then
-		return false
-	end
-	if is_squad_monster and is_squad_monster[faction] then
-		return true
-	end
-	local actor_faction = alife_storage_manager.get_state().default_faction or "stalker"
-	return game_relations ~= nil and game_relations.is_factions_enemies(faction, actor_faction) == true
-end
-
 -- Сюжетные NPC, которых режим оставляет: торговцы хайдаутов зон.
 function kept_story_ids()
 	local keep = {}
@@ -58,9 +45,8 @@ function keep_reason(squad)
 	if axr_companions and axr_companions.companion_squads and axr_companions.companion_squads[squad.id] then
 		return "companion"
 	end
-	if is_hostile(squad) then
-		return nil
-	end
+	-- торговец зоны остаётся при любой фракции игрока: его отряд «сталкеров» может враждовать с
+	-- фракцией игрока, но сам торговец — community trader и в бой не вступает
 	local keep = kept_story_ids()
 	local sid = get_object_story_id(squad.id)
 	if sid and keep[sid] then

@@ -50,23 +50,29 @@ function alife_create(sec, pos, lvid, gvid)
 	next_id = next_id + 1
 	local o = { id = next_id, sec = sec, pos = pos }
 	function o:section_name() return self.sec end
+	function o:name() return self.sec .. self.id end
 	objects[o.id] = o
 	return o
 end
 function alife_object(id) return objects[id] end
 local MECH, SQUAD, BENCH = 50, 51, 52
 local squad_moved_to
-objects[SQUAD] = { id = SQUAD, set_squad_position = function(self, p) squad_moved_to = p end }
-objects[MECH] = { id = MECH, group_id = SQUAD, alive = function() return true end }
-objects[BENCH] = { id = BENCH, online = true }
+objects[SQUAD] = { id = SQUAD, name = function() return "squad" end, set_squad_position = function(self, p) squad_moved_to = p end }
+objects[MECH] = { id = MECH, name = function() return "mech" end, group_id = SQUAD, alive = function() return true end }
+objects[BENCH] = { id = BENCH, online = true, name = function() return "esc_awr_tiski_01" end,
+	can_switch_online = function() return true end, can_switch_offline = function() return false end,
+	switch_offline = function(self) self.forced = true end }
+local switch = {}
+local object_calls = 0
 local teleported = {}
 function alife() return {
 	level_name = function() return "l01_escape" end,
 	teleport_object = function(_, id, gvid, lvid, pos) teleported[id] = pos end,
-	object = function(_, name) return name == "esc_awr_tiski_01" and objects[BENCH] or nil end,
+	set_switch_online = function(_, id, v) switch[id] = switch[id] or {}; switch[id].online = v end,
+	set_switch_offline = function(_, id, v) switch[id] = switch[id] or {}; switch[id].offline = v end,
+	object = function(_, id) assert(type(id) == "number", "alife():object takes an id"); object_calls = object_calls + 1; return objects[id] end,
 } end
 function game_graph() return { vertex = function() return { level_id = function() return 1 end } end } end
-bind_awr = { vice_id = {} }   -- кэш ещё пуст: заполняется на первом апдейте игрока
 
 -- уровень: ровная сетка, вершина = точка
 local online = {}
@@ -78,11 +84,22 @@ level = {
 }
 local fire_pos = vector():set(-206, 0, -140)
 local fanat = { position = function() return vector():set(-198, 0, -141) end }
-function get_story_object_id(sid)
+local story = {}
+function get_story_object_id(sid) return story[sid] end
+local created_squads = {}
+SIMBOARD = { smarts_by_names = { esc_smart_terrain_2_12 = { position = vector():set(-194, 0, -147), m_game_vertex_id = 378,
+	name = function() return "esc_smart_terrain_2_12" end } } }
+function SIMBOARD:create_squad(smart, section)
+	next_id = next_id + 1
+	local sq = { id = next_id, section = section, smart = smart }
+	created_squads[#created_squads + 1] = sq
+	story.zch_hideout_trader = next_id + 1000
+	return sq
 end
-SIMBOARD = { smarts_by_names = { esc_smart_terrain_2_12 = { position = vector():set(-194, 0, -147), m_game_vertex_id = 378 } } }
-db = { actor = {}, campfire_table_by_smart_names = { esc_smart_terrain_2_12 = { { object = { position = function() return fire_pos end } } } } }
+local infos = {}
+db = { actor = { has_info = function(_, i) return infos[i] end, give_info_portion = function(_, i) infos[i] = true end }, campfire_table_by_smart_names = { esc_smart_terrain_2_12 = { { object = { position = function() return fire_pos end } } } } }
 
+grok_bo = { invincible_npcs_sections = {} }
 local function load_mod(name)
 	local env = setmetatable({}, { __index = _G }); _G[name] = env
 	setfenv(assert(loadfile(SCRIPTS .. "/" .. name .. ".script")), env)(); if env.on_game_start then env.on_game_start() end
@@ -113,14 +130,40 @@ for _, id in ipairs(st.boxes) do
 	assert(math.abs(o.pos:distance_to(fire_pos) - 4) < 0.01 and o.pos.z < fire_pos.z, "box south of the fire, 4 m")
 end
 assert(not st.workbench_done and teleported[BENCH] == nil, "online workbench not moved")
+assert(st.workbench_id == BENCH, "workbench found by name")
+assert(objects[BENCH].forced and switch[BENCH].online == false and switch[BENCH].offline == true, "workbench forced offline")
+local calls = object_calls; tick(); assert(object_calls == calls, "id scan runs once")
 assert(squad_moved_to == nil and posted == nil, "no mechanic anymore")
+-- торговец: отряд создан один раз на смарте хайдаута и удерживается там
+assert(#created_squads == 1 and created_squads[1].section == "zch_hideout_trader_squad", "trader squad spawned")
+assert(created_squads[1].scripted_target == "esc_smart_terrain_2_12" and st.trader_done, "trader squad held on the smart")
 
--- верстак ушёл из сети — переносится к костру (кэш bind_awr пуст, найден по имени)
+-- верстак ушёл из сети — переносится к костру, флаги прежние
 objects[BENCH].online = false
 tick()
-assert(st.workbench_done and math.abs(teleported[BENCH]:distance_to(fire_pos) - 6) < 0.01, "workbench 6 m from the fire")
+assert(switch[BENCH].online == true and switch[BENCH].offline == false and st.workbench_switch == nil, "switch flags restored")
+assert(st.workbench_done and math.abs(math.sqrt((teleported[BENCH].x - fire_pos.x)^2 + (teleported[BENCH].z - fire_pos.z)^2) - 6) < 0.01, "workbench 6 m from the fire")
+assert(infos.awr_esc_smart_terrain_5_7_loner_mechanic_stalker_access, "workbench access granted")
+local tbl = objects[st.workbench_table]
+assert(tbl and tbl.sec == "zch_workbench_table", "table under the workbench")
+assert(math.abs(teleported[BENCH].y - (tbl.pos.y + 0.94)) < 1e-6 and teleported[BENCH].x == tbl.pos.x, "vice on the table top")
 assert(zch_hideout.is_ready() and log_has("hideout ready"))
 
 -- повторно ничего не создаёт
-local n = next_id; tick(); assert(next_id == n)
+local n = next_id; tick(); assert(next_id == n and #created_squads == 1)
+
+-- новый забег, торговец уже есть (story_id занят) — второй не создаётся
+zch_main.state().hideout = { boxes = st.boxes, boxes_done = true, workbench_done = true }
+tick(); assert(#created_squads == 1 and zch_main.state().hideout.trader_done and log_has("already exists"))
+-- торговец бессмертен в режиме, остальные NPC — нет
+local function hit(sec)
+	local fl, sh = { ret_value = true }, { power = 1 }
+	fire("npc_on_before_hit", { section = function() return sec end }, sh, 0, fl)
+	return fl.ret_value, sh.power
+end
+local ok, power = hit("zch_hideout_trader")
+assert(ok == false and power == 0, "trader ignores hits")
+ok, power = hit("stalker_1")
+assert(ok == true and power == 1, "other NPCs take hits")
+assert(grok_bo.invincible_npcs_sections.zch_hideout_trader, "trader is invincible for GBO ballistics")
 print("ALL OK")

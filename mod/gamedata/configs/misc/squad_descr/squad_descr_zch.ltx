@@ -8,3 +8,10 @@
 faction = bandit
 relationship = enemy
 npc = sim_default_bandit_0, sim_default_bandit_1, sim_default_bandit_1, sim_default_bandit_2, sim_default_bandit_2, sim_default_bandit_3
+
+; Hideout trader (step 1.4): own NPC at Fanat's campfire with Sidorovich's goods, instead of
+; Sidorovich in his bunker. Spawned once per run by zch_hideout on the Rookie village smart; there
+; he takes the exclusive job "zch_hideout_trader" (scripts\zch\zch_hideout_trader.ltx).
+[zch_hideout_trader_squad]:online_offline_group
+faction = stalker
+npc = zch_hideout_trader

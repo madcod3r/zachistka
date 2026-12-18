@@ -5,7 +5,10 @@
 	state().start_pending. Здесь, когда игрок уже на уровне хайдаута и костры в сети:
 	  • игра сама ставит игрока у костра Фаната: стартовая точка zch_fanat_fire
 	    (configs\plugins\mod_new_game_start_locations_zch.ltx). Здесь игрок только поворачивается к
-	    огню, без затемнения. Если он всё же далеко от костра (точка не подошла) — перенос с затемнением;
+	    огню, без затемнения. Если он всё же далеко от костра (точка не подошла) — перенос с затемнением.
+	    Повернуть его надо ещё до появления: на стартовую точку игру переносит ui_mm_faction_select
+	    вызовом ChangeLevel(pos, lvid, gvid, VEC_ZERO) — последний аргумент это углы взгляда. Обёртка
+	    ChangeLevel подменяет нулевые углы на взгляд к костру, если цель — наша стартовая точка;
 	  • инвентарь очищается (кроме keep: КПК, фонарь, нож, рюкзак), выдаётся стартовый комплект; через
 	    секунду всё со слотом надевается, пистолет заряжается; деньги — ровно money.
 	Всё берётся из configs\zch\mode.ltx [start]. Флаг снимается сразу, поэтому повторно старт не идёт.
@@ -13,6 +16,9 @@
 ]]
 
 local MODE_LTX = "zch\\mode.ltx"
+local START_LOCATIONS_LTX = "plugins\\new_game_start_locations.ltx"
+local START_SECTION = "zch_fanat_fire"
+local START_MATCH_M = 0.5          -- ChangeLevel именно на нашу стартовую точку
 local CHECK_PERIOD_MS = 500
 local START_NEAR_M = 12            -- ближе к костру — не переносим, только поворачиваем к огню
 local START_DELAY_MS = 3000       -- после первого апдейта: дать отработать старту меню и загрузке
@@ -108,6 +114,38 @@ local function finish(point)
 			or "already at the campfire", removed, given, db.actor:money())
 end
 
+-- Углы взгляда (как в M_CHANGE_LEVEL: y — yaw тела) из pos на точку look.
+-- Камера при появлении берёт -o_torso.yaw, а set_actor_direction(dir) ставит камере dir; к огню
+-- поворачиваем через set_actor_direction(-H), значит здесь yaw = H.
+function look_angles(pos, look)
+	return vector():set(0, vector():set(look.x - pos.x, 0, look.z - pos.z):getH(), 0)
+end
+
+local function is_zero(v)
+	return v and v.x == 0 and v.y == 0 and v.z == 0
+end
+
+-- Обёртка ChangeLevel: для переноса на стартовую точку режима — взгляд на костёр хайдаута.
+function wrap_change_level()
+	local base = _G.ChangeLevel
+	if not base or _G.zch_change_level_wrapped then
+		return
+	end
+	_G.zch_change_level_wrapped = true
+	_G.ChangeLevel = function(pos, lvid, gvid, angle, anim)
+		if pos and (angle == nil or is_zero(angle)) then
+			local ini = ini_file(START_LOCATIONS_LTX)
+			local x, y, z = ini:r_float_ex(START_SECTION, "x"), ini:r_float_ex(START_SECTION, "y"), ini:r_float_ex(START_SECTION, "z")
+			local center = zch_encounters.hideout().center
+			if x and center and pos:distance_to(vector():set(x, y, z)) <= START_MATCH_M then
+				angle = look_angles(pos, center)
+				printf("[zch] new game start: facing the campfire, yaw=%.3f", angle.y)
+			end
+		end
+		return base(pos, lvid, gvid, angle, anim)
+	end
+end
+
 local function actor_on_update()
 	local now = time_global()
 	if now < next_check then
@@ -136,6 +174,7 @@ local function on_game_load()
 end
 
 function on_game_start()
+	wrap_change_level()
 	RegisterScriptCallback("actor_on_update", actor_on_update)
 	RegisterScriptCallback("on_game_load", on_game_load)
 end
