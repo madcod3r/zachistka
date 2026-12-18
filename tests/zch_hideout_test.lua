@@ -63,9 +63,10 @@ local teleported = {}
 function alife() return {
 	level_name = function() return "l01_escape" end,
 	teleport_object = function(_, id, gvid, lvid, pos) teleported[id] = pos end,
+	object = function(_, name) return name == "esc_awr_tiski_01" and objects[BENCH] or nil end,
 } end
 function game_graph() return { vertex = function() return { level_id = function() return 1 end } end } end
-bind_awr = { vice_id = { esc_awr_tiski_01 = BENCH } }
+bind_awr = { vice_id = {} }   -- кэш ещё пуст: заполняется на первом апдейте игрока
 
 -- уровень: ровная сетка, вершина = точка
 local online = {}
@@ -75,11 +76,9 @@ level = {
 	vertex_position = function() return level._last end,
 	object_by_id = function(id) return online[id] end,
 }
-local fire_pos = vector():set(-200, 0, -140)
+local fire_pos = vector():set(-206, 0, -140)
 local fanat = { position = function() return vector():set(-198, 0, -141) end }
 function get_story_object_id(sid)
-	if sid == "esc_2_12_stalker_fanat" then return 900 end
-	if sid == "esc_smart_terrain_5_7_loner_mechanic_stalker" then return MECH end
 end
 SIMBOARD = { smarts_by_names = { esc_smart_terrain_2_12 = { position = vector():set(-194, 0, -147), m_game_vertex_id = 378 } } }
 db = { actor = {}, campfire_table_by_smart_names = { esc_smart_terrain_2_12 = { { object = { position = function() return fire_pos end } } } } }
@@ -98,34 +97,28 @@ local function tick() now = now + 2500; fire("actor_on_update") end
 fire("on_game_load"); tick(); assert(next(teleported) == nil and next_id == 100)
 
 zch_main.enable("test")
--- Фанат не в сети — ждём
-tick(); assert(next_id == 100, "waits for Fanat")
-level.object_by_id = function(id) return id == 900 and fanat or online[id] end
+-- костёр не в сети — ждём
+local fires = db.campfire_table_by_smart_names
+db.campfire_table_by_smart_names = {}
+tick(); assert(next_id == 100, "waits for the campfire")
+db.campfire_table_by_smart_names = fires
 
--- первый проход: 3 ящика на юге в 4 м от огня, техник перенесён вне сети, верстак в сети — ждём
+-- первый проход: 3 синих ящика на юге в 4 м от огня; верстак в сети — ждём
 tick()
 local st = zch_main.state().hideout
 assert(#st.boxes == 3 and st.boxes_done, "3 boxes")
 for _, id in ipairs(st.boxes) do
-	local p = objects[id].pos
-	assert(math.abs(p:distance_to(fire_pos) - 4) < 0.01 and p.z < fire_pos.z, "box south of the fire, 4 m")
+	local o = objects[id]
+	assert(o.sec == "zch_stash_box", "blue box section")
+	assert(math.abs(o.pos:distance_to(fire_pos) - 4) < 0.01 and o.pos.z < fire_pos.z, "box south of the fire, 4 m")
 end
-assert(squad_moved_to and objects[SQUAD].scripted_target == "esc_smart_terrain_2_12", "mechanic squad moved and held")
-assert(math.abs(squad_moved_to:distance_to(fire_pos) - 7) < 0.01)
-assert(not st.mechanic_done and not st.workbench_done and teleported[BENCH] == nil, "online workbench not moved")
+assert(not st.workbench_done and teleported[BENCH] == nil, "online workbench not moved")
+assert(squad_moved_to == nil and posted == nil, "no mechanic anymore")
 
--- верстак ушёл из сети, техник ещё нет — верстак переносится рядом с техником, техник ждёт
-objects[BENCH].online = false; squad_moved_to = nil
+-- верстак ушёл из сети — переносится к костру (кэш bind_awr пуст, найден по имени)
+objects[BENCH].online = false
 tick()
-assert(st.workbench_done and teleported[BENCH] and teleported[BENCH]:distance_to(st.mechanic_point) < 3, "workbench next to mechanic")
-assert(squad_moved_to == nil and not st.mechanic_done, "mechanic waits quietly")
-
--- техник в сети — встаёт на пост у костра
-local mech_pos = vector():set(-150, 0, -100)
-online[MECH] = { id = function() return MECH end, position = function() return mech_pos end, set_npc_position = function(_, p) mech_pos = p end }
-tick()
-assert(st.mechanic_done and posted.id == MECH and posted.anim == "guard")
-assert(mech_pos:distance_to(fire_pos) - 7 < 0.01, "snapped to the post point")
+assert(st.workbench_done and math.abs(teleported[BENCH]:distance_to(fire_pos) - 6) < 0.01, "workbench 6 m from the fire")
 assert(zch_hideout.is_ready() and log_has("hideout ready"))
 
 -- повторно ничего не создаёт

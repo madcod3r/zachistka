@@ -11,8 +11,8 @@
 
 	Остаются: отряды режима (state().squads), сюжетные (story_id у отряда или участника — торговцы,
 	механики, квестовые), компаньоны игрока. NPC вне отрядов (статичные сюжетные) не трогаются.
-	Сюжетные, но враждебные игроку (военные на блокпосту, мутанты) удаляются: иначе «пустая» Зона
-	стреляет (проверка 1.1: вояки Южного блокпоста напали).
+	Сюжетные NPC тоже удаляются (решение автора 2026-12-18: в хайдауте только торговец зоны) — кроме
+	торговцев зон ([hideout] trader). Статичные NPC вне отрядов (Сидорович) не трогаются.
 ]]
 
 local CHECK_PERIOD_MS = 1000
@@ -39,6 +39,16 @@ function is_hostile(squad)
 	return game_relations ~= nil and game_relations.is_factions_enemies(faction, actor_faction) == true
 end
 
+-- Сюжетные NPC, которых режим оставляет: торговцы хайдаутов зон.
+function kept_story_ids()
+	local keep = {}
+	local h = zch_encounters and zch_encounters.hideout and zch_encounters.hideout()
+	if h and h.trader then
+		keep[h.trader] = true
+	end
+	return keep
+end
+
 -- Почему отряд нельзя удалять; nil — можно.
 function keep_reason(squad)
 	local st = alife_storage_manager.get_state().zch
@@ -51,12 +61,15 @@ function keep_reason(squad)
 	if is_hostile(squad) then
 		return nil
 	end
-	if get_object_story_id(squad.id) then
-		return "story"
+	local keep = kept_story_ids()
+	local sid = get_object_story_id(squad.id)
+	if sid and keep[sid] then
+		return "trader"
 	end
 	for k in squad:squad_members() do
-		if get_object_story_id(k.id) then
-			return "story member"
+		local msid = get_object_story_id(k.id)
+		if msid and keep[msid] then
+			return "trader"
 		end
 	end
 	return nil

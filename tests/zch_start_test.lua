@@ -205,10 +205,6 @@ fire("on_game_load")
 now = 1000; fire("actor_on_update")
 assert(tp == nil and zch_main.state().start_pending, "waits START_DELAY")
 now = 5000; fire("actor_on_update")
-assert(tp == nil and zch_main.state().start_pending, "waits for Fanat online")
-local fanat = { position = function() return vector():set(-191, -20, -151) end }
-level.object_by_id = function(id) return id == 900 and fanat or nil end
-now = 5500; fire("actor_on_update")
 assert(tp and math.abs(tp.x - fire_pos.x) + math.abs(tp.z - fire_pos.z) <= 6.5, "near the fire")
 assert(zch_main.state().start_pending == nil)
 -- очищено всё, кроме keep: КПК и нож остались, болты удалены

@@ -71,12 +71,14 @@ local function load_all()
 	return { list = list, by_group = by_group }
 end
 
--- Хайдаут зоны: { smart, center_npc, portal = точка или nil }.
+-- Хайдаут зоны: { smart, center = {x,y,z} (костёр рядом), trader, workbench, boxes, portal }.
 function hideout()
 	local f = ini()
-	return { smart = f:r_string_ex("hideout", "smart"), center_npc = f:r_string_ex("hideout", "center_npc"),
+	local cx, cy, cz = (f:r_string_ex("hideout", "center") or ""):match("^%s*([%-%d%.]+)%s*,%s*([%-%d%.]+)%s*,%s*([%-%d%.]+)")
+	return { smart = f:r_string_ex("hideout", "smart"),
+		center = cx and { x = tonumber(cx), y = tonumber(cy), z = tonumber(cz) } or nil,
 		portal = parse_point(f:r_string_ex("hideout", "portal")),
-		mechanic = f:r_string_ex("hideout", "mechanic"), workbench = f:r_string_ex("hideout", "workbench"),
+		trader = f:r_string_ex("hideout", "trader"), workbench = f:r_string_ex("hideout", "workbench"),
 		boxes = tonumber(f:r_string_ex("hideout", "boxes")) or 0 }
 end
 

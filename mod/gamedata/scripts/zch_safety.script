@@ -4,8 +4,8 @@
 	• Выживание выключено: жажда и сон GAMMA — toggle_feature(false) (так же их выключает настройка
 	  сложности), голод — сытость держится 1. Проверка раз в CHECK_PERIOD_MS: game_difficulties
 	  включает жажду и сон при загрузке и при смене настроек, порядок колбэков не важен.
-	• Задания NPC («Есть работа?») скрыты: modxml_zch.script добавляет к диалогам заданий
-	  предусловие zch_safety.tasks_allowed.
+	• У NPC остаются только торговля, техник и медик: остальные диалоги (задания, слухи, тайники,
+	  отношения, мини-игры) скрыты предусловием zch_safety.dialog_allowed (modxml_zch.script).
 	• A-Life, респаун и выбросы — zch_silence (шаг 0.7).
 ]]
 
@@ -13,8 +13,8 @@ local CHECK_PERIOD_MS = 5000
 local next_check = 0
 local survival_off = false
 
--- Предусловие диалогов заданий (modxml_zch): в режиме заданий нет.
-function tasks_allowed(a, b)
+-- Предусловие лишних диалогов (modxml_zch): в режиме они скрыты.
+function dialog_allowed(a, b)
 	return not (zch_main and zch_main.is_active())
 end
 

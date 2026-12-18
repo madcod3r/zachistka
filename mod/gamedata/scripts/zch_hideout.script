@@ -3,21 +3,20 @@
 
 	Один раз за забег, когда игрок на уровне хайдаута и центр известен (костёр Фаната в сети):
 	  • личные ящики (inv_backpack, zch_stash) — по кругу на южной стороне костра; id в сейве;
-	  • техник Кордона переезжает со Старой фермы к костру: пока он вне сети — переносом сервера
-	    (отряд — set_squad_position + scripted_target на смарт хайдаута, одиночка — teleport_object),
-	    в сети — встаёт на пост (zch_ai.set_post) у костра;
-	  • его верстак переносится рядом (только вне сети: перенос объекта в сети ломал игру, шаг 0.8).
+	  • верстак зоны переносится к костру (только вне сети: перенос объекта в сети ломал игру, шаг 0.8).
+	    Техника нет (решение автора 2026-12-18): в GAMMA апгрейд и ремонт — на верстаке; из NPC в
+	    хайдауте только торговец зоны, остальных убирает zch_silence.
 	Портал хайдаута выбирается с северной стороны (zch_portal.pick_near идёт с севера), здесь — юг.
 	Ящик бесплатного комплекта — со смертью (шаг 1.10).
 ]]
 
 local CHECK_PERIOD_MS = 2000
+local BOX_SECTION = "zch_stash_box"   -- синий ящик: configs\mod_system_zch.ltx
 local BOX_RADIUS = 4
 local BOX_ANGLES = { 150, 180, 210, 120, 240, 90, 270 }   -- 0 = север, по часовой
-local MECHANIC_RADIUS = 7
-local MECHANIC_ANGLES = { 135, 225, 110, 250 }
-local WORKBENCH_RADIUS = 7
-local WORKBENCH_DA = 20       -- верстак в стольких градусах от техника
+local WORKBENCH_RADIUS = 6
+local WORKBENCH_ANGLES = { 240, 120, 270, 90 }
+local WORKBENCH_TRIES = 30    -- попыток найти верстак (раз в CHECK_PERIOD_MS)
 local MAX_DY = 2
 local SNAP = 1.5
 local NO_VERTEX = 4294967295   -- level.vertex_id вне сетки (своя константа: глобальной в движке нет)
@@ -71,7 +70,7 @@ local function place_boxes(h, c, gvid)
 	local used = {}
 	for i = #boxes + 1, want do
 		local p = first_point(c, gvid, BOX_RADIUS, BOX_ANGLES, used)
-		local id = p and zch_stash.create_box(p)
+		local id = p and zch_stash.create_box(p, BOX_SECTION)
 		if not id then
 			zch_main.log("! hideout: no place for box %s/%s", i, want)
 			break
@@ -89,45 +88,31 @@ local function to_vector(p)
 	return vector():set(p.x, p.y, p.z)
 end
 
--- Перенести техника к точке p. true — готово (или переносить некого).
-local function move_mechanic(h, p)
-	local id = h.mechanic and get_story_object_id(h.mechanic)
+-- Серверный объект верстака по имени: из кэша bind_awr (он заполняется на первом апдейте игрока,
+-- позже нашей первой проверки), иначе по имени объекта.
+local function find_workbench(name)
+	local id = bind_awr and bind_awr.vice_id and bind_awr.vice_id[name]
 	local se = id and alife_object(id)
-	if not se then
-		zch_main.log("! hideout: mechanic %s not found", tostring(h.mechanic))
-		return true
+	if se then
+		return se
 	end
-	if se.alive and not se:alive() then
-		zch_main.log("hideout: mechanic %s is dead", h.mechanic)
-		return true
-	end
-	local npc = level.object_by_id(id)
-	if npc then
-		if npc:position():distance_to(to_vector(p)) > 3 then
-			npc:set_npc_position(to_vector(p))
-		end
-		zch_ai.set_post(npc, p.lvid, "guard")
-		return true
-	end
-	local squad = se.group_id and se.group_id ~= 65535 and alife_object(se.group_id)
-	if squad and squad.set_squad_position then
-		squad.scripted_target = h.smart
-		squad:set_squad_position(to_vector(p))
-	else
-		alife():teleport_object(id, p.gvid, p.lvid, to_vector(p))
-	end
-	zch_main.log("hideout: mechanic %s moved offline to %s, post when online", id, zch_travel.format_point(p))
-	return false   -- пост — когда выйдет в сеть
+	local ok, obj = pcall(function() return alife():object(name) end)
+	return ok and obj or nil
 end
 
--- true — верстак на месте (или его нет); false — ждать, пока уйдёт из сети.
+-- true — верстак на месте (или искать бесполезно); false — ждать (не нашёлся пока или в сети).
 local function move_workbench(h, p)
-	local id = h.workbench and bind_awr and bind_awr.vice_id and bind_awr.vice_id[h.workbench]
-	local se = id and alife_object(id)
+	local se = h.workbench and find_workbench(h.workbench)
 	if not se then
+		local st = hs()
+		st.workbench_tries = (st.workbench_tries or 0) + 1
+		if st.workbench_tries < WORKBENCH_TRIES then
+			return false
+		end
 		zch_main.log("! hideout: workbench %s not found", tostring(h.workbench))
 		return true
 	end
+	local id = se.id
 	if se.online then
 		zch_main.dbg("hideout: workbench %s is online, move later", id)
 		return false
@@ -137,31 +122,20 @@ local function move_workbench(h, p)
 	return true
 end
 
-local function place_mechanic(h, c, gvid)
+local function place_workbench(h, c, gvid)
 	local st = hs()
-	if not st.mechanic_point then
-		local p = first_point(c, gvid, MECHANIC_RADIUS, MECHANIC_ANGLES, {})
-		if not p then
-			zch_main.log("! hideout: no place for the mechanic")
-			st.mechanic_done, st.workbench_done = true, true
+	if st.workbench_done then
+		return
+	end
+	if not st.workbench_point then
+		st.workbench_point = first_point(c, gvid, WORKBENCH_RADIUS, WORKBENCH_ANGLES, {})
+		if not st.workbench_point then
+			zch_main.log("! hideout: no place for the workbench")
+			st.workbench_done = true
 			return
 		end
-		st.mechanic_point = p
-		local wb = point_at(c, gvid, WORKBENCH_RADIUS, p.angle + WORKBENCH_DA)
-			or point_at(c, gvid, WORKBENCH_RADIUS, p.angle - WORKBENCH_DA)
-		st.workbench_point = wb
 	end
-	if not st.workbench_done then
-		st.workbench_done = not st.workbench_point or move_workbench(h, st.workbench_point)
-	end
-	if not st.mechanic_done then
-		local npc_id = h.mechanic and get_story_object_id(h.mechanic)
-		if st.mechanic_moved and npc_id and not level.object_by_id(npc_id) then
-			return   -- уже перенесён вне сети, ждём выхода в сеть
-		end
-		st.mechanic_done = move_mechanic(h, st.mechanic_point)
-		st.mechanic_moved = true
-	end
+	st.workbench_done = move_workbench(h, st.workbench_point)
 end
 
 ---------------------------------------------------------------- цикл
@@ -169,7 +143,7 @@ end
 -- Всё на месте?
 function is_ready()
 	local st = hs()
-	return st.boxes_done and st.mechanic_done and st.workbench_done
+	return st.boxes_done and st.workbench_done
 end
 
 -- Одна попытка обустроить хайдаут. Возвращает true, если всё готово; иначе nil и причина.
@@ -190,7 +164,7 @@ function setup()
 	if not st.boxes_done then
 		st.boxes_done = place_boxes(h, c, smart.m_game_vertex_id)
 	end
-	place_mechanic(h, c, smart.m_game_vertex_id)
+	place_workbench(h, c, smart.m_game_vertex_id)
 	return is_ready()
 end
 

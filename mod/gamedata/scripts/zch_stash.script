@@ -30,9 +30,10 @@ local function level_of_gvid(gvid)
 	return alife():level_name(game_graph():vertex(gvid):level_id())
 end
 
--- Создать ящик в точке {x,y,z,lvid,gvid}. Возвращает id или nil.
-function create_box(point)
-	local se = alife_create(BOX_SECTION, to_vector(point), point.lvid, point.gvid)
+-- Создать ящик в точке {x,y,z,lvid,gvid}; section — секция ящика (по умолчанию рюкзак).
+-- Возвращает id или nil.
+function create_box(point, section)
+	local se = alife_create(section or BOX_SECTION, to_vector(point), point.lvid, point.gvid)
 	if not se then
 		return nil
 	end
@@ -43,7 +44,7 @@ end
 
 function is_box(id)
 	local se = id and alife_object(id)
-	return se ~= nil and se:section_name() == BOX_SECTION
+	return se ~= nil and tracked()[se.id] ~= nil
 end
 
 -- Предметы ящика (серверные объекты). Только для ящика в сети; ящик вне сети → nil.

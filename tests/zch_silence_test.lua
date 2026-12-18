@@ -20,6 +20,7 @@ local function squad(id, sec, members, faction)
 	objects[id] = s; SIMBOARD.squads[id] = s
 	return s
 end
+zch_encounters = { hideout = function() return { trader = "esc_m_trader" } end }
 local story = { [11] = "esc_2_12_stalker_wolf_squad", [33] = "esc_m_trader", [17] = "esc_military_squad", [18] = "story_dogs" }
 is_squad_monster = { monster = true }
 game_relations = { is_factions_enemies = function(a, b) return a == "army" and b == "stalker" end }
@@ -65,7 +66,8 @@ local p = { allow = true }; callbacks.on_before_psi_storm(p); assert(p.allow == 
 callbacks.on_game_load(); callbacks.actor_on_update()
 assert(released[10] and released[13], "ordinary squads and mutants removed")
 assert(released[17] and released[18], "hostile story squads removed")
-assert(not released[11] and not released[12] and not released[40] and not released[50], "story/companion/zch kept")
+assert(released[11], "story squad (Wolf) removed")
+assert(not released[12] and not released[40] and not released[50], "zone trader/companion/zch kept")
 -- новый посторонний отряд: удаляется на следующем шаге, но не раньше периода проверки
 squad(14, "night_mutants"); callbacks.server_entity_on_register(objects[14], "sim_squad_scripted")
 callbacks.actor_on_update(); assert(not released[14], "throttled")
@@ -81,5 +83,5 @@ squad(15, "bandits_walk_in")
 now = 61000; callbacks.actor_on_update(); assert(released[15])
 -- отладочная команда
 squad(16, "late")
-assert(zch("silence") == "zch silence := removed=1 kept=5 (companion=1 story member=1 story=1 zch=2)")
+assert(zch("silence") == "zch silence := removed=1 kept=4 (companion=1 trader=1 zch=2)")
 print("ALL OK")

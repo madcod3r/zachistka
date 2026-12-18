@@ -491,19 +491,24 @@ function subcommands.contact(args)
 		m and (m.run_id .. " #" .. m.seq .. " " .. m.encounter) or "none", tostring(st.save_seq or 0))
 end
 
--- zch hideout [setup] — состояние хайдаута (ящики, техник, верстак); setup — попытка обустроить сейчас.
+-- zch hideout [setup|workbench] — состояние хайдаута; setup — обустроить сейчас; workbench — перенести верстак заново.
 function subcommands.hideout(args)
 	if not zch_main.is_active() then
 		return "zch hideout: mode is not active (zch enable)"
 	end
 	local why
+	if args[1] == "workbench" then
+		local st = zch_main.state().hideout or {}
+		st.workbench_done, st.workbench_tries = nil, nil
+		args[1] = "setup"
+	end
 	if args[1] == "setup" then
 		local _, reason = zch_hideout.setup()
 		why = reason
 	end
 	local st = zch_main.state().hideout or {}
-	return string.format("zch hideout := boxes=%s [%s] mechanic=%s workbench=%s%s",
-		tostring(st.boxes_done), table.concat(st.boxes or {}, ","), tostring(st.mechanic_done),
+	return string.format("zch hideout := boxes=%s [%s] workbench=%s%s",
+		tostring(st.boxes_done), table.concat(st.boxes or {}, ","),
 		tostring(st.workbench_done), why and (" (" .. why .. ")") or "")
 end
 

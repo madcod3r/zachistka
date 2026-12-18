@@ -1,26 +1,33 @@
 --[[
 	Зачистка (zch) — правки XML через DXML (dxml_core грузит modxml_*.script сам).
 
-	Диалоги заданий NPC («Есть работа?») получают предусловие zch_safety.tasks_allowed: в режиме
-	«Зачистка» их нет, в обычной игре ничего не меняется (шаг 1.3).
+	В режиме у NPC остаются только нужные режиму диалоги: торговля, техник, медик, «Пока».
+	Всем остальным диалогам из gameplay\*.xml (задания, слухи, тайники, отношения, мини-игры,
+	диалоги других модов) добавляется предусловие zch_safety.dialog_allowed: в режиме они скрыты,
+	в обычной игре ничего не меняется (шаг 1.3, проверка: задания у техника и куча лишнего у Сидоровича).
+	Работает по списку разрешённых, поэтому ловит и диалоги, которые другие моды добавят позже.
 ]]
 
-local DIALOGS_XML = [[gameplay\dialogs.xml]]
-local TASK_DIALOGS = {
-	"dm_ordered_task_dialog",
-	"dm_ordered_task_dialog2",
-	"dm_sim_ordered_task_dialog",
-	"dm_sim_ordered_task_dialog2",
+local GAMEPLAY_PREFIX = [[gameplay\]]
+KEEP = {
+	dm_init_trader = true,      -- «Мне бы прикупить чего» (торговля)
+	dm_init_mechanic = true,    -- техник (в GAMMA объясняет верстак)
+	dm_init_medic = true,       -- медик
+	actor_break_dialog = true,  -- служебный выход из диалога
 }
-local PRECONDITION = "<precondition>zch_safety.tasks_allowed</precondition>"
+local PRECONDITION = "<precondition>zch_safety.dialog_allowed</precondition>"
 
--- Возвращает число изменённых диалогов.
+-- Возвращает число скрытых (в режиме) диалогов в файле.
 function patch_dialogs(xml_obj)
 	local patched = 0
-	for _, id in ipairs(TASK_DIALOGS) do
-		local res = xml_obj:query("dialog[id=" .. id .. "]")
-		local el = type(res) == "table" and res[1]
-		if el then
+	local res = xml_obj:query("dialog")
+	if type(res) ~= "table" then
+		return 0
+	end
+	for _, el in ipairs(res) do
+		local attr = xml_obj:getElementAttr(el)
+		local id = attr and attr.id
+		if id and not KEEP[id] then
 			xml_obj:insertFromXMLString(PRECONDITION, el, 0)
 			patched = patched + 1
 		end
@@ -30,9 +37,11 @@ end
 
 function on_xml_read()
 	RegisterScriptCallback("on_xml_read", function(xml_file_name, xml_obj)
-		if xml_file_name == DIALOGS_XML then
+		if xml_file_name:sub(1, #GAMEPLAY_PREFIX) == GAMEPLAY_PREFIX then
 			local n = patch_dialogs(xml_obj)
-			printf("[zch] task dialogs hidden in mode: %s/%s", n, #TASK_DIALOGS)
+			if n > 0 then
+				printf("[zch] %s: %s dialogs hidden in mode", xml_file_name, n)
+			end
 		end
 	end)
 end

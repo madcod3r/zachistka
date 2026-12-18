@@ -32,28 +32,33 @@ load_mod("zch_main"); load_mod("zch_safety"); load_mod("modxml_zch")
 -- режим выключен: выживание и задания как обычно
 fire("on_game_load"); fire("actor_on_update")
 assert(thirst_on and sleep_on and db.actor.satiety == 0.3)
-assert(zch_safety.tasks_allowed() == true)
+assert(zch_safety.dialog_allowed() == true)
 
 -- режим включён
 zch_main.enable("test")
 fire("on_game_load"); now = 1; fire("actor_on_update")
 assert(not thirst_on and not sleep_on and db.actor.satiety == 1, "survival off")
-assert(zch_safety.tasks_allowed() == false, "tasks hidden")
+assert(zch_safety.dialog_allowed() == false, "tasks hidden")
 -- настройки сложности снова включили жажду, голод упал -> через период снова выключено
 thirst_on = true; db.actor.satiety = 0.5
 now = 2000; fire("actor_on_update"); assert(thirst_on, "throttled")
 now = 6000; fire("actor_on_update"); assert(not thirst_on and db.actor.satiety == 1)
 
--- DXML: предусловие в начало четырёх диалогов заданий, только в dialogs.xml
+-- DXML: всем диалогам gameplay\*.xml, кроме разрешённых, предусловие в начало
 local inserted = {}
+local dialogs = { "dm_init_trader", "dm_ordered_task_dialog", "drx_sl_mechanic_task_dialog", "dm_lifestyle", "dm_init_mechanic" }
 local xml = {
-	query = function(_, q) local id = q:match("^dialog%[id=(.-)%]$"); return id and id ~= "dm_sim_ordered_task_dialog2" and { { id = id, kids = {} } } or {} end,
+	query = function(_, q) assert(q == "dialog"); local r = {}; for _, id in ipairs(dialogs) do r[#r + 1] = { id = id } end; return r end,
+	getElementAttr = function(_, el) return { id = el.id } end,
 	insertFromXMLString = function(_, s, el, pos) inserted[#inserted + 1] = { s = s, id = el.id, pos = pos } end,
 }
-fire("on_xml_read", [[gameplay\dialogs_escape.xml]], xml); assert(#inserted == 0)
 modxml_zch.on_xml_read()
-fire("on_xml_read", [[gameplay\dialogs.xml]], xml)
-assert(#inserted == 3 and inserted[1].id == "dm_ordered_task_dialog" and inserted[1].pos == 0)
-assert(inserted[1].s == "<precondition>zch_safety.tasks_allowed</precondition>")
-assert(printed[#printed]:find("3/4"), "missing dialog tolerated and reported")
+fire("on_xml_read", [[ui\ui_pda.xml]], xml); assert(#inserted == 0, "only gameplay files")
+fire("on_xml_read", [[gameplay\dialogs_escape.xml]], xml)
+assert(#inserted == 3 and inserted[1].pos == 0)
+assert(inserted[1].s == "<precondition>zch_safety.dialog_allowed</precondition>")
+local hidden = {}; for _, i in ipairs(inserted) do hidden[i.id] = true end
+assert(hidden.dm_ordered_task_dialog and hidden.drx_sl_mechanic_task_dialog and hidden.dm_lifestyle)
+assert(not hidden.dm_init_trader and not hidden.dm_init_mechanic, "trade and mechanic kept")
+assert(printed[#printed]:find("3 dialogs hidden"))
 print("ALL OK")
