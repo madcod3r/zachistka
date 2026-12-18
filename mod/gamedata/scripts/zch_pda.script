@@ -3,21 +3,40 @@
 
 	Кнопку вкладки ставит DXML (modxml_zch.patch_pda_tabs) на место «Доски заданий» с её id eptTaskboard,
 	здесь — обёртка pda.set_active_subdialog: в режиме для eptTaskboard окно «Энкаунтеры» в разметке
-	КПК (zch_ui.pda_tab), вне режима — доска заданий, как было. Класс окна живёт в zch_ui —
-	модуле без on_game_start, он грузится при первом открытии вкладки (UI-классы при старте игры роняли
-	загрузку сейва). Остальные вкладки — как было. Клавиша из MCM (F8) по-прежнему открывает отдельное окно.
+	КПК (zch_ui.pda_tab), вне режима — доска заданий, как было. Класс окна живёт в zch_ui — модуле без
+	on_game_start, он грузится при первом открытии вкладки (UI-классы при старте игры роняли загрузку
+	сейва). Клавиша из MCM (F8) по-прежнему открывает отдельное окно.
+
+	Taskboard GAMMA (z_taskboard_overrides.create_overrides) оборачивает pda.set_active_subdialog на
+	каждом on_game_load — позже нас, и его обёртка забирала eptTaskboard себе (проверка в игре
+	2026-12-18). Поэтому наша обёртка ставится заново поверх, если она не внешняя: на старте, после
+	загрузки и на первом апдейте актёра (после всех on_game_load).
 ]]
 
-function on_game_start()
-	if not (pda and pda.set_active_subdialog) or pda.zch_tab_patched then
-		return
+local wrapper = nil
+
+-- Поставить нашу обёртку внешней. -> true, если пришлось ставить
+function ensure_outer()
+	if not (pda and pda.set_active_subdialog) or pda.set_active_subdialog == wrapper then
+		return false
 	end
-	local original = pda.set_active_subdialog
-	pda.set_active_subdialog = function(section, ...)
+	local inner = pda.set_active_subdialog
+	wrapper = function(section, ...)
 		if section == modxml_zch.PDA_TAB_ID and zch_main.is_active() then
 			return zch_ui.pda_tab()
 		end
-		return original(section, ...)
+		return inner(section, ...)
 	end
-	pda.zch_tab_patched = true
+	pda.set_active_subdialog = wrapper
+	return true
+end
+
+local function on_load()
+	ensure_outer()
+end
+
+function on_game_start()
+	ensure_outer()
+	RegisterScriptCallback("on_game_load", on_load)
+	RegisterScriptCallback("actor_on_first_update", on_load)
 end

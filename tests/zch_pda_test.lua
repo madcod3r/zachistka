@@ -51,10 +51,23 @@ pda = { set_active_subdialog = function(s) original_calls[#original_calls + 1] =
 zch_ui = { pda_tab = function() return "zch-tab" end }
 local active = true
 zch_main = { is_active = function() return active end }
+local callbacks = {}
+RegisterScriptCallback = function(name, fn) callbacks[name] = fn end
 local P = load("zch_pda")
 P.on_game_start(); P.on_game_start()
 assert(pda.set_active_subdialog("eptTaskboard") == "zch-tab" and #original_calls == 0)
 assert(pda.set_active_subdialog("eptTasks") == "orig:eptTasks" and #original_calls == 1)
 active = false
 assert(pda.set_active_subdialog("eptTaskboard") == "orig:eptTaskboard", "outside the mode: the taskboard")
+-- Taskboard оборачивает поверх на on_game_load — наша обёртка снова встаёт внешней
+active = true
+local ours = pda.set_active_subdialog
+local inner = ours
+pda.set_active_subdialog = function(section) if section == "eptTaskboard" then return "taskboard" end return inner(section) end
+assert(pda.set_active_subdialog("eptTaskboard") == "taskboard", "the bug: taskboard on top")
+callbacks.actor_on_first_update()
+assert(pda.set_active_subdialog("eptTaskboard") == "zch-tab", "ours on top again")
+assert(P.ensure_outer() == false, "already outer: no extra layer")
+active = false
+assert(pda.set_active_subdialog("eptTaskboard") == "taskboard", "outside the mode: the taskboard")
 print("ALL OK")
