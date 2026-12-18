@@ -111,4 +111,10 @@
 	<string id="st_zch_death">
 		<text>Вы погибли. Всё снаряжение, что было при вас, потеряно. В Убежище выдан базовый комплект.</text>
 	</string>
+	<string id="st_zch_death_lost">
+		<text>Вы потеряли:</text>
+	</string>
+	<string id="st_zch_death_lost_more">
+		<text>ещё предметов: %d</text>
+	</string>
 </string_table>

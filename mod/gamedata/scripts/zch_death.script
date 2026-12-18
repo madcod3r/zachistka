@@ -6,15 +6,22 @@
 	    ящики Убежища и деньги остаются;
 	  • бой энкаунтера сброшен: отряд убран, статус обратно not_cleared, задание провалено, порталы
 	    закрыты, метка контакта снята;
-	  • бесплатный базовый комплект из [start] kit (до шага 1.10 — сразу на игрока);
+	  • бесплатный базовый комплект из [start] kit — сразу на игрока;
 	  • перенос в Убежище (точка портала Убежища), затем автосейв;
-	  • сообщение «Вы потеряли всё снаряжение».
+	  • сообщение «Вы погибли» и «Вы потеряли: …» (оружие, броня, шлем по названиям, остальное числом).
 	Шаг 1.9: вызывается за откат на сейв до контакта (zch_saves → on_rollback).
-	Шаг 1.10: перехват настоящей смерти (actor_on_before_death).
+	Шаг 1.10: перехват настоящей смерти (actor_on_before_death, как Azazel): смерть отменяется,
+	здоровье и состояние восстанавливаются (части тела GAMMA лечит сам zzz_player_injuries на этом же
+	колбэке), несколько секунд неуязвимости на время переноса, затем apply("killed").
+	Базовый комплект выдаётся сразу на игрока (решение 2026-12-19: без отдельного ящика и кнопки).
 ]]
 
 local MSG_SEC = 8
+local LOST_MSG_DELAY_SEC = 3
+local LOST_NAMES_MAX = 4
 local EQUIP_DELAY_SEC = 1
+local INVULNERABLE_MS = 15000
+local dying = false     -- смерть уже перехвачена, последствия ещё не применены
 
 -- Сбросить бой: отряд, статус, задание, портал.
 local function reset_fight()
@@ -27,8 +34,58 @@ local function reset_fight()
 	return f and f.group
 end
 
+local function kept(section, keep)
+	for _, prefix in ipairs(keep or {}) do
+		if string.sub(section, 1, #prefix) == prefix then
+			return true
+		end
+	end
+	return false
+end
+
+-- Что теряется: названия оружия, брони, шлемов и число остального.
+function lost_items(keep)
+	local names, others = {}, 0
+	db.actor:iterate_inventory(function(owner, item)
+		local sec = item:section()
+		if kept(sec, keep) then
+			return
+		end
+		if IsWeapon(item) or IsOutfit(item) or IsHeadgear(item) then
+			names[#names + 1] = ui_item.get_sec_name(sec)
+		else
+			others = others + 1
+		end
+	end, db.actor)
+	return names, others
+end
+
+-- Текст «Вы потеряли: …» или nil, если терять было нечего.
+function lost_text(names, others)
+	if #names == 0 and others == 0 then
+		return nil
+	end
+	local shown = {}
+	for i = 1, math.min(#names, LOST_NAMES_MAX) do
+		shown[#shown + 1] = names[i]
+	end
+	others = others + math.max(0, #names - LOST_NAMES_MAX)
+	if others > 0 then
+		shown[#shown + 1] = string.format(game.translate_string("st_zch_death_lost_more"), others)
+	end
+	return game.translate_string("st_zch_death_lost") .. " " .. table.concat(shown, ", ")
+end
+
 local function give_free_kit()
 	local cfg = zch_start.read_config()
+	local names, others = lost_items(cfg.keep)
+	local text = lost_text(names, others)
+	if text then
+		CreateTimeEvent("zch_death", "lost_msg", LOST_MSG_DELAY_SEC, function()
+			actor_menu.set_msg(1, text, MSG_SEC)
+			return true
+		end)
+	end
 	local removed = zch_test.clear_inventory(cfg.keep)
 	local ids = zch_test.give_kit(cfg.kit)
 	CreateTimeEvent("zch_death", "equip", EQUIP_DELAY_SEC, function()
@@ -40,6 +97,7 @@ end
 
 -- Последствия смерти. reason — для лога («rollback», «killed»).
 function apply(reason)
+	dying = false
 	if not zch_main.is_active() then
 		return false
 	end
@@ -65,4 +123,40 @@ end
 function on_rollback(mark)
 	zch_main.log("rollback after contact in %s: death rules", tostring(mark and mark.encounter))
 	apply("rollback")
+end
+
+---------------------------------------------------------------- настоящая смерть (шаг 1.10)
+
+local function heal_everything()
+	db.actor:set_health_ex(1)
+	db.actor.power = 1
+	db.actor.radiation = 0
+	db.actor.bleeding = 1
+	db.actor.psy_health = 1
+	if arszi_psy and arszi_psy.set_psy_health then
+		arszi_psy.set_psy_health(1.0)
+	end
+end
+
+local function actor_on_before_death(who_id, flags)
+	if not zch_main.is_active() then
+		return
+	end
+	flags.ret_value = false
+	heal_everything()
+	bind_stalker_ext.invulnerable_time = time_global() + INVULNERABLE_MS
+	if dying then
+		return
+	end
+	dying = true
+	zch_main.log("actor death intercepted (killer %s)", tostring(who_id))
+	-- последствия — вне колбэка смерти движка
+	CreateTimeEvent("zch_death", "apply", 0, function()
+		apply("killed")
+		return true
+	end)
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_before_death", actor_on_before_death)
 end

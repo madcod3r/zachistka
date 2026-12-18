@@ -22,8 +22,25 @@ function CreateTimeEvent(_, name, _, fn) timers[name] = fn end
 actor_menu = { set_msg = function(_, t) calls.msg = t end }
 game = { translate_string = function(s) return s end }
 
+-- инвентарь игрока: ПМ (сек. оружие), куртка, КПК (служебное), 3 мелочи
+local inv = { { "wpn_pm", "w" }, { "novice_outfit", "o" }, { "device_pda", "x" }, { "bandage", "x" }, { "medkit", "x" }, { "bread", "x" } }
+local now = 1000
+function time_global() return now end
+bind_stalker_ext = {}
+function IsWeapon(it) return it.kind == "w" end
+function IsOutfit(it) return it.kind == "o" end
+function IsHeadgear(it) return it.kind == "h" end
+ui_item = { get_sec_name = function(s) return "N:" .. s end }
+db = { actor = { iterate_inventory = function(self, fn)
+		for _, e in ipairs(inv) do fn(self, { section = function() return e[1] end, kind = e[2] }) end
+	end, set_health_ex = function(self, v) self.health = v end } }
+local callbacks = {}
+function RegisterScriptCallback(name, fn) callbacks[name] = fn end
+game.translate_string = function(s) return s == "st_zch_death_lost_more" and "+%d" or s end
+
 local env = setmetatable({}, { __index = _G }); zch_death = env
 setfenv(assert(loadfile(SCRIPTS .. "/zch_death.script")), env)()
+zch_death.on_game_start()
 
 -- режим выключен — ничего
 active = false
@@ -44,4 +61,29 @@ calls = {}; fight = nil
 zch_portal.hideout_point = function() return nil, "far" end
 zch_death.apply("killed")
 assert(not calls.fight_stop and calls.autosave[1] == "death" and calls.travel == nil)
+-- «Вы потеряли»: названия оружия/брони, остальное числом; служебное (keep) не считается
+local names, others = zch_death.lost_items({ "device_pda" })
+assert(#names == 2 and names[1] == "N:wpn_pm" and others == 3)
+assert(zch_death.lost_text(names, others) == "st_zch_death_lost N:wpn_pm, N:novice_outfit, +3")
+assert(zch_death.lost_text({}, 0) == nil)
+assert(zch_death.lost_text({ "a", "b", "c", "d", "e", "f" }, 0) == "st_zch_death_lost a, b, c, d, +2")
+
+-- настоящая смерть: отменена, здоровье 1, неуязвимость, последствия — таймером, один раз
+calls = {}; fight = { group = "farm" }
+zch_portal.hideout_point = function() return home end
+local flags = { ret_value = true }
+callbacks.actor_on_before_death(123, flags)
+assert(flags.ret_value == false and db.actor.health == 1 and bind_stalker_ext.invulnerable_time == now + 15000)
+assert(calls.fight_stop == nil and timers.apply, "consequences out of the engine callback")
+local flags2 = { ret_value = true }
+local apply_timer = timers.apply; timers.apply = nil
+callbacks.actor_on_before_death(123, flags2)
+assert(flags2.ret_value == false and timers.apply == nil, "second death hit while dying: only cancelled")
+apply_timer()
+assert(calls.fight_stop and calls.task_finish[1] == "fail" and calls.travel == home)
+timers.lost_msg(); assert(calls.msg:find("st_zch_death_lost N:wpn_pm"))
+-- режим выключен — смерть не трогаем
+active = false
+local flags3 = { ret_value = true }
+callbacks.actor_on_before_death(1, flags3); assert(flags3.ret_value == true)
 print("ALL OK")
