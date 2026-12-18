@@ -1,12 +1,37 @@
 --[[
-	Зачистка (zch) — данные энкаунтеров зоны (configs\zch\encounters_escape.ltx).
+	Зачистка (zch) — данные энкаунтеров зоны (configs\zch\encounters_escape.ltx), шаги 0.9 и 1.5.
 
-	Только чтение конфига: список энкаунтеров, их смарты и точки высадки.
-	Точка высадки — {x, y, z, yaw, lvid, gvid, level, angle, side}; angle — направление от смарта
-	(0 = север), side — ключ строки «с какой стороны» для окна.
+	Энкаунтер (секция из списка [encounters]):
+	  smart, entries (точки высадки {x, y, z, yaw, lvid, gvid, level, angle, side}; angle — направление
+	  от смарта, 0 = север; side — «с какой стороны» для окна), back (портал возврата, nil — в точке
+	  высадки), difficulty 1..5, radius (м), faction, descr (id строки), npcs (состав: {role, rank,
+	  weapon, outfit}), commander (тот из npcs, у кого роль commander, или nil).
+
+	Загрузка с проверкой: битая строка состава пропускается, энкаунтер без смарта, точек высадки,
+	фракции или состава — целиком; всё это пишется в лог («! encounters: ...») и доступно через
+	errors(), вместо вылета при загрузке.
+
+	Статус энкаунтера — в состоянии режима (сейв): state().encounters[group] = { status = ... },
+	not_cleared (по умолчанию) / active (идёт бой) / cleared (зачищен).
 ]]
 
 ENCOUNTERS_LTX = "zch\\encounters_escape.ltx"
+
+STATUS_NOT_CLEARED = "not_cleared"
+STATUS_ACTIVE = "active"
+STATUS_CLEARED = "cleared"
+local STATUSES = { not_cleared = true, active = true, cleared = true }
+
+ROLES = { assault = true, sniper = true, mg = true, shotgun = true, commander = true }
+RANKS = { novice = true, trainee = true, experienced = true, professional = true, veteran = true,
+	expert = true, master = true, legend = true }
+FACTIONS = { stalker = true, bandit = true, army = true, dolg = true, freedom = true, csky = true,
+	ecolog = true, killer = true, monolith = true, renegade = true, greh = true, isg = true }
+
+local MAX_ENTRIES = 9
+local MAX_NPCS = 20
+local DEFAULT_RADIUS = 50
+local NO_ITEM = "-"           -- в составе: оружие/броня из профиля NPC, без замены
 
 local SIDES = { "n", "ne", "e", "se", "s", "sw", "w", "nw" }
 
@@ -44,31 +69,151 @@ local function smart_center(name)
 	return smart and smart.position
 end
 
+local function trim(v)
+	return (string.gsub(v or "", "^%s*(.-)%s*$", "%1"))
+end
+
+local function item_ok(sec)
+	return sec == nil or (ini_sys ~= nil and ini_sys:section_exist(sec))
+end
+
+-- "роль, ранг, оружие, броня" -> npc или nil и причина. Оружие и броня: секция или "-" (из профиля).
+function parse_npc(text)
+	local parts = {}
+	for v in string.gmatch((text or "") .. ",", "([^,]*),") do
+		parts[#parts + 1] = trim(v)
+	end
+	if #parts ~= 4 then
+		return nil, "need 4 fields: role, rank, weapon, outfit"
+	end
+	local npc = { role = parts[1], rank = parts[2],
+		weapon = parts[3] ~= NO_ITEM and parts[3] or nil, outfit = parts[4] ~= NO_ITEM and parts[4] or nil }
+	if not ROLES[npc.role] then
+		return nil, "unknown role " .. npc.role
+	end
+	if not RANKS[npc.rank] then
+		return nil, "unknown rank " .. npc.rank
+	end
+	if not item_ok(npc.weapon) then
+		return nil, "unknown weapon " .. tostring(npc.weapon)
+	end
+	if not item_ok(npc.outfit) then
+		return nil, "unknown outfit " .. tostring(npc.outfit)
+	end
+	return npc
+end
+
+local function read_entries(f, enc, center)
+	for k = 1, MAX_ENTRIES do
+		local text = f:r_string_ex(enc.group, "entry_" .. k)
+		if not text then
+			break
+		end
+		local p = parse_point(text)
+		if not p then
+			return "entry_" .. k .. ": bad point"
+		end
+		if center then
+			p.angle = angle_from(center, p)
+			p.side = side_of(p.angle)
+		end
+		enc.entries[#enc.entries + 1] = p
+	end
+	return nil
+end
+
+-- Состав; ошибки строк — в err (строка пропускается).
+local function read_npcs(f, enc, err)
+	for k = 1, MAX_NPCS do
+		local text = f:r_string_ex(enc.group, "npc_" .. k)
+		if not text then
+			break
+		end
+		local npc, why = parse_npc(text)
+		if not npc then
+			err(enc.group, "npc_%d skipped: %s", k, why)
+		elseif npc.role == "commander" and enc.commander then
+			err(enc.group, "npc_%d skipped: second commander", k)
+		else
+			enc.npcs[#enc.npcs + 1] = npc
+			if npc.role == "commander" then
+				enc.commander = npc
+			end
+		end
+	end
+end
+
+-- Один энкаунтер или nil и причина (почему он выброшен целиком).
+local function read_encounter(f, group, err)
+	local enc = { group = group, smart = f:r_string_ex(group, "smart"), entries = {}, npcs = {},
+		descr = f:r_string_ex(group, "descr"), faction = f:r_string_ex(group, "faction"),
+		difficulty = tonumber(f:r_string_ex(group, "difficulty")) or 1,
+		radius = tonumber(f:r_string_ex(group, "radius")) or DEFAULT_RADIUS }
+	if not enc.smart then
+		return nil, "no smart"
+	end
+	-- смарты ещё не зарегистрированы (слишком ранний вызов) — не проверяем, иначе выбросим всё
+	local smarts = SIMBOARD and SIMBOARD.smarts_by_names
+	if smarts and next(smarts) and not smarts[enc.smart] then
+		return nil, "smart not found: " .. enc.smart
+	end
+	if not FACTIONS[enc.faction or ""] then
+		return nil, "unknown faction " .. tostring(enc.faction)
+	end
+	if enc.difficulty < 1 or enc.difficulty > 5 or enc.difficulty % 1 ~= 0 then
+		return nil, "difficulty must be 1..5"
+	end
+	if enc.radius <= 0 then
+		return nil, "radius must be > 0"
+	end
+	local bad = read_entries(f, enc, smart_center(enc.smart))
+	if bad then
+		return nil, bad
+	end
+	if #enc.entries == 0 then
+		return nil, "no entry points"
+	end
+	local back = f:r_string_ex(group, "back")
+	enc.back = back and parse_point(back)
+	if back and not enc.back then
+		err(group, "back ignored: bad point")
+	end
+	read_npcs(f, enc, err)
+	if #enc.npcs == 0 then
+		return nil, "no valid npc"
+	end
+	return enc
+end
+
 local function load_all()
 	local f = ini()
-	local list, by_group = {}, {}
+	local list, by_group, errors = {}, {}, {}
+	local function err(group, fmt, ...)
+		local line = string.format("[%s] " .. fmt, group, ...)
+		errors[#errors + 1] = line
+		zch_main.log("! encounters: %s", line)
+	end
 	local n = f:line_count("encounters")
 	for i = 0, n - 1 do
 		local _, group = f:r_line_ex("encounters", i, "", "")
-		if group and group ~= "" and f:section_exist(group) then
-			local enc = { group = group, smart = f:r_string_ex(group, "smart"), entries = {} }
-			local center = enc.smart and smart_center(enc.smart)
-			for k = 1, 9 do
-				local p = parse_point(f:r_string_ex(group, "entry_" .. k))
-				if not p then
-					break
-				end
-				if center then
-					p.angle = angle_from(center, p)
-					p.side = side_of(p.angle)
-				end
-				enc.entries[#enc.entries + 1] = p
+		if group and group ~= "" then
+			local enc, why
+			if by_group[group] then
+				why = "listed twice"
+			elseif not f:section_exist(group) then
+				why = "no section"
+			else
+				enc, why = read_encounter(f, group, err)
 			end
-			list[#list + 1] = enc
-			by_group[group] = enc
+			if enc then
+				list[#list + 1] = enc
+				by_group[group] = enc
+			else
+				err(group, "encounter skipped: %s", why)
+			end
 		end
 	end
-	return { list = list, by_group = by_group }
+	return { list = list, by_group = by_group, errors = errors }
 end
 
 -- Хайдаут зоны: { smart, center = {x,y,z} (костёр рядом), trader, trader_squad, workbench, workbench_mechanic,
@@ -100,6 +245,66 @@ end
 
 function get(group)
 	return data().by_group[group]
+end
+
+-- Ошибки конфига при загрузке (строки как в логе).
+function errors()
+	return data().errors
+end
+
+---------------------------------------------------------------- статус (сейв)
+
+local function statuses()
+	local st = zch_main.state()
+	st.encounters = st.encounters or {}
+	return st.encounters
+end
+
+function status(group)
+	local rec = statuses()[group]
+	return rec and rec.status or STATUS_NOT_CLEARED
+end
+
+-- Сменить статус. Возвращает true или nil и причину.
+function set_status(group, value)
+	if not get(group) then
+		return nil, "unknown encounter " .. tostring(group)
+	end
+	if not STATUSES[value] then
+		return nil, "unknown status " .. tostring(value)
+	end
+	local rec = statuses()[group] or {}
+	local old = rec.status or STATUS_NOT_CLEARED
+	rec.status = value
+	statuses()[group] = rec
+	zch_main.log("encounter %s: %s -> %s", group, old, value)
+	return true
+end
+
+-- Все энкаунтеры зоны зачищены (§3.2: открывает следующую зону).
+function all_cleared()
+	for _, enc in ipairs(list()) do
+		if status(enc.group) ~= STATUS_CLEARED then
+			return false
+		end
+	end
+	return #list() > 0
+end
+
+-- Короткое описание состава: "assault x3, sniper, commander".
+function composition(enc)
+	local order, count = {}, {}
+	for _, npc in ipairs(enc.npcs) do
+		if not count[npc.role] then
+			order[#order + 1] = npc.role
+		end
+		count[npc.role] = (count[npc.role] or 0) + 1
+	end
+	local parts = {}
+	for _, role in ipairs(order) do
+		parts[#parts + 1] = count[role] > 1 and (role .. " x" .. count[role]) or role
+	end
+	return table.concat(parts, ", ")
 end
 
 -- Игровое название энкаунтера: название смарта на карте КПК.

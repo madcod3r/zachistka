@@ -78,4 +78,25 @@
 	<string id="st_zch_hideout_trader_bio">
 		<text>Держит лагерь у костра и продаёт всё, что достаёт Сидорович.</text>
 	</string>
+	<string id="st_zch_enc_atp_descr">
+		<text>Бандиты держат автопарк: ангары, двор и крыши.</text>
+	</string>
+	<string id="st_zch_enc_elevator_descr">
+		<text>Бандиты засели на элеваторе. Сверху работает снайпер, подходы открытые.</text>
+	</string>
+	<string id="st_zch_enc_bridge_descr">
+		<text>Военные укрепились на блокпосту под мостом: насыпь, мешки, снайпер.</text>
+	</string>
+	<string id="st_zch_enc_khutor_descr">
+		<text>Мелкая банда в развалинах хутора. Бой на короткой дистанции, обрезы.</text>
+	</string>
+	<string id="st_zch_enc_checkpoint_descr">
+		<text>Южный блокпост военных у периметра: бетон, вышки, командир с автоматом.</text>
+	</string>
+	<string id="st_zch_enc_farpost_descr">
+		<text>Дальний блокпост на дороге к Свалке. Большой гарнизон с пулемётом.</text>
+	</string>
+	<string id="st_zch_enc_farm_descr">
+		<text>Бандиты заняли Старую ферму: дома и сараи, бой вплотную.</text>
+	</string>
 </string_table>

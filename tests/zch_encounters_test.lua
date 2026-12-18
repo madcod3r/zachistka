@@ -1,0 +1,136 @@
+-- Тест zch_encounters (шаг 1.5): загрузка с проверкой, состав, статусы. Запуск: lua5.1 tests/zch_encounters_test.lua
+local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
+local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
+local CONFIGS = ROOT .. "/mod/gamedata/configs"
+local function engine_fmt(fmt, ...) local p, i = { ... }, 0; return (tostring(fmt):gsub("%%s", function() i = i + 1; return tostring(p[i]) end)) end
+local logged = {}
+function printf(fmt, ...) logged[#logged + 1] = engine_fmt(fmt, ...) end
+local function log_has(s) for _, l in ipairs(logged) do if l:find(s, 1, true) then return true end end end
+USE_MARSHAL = true
+
+local V = {}; V.__index = V
+function vector() return setmetatable({ x = 0, y = 0, z = 0 }, V) end
+function V:set(x, y, z) self.x, self.y, self.z = x, y, z; return self end
+
+-- ini из таблицы: { section = { {key, value}, ... } }
+local function ini_from(t)
+	return {
+		section_exist = function(_, s) return t[s] ~= nil end,
+		line_count = function(_, s) return #(t[s] or {}) end,
+		r_line_ex = function(_, s, i) local kv = t[s][i + 1]; return true, kv[1], kv[2] end,
+		r_string_ex = function(_, s, k)
+			for _, kv in ipairs(t[s] or {}) do if kv[1] == k then return kv[2] ~= "" and kv[2] or nil end end
+			return nil
+		end,
+	}
+end
+
+-- настоящий конфиг: тот же разбор, что в движке (ключ = значение, комментарии после ;)
+local function ini_file_real(path)
+	local f = assert(io.open(CONFIGS .. "/" .. path:gsub("\\", "/"), "r"))
+	local t, cur = {}, nil
+	for line in f:lines() do
+		line = line:gsub(";.*$", ""):gsub("^%s+", ""):gsub("%s+$", "")
+		local s = line:match("^%[([^%]]+)%]")
+		if s then cur = s; t[s] = {}
+		elseif cur and line ~= "" then
+			local k, v = line:match("^([^=]-)%s*=%s*(.*)$")
+			t[cur][#t[cur] + 1] = { k or line, v or "" }
+		end
+	end
+	f:close()
+	return ini_from(t)
+end
+local fake = {}
+function ini_file(path) return fake[path] or ini_file_real(path) end
+
+-- секции предметов, которые есть в сборке (проверено по конфигам GAMMA, шаг 1.5)
+local ITEMS = {}
+for _, s in ipairs({ "wpn_pm", "wpn_pb", "wpn_apb", "wpn_bm16", "wpn_toz34_obrez", "wpn_mp5", "wpn_ak74u",
+	"wpn_bizon", "wpn_kiparis", "wpn_mp133", "wpn_mosin", "wpn_sks", "wpn_akm", "wpn_ak74", "wpn_rpk74",
+	"bandit_novice_outfit", "trenchcoat_outfit", "army_outfit", "military_outfit", "specops_outfit" }) do
+	ITEMS[s] = true
+end
+ini_sys = { section_exist = function(_, s) return ITEMS[s] == true end }
+
+local gs = {}
+alife_storage_manager = { get_state = function() return gs end }
+axr_main = { config = { r_value = function() end, w_value = function() end, save = function() end } }
+function RegisterScriptCallback() end
+function time_global() return 0 end
+local smarts = {}
+for _, n in ipairs({ "esc_smart_terrain_7_11", "esc_smart_terrain_5_9", "esc_smart_terrain_6_8",
+	"esc_smart_terrain_6_6", "esc_smart_terrain_3_16", "esc_smart_terrain_5_2", "esc_smart_terrain_5_7" }) do
+	smarts[n] = { id = 1, position = vector():set(0, 0, 0) }
+end
+SIMBOARD = { smarts_by_names = smarts }
+
+local function load_mod(name)
+	local env = setmetatable({}, { __index = _G }); _G[name] = env
+	setfenv(assert(loadfile(SCRIPTS .. "/" .. name .. ".script")), env)(); if env.on_game_start then env.on_game_start() end
+end
+load_mod("zch_main"); load_mod("zch_encounters")
+zch_main.enable("test")
+
+-- 1. настоящий конфиг Кордона: 7 энкаунтеров без ошибок, состав по сложности (SPEC 3.4)
+local E = zch_encounters
+assert(#E.errors() == 0, E.errors()[1])
+assert(#E.list() == 7)
+local want_npcs = { atp = 5, elevator = 5, bridge = 6, khutor = 4, checkpoint = 8, farpost = 10, farm = 4 }
+for _, enc in ipairs(E.list()) do
+	assert(#enc.npcs == want_npcs[enc.group], enc.group)
+	assert(enc.difficulty >= 1 and enc.difficulty <= 5 and enc.radius > 0 and enc.descr, enc.group)
+	assert(#enc.entries >= 1 and E.status(enc.group) == "not_cleared", enc.group)
+end
+local atp = E.get("atp")
+assert(atp.faction == "bandit" and atp.difficulty == 2 and atp.commander and atp.commander.weapon == "wpn_akm")
+assert(atp.npcs[1].role == "assault" and atp.npcs[1].rank == "trainee" and atp.npcs[1].outfit == "bandit_novice_outfit")
+assert(E.composition(atp) == "assault x3, shotgun, commander", E.composition(atp))
+assert(E.get("farpost").faction == "army" and E.get("farpost").difficulty == 5)
+
+-- 2. разбор строки состава
+assert(E.parse_npc("sniper, veteran, -, -").weapon == nil, "- keeps the profile's item")
+local n, why = E.parse_npc("pilot, novice, wpn_pm, -"); assert(not n and why:find("role"))
+n, why = E.parse_npc("assault, general, wpn_pm, -"); assert(not n and why:find("rank"))
+n, why = E.parse_npc("assault, novice, wpn_nope, -"); assert(not n and why:find("weapon"))
+n, why = E.parse_npc("assault, novice, wpn_pm"); assert(not n and why:find("4 fields"))
+
+-- 3. битый конфиг: плохие строки пропускаются, плохие энкаунтеры выбрасываются, без ошибок Lua
+local P = "100, 0, 100, 0, 1, 2, l01_escape"
+fake.broken = ini_from({
+	encounters = { { "good" }, { "nosmart" }, { "ghost" }, { "badfaction" }, { "noentry" }, { "nonpc" }, { "good" }, { "absent" } },
+	good = { { "smart", "esc_smart_terrain_7_11" }, { "faction", "bandit" }, { "difficulty", "3" }, { "entry_1", P },
+		{ "back", "nonsense" },
+		{ "npc_1", "assault, novice, wpn_pm, -" }, { "npc_2", "assault, novice, wpn_nope, -" },
+		{ "npc_3", "commander, veteran, wpn_ak74, -" }, { "npc_4", "commander, legend, wpn_ak74, -" } },
+	nosmart = { { "faction", "bandit" }, { "entry_1", P }, { "npc_1", "assault, novice, -, -" } },
+	ghost = { { "smart", "no_such_smart" }, { "faction", "bandit" }, { "entry_1", P }, { "npc_1", "assault, novice, -, -" } },
+	badfaction = { { "smart", "esc_smart_terrain_7_11" }, { "faction", "aliens" }, { "entry_1", P }, { "npc_1", "assault, novice, -, -" } },
+	noentry = { { "smart", "esc_smart_terrain_7_11" }, { "faction", "army" }, { "npc_1", "assault, novice, -, -" } },
+	nonpc = { { "smart", "esc_smart_terrain_7_11" }, { "faction", "army" }, { "entry_1", P }, { "npc_1", "boss, novice, -, -" } },
+})
+E.ENCOUNTERS_LTX = "broken"; E.reset_cache()
+local good = E.get("good")
+assert(#E.list() == 1 and good and good.difficulty == 3 and good.radius == 50 and good.back == nil)
+assert(#good.npcs == 2 and good.commander and good.commander.rank == "veteran", "bad npc lines skipped")
+for _, s in ipairs({ "[good] npc_2 skipped: unknown weapon wpn_nope", "[good] npc_4 skipped: second commander",
+	"[good] back ignored", "[nosmart] encounter skipped: no smart", "[ghost] encounter skipped: smart not found",
+	"[badfaction] encounter skipped: unknown faction aliens", "[noentry] encounter skipped: no entry points",
+	"[nonpc] encounter skipped: no valid npc", "[good] encounter skipped: listed twice",
+	"[absent] encounter skipped: no section" }) do
+	assert(log_has(s), s)
+end
+assert(#E.errors() == 11, #E.errors())   -- 10 строк выше + "[nonpc] npc_1 skipped: unknown role boss"
+
+-- смарты ещё не зарегистрированы: смарт не проверяется (иначе ранний вызов выбросил бы всё)
+SIMBOARD.smarts_by_names = {}; E.reset_cache()
+assert(E.get("ghost") and E.get("good"), "no smart check before smarts are registered")
+SIMBOARD.smarts_by_names = smarts; E.reset_cache()
+
+-- 4. статус: в состоянии режима (сейв), проверка значений, «все зачищены»
+assert(E.status("good") == "not_cleared" and not E.all_cleared())
+assert(E.set_status("good", "active") and gs.zch.encounters.good.status == "active")
+local ok, err = E.set_status("good", "won"); assert(not ok and err:find("unknown status"))
+ok, err = E.set_status("nope", "cleared"); assert(not ok and err:find("unknown encounter"))
+assert(E.set_status("good", "cleared") and E.all_cleared() and log_has("encounter good: active -> cleared"))
+print("ALL OK")

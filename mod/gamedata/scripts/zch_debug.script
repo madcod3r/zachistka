@@ -33,6 +33,8 @@
 	  zch spot list [группа] | undo — показать точки / убрать последнюю
 	  zch spot auto       — подобрать точки высадки энкаунтеров текущего уровня (docs/escape_smarts.md)
 	  zch spot go ключ    — перейти в записанную точку (например atp.entry.1)
+	  zch enc             — энкаунтеры зоны: сложность, фракция, состав, статус; ошибки конфига (подробно в логе)
+	  zch enc группа [статус] — один энкаунтер подробно / сменить статус (not_cleared active cleared)
 	  zch ui              — окно «Энкаунтеры» (откроется после закрытия меню отладки)
 	  zch portal группа [n] — портал в хайдауте на точку n энкаунтера + задание (как кнопка в окне)
 	  zch portal close | info — закрыть портал / где он и куда ведёт
@@ -518,6 +520,51 @@ function subcommands.hideout(args)
 		tostring(st.boxes_done), table.concat(st.boxes or {}, ","),
 		tostring(st.workbench_done), tostring(st.workbench_id), tostring(trader_id),
 		why and (" (" .. why .. ")") or "")
+end
+
+---------------------------------------------------------------- энкаунтеры (шаг 1.5)
+
+local function enc_line(enc)
+	return string.format("%s %d* %s r=%dm %d npc (%s), entries=%d%s [%s]", enc.group, enc.difficulty,
+		enc.faction, enc.radius, #enc.npcs, zch_encounters.composition(enc), #enc.entries,
+		enc.back and ", back" or "", zch_encounters.status(enc.group))
+end
+
+local function enc_details(enc)
+	zch_main.log("encounter %s", enc_line(enc))
+	for i, npc in ipairs(enc.npcs) do
+		zch_main.log("  npc_%d %s %s %s %s", i, npc.role, npc.rank, npc.weapon or "-", npc.outfit or "-")
+	end
+end
+
+-- zch enc [группа [статус]]
+function subcommands.enc(args)
+	local group, value = args[1], args[2]
+	if not group then
+		local short = {}
+		for _, enc in ipairs(zch_encounters.list()) do
+			enc_details(enc)
+			short[#short + 1] = string.format("%s %d* [%s]", enc.group, enc.difficulty, zch_encounters.status(enc.group))
+		end
+		local errs = zch_encounters.errors()
+		for _, e in ipairs(errs) do
+			zch_main.log("! encounters: %s", e)
+		end
+		return string.format("zch enc := %d: %s; config errors: %d%s", #short, table.concat(short, ", "), #errs,
+			zch_encounters.all_cleared() and "; ALL CLEARED" or "")
+	end
+	local enc = zch_encounters.get(group)
+	if not enc then
+		return "zch enc := unknown encounter " .. group
+	end
+	if value then
+		local ok, why = zch_encounters.set_status(group, value)
+		if not ok then
+			return "zch enc := " .. why
+		end
+	end
+	enc_details(enc)
+	return "zch enc := " .. enc_line(enc)
 end
 
 function subcommands.status()

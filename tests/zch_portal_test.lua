@@ -90,6 +90,11 @@ game = { translate_string = function(id) return translations[id] or id end }
 SIMBOARD = { smarts_by_names = {
 	esc_smart_terrain_7_11 = { id = 4711, position = vector():set(115.99, -7.61, -16.58) },
 	esc_smart_terrain_2_12 = { id = 212, position = vector():set(0, 0, 0), m_game_vertex_id = 6 } } }
+for _, name in ipairs({ "esc_smart_terrain_5_9", "esc_smart_terrain_6_8", "esc_smart_terrain_6_6",
+	"esc_smart_terrain_3_16", "esc_smart_terrain_5_2", "esc_smart_terrain_5_7" }) do
+	SIMBOARD.smarts_by_names[name] = { id = 1, position = vector():set(0, 0, 0) }
+end
+ini_sys = { section_exist = function() return true end }
 function game_graph() return { vertex = function() return { level_id = function() return 1 end } end } end
 function alife() return { level_name = function() return "l01_escape" end } end
 local fanat = { position = function() return vector():set(22, 0, 1) end }
@@ -164,6 +169,7 @@ local atp = zch_encounters.get("atp")
 assert(#atp.entries == 2 and atp.entries[1].lvid == 448297 and atp.entries[1].level == "l01_escape")
 assert(atp.entries[1].side == "n" and atp.entries[2].side == "sw", atp.entries[2].side)
 assert(#zch_encounters.get("farpost").entries == 1)
+assert(#zch_encounters.errors() == 0, zch_encounters.errors()[1])
 assert(zch_encounters.title(atp) == "ATP" and zch_encounters.smart_id(atp) == 4711)
 assert(zch_encounters.side_of(0) == "n" and zch_encounters.side_of(350) == "n" and zch_encounters.side_of(135) == "se")
 
