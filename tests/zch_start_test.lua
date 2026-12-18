@@ -48,7 +48,8 @@ axr_main = { config = {
 
 ------------------------------------------------------------------ меню «Новая игра»
 local function check(x, y)
-	local c = { checked = false, pos = vector2():set(x, y) }
+	local c = { checked = false, shown = true, pos = vector2():set(x, y) }
+	function c:Show(v) self.shown = v end
 	function c:GetCheck() return self.checked end
 	function c:SetCheck(v) self.checked = v end
 	function c:GetWndPos() return self.pos end
@@ -62,6 +63,8 @@ function UI.Main_Controls(self)
 	self.ck_story = check(60, 70); self.ck_hardcore = check(60, 95); self.ck_soulslike_mode = check(60, 140)
 	self.ck_azazel_mode = check(60, 160); self.ck_warfare = check(9999, 200)   -- спрятан другим модом
 	self.ck_states = {}
+	self.list_map = check(0, 0); self.list_economy = check(0, 0); self.text_money = check(0, 0)
+	self.CC = { inventory = check(0, 0), loadout = check(0, 0) }
 end
 function UI.Main_CallBacks(self) end
 function UI.OnStartGame(self)
@@ -75,7 +78,7 @@ function CScriptXmlInit()
 		InitStatic = function() return check(0, 0) end,
 		InitCheck = function() return check(0, 0) end }
 end
-setfenv(assert(loadfile(SCRIPTS .. "/zch_gamemode_injector.script")), setmetatable({}, { __index = _G }))()
+setfenv(assert(loadfile(SCRIPTS .. "/zch_gamemode_injector_mcm.script")), setmetatable({}, { __index = _G }))()
 
 local function new_menu()
 	local w = setmetatable({ access = true, selected_faction = "bandit", selected_map = "car_park", callbacks = {} }, { __index = UI })
@@ -92,12 +95,17 @@ assert(w.ck_zch_mode.pos.x == 60 and w.ck_zch_mode.pos.y == 185, "placed at " ..
 assert(w.ck_zch_mode_cap.pos.x == 100)
 assert(w.ck_states.ck_zch_mode == false, "hint registered")
 -- включение снимает конфликтующие и ставит Одиночек
-w.ck_hardcore.checked = true; w.ck_soulslike_mode.checked = true
+w.ck_hardcore.checked = true; w.ck_soulslike_mode.checked = true; w.ck_story.checked = true
 w.ck_zch_mode.checked = true; w:click("check_zch_mode")
-assert(not w.ck_hardcore.checked and not w.ck_soulslike_mode.checked and w.selected_faction == "stalker")
+assert(not w.ck_hardcore.checked and not w.ck_soulslike_mode.checked and not w.ck_story.checked)
+assert(w.selected_faction == "stalker")
+-- покупка снаряжения, деньги, локация, экономика спрятаны
+assert(not w.list_map.shown and not w.list_economy.shown and not w.text_money.shown)
+assert(not w.CC.inventory.shown and not w.CC.loadout.shown)
 -- Ironman включили обратно -> наша снимается
 w.ck_hardcore.checked = true; w:click("check_hardcore")
 assert(not w.ck_zch_mode.checked, "conflict unchecks ours")
+assert(w.list_map.shown and w.CC.inventory.shown, "shown again")
 -- старт с галочкой
 w.ck_hardcore.checked = true; w.ck_zch_mode.checked = true; w.selected_faction = "dolg"
 w:OnStartGame()
