@@ -1,0 +1,35 @@
+; Zachistka (zch): the hideout trader's stock (step 2.5, SPEC 3.14). Edited by hand, no code needed.
+; The trader sells consumables and ammo, never weapons or armor. On each restock (GAMMA: once per
+; game day) zch_economy tops the stock up to these counts; anything else in the trader's inventory
+; (except his own equipment) is removed.
+;
+; [stock_t<N>] - consumables from zone tier N on: section = count. Tiers add up: T2 zone sells
+;                stock_t1 + stock_t2 (a key in a higher tier overrides the count).
+; [ammo]       - ammo for every weapon of tiers 1..zone tier (configs\zch\tiers.ltx):
+;                main  - boxes of the weapon's first (basic) ammo type
+;                other - boxes of each other ammo type of the weapon (AP, hollow point, slug ...)
+;                skip  - ammo sections ending with these suffixes are never sold (damaged ammo)
+; Missing sections are skipped with "! economy:" in the log (`zch trade` shows the stock).
+
+[stock_t1]
+bandage        = 8
+medkit         = 4
+analgetic      = 3
+stimpack       = 2
+salicidic_acid = 2
+antirad        = 2
+grenade_rgd5   = 3
+grenade_f1     = 2
+
+[stock_t2]
+medkit         = 5
+medkit_army    = 2
+stimpack_army  = 1
+morphine       = 2
+drug_coagulant = 2
+grenade_f1     = 3
+
+[ammo]
+main  = 5
+other = 2
+skip  = _bad, _verybad

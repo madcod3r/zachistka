@@ -1,13 +1,14 @@
 ; Zachistka: the hideout trader's job in the Rookie village (esc_smart_terrain_2_12, see
 ; scripts\escape\smart\mod_esc_smart_terrain_2_12_zch.ltx). Stands at Fanat's place by the campfire
-; (Fanat's paths: Fanat himself is removed by zch_silence), day and night, sells Sidorovich's goods.
+; (Fanat's paths: Fanat himself is removed by zch_silence), day and night. Trade: the mode's own
+; config (step 2.5): buys loot, sells consumables and ammo by the zone tier (zch_economy).
 ; Never fights and can't be killed: the hideout must always have its trader.
 [logic@zch_hideout_trader]
 suitable = {=target_squad_name(zch_hideout_trader_squad)} true
 prior = 200
 active = walker@zch_hideout_trader
 level_spot = trader
-trade = items\trade\trade_stalker_sidorovich.ltx
+trade = items\trade\trade_zch_hideout.ltx
 
 [walker@zch_hideout_trader]
 path_walk = guardermlr_2_walk

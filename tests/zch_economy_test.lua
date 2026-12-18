@@ -1,0 +1,107 @@
+-- Тест zch_economy (шаг 2.5): ассортимент торговца по тиру, пополнение. Запуск: lua5.1 tests/zch_economy_test.lua
+local SCRIPTS = (arg and arg[0]:match("^(.*)/tests/") or ".") .. "/mod/gamedata/scripts"
+local logged = {}
+local function log_has(s) for _, l in ipairs(logged) do if l:find(s, 1, true) then return true end end end
+
+-- economy.ltx заглушкой: секция -> { {ключ, значение} } по порядку
+local ltx = {
+	stock_t1 = { { "bandage", "8" }, { "medkit", "4" }, { "grenade_f1", "2" }, { "no_such_item", "1" }, { "medkit_bad", "x" } },
+	stock_t2 = { { "medkit", "5" }, { "medkit_army", "2" }, { "bandage", "0" } },
+	ammo = { { "main", "5" }, { "other", "2" }, { "skip", "_bad, _verybad" } },
+}
+function ini_file(path)
+	assert(path == "zch\\economy.ltx")
+	return {
+		section_exist = function(_, s) return ltx[s] ~= nil end,
+		line_count = function(_, s) return #ltx[s] end,
+		r_line_ex = function(_, s, i) local l = ltx[s][i + 1]; return true, l[1], l[2] end,
+		r_string_ex = function(_, s, k) for _, l in ipairs(ltx[s] or {}) do if l[1] == k then return l[2] end end end,
+	}
+end
+local ammo_class = {
+	wpn_pm = "ammo_9x18_fmj, ammo_9x18_fmj_bad, ammo_9x18_pmm, ammo_9x18_ap_verybad",
+	wpn_toz = "ammo_12x70_buck, ammo_12x76_zhekan",
+	wpn_ak74 = "ammo_5.45x39_fmj, ammo_5.45x39_ap, ammo_missing",
+	wpn_kiparis = "ammo_9x18_pmm, ammo_9x18_fmj",   -- другой порядок: основной у ПМ всё равно 5
+}
+ini_sys = {
+	section_exist = function(_, s) return s ~= "no_such_item" and s ~= "ammo_missing" end,
+	r_string_ex = function(_, s, k) assert(k == "ammo_class"); return ammo_class[s] end,
+}
+local weapons = { [1] = { pistol = { "wpn_pm" }, shotgun = { "wpn_toz" }, smg = { "wpn_kiparis" } }, [2] = { rifle = { "wpn_ak74" } } }
+zch_tiers = { WEAPON_CLASSES = { pistol = true, smg = true, shotgun = true, rifle = true, mg = true, sniper = true },
+	weapons = function(n, class) return (weapons[n] or {})[class] or {} end }
+zch_main = { log = function(fmt, ...) logged[#logged + 1] = string.format(fmt, ...) end, is_active = function() return true end }
+
+local env = setmetatable({}, { __index = _G }); zch_economy = env
+setfenv(assert(loadfile(SCRIPTS .. "/zch_economy.script")), env)()
+local E = env
+
+-- 1. T1: расходники + патроны T1, испорченные не продаются, ошибки конфига в лог
+local s1 = E.stock(1)
+assert(s1.bandage == 8 and s1.medkit == 4 and s1.grenade_f1 == 2)
+assert(s1.ammo_9x18_fmj == 5 and s1.ammo_9x18_pmm == 5, "main ammo (first type of some weapon) -> 5")
+assert(s1.ammo_12x70_buck == 5 and s1.ammo_12x76_zhekan == 2)
+assert(not s1.ammo_9x18_fmj_bad and not s1.ammo_9x18_ap_verybad, "damaged ammo skipped")
+assert(not s1["ammo_5.45x39_fmj"] and not s1.medkit_army, "nothing from T2")
+assert(not s1.no_such_item and log_has("[stock_t1] no item no_such_item") and log_has("medkit_bad: bad count x"))
+assert(#E.errors() == 2)
+
+-- 2. T2: тиры складываются, ключ выше перекрывает, 0 убирает, патроны тира 1 остаются
+local s2 = E.stock(2)
+assert(s2.medkit == 5 and s2.medkit_army == 2 and s2.grenade_f1 == 2 and s2.bandage == nil)
+assert(s2["ammo_5.45x39_fmj"] == 5 and s2["ammo_5.45x39_ap"] == 2 and s2.ammo_9x18_fmj == 5)
+assert(not s2.ammo_missing, "ammo absent in the game skipped")
+
+-- 3. план пополнения: довести до нормы, лишнее и чужое убрать, снаряжение торговца не трогать
+local want = { bandage = 3, medkit = 1 }
+local items = {
+	{ id = 1, section = "bandage" }, { id = 2, section = "medkit" }, { id = 3, section = "medkit" },
+	{ id = 4, section = "wpn_ak74" }, { id = 5, section = "wpn_pm" }, { id = 6, section = "stalker_outfit" },
+	{ id = 7, section = "detector_simple" },
+}
+local plan = E.restock_plan(want, items, { [5] = true, [6] = true })
+assert(plan.spawn.bandage == 2 and plan.spawn.medkit == nil)
+table.sort(plan.release)
+assert(table.concat(plan.release, ",") == "3,4,7", table.concat(plan.release, ","))
+-- полный запас: ничего не делать
+local full = E.restock_plan({ bandage = 1 }, { { id = 1, section = "bandage" } }, {})
+assert(next(full.spawn) == nil and #full.release == 0)
+
+-- 4. колбэк: только наш торговец в режиме, с задержкой; без trader_autoinject — запись в лог
+local events, registered = {}, {}
+function RegisterScriptCallback(name, fn) registered[name] = fn end
+function CreateTimeEvent(a, b, delay, fn) events[#events + 1] = { delay = delay, fn = fn } end
+E.on_game_start()
+assert(not registered.trader_on_restock and log_has("no trader_autoinject"))
+trader_autoinject = { timed_update = function() end }
+E.on_game_start()
+assert(registered.trader_on_restock)
+zch_encounters = { hideout = function() return { trader = "zch_hideout_trader" } end, zone_tier = function() return 1 end }
+function get_story_object_id(sid) return sid == "zch_hideout_trader" and 100 or nil end
+local released, created = {}, {}
+function alife_release_id(id) released[#released + 1] = id end
+function alife_create_item(sec, npc) created[#created + 1] = sec end
+local function npc(id, inv, slots)
+	return { id = function() return id end, name = function() return "npc" .. id end, alive = function() return true end,
+		iterate_inventory = function(self, fn, obj) for _, it in ipairs(inv) do
+			fn(obj, { id = function() return it.id end, section = function() return it.section end }) end end,
+		item_in_slot = function(_, slot) local sid = slots[slot]; return sid and { id = function() return sid end } end,
+		active_item = function() return nil end }
+end
+local trader = npc(100, { { id = 11, section = "wpn_ak74" }, { id = 12, section = "bandage" }, { id = 13, section = "wpn_pm" } }, { [2] = 13 })
+level = { object_by_id = function(id) return id == 100 and trader or nil end }
+registered.trader_on_restock(npc(200, {}, {}))
+assert(#events == 0, "other trader ignored")
+registered.trader_on_restock(trader)
+assert(#events == 1 and events[1].delay > 0, "delayed after injectors")
+assert(events[1].fn() == true)
+assert(#released == 1 and released[1] == 11, "injected weapon removed, own pistol (slot) kept")
+local nb = 0; for _, s in ipairs(created) do if s == "bandage" then nb = nb + 1 end end
+assert(nb == 7, "bandage topped up to 8")
+assert(log_has("trade: restock npc100 (T1)"))
+zch_main.is_active = function() return false end
+registered.trader_on_restock(trader)
+assert(#events == 1, "mode off -> nothing")
+
+print("ALL OK")

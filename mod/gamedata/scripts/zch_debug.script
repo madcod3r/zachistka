@@ -27,6 +27,7 @@
 	  zch silence         — убрать посторонние отряды сейчас (только при активном режиме)
 	  zch stash new | list | dump [id] | move <id> <smart|here>
 	                      — ящики хайдаута: создать, показать, перенести целиком
+	  zch trade [restock|reload] — ассортимент торговца хайдаута (лог) / пополнить сейчас
 	  zch test stash      — проверка переноса ящика на Свалку одной командой (итог на экране)
 	  zch spot группа вид [метка] — записать текущую точку в appdata/logs/zch_spots.txt
 	                      (виды: entry back enemy spawn portal box; группа латиницей: atp, hideout)
@@ -632,6 +633,37 @@ function subcommands.loot(args)
 	end
 	return string.format("zch loot := %s T%d roll %d: %s", enc.group, zch_encounters.zone_tier(),
 		zch_encounters.roll(enc.group), table.concat(weapons, ", "))
+end
+
+-- zch trade [restock] — ассортимент торговца по тиру зоны (подробно в логе); restock — пополнить сейчас
+function subcommands.trade(args)
+	if args[1] == "reload" then
+		zch_economy.reload()
+	end
+	if args[1] == "restock" then
+		local npc, why = zch_economy.trader_object()
+		if not npc then
+			return "zch trade := " .. why
+		end
+		local plan = zch_economy.restock(npc)
+		local n = 0
+		for _, c in pairs(plan.spawn) do
+			n = n + c
+		end
+		return string.format("zch trade := restocked: +%d, -%d (details in log)", n, #plan.release)
+	end
+	local tier = zch_encounters.zone_tier()
+	local stock = zch_economy.stock(tier)
+	local secs = {}
+	for sec in pairs(stock) do
+		secs[#secs + 1] = sec
+	end
+	table.sort(secs)
+	for _, sec in ipairs(secs) do
+		zch_main.log("trade T%d: %s = %d", tier, sec, stock[sec])
+	end
+	local errs = zch_economy.errors()
+	return string.format("zch trade := T%d, %d item kinds; config errors: %d", tier, #secs, #errs)
 end
 
 function subcommands.death()

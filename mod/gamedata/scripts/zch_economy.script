@@ -1,0 +1,260 @@
+--[[
+	Зачистка (zch) — торговец хайдаута, шаг 2.5. SPEC §3.14.
+
+	Торговец скупает лут и продаёт только расходники и патроны; оружия и брони у него нет.
+	  - Цены и что он покупает/продаёт — items\trade\trade_zch_hideout.ltx (оружие и броня закрыты для
+	    продажи, как GAMMA закрывает их у Сидоровича; скупка — всё, кроме денег и тех. предметов).
+	  - Ассортимент — configs\zch\economy.ltx: расходники по тиру зоны (stock_t1..stock_tN складываются)
+	    и патроны ко всем стволам тиров 1..тир зоны из tiers.ltx (основной тип — ammo.main коробок,
+	    остальные — ammo.other; испорченные — ammo.skip).
+	  - При пополнении (GAMMA: колбэк trader_on_restock, раз в игровые сутки) запас доводится до
+	    нормы, а всё лишнее из инвентаря торговца (подкинутое модами-инжекторами, проданное игроком)
+	    удаляется; его собственное снаряжение (слоты) не трогаем. Пополнение — с задержкой RESTOCK_DELAY_S,
+	    чтобы инжекторы успели отработать раньше нас.
+
+	stock(tier) -> { [секция] = число }; restock_plan(stock, items, keep) -> { spawn = {sec = n}, release = {id} }.
+	`zch trade` — ассортимент текущего тира в лог, `zch trade restock` — пополнить сейчас (торговец в онлайне).
+]]
+
+ECONOMY_LTX = "zch\\economy.ltx"
+
+local RESTOCK_DELAY_S = 0.5
+local SLOT_COUNT = 13
+local MAX_TIER = 10
+
+local cache = nil
+local errors_list = {}
+
+---------------------------------------------------------------- конфиг
+
+local function trim(v)
+	return (string.gsub(v or "", "^%s*(.-)%s*$", "%1"))
+end
+
+local function split(v)
+	local out = {}
+	for raw in string.gmatch(v or "", "[^,]+") do
+		local s = trim(raw)
+		if s ~= "" then
+			out[#out + 1] = s
+		end
+	end
+	return out
+end
+
+local function err(fmt, ...)
+	local text = string.format(fmt, ...)
+	errors_list[#errors_list + 1] = text
+	zch_main.log("! economy: %s", text)
+end
+
+local function read_stock_section(f, sec)
+	local out = {}
+	if not f:section_exist(sec) then
+		return out
+	end
+	for i = 0, f:line_count(sec) - 1 do
+		local _, key, value = f:r_line_ex(sec, i)
+		local count = tonumber(value)
+		if not ini_sys:section_exist(key) then
+			err("[%s] no item %s in the game", sec, tostring(key))
+		elseif not count or count < 0 then
+			err("[%s] %s: bad count %s", sec, key, tostring(value))
+		else
+			out[key] = math.floor(count)
+		end
+	end
+	return out
+end
+
+local function read_config()
+	errors_list = {}
+	local f = ini_file(ECONOMY_LTX)
+	local cfg = { stock = {} }
+	for n = 1, MAX_TIER do
+		cfg.stock[n] = read_stock_section(f, "stock_t" .. n)
+	end
+	cfg.ammo_main = tonumber(f:r_string_ex("ammo", "main")) or 0
+	cfg.ammo_other = tonumber(f:r_string_ex("ammo", "other")) or 0
+	cfg.ammo_skip = split(f:r_string_ex("ammo", "skip"))
+	return cfg
+end
+
+local function config()
+	if not cache then
+		cache = read_config()
+	end
+	return cache
+end
+
+function reload()
+	cache = nil
+end
+
+function errors()
+	config()
+	return errors_list
+end
+
+---------------------------------------------------------------- ассортимент
+
+local function skipped(sec, suffixes)
+	for _, suffix in ipairs(suffixes) do
+		if #sec > #suffix and string.sub(sec, -#suffix) == suffix then
+			return true
+		end
+	end
+	return false
+end
+
+-- Патроны к стволам тиров 1..tier: { [секция патрона] = коробок } (основной тип — больше).
+function ammo_stock(tier)
+	local cfg = config()
+	local out = {}
+	for n = 1, tier do
+		for class in pairs(zch_tiers.WEAPON_CLASSES) do
+			for _, wpn in ipairs(zch_tiers.weapons(n, class)) do
+				for i, ammo in ipairs(split(ini_sys:r_string_ex(wpn, "ammo_class"))) do
+					if not skipped(ammo, cfg.ammo_skip) and ini_sys:section_exist(ammo) then
+						local count = i == 1 and cfg.ammo_main or cfg.ammo_other
+						out[ammo] = math.max(out[ammo] or 0, count)
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- Полный ассортимент тира зоны: расходники stock_t1..stock_t<tier> + патроны.
+function stock(tier)
+	local cfg = config()
+	local out = {}
+	for n = 1, math.min(tier, MAX_TIER) do
+		for sec, count in pairs(cfg.stock[n]) do
+			out[sec] = count
+		end
+	end
+	for sec, count in pairs(ammo_stock(tier)) do
+		out[sec] = math.max(out[sec] or 0, count)
+	end
+	for sec, count in pairs(out) do
+		if count <= 0 then
+			out[sec] = nil
+		end
+	end
+	return out
+end
+
+-- Что сделать при пополнении. items — { {id, section} } инвентаря торговца, keep — { [id] = true }
+-- (его снаряжение). -> { spawn = { [секция] = сколько }, release = { id, ... } }
+function restock_plan(want, items, keep)
+	local have, release = {}, {}
+	for _, item in ipairs(items) do
+		if not keep[item.id] then
+			if want[item.section] then
+				have[item.section] = (have[item.section] or 0) + 1
+				if have[item.section] > want[item.section] then
+					release[#release + 1] = item.id
+				end
+			else
+				release[#release + 1] = item.id
+			end
+		end
+	end
+	local spawn = {}
+	for sec, count in pairs(want) do
+		local missing = count - (have[sec] or 0)
+		if missing > 0 then
+			spawn[sec] = missing
+		end
+	end
+	return { spawn = spawn, release = release }
+end
+
+---------------------------------------------------------------- торговец
+
+function trader_story_id()
+	local h = zch_encounters.hideout()
+	return h and h.trader
+end
+
+local function is_our_trader(npc)
+	local sid = trader_story_id()
+	return sid ~= nil and npc ~= nil and get_story_object_id(sid) == npc:id()
+end
+
+local function inventory_of(npc)
+	local items, keep = {}, {}
+	npc:iterate_inventory(function(_, item)
+		items[#items + 1] = { id = item:id(), section = item:section() }
+	end, npc)
+	for slot = 1, SLOT_COUNT do
+		local item = npc:item_in_slot(slot)
+		if item then
+			keep[item:id()] = true
+		end
+	end
+	local active = npc:active_item()
+	if active then
+		keep[active:id()] = true
+	end
+	return items, keep
+end
+
+-- Довести запас торговца до нормы тира зоны. -> план (для лога и отладки)
+function restock(npc)
+	local items, keep = inventory_of(npc)
+	local plan = restock_plan(stock(zch_encounters.zone_tier()), items, keep)
+	for _, id in ipairs(plan.release) do
+		alife_release_id(id)
+	end
+	local spawned = 0
+	for sec, count in pairs(plan.spawn) do
+		for _ = 1, count do
+			alife_create_item(sec, npc)
+			spawned = spawned + 1
+		end
+	end
+	zch_main.log("trade: restock %s (T%d): +%d items, -%d removed", npc:name(), zch_encounters.zone_tier(),
+		spawned, #plan.release)
+	return plan
+end
+
+local function on_restock(npc)
+	if not (zch_main.is_active() and is_our_trader(npc)) then
+		return
+	end
+	local id = npc:id()
+	CreateTimeEvent("zch_economy", "restock_" .. id, RESTOCK_DELAY_S, function()
+		local obj = level.object_by_id(id)
+		if obj and obj:alive() then
+			restock(obj)
+		end
+		return true
+	end)
+end
+
+-- Для отладки: торговец хайдаута в онлайне или nil и причина.
+function trader_object()
+	local sid = trader_story_id()
+	local id = sid and get_story_object_id(sid)
+	if not id then
+		return nil, "no hideout trader"
+	end
+	local obj = level.object_by_id(id)
+	if not obj then
+		return nil, "trader is offline (come closer)"
+	end
+	return obj
+end
+
+-- Колбэк trader_on_restock объявляет trader_autoinject (GAMMA) при загрузке модуля: обращение к нему
+-- загружает модуль раньше подписки.
+function on_game_start()
+	if trader_autoinject and trader_autoinject.timed_update then
+		RegisterScriptCallback("trader_on_restock", on_restock)
+	else
+		zch_main.log("! economy: no trader_autoinject (GAMMA), the trader is not restocked")
+	end
+end
