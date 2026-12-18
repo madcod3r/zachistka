@@ -99,4 +99,13 @@
 	<string id="st_zch_enc_farm_descr">
 		<text>Bandits took the Old Farm: houses and barns, fighting up close.</text>
 	</string>
+	<string id="st_zch_task_back">
+		<text>Return to the hideout</text>
+	</string>
+	<string id="st_zch_task_descr_back">
+		<text>The area is cleared. Enter the return portal to get back to the hideout with the loot.</text>
+	</string>
+	<string id="st_zch_cleared">
+		<text>Area cleared. The return portal is open.</text>
+	</string>
 </string_table>

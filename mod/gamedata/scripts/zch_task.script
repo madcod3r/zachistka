@@ -7,7 +7,8 @@
 
 	Стадии (state().task.stage):
 	  portal — портал открыт в хайдауте, цель на карте — портал;
-	  fight  — игрок на энкаунтере, цель — смарт энкаунтера.
+	  fight  — игрок на энкаунтере, цель — смарт энкаунтера;
+	  back   — энкаунтер зачищен, «Вернуться в хайдаут», цель — портал возврата; вход в него — выполнено.
 ]]
 
 TASK_ID = "zch_clear_task"
@@ -70,6 +71,10 @@ local function enc_of_task()
 end
 
 local function title_fn(id, field, p, tsk)
+	local t = current()
+	if t and t.stage == "back" then
+		return game.translate_string("st_zch_task_back")
+	end
 	local enc = enc_of_task()
 	local clear = game.translate_string("st_zch_task_clear")
 	return enc and (clear .. ": " .. zch_encounters.title(enc)) or clear
@@ -80,6 +85,9 @@ local function descr_fn(id, field, p, tsk)
 	if t and t.stage == "fight" then
 		return "st_zch_task_descr_fight"
 	end
+	if t and t.stage == "back" then
+		return "st_zch_task_descr_back"
+	end
 	return "st_zch_task_descr_portal"
 end
 
@@ -88,7 +96,7 @@ local function target_fn(id, field, p, tsk)
 	if not t then
 		return nil
 	end
-	if t.stage == "portal" then
+	if t.stage == "portal" or t.stage == "back" then
 		return zch_portal.marker_id()
 	end
 	local enc = enc_of_task()
@@ -103,6 +111,8 @@ function on_game_start()
 	zch_portal.on_enter(function(portal)
 		if portal.kind == "out" then
 			set_stage("fight")
+		elseif portal.kind == "back" and current() and current().stage == "back" then
+			finish("complete")
 		end
 	end)
 end

@@ -15,3 +15,65 @@ npc = sim_default_bandit_0, sim_default_bandit_1, sim_default_bandit_1, sim_defa
 [zch_hideout_trader_squad]:online_offline_group
 faction = stalker
 npc = zch_hideout_trader
+
+; Encounter squads (step 1.6): one per enemy faction, created empty by zch_fight; members are added
+; one by one from the encounter composition (zch\encounters_*.ltx), sections zch_enc_<faction>_<n>.
+[zch_enc_stalker_squad]:online_offline_group
+faction = stalker
+relationship = enemy
+npc =
+
+[zch_enc_bandit_squad]:online_offline_group
+faction = bandit
+relationship = enemy
+npc =
+
+[zch_enc_army_squad]:online_offline_group
+faction = army
+relationship = enemy
+npc =
+
+[zch_enc_dolg_squad]:online_offline_group
+faction = dolg
+relationship = enemy
+npc =
+
+[zch_enc_freedom_squad]:online_offline_group
+faction = freedom
+relationship = enemy
+npc =
+
+[zch_enc_csky_squad]:online_offline_group
+faction = csky
+relationship = enemy
+npc =
+
+[zch_enc_ecolog_squad]:online_offline_group
+faction = ecolog
+relationship = enemy
+npc =
+
+[zch_enc_killer_squad]:online_offline_group
+faction = killer
+relationship = enemy
+npc =
+
+[zch_enc_monolith_squad]:online_offline_group
+faction = monolith
+relationship = enemy
+npc =
+
+[zch_enc_renegade_squad]:online_offline_group
+faction = renegade
+relationship = enemy
+npc =
+
+[zch_enc_greh_squad]:online_offline_group
+faction = greh
+relationship = enemy
+npc =
+
+[zch_enc_isg_squad]:online_offline_group
+faction = isg
+relationship = enemy
+npc =

@@ -23,7 +23,8 @@ center = -206.6, -20.2, -140.5      ; hideout center = the village campfire near
 trader = zch_hideout_trader         ; story_id of the zone trader at the campfire; kept by zch_silence
 trader_squad = zch_hideout_trader_squad ; his squad, spawned once per run on the smart (zch_hideout)
 ; portal - fixed portal point "x, y, z, yaw, lvid, gvid, level" ("zch spot hideout portal").
-; Not set: picked automatically on the nav mesh 10-14 m from the smart center (zch_portal).
+; Not set: picked automatically under the open sky 10-25 m from the campfire (zch_portal).
+portal = -213.29, -19.93, -139.75, -4.619, 40345, 454, l01_escape ; chosen by the author in game 2026-12-19
 ; Hideout around the campfire (zch_hideout), placed once per run, south of the fire
 ; (the portal is picked from the north side): personal stashes + the zone workbench. No mechanic:
 ; upgrades and repairs are done at the workbench (GAMMA), the zone trader is the only NPC kept.
@@ -112,7 +113,7 @@ npc_1      = assault, experienced, wpn_ak74u, army_outfit
 npc_2      = assault, experienced, wpn_ak74u, army_outfit
 npc_3      = assault, trainee, wpn_ak74u, army_outfit
 npc_4      = assault, trainee, wpn_bizon, army_outfit
-npc_5      = assault, trainee, wpn_apb, army_outfit
+npc_5      = assault, trainee, wpn_aps, army_outfit
 npc_6      = shotgun, experienced, wpn_mp133, army_outfit
 npc_7      = sniper, professional, wpn_sks, army_outfit
 npc_8      = commander, professional, wpn_ak74, military_outfit
@@ -131,7 +132,7 @@ npc_2      = assault, professional, wpn_ak74u, army_outfit
 npc_3      = assault, experienced, wpn_ak74u, army_outfit
 npc_4      = assault, experienced, wpn_ak74u, army_outfit
 npc_5      = assault, experienced, wpn_bizon, army_outfit
-npc_6      = assault, experienced, wpn_apb, army_outfit
+npc_6      = assault, experienced, wpn_aps, army_outfit
 npc_7      = mg, professional, wpn_rpk74, military_outfit
 npc_8      = shotgun, experienced, wpn_mp133, army_outfit
 npc_9      = sniper, professional, wpn_sks, army_outfit

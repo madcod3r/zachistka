@@ -87,6 +87,23 @@ end
 local HIDEOUT_RADII = { 12, 10, 14 }
 local HIDEOUT_DIRECTIONS = 8
 local HIDEOUT_MAX_DY = 3
+-- Портал хайдаута — под открытым небом (проверка в игре 2026-12-19: автовыбор попал в подвал у костра).
+local HIDEOUT_PORTAL_RADII = { 10, 13, 16, 19, 22, 25 }
+local HIDEOUT_PORTAL_DIRECTIONS = 16
+local HIDEOUT_PORTAL_MAX_DY = 4
+local SKY_EYE = 1.7            -- луч вверх от высоты глаз
+local SKY_RANGE = 40           -- нет статической геометрии выше на столько — открытое небо
+local RQ_STATIC = 2
+
+-- Над точкой нет крыши (луч вверх не задел статическую геометрию).
+function open_sky(p)
+	local pick = ray_pick()
+	pick:set_position(vector():set(p.x, p.y + SKY_EYE, p.z))
+	pick:set_direction(vector():set(0, 1, 0))
+	pick:set_flags(RQ_STATIC)
+	pick:set_range(SKY_RANGE)
+	return not pick:query()
+end
 
 -- Центр хайдаута — костёр смарта хайдаута, ближайший к точке center из конфига (костёр, где был
 -- Фанат: NPC в режиме убираются, поэтому точка, а не NPC); без center — к центру смарта. Костры
@@ -107,7 +124,7 @@ end
 -- Автовыбор: первая вершина сетки на заданных расстояниях от точки c (по умолчанию 10-14 м, по кругу
 -- с севера), почти на той же высоте. Для портала считать можно только у хайдаута (костры в сети),
 -- поэтому результат запоминается в сейве (state().hideout_portal). Старт игры (zch_start) берёт ближе.
-function pick_near(c, gvid, radii, directions, max_dy)
+function pick_near(c, gvid, radii, directions, max_dy, need_sky)
 	radii = radii or HIDEOUT_RADII
 	directions = directions or HIDEOUT_DIRECTIONS
 	max_dy = max_dy or HIDEOUT_MAX_DY
@@ -118,7 +135,8 @@ function pick_near(c, gvid, radii, directions, max_dy)
 			local lvid = level.vertex_id(want)
 			if lvid and lvid < NO_VERTEX then
 				local p = level.vertex_position(lvid)
-				if flat_dist(p, want) <= MAX_SNAP_DIST and math.abs(p.y - c.y) <= max_dy then
+				if flat_dist(p, want) <= MAX_SNAP_DIST and math.abs(p.y - c.y) <= max_dy
+					and (not need_sky or open_sky(p)) then
 					return { x = p.x, y = p.y, z = p.z, yaw = 0, lvid = lvid, gvid = gvid, level = level.name() }
 				end
 			end
@@ -134,8 +152,9 @@ function hideout_point()
 	if h.portal then
 		return h.portal
 	end
-	if st().hideout_portal then
-		return st().hideout_portal
+	local cached = st().hideout_portal
+	if cached and cached.sky then
+		return cached
 	end
 	local smart = h.smart and SIMBOARD.smarts_by_names[h.smart]
 	if not smart then
@@ -148,10 +167,12 @@ function hideout_point()
 	if not center then
 		return nil, "come to the hideout campfire first (" .. h.smart .. ")"
 	end
-	local p = pick_near(center, smart.m_game_vertex_id)
+	local p = pick_near(center, smart.m_game_vertex_id, HIDEOUT_PORTAL_RADII, HIDEOUT_PORTAL_DIRECTIONS,
+		HIDEOUT_PORTAL_MAX_DY, true)
 	if not p then
-		return nil, "no place for the portal near " .. h.smart
+		return nil, "no open-sky place for the portal near " .. h.smart .. " (set [hideout] portal)"
 	end
+	p.sky = true
 	st().hideout_portal = p
 	zch_main.log("hideout portal point picked: %s", zch_travel.format_point(p))
 	return p

@@ -135,6 +135,11 @@ local function zch(s) return cmds.zch(nil, s, nil, {}) end
 
 -- портал под ногами: сетка тянет к игроку -> 3 попытки, затем точка на 4 м без сетки
 -- место портала в хайдауте: только на уровне хайдаута, на сетке рядом с расчётной точкой, запоминается
+-- точка из конфига (выбрана автором в игре) — сразу, с любого уровня; дальше проверяем автовыбор без неё
+local fixed = zch_encounters.hideout().portal
+assert(fixed and fixed.lvid == 40345 and fixed.level == "l01_escape" and zch_portal.hideout_point().lvid == 40345)
+local real_hideout = zch_encounters.hideout
+zch_encounters.hideout = function() local h = real_hideout(); h.portal = nil; return h end
 local real_name = level.name
 level.name = function() return "l02_garbage" end
 local hp, herr = zch_portal.hideout_point(); assert(hp == nil and herr == "go to the hideout level first")
@@ -152,14 +157,25 @@ db.campfire_table_by_smart_names = saved_fires
 h.center = { x = 22, y = 0, z = 1 }
 assert(zch_portal.hideout_center(h, SIMBOARD.smarts_by_names.esc_smart_terrain_2_12).x == 20, "fire nearest to the point")
 snap_to = vector():set(-5, 0, 0.5)
-hp, herr = zch_portal.hideout_point(); assert(hp == nil and herr:find("no place"), herr)
+hp, herr = zch_portal.hideout_point(); assert(hp == nil and herr:find("open%-sky place"), herr)
 snap_to = nil
-hp = zch_portal.hideout_point(); assert(hp.z == 12 and hp.x == -5 and hp.lvid == 777 and hp.gvid == 6, hp.x .. "," .. hp.z)   -- костёр (-5, 0) ближе к точке center конфига
+-- крыша (подвал) ближе 11 м от костра (-5, 0): портал — первая точка под открытым небом (13 м, север)
+ray_pick = function()
+	local r = {}
+	function r:set_position(p) self.p = p end
+	function r:set_direction() end
+	function r:set_flags() end
+	function r:set_range() end
+	function r:query() return math.sqrt((self.p.x + 5) ^ 2 + self.p.z ^ 2) < 11 end
+	return r
+end
+gs.zch.hideout_portal = { x = 0, y = 0, z = 1, lvid = 1 }   -- старая запомненная точка без проверки неба
+hp = zch_portal.hideout_point(); assert(hp.z == 13 and hp.x == -5 and hp.lvid == 777 and hp.gvid == 6 and hp.sky, hp.x .. "," .. hp.z)   -- костёр (-5, 0) ближе к точке center конфига
 assert(gs.zch.hideout_portal == hp)
 level.name = function() return "l02_garbage" end
 assert(zch_portal.hideout_point() == hp, "remembered, works from another level")
 level.name = real_name
-assert(zch_encounters.hideout().smart == "esc_smart_terrain_2_12" and zch_encounters.hideout().portal == nil)
+assert(zch_encounters.hideout().smart == "esc_smart_terrain_2_12")
 assert(zch_ui.try_choose(nil, 1) == "nothing selected" and zch_ui.try_choose("nope", 1):find("unknown"))
 
 -- конфиг энкаунтеров: 7 штук, у АТП 2 точки, сторона считается от смарта
@@ -179,7 +195,7 @@ assert(zch("portal nope"):find("unknown encounter"))
 assert(zch("portal atp 5"):find("no landing point 5"))
 assert(zch("portal atp 2"):find("opened in the hideout %-> atp point 2"))
 local p = zch_portal.current()
-assert(p and p.kind == "out" and p.x == -5 and p.z == 12 and p.lvid == 777 and p.target.lvid == 344427)
+assert(p and p.kind == "out" and p.x == -5 and p.z == 13 and p.lvid == 777 and p.target.lvid == 344427)
 assert(objects[p.marker_id].sec == "space_restrictor")
 assert(given[1] == "zch_clear_task" and zch_task.current().stage == "portal")
 assert(task_functor.zch_task_title() == "Clear: ATP")
@@ -201,7 +217,7 @@ zch("portal atp 1")
 -- далеко от портала — ничего; подошёл — вход, телепорт, портал исчез, цель — смарт
 actor_pos = vector():set(0, 0, 0); now = 1000; fire("actor_on_update")
 assert(travelled == nil and zch_portal.current())
-actor_pos = vector():set(-4.5, 0.3, 11.5); now = 2000; fire("actor_on_update")
+actor_pos = vector():set(-4.5, 0.3, 12.5); now = 2000; fire("actor_on_update")
 assert(travelled and travelled.lvid == 448297, "teleported to the landing point")
 assert(zch_portal.current() == nil and objects[old_marker] == nil)
 assert(fx_log[#fx_log]:find("teleport_idle") or true)

@@ -46,7 +46,7 @@ function ini_file(path) return fake[path] or ini_file_real(path) end
 
 -- секции предметов, которые есть в сборке (проверено по конфигам GAMMA, шаг 1.5)
 local ITEMS = {}
-for _, s in ipairs({ "wpn_pm", "wpn_pb", "wpn_apb", "wpn_bm16", "wpn_toz34_obrez", "wpn_mp5", "wpn_ak74u",
+for _, s in ipairs({ "wpn_pm", "wpn_pb", "wpn_aps", "wpn_bm16", "wpn_toz34_obrez", "wpn_mp5", "wpn_ak74u",
 	"wpn_bizon", "wpn_kiparis", "wpn_mp133", "wpn_mosin", "wpn_sks", "wpn_akm", "wpn_ak74", "wpn_rpk74",
 	"bandit_novice_outfit", "trenchcoat_outfit", "army_outfit", "military_outfit", "specops_outfit" }) do
 	ITEMS[s] = true

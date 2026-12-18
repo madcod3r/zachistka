@@ -1,0 +1,209 @@
+-- Тест zch_fight (шаг 1.6) на заглушках движка. Запуск: lua5.1 tests/zch_fight_test.lua
+local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
+local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
+local CONFIGS = ROOT .. "/mod/gamedata/configs"
+local function engine_fmt(fmt, ...) local p, i = { ... }, 0; return (tostring(fmt):gsub("%%s", function() i = i + 1; return tostring(p[i]) end)) end
+local logged = {}
+function printf(fmt, ...) logged[#logged + 1] = engine_fmt(fmt, ...) end
+local function log_has(s) for _, l in ipairs(logged) do if l:find(s, 1, true) then return true end end end
+USE_MARSHAL = true
+
+local V = {}; V.__index = V
+function vector() return setmetatable({ x = 0, y = 0, z = 0 }, V) end
+function V:set(x, y, z) self.x, self.y, self.z = x, y, z; return self end
+function V:distance_to(o) return math.sqrt((self.x-o.x)^2 + (self.y-o.y)^2 + (self.z-o.z)^2) end
+
+function ini_file(path)
+	local f = assert(io.open(CONFIGS .. "/" .. path:gsub("\\", "/"), "r"))
+	local secs, order, cur = {}, {}, nil
+	for line in f:lines() do
+		line = line:gsub(";.*$", ""):gsub("^%s+", ""):gsub("%s+$", "")
+		local s = line:match("^%[([^%]]+)%]")
+		if s then cur = s; secs[s] = {}; order[s] = {}
+		elseif cur and line ~= "" then
+			local k, v = line:match("^([^=]-)%s*=%s*(.*)$"); k = k or line
+			secs[cur][k] = v or ""; order[cur][#order[cur] + 1] = k
+		end
+	end
+	f:close()
+	return {
+		section_exist = function(_, s) return secs[s] ~= nil end,
+		line_count = function(_, s) return #(order[s] or {}) end,
+		r_line_ex = function(_, s, i) local k = order[s][i + 1]; return true, k, secs[s][k] end,
+		r_string_ex = function(_, s, k) if secs[s] and secs[s][k] ~= "" then return secs[s][k] end return nil end,
+	}
+end
+
+-- system.ltx: секции NPC и отрядов мода + предметы составов
+local sys = {}
+for _, file in ipairs({ "mod_system_zch_npc.ltx", "misc/squad_descr/squad_descr_zch.ltx" }) do
+	for line in io.lines(CONFIGS .. "/" .. file) do
+		local s = line:match("^%[([^%]:]+)%]"); if s then sys[s] = true end
+	end
+end
+ini_sys = { section_exist = function(_, s) return sys[s] or s:match("^wpn_") or s:match("_outfit$") end }
+
+local gs = {}
+alife_storage_manager = { get_state = function() return gs end }
+axr_main = { config = { r_value = function() end, w_value = function() end, save = function() end } }
+local callbacks = {}
+function RegisterScriptCallback(name, fn) callbacks[name] = callbacks[name] or {}; table.insert(callbacks[name], fn) end
+local function fire(name, ...) for _, fn in ipairs(callbacks[name] or {}) do fn(...) end end
+local now = 0
+function time_global() return now end
+
+-- сервер
+local objects, next_id, items = {}, 1000, {}
+local released = {}
+function alife_object(id) return objects[id] end
+function alife_release(o) released[o.id] = true; objects[o.id] = nil end
+function alife_create_item(sec, owner) items[owner.id] = items[owner.id] or {}; table.insert(items[owner.id], sec); return { id = 1 } end
+local smart_atp = { id = 7, position = vector():set(100, 0, 0), m_level_vertex_id = 555, m_game_vertex_id = 444,
+	name = function() return "esc_smart_terrain_7_11" end }
+local smarts = { esc_smart_terrain_7_11 = smart_atp }
+for _, n in ipairs({ "esc_smart_terrain_5_9", "esc_smart_terrain_6_8", "esc_smart_terrain_6_6",
+	"esc_smart_terrain_3_16", "esc_smart_terrain_5_2", "esc_smart_terrain_5_7" }) do
+	smarts[n] = { id = 1, position = vector():set(0, 0, 0), m_level_vertex_id = 1, m_game_vertex_id = 1,
+		name = function() return n end }
+end
+local function new_squad(section)
+	next_id = next_id + 1
+	local sq = { id = next_id, sec = section, members = {} }
+	function sq:section_name() return self.sec end
+	function sq:clsid() return "squad" end
+	function sq:npc_count() return #self.members end
+	function sq:add_squad_member(sec, pos, lvid, gvid)
+		next_id = next_id + 1
+		local npc = { id = next_id, sec = sec, alive_flag = true }
+		function npc:alive() return self.alive_flag end
+		objects[npc.id] = npc
+		table.insert(self.members, npc.id)
+		return npc.id
+	end
+	objects[sq.id] = sq
+	return sq
+end
+clsid = { online_offline_group_s = "squad", online_offline_group = "squad" }
+SIMBOARD = { smarts_by_names = smarts, squads = {} }
+function SIMBOARD:create_squad(smart, section) return new_squad(section) end
+function SIMBOARD:setup_squad_and_group(se) se.grouped = true end
+function game_graph() return { vertex = function() return { level_id = function() return 1 end } end } end
+function alife() return { level_name = function() return "l01_escape" end } end
+
+-- уровень: сетка везде; холм на северо-востоке (x > 30, z > 20)
+level = {
+	name = function() return "l01_escape" end,
+	vertex_id = function(v) level._last = v; return 900 + math.floor(v.x) end,
+	vertex_position = function() local v = level._last; local y = (v.x > 30 and v.z > 20) and 12 or 0
+		return vector():set(v.x, y, v.z) end,
+	object_by_id = function(id) return nil end,
+}
+db = { storage = {} }
+
+local function load_mod(name)
+	local env = setmetatable({}, { __index = _G }); _G[name] = env
+	setfenv(assert(loadfile(SCRIPTS .. "/" .. name .. ".script")), env)(); if env.on_game_start then env.on_game_start() end
+end
+for _, m in ipairs({ "zch_main", "zch_travel", "zch_encounters", "zch_squad", "zch_ai" }) do
+	load_mod(m)
+end
+-- портал и задание: только то, что нужно бою
+local portal_handlers = {}
+local opened
+local HOME = { x = 1, y = 2, z = 3, level = "l01_escape" }
+zch_portal = { on_enter = function(fn) portal_handlers[#portal_handlers + 1] = fn end,
+	hideout_point = function() return HOME end,
+	open = function(at, target, kind) opened = { at = at, target = target, kind = kind } end }
+local task
+zch_task = { current = function() return task end,
+	set_stage = function(s) task = task or {}; task.stage = s end }
+local msg
+actor_menu = { set_msg = function(_, text) msg = text end }
+game = { translate_string = function(s) return s end }
+local posts = {}
+zch_ai.set_post = function(npc, lvid, anim) posts[npc:id()] = { lvid = lvid, anim = anim } end
+load_mod("zch_fight")
+zch_main.enable("test")
+local cleared_groups = {}
+zch_fight.on_cleared(function(g) cleared_groups[#cleared_groups + 1] = g end)
+
+-- секции: ранг -> ближайший существующий уровень
+assert(zch_fight.npc_section("bandit", "novice") == "zch_enc_bandit_0")
+assert(zch_fight.npc_section("army", "veteran") == "zch_enc_army_3")
+assert(zch_fight.npc_section("renegade", "master") == "zch_enc_renegade_2", "renegade has no tier 3-4")
+assert(zch_fight.npc_section("isg", "novice") == "zch_enc_isg_1", "isg has no tier 0")
+
+-- 1. старт АТП: 5 NPC по составу, снаряжение из состава, статус active
+local n = assert(zch_fight.start("atp"))
+local f = zch_fight.current()
+assert(n == 5 and f.group == "atp" and zch_encounters.status("atp") == "active")
+local squad = objects[f.squad_id]
+assert(squad.sec == "zch_enc_bandit_squad" and #squad.members == 5)
+assert(gs.zch.squads[f.squad_id], "mode squad: kept by silence, alarm by zch_ai")
+local first = objects[squad.members[1]]
+assert(first.sec == "zch_enc_bandit_1" and first.grouped, "trainee -> tier 1")
+assert(items[first.id][1] == "wpn_ak74u" and items[first.id][2] == "bandit_novice_outfit")
+local commander = squad.members[5]
+assert(objects[commander].sec == "zch_enc_bandit_2" and items[commander][1] == "wpn_akm")
+assert(f.pending[commander] and f.pending[commander].lvid == 555 and f.pending[commander].anim == "guard",
+	"commander: post at the smart center")
+assert(f.pending[first.id] == nil, "assault: smart jobs")
+local again, why = zch_fight.start("farm"); assert(not again and why:find("already"))
+
+-- пост ставится, когда NPC в сети
+local online = {}
+level.object_by_id = function(id) return online[id] end
+db.storage[commander] = {}
+online[commander] = { id = function() return commander end, alive = function() return true end }
+now = 5000; fire("actor_on_update")
+assert(posts[commander] and posts[commander].anim == "guard" and f.pending[commander] == nil)
+
+-- 2. смерти: последний убит -> cleared, обработчики
+local function kill(id) objects[id].alive_flag = false; fire("npc_on_death_callback", { id = function() return id end }, nil) end
+for i = 1, 4 do kill(squad.members[i]) end
+assert(zch_fight.alive_count() == 1 and not f.cleared and #cleared_groups == 0)
+kill(squad.members[1])   -- повторная смерть не считается
+assert(zch_fight.alive_count() == 1)
+fire("npc_on_death_callback", { id = function() return 4242 end }, nil)   -- чужой NPC
+kill(commander)
+assert(f.cleared and zch_encounters.status("atp") == "cleared" and cleared_groups[1] == "atp")
+assert(log_has("fight atp: CLEARED") and not released[f.squad_id], "squad stays for looting")
+-- портал возврата: без высадки через портал — первая точка входа; цель — портал хайдаута
+assert(opened and opened.kind == "back" and opened.target == HOME and opened.at == zch_encounters.get("atp").entries[1])
+assert(task.stage == "back" and msg == "st_zch_cleared")
+-- вход в портал возврата — бой окончен
+for _, fn in ipairs(portal_handlers) do fn({ kind = "back" }) end
+assert(zch_fight.current() == nil and zch_encounters.status("atp") == "cleared")
+task = nil
+
+-- 3. следующий бой; снайпер — на высоте (холм NE), hide
+level.object_by_id = function() return nil end
+assert(zch_fight.start("elevator") == 5)
+f = zch_fight.current()
+local sniper
+for id, rec in pairs(f.npcs) do if rec.role == "sniper" then sniper = id end end
+assert(f.pending[sniper] and f.pending[sniper].anim == "hide", "sniper post on the high ground")
+
+-- 4. загрузка: исчезнувший участник считается убитым
+local gone
+for id, rec in pairs(f.npcs) do if rec.role == "shotgun" then gone = id end end
+objects[gone] = nil
+fire("on_game_load")
+assert(f.npcs[gone].alive == false and zch_fight.alive_count() == 4)
+
+-- 5. stop (отладка): отряд удалён, статус обратно
+assert(zch_fight.stop("test") and released[f.squad_id] and zch_encounters.status("elevator") == "not_cleared")
+assert(zch_fight.current() == nil)
+
+-- 6. вход в портал на энкаунтер запускает бой; портал возврата — нет
+for _, fn in ipairs(portal_handlers) do fn({ kind = "back" }) end
+assert(zch_fight.current() == nil)
+task = { group = "farm", stage = "portal" }
+local LANDING = { x = 9, y = 9, z = 9 }
+for _, fn in ipairs(portal_handlers) do fn({ kind = "out", target = LANDING }) end
+f = zch_fight.current()
+assert(f and f.group == "farm" and f.landing == LANDING and zch_encounters.status("farm") == "active")
+-- зачистка: портал возврата в точке высадки
+for id in pairs(f.npcs) do objects[id].alive_flag = false; fire("npc_on_death_callback", { id = function() return id end }, nil) end
+assert(opened.at == LANDING and opened.kind == "back")
+print("ALL OK")

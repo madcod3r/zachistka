@@ -1,0 +1,327 @@
+--[[
+	Зачистка (zch) — бой энкаунтера: отряд по составу, позиции, учёт живых (шаг 1.6, SPEC §3.4–3.7).
+
+	start(group) — при входе в портал на энкаунтер (или командой zch fight):
+	  • пустой отряд фракции zch_enc_<faction>_squad на смарте энкаунтера (zch_squad.spawn: удержание
+	    на смарте, отряд режима — его не убирает zch_silence, тревогу считает zch_ai);
+	  • участники по составу: секция zch_enc_<faction>_<n> по рангу (mod_system_zch_npc.ltx; случайное
+	    снаряжение GAMMA их пропускает), сразу выдаются оружие и броня из состава (на сервере);
+	  • позиции: снайпер — пост на самой высокой точке сетки в радиусе энкаунтера (hide), командир — пост
+	    в центре смарта (guard); остальные берут работы смарта (часовые, лагерь, обходы). Пост ставится,
+	    когда NPC появился в сети (zch_ai.set_post), — до этого он лежит в state().fight.pending;
+	  • статус энкаунтера — active.
+	Смерть участника (npc_on_death_callback) отмечается; погиб последний — статус cleared, сообщение
+	«Зона зачищена», портал возврата (шаг 1.8) в точке back энкаунтера или в точке высадки, задание
+	переходит в этап back («Вернуться в хайдаут», цель — портал); обработчики on_cleared(fn).
+	Вход в портал возврата — задание выполнено, бой окончен. Трупы и отряд остаются — их лутают.
+
+	Состояние в сейве: state().fight = { group, squad_id, npcs = { [id] = { role, alive } }, pending =
+	{ [id] = { lvid, anim } }, landing, cleared }.
+]]
+
+local RANK_TIER = { novice = 0, trainee = 1, experienced = 2, professional = 2, veteran = 3, expert = 3,
+	master = 4, legend = 4 }
+local MAX_TIER = 4
+local CHECK_PERIOD_MS = 1000
+local CLEARED_MSG_SEC = 8
+local HIGH_RING_STEP = 10      -- снайпер: кольца поиска высокой точки, м
+local HIGH_DIRECTIONS = 16
+local HIGH_MIN_RISE = 2        -- выше центра смарта хотя бы на столько, иначе снайпер — на работах смарта
+local SNAP = 2                 -- вершина сетки не дальше этого от искомой точки
+local NO_VERTEX = 4294967295
+
+local listeners = {}
+local next_check = 0
+
+local function st()
+	return zch_main.state()
+end
+
+function current()
+	return st().fight
+end
+
+-- Обработчик зачистки: fn(group).
+function on_cleared(fn)
+	listeners[#listeners + 1] = fn
+end
+
+---------------------------------------------------------------- секции
+
+function squad_section(faction)
+	return "zch_enc_" .. faction .. "_squad"
+end
+
+-- Секция NPC по фракции и рангу: ближайший существующий уровень (у ренегатов нет 3–4, у ISG нет 0).
+function npc_section(faction, rank)
+	local want = RANK_TIER[rank] or 0
+	for d = 0, MAX_TIER do
+		for _, tier in ipairs({ want - d, want + d }) do
+			local sec = "zch_enc_" .. faction .. "_" .. tier
+			if tier >= 0 and tier <= MAX_TIER and ini_sys:section_exist(sec) then
+				return sec
+			end
+		end
+	end
+	return nil
+end
+
+---------------------------------------------------------------- позиции
+
+-- Самая высокая вершина сетки в радиусе вокруг центра смарта или nil (ниже HIGH_MIN_RISE).
+function high_point(center, radius)
+	local best
+	for r = HIGH_RING_STEP, radius, HIGH_RING_STEP do
+		for i = 0, HIGH_DIRECTIONS - 1 do
+			local a = 2 * math.pi * i / HIGH_DIRECTIONS
+			local want = vector():set(center.x + math.sin(a) * r, center.y, center.z + math.cos(a) * r)
+			local lvid = level.vertex_id(want)
+			if lvid and lvid < NO_VERTEX then
+				local p = level.vertex_position(lvid)
+				local dx, dz = p.x - want.x, p.z - want.z
+				if dx * dx + dz * dz <= SNAP * SNAP and (not best or p.y > best.y) then
+					best = { lvid = lvid, y = p.y }
+				end
+			end
+		end
+	end
+	if best and best.y >= center.y + HIGH_MIN_RISE then
+		return best
+	end
+	return nil
+end
+
+-- Пост для роли: { lvid, anim } или nil (работы смарта). Только на уровне энкаунтера.
+local function post_for(npc, enc, smart, on_level)
+	if npc.role == "commander" then
+		return { lvid = smart.m_level_vertex_id, anim = "guard" }
+	end
+	if npc.role == "sniper" and on_level then
+		local p = high_point(smart.position, enc.radius)
+		return p and { lvid = p.lvid, anim = "hide" }
+	end
+	return nil
+end
+
+---------------------------------------------------------------- спавн
+
+-- Снаряжение из состава на сервере, сразу после создания NPC.
+local function equip(se_npc, npc)
+	for _, sec in ipairs({ npc.weapon, npc.outfit }) do
+		if sec and not alife_create_item(sec, se_npc) then
+			zch_main.log("! fight: item %s not given to %s", sec, se_npc.id)
+		end
+	end
+end
+
+local function add_member(squad, smart, enc, npc, on_level)
+	local sec = npc_section(enc.faction, npc.rank)
+	if not sec then
+		zch_main.log("! fight: no npc section for %s/%s", enc.faction, npc.rank)
+		return nil
+	end
+	local id = squad:add_squad_member(sec, smart.position, smart.m_level_vertex_id, smart.m_game_vertex_id)
+	local se = id and alife_object(id)
+	if not se then
+		zch_main.log("! fight: %s not created", sec)
+		return nil
+	end
+	SIMBOARD:setup_squad_and_group(se)
+	equip(se, npc)
+	local f = current()
+	f.npcs[id] = { role = npc.role, alive = true }
+	f.pending[id] = post_for(npc, enc, smart, on_level)
+	return id
+end
+
+-- Начать бой энкаунтера. Возвращает число NPC или nil и причину.
+function start(group)
+	local enc = zch_encounters.get(group)
+	if not enc then
+		return nil, "unknown encounter " .. tostring(group)
+	end
+	local f = current()
+	if f and not f.cleared then
+		return nil, "fight " .. f.group .. " is already on"
+	end
+	local squad, why = zch_squad.spawn(squad_section(enc.faction), enc.smart)
+	if not squad then
+		return nil, why
+	end
+	local smart = SIMBOARD.smarts_by_names[enc.smart]
+	local sp = zch_travel.smart_point(enc.smart)
+	local on_level = sp ~= nil and sp.level == level.name()
+	st().fight = { group = group, squad_id = squad.id, npcs = {}, pending = {} }
+	local n = 0
+	for _, npc in ipairs(enc.npcs) do
+		if add_member(squad, smart, enc, npc, on_level) then
+			n = n + 1
+		end
+	end
+	if n == 0 then
+		zch_squad.remove(squad.id)
+		st().fight = nil
+		return nil, "no npc created"
+	end
+	zch_encounters.set_status(group, zch_encounters.STATUS_ACTIVE)
+	zch_main.log("fight %s started: squad %s, %d/%d npc (%s)", group, squad.id, n, #enc.npcs,
+		zch_encounters.composition(enc))
+	return n
+end
+
+-- Только для отладки: убрать отряд, статус обратно not_cleared.
+function stop(reason)
+	local f = current()
+	if not f then
+		return false
+	end
+	zch_squad.remove(f.squad_id)
+	if not f.cleared then
+		zch_encounters.set_status(f.group, zch_encounters.STATUS_NOT_CLEARED)
+	end
+	st().fight = nil
+	zch_main.log("fight %s stopped (%s)", f.group, tostring(reason))
+	return true
+end
+
+function alive_count()
+	local f = current()
+	local n = 0
+	for _, rec in pairs(f and f.npcs or {}) do
+		if rec.alive then
+			n = n + 1
+		end
+	end
+	return n
+end
+
+---------------------------------------------------------------- зачистка
+
+-- Портал возврата: точка back энкаунтера, иначе точка высадки (через портал), иначе первая точка входа.
+local function open_return(f)
+	local enc = zch_encounters.get(f.group)
+	local at = enc and (enc.back or f.landing or enc.entries[1])
+	local home, why = zch_portal.hideout_point()
+	if not (at and home) then
+		zch_main.log("! fight %s: return portal not opened: %s", f.group, tostring(why or "no point"))
+		return false
+	end
+	zch_portal.open(at, home, "back")
+	zch_task.set_stage("back")
+	return true
+end
+
+local function on_clear(f)
+	open_return(f)
+	actor_menu.set_msg(1, game.translate_string("st_zch_cleared"), CLEARED_MSG_SEC)
+	for _, fn in ipairs(listeners) do
+		fn(f.group)
+	end
+end
+
+---------------------------------------------------------------- смерть
+
+local function mark_dead(id)
+	local f = current()
+	local rec = f and not f.cleared and f.npcs[id]
+	if not (rec and rec.alive) then
+		return
+	end
+	rec.alive = false
+	f.pending[id] = nil
+	local left = alive_count()
+	zch_main.log("fight %s: %s %s killed, %d left", f.group, rec.role, id, left)
+	if left > 0 then
+		return
+	end
+	f.cleared = true
+	zch_encounters.set_status(f.group, zch_encounters.STATUS_CLEARED)
+	zch_main.log("fight %s: CLEARED", f.group)
+	on_clear(f)
+end
+
+local function on_death(victim, who)
+	if victim then
+		mark_dead(victim:id())
+	end
+end
+
+-- После загрузки: участники, которых больше нет (удалены, умерли вне сети), считаются убитыми.
+local function recount()
+	local f = current()
+	if not f or f.cleared then
+		return
+	end
+	for id, rec in pairs(f.npcs) do
+		local se = alife_object(id)
+		if rec.alive and not (se and se:alive()) then
+			mark_dead(id)
+		end
+	end
+end
+
+---------------------------------------------------------------- посты
+
+local function place_pending()
+	local f = current()
+	if not f or not next(f.pending) then
+		return
+	end
+	for id, post in pairs(f.pending) do
+		local npc = level.object_by_id(id)
+		if npc and npc:alive() and db.storage[id] then
+			zch_ai.set_post(npc, post.lvid, post.anim)
+			f.pending[id] = nil
+		end
+	end
+end
+
+local function actor_on_update()
+	local now = time_global()
+	if now < next_check then
+		return
+	end
+	next_check = now + CHECK_PERIOD_MS
+	if zch_main.is_active() then
+		place_pending()
+	end
+end
+
+local function on_game_load()
+	next_check = 0
+	if zch_main.is_active() then
+		recount()
+	end
+end
+
+function on_game_start()
+	RegisterScriptCallback("npc_on_death_callback", on_death)
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("on_game_load", on_game_load)
+	-- Вход в портал на энкаунтер — отряд появляется (SPEC §3.5); повторный вход не спавнит второй.
+	zch_portal.on_enter(function(portal)
+		local t = zch_task.current()
+		local f = current()
+		if portal.kind == "back" then
+			-- Вернулся из зачищенной зоны: бой окончен (статус cleared остаётся).
+			if f and f.cleared then
+				st().fight = nil
+				zch_main.log("fight %s: returned to the hideout", f.group)
+			end
+			return
+		end
+		if portal.kind ~= "out" or not t then
+			return
+		end
+		if not (f and not f.cleared and f.group == t.group) then
+			local n, why = start(t.group)
+			if not n then
+				zch_main.log("! fight %s not started: %s", t.group, tostring(why))
+				return
+			end
+		else
+			zch_main.log("fight %s already on (started by debug command)", t.group)
+		end
+		current().landing = portal.target
+	end)
+end
