@@ -19,6 +19,7 @@ local corpse = { transfer_item = function(_, obj, to) assert(to == db.actor); mo
 z_auto_looter = {
 	cond_weapon_disassemble = function() calls[#calls + 1] = "cond_weapon"; return true end,
 	cond_armor_disassemble = function() calls[#calls + 1] = "cond_armor"; return true end,
+	cond_ammo_disassemble = function() calls[#calls + 1] = "cond_ammo"; return true end,
 	handle_strip = function() calls[#calls + 1] = "strip" end,
 	handle_loot = function() calls[#calls + 1] = "loot" end,
 	continue_looter = function() calls[#calls + 1] = "continue" end,
@@ -31,6 +32,7 @@ local al = z_auto_looter
 
 -- в режиме: не разбирать, не снимать детали, забрать огнестрел и броню
 assert(al.cond_weapon_disassemble(item("gun")) == false and al.cond_armor_disassemble(item("outfit")) == false)
+assert(al.cond_ammo_disassemble(item("ammo")) == false, "ammo not broken into powder and bullets")
 assert(#calls == 0, "originals not asked")
 al.handle_strip(corpse)
 assert(calls[1] == "continue", "no stripping, straight on")
@@ -42,8 +44,9 @@ assert(table.concat(moved, ",") == "gun,helmet,outfit", table.concat(moved, ",")
 -- вне режима — как было
 active = false; calls = {}; moved = {}
 assert(al.cond_weapon_disassemble(item("gun")) == true and al.cond_armor_disassemble(item("outfit")) == true)
+assert(al.cond_ammo_disassemble(item("ammo")) == true); calls = {}
 al.handle_strip(corpse); al.handle_loot(corpse)
-assert(calls[3] == "strip" and calls[4] == "loot" and #moved == 0)
+assert(calls[1] == "strip" and calls[2] == "loot" and #moved == 0)
 
 -- без автолутера — запись в лог, без ошибки
 z_auto_looter = nil

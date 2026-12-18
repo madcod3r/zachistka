@@ -4,12 +4,15 @@
 	Слева — энкаунтеры зоны, в середине — точки высадки выбранного, справа — превью лута следующего
 	боя (шаг 2.4, zch_loot.preview_text). «Открыть портал» открывает портал
 	в постоянном месте хайдаута (zch_portal.hideout_point) и выдаёт задание «Зачистить: …».
-	Окно открывает `zch ui` (отладка); клавиша — через MCM на этапе 1.
+	Окно открывает клавиша из MCM (F8) или `zch ui`. В списке у энкаунтера звёзды сложности, зачищенные —
+	зелёным с пометкой (решение автора 2026-12-18).
 ]]
 
 local XML_FILE = "zch_encounters.xml"
 local ROW_STEP = 32
 local SELECTED_MARK = "> "
+local CLEARED_RGB = { 120, 210, 120 }
+local DEFAULT_RGB = { 255, 255, 255 }
 
 GUI = nil
 
@@ -55,6 +58,15 @@ function try_choose(group, index)
 	return choose(group, index)
 end
 
+-- Строка энкаунтера в списке: "Хутор **" или "Хутор ** (зачищен)".
+function enc_label(enc)
+	local text = string.format("%s %s", zch_encounters.title(enc), string.rep("*", enc.difficulty or 1))
+	if zch_encounters.status(enc.group) == zch_encounters.STATUS_CLEARED then
+		text = text .. " " .. game.translate_string("st_zch_ui_cleared")
+	end
+	return text
+end
+
 local function entry_text(i, p)
 	local side = p.side and game.translate_string("st_zch_side_" .. p.side) or ""
 	return string.format("%s %d %s", game.translate_string("st_zch_ui_entry"), i, side)
@@ -93,7 +105,9 @@ function UIEncounters:InitControls()
 		btn:SetWndPos(vector2():set(pos.x, pos.y + (i - 1) * ROW_STEP))
 		self:Register(btn, name)
 		self:AddCallback(name, ui_events.BUTTON_CLICKED, function() self:SelectEncounter(enc.group) end, self)
-		self.enc_buttons[enc.group] = { btn = btn, text = zch_encounters.title(enc) }
+		local rgb = zch_encounters.status(enc.group) == zch_encounters.STATUS_CLEARED and CLEARED_RGB or DEFAULT_RGB
+		btn:TextControl():SetTextColor(GetARGB(255, rgb[1], rgb[2], rgb[3]))
+		self.enc_buttons[enc.group] = { btn = btn, text = enc_label(enc) }
 	end
 
 	self:Register(xml:Init3tButton("btn_open", self), "btn_open")

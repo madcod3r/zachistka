@@ -27,6 +27,9 @@
 	<string id="st_zch_ui_entry">
 		<text>Точка</text>
 	</string>
+	<string id="st_zch_ui_cleared">
+		<text>(зачищен)</text>
+	</string>
 	<string id="st_zch_ui_hint">
 		<text>Выберите энкаунтер и точку высадки.</text>
 	</string>

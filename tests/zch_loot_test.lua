@@ -161,13 +161,15 @@ death_manager = { create_release_item = function() original_calls = original_cal
 local registered = {}
 RegisterScriptCallback = function(name, fn) registered[name] = fn end
 L.on_game_start(); L.on_game_start()   -- повторный вызов не оборачивает дважды
-local function npc_obj(id, inv)
-	return { id = function() return id end,
+local function npc_obj(id, inv, sec)
+	return { id = function() return id end, section = function() return sec or "stalker" end,
 		iterate_inventory = function(self, fn, obj) for _, it in ipairs(inv or {}) do
 			fn(obj, { id = function() return it.id end, section = function() return it.section end, gear = it.gear }) end end }
 end
 assert(death_manager.create_release_item(npc_obj(77)) == nil and original_calls == 0, "mode enemy: no GAMMA loot")
 assert(death_manager.create_release_item(npc_obj(78)) == 555 and original_calls == 1, "other npc")
+assert(death_manager.create_release_item(npc_obj(79, nil, "zch_enc_bandit_1")) == nil and original_calls == 1,
+	"mode enemy after the fight (record gone): by section")
 active = false
 assert(death_manager.create_release_item(npc_obj(77)) == 555 and original_calls == 2, "mode off")
 active = true

@@ -5,6 +5,7 @@
 	Автолутер рассчитан на правила GAMMA (снаряжение не продаётся): разбирает броню и стволы на запчасти,
 	снимает с ворованных стволов детали, а сами стволы и броню не берёт. В режиме:
 	  • cond_weapon_disassemble / cond_armor_disassemble -> false для огнестрела и брони (не разбирать);
+	  • cond_ammo_disassemble -> false (патроны не разбирать на порох и пули);
 	  • handle_strip — без снятия деталей и обвесов (сразу дальше, как у оригинала без очереди прицелов);
 	  • handle_loot — после оригинала переносит игроку огнестрел, броню и шлемы.
 	Остальное (патроны, расходники, запчасти, удаление трупа) — по настройкам самого автолутера.
@@ -38,10 +39,12 @@ end
 
 local function patch()
 	local al = z_auto_looter
-	if not (al and al.handle_loot and al.handle_strip and al.collect_items) or al.zch_patched then
+	if not (al and al.handle_loot and al.handle_strip and al.collect_items and al.cond_ammo_disassemble)
+		or al.zch_patched then
 		return al and al.zch_patched or false
 	end
-	local cond_weapon, cond_armor = al.cond_weapon_disassemble, al.cond_armor_disassemble
+	local cond_weapon, cond_armor, cond_ammo = al.cond_weapon_disassemble, al.cond_armor_disassemble,
+		al.cond_ammo_disassemble
 	local strip, loot = al.handle_strip, al.handle_loot
 
 	al.cond_weapon_disassemble = function(obj)
@@ -55,6 +58,13 @@ local function patch()
 			return false
 		end
 		return cond_armor(obj)
+	end
+	-- патроны не разбирать на порох и пули (крафта в режиме нет — это хлам, 2026-12-18)
+	al.cond_ammo_disassemble = function(obj)
+		if in_mode() then
+			return false
+		end
+		return cond_ammo(obj)
 	end
 	al.handle_strip = function(actor)
 		if in_mode() then

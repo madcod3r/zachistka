@@ -27,6 +27,9 @@
 	<string id="st_zch_ui_entry">
 		<text>Point</text>
 	</string>
+	<string id="st_zch_ui_cleared">
+		<text>(cleared)</text>
+	</string>
 	<string id="st_zch_ui_hint">
 		<text>Pick an encounter and a landing point.</text>
 	</string>

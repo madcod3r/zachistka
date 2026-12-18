@@ -411,8 +411,18 @@ function strip_corpse(npc)
 	return #ids
 end
 
-local function is_mode_enemy(npc_id)
-	return zch_main.is_active() and npc_id ~= nil and zch_fight.npc_record(npc_id) ~= nil
+-- Враг режима: участник текущего боя или NPC секции zch_enc_* (после зачистки запись боя стёрта, а
+-- GAMMA кладёт предметы на труп при первом открытии — так в лут попадали еда, порох, журналы; 2026-12-18).
+local MODE_NPC_PREFIX = "zch_enc_"
+local function is_mode_enemy(npc)
+	if not zch_main.is_active() then
+		return false
+	end
+	if zch_fight.npc_record(npc:id()) ~= nil then
+		return true
+	end
+	local sec = npc.section and npc:section()
+	return sec ~= nil and sec:sub(1, #MODE_NPC_PREFIX) == MODE_NPC_PREFIX
 end
 
 local function on_death(victim)
@@ -440,7 +450,7 @@ local function patch_release()
 	end
 	local original = death_manager.create_release_item
 	death_manager.create_release_item = function(npc, ...)
-		if npc and is_mode_enemy(npc:id()) then
+		if npc and is_mode_enemy(npc) then
 			return nil
 		end
 		return original(npc, ...)
