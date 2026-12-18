@@ -7,6 +7,8 @@
 
 	Вход: игрок подошёл ближе ENTER_RADIUS → звук срабатывания → портал закрывается →
 	zch_travel.travel(цель) (затемнение, телепорт). Обработчики входа — on_enter(fn).
+	Портал «взводится», только когда игрок хотя бы раз оказался вне радиуса: открытый под ногами
+	портал не срабатывает сразу (проверка в игре 2026-12-18 — сработал в ту же секунду).
 ]]
 
 local PARTICLES = "anomaly2\\teleport_idle"
@@ -15,7 +17,9 @@ local SOUND_WORK = "anomaly\\teleport_work_2"
 local MARKER_SECTION = "space_restrictor"
 ENTER_RADIUS = 1.5
 local ENTER_HEIGHT = 2.5
-local FRONT_DISTANCE = 4
+local FRONT_DISTANCES = { 4, 6, 3 }   -- м перед игроком, по очереди
+local MIN_ACTOR_DISTANCE = ENTER_RADIUS + 1.5
+local MAX_SNAP_DIST = 1.5
 local CHECK_PERIOD_MS = 200
 local NO_VERTEX = 4294967295
 
@@ -75,22 +79,33 @@ local function keep_fx_running(p)
 	end
 end
 
--- Точка в FRONT_DISTANCE м перед игроком, на навигационной сетке (иначе — у ног игрока).
+local function flat_dist(a, b)
+	return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
+end
+
+-- Точка перед игроком: высота и lvid — с навигационной сетки, если её вершина рядом с расчётной
+-- точкой. Не ближе MIN_ACTOR_DISTANCE к игроку; не нашлось — точка на 4 м без сетки (lvid игрока).
 function point_in_front()
 	local here = zch_travel.capture_actor_point()
 	local dir = device().cam_dir
 	local flat = vector():set(dir.x, 0, dir.z)
 	if flat:magnitude() < 0.01 then
-		return here
+		flat = vector():set(0, 0, 1)
 	end
 	flat:normalize()
-	local want = vector():set(here.x + flat.x * FRONT_DISTANCE, here.y, here.z + flat.z * FRONT_DISTANCE)
-	local lvid = level.vertex_id(want)
-	if not lvid or lvid >= NO_VERTEX then
-		return here
+	for _, d in ipairs(FRONT_DISTANCES) do
+		local want = vector():set(here.x + flat.x * d, here.y, here.z + flat.z * d)
+		local lvid = level.vertex_id(want)
+		if lvid and lvid < NO_VERTEX then
+			local p = level.vertex_position(lvid)
+			if flat_dist(p, want) <= MAX_SNAP_DIST and flat_dist(p, here) >= MIN_ACTOR_DISTANCE then
+				return { x = p.x, y = p.y, z = p.z, yaw = here.yaw, lvid = lvid, gvid = here.gvid, level = here.level }
+			end
+		end
 	end
-	local p = level.vertex_position(lvid)
-	return { x = p.x, y = p.y, z = p.z, yaw = here.yaw, lvid = lvid, gvid = here.gvid, level = here.level }
+	local d = FRONT_DISTANCES[1]
+	return { x = here.x + flat.x * d, y = here.y, z = here.z + flat.z * d, yaw = here.yaw, lvid = here.lvid,
+		gvid = here.gvid, level = here.level }
 end
 
 -- Закрыть портал (эффекты, метка, состояние).
@@ -114,7 +129,7 @@ function open(at, target, kind)
 	close("reopen")
 	local se = alife_create(MARKER_SECTION, to_vector(at), at.lvid, at.gvid)
 	st().portal = { x = at.x, y = at.y, z = at.z, lvid = at.lvid, gvid = at.gvid, level = at.level,
-		marker_id = se and se.id, target = target, kind = kind or "out" }
+		marker_id = se and se.id, target = target, kind = kind or "out", armed = false }
 	zch_main.log("portal %s opened at %s -> %s", kind or "out", zch_travel.format_point(at),
 		zch_travel.format_point(target))
 	if at.level == level.name() then
@@ -153,7 +168,9 @@ local function actor_on_update()
 		return
 	end
 	keep_fx_running(p)
-	if near(p) and not zch_travel.is_busy() then
+	if not near(p) then
+		p.armed = true
+	elseif p.armed and not zch_travel.is_busy() then
 		enter(p)
 	end
 end

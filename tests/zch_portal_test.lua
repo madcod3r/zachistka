@@ -58,8 +58,8 @@ db = { actor = {
 	level_vertex_id = function() return 5 end, game_vertex_id = function() return 6 end } }
 function device() return { cam_dir = vector():set(0, 0, 1) } end
 level = { name = function() return "l01_escape" end,
-	vertex_id = function(p) return 777 end,
-	vertex_position = function() return vector():set(0, 0, 4) end }
+	vertex_id = function(p) last_want = p; return 777 end,
+	vertex_position = function() return snap_to or vector():set(last_want.x, last_want.y, last_want.z) end }
 local fx_log = {}
 function particles_object(name)
 	local p = { name = name }
@@ -119,6 +119,13 @@ zch_travel.travel = function(p) travelled = p; return true end
 zch_travel.is_busy = function() return false end
 local function zch(s) return cmds.zch(nil, s, nil, {}) end
 
+-- портал под ногами: сетка тянет к игроку -> 3 попытки, затем точка на 4 м без сетки
+snap_to = vector():set(0, 0, 0.5)
+local pf = zch_portal.point_in_front(); assert(pf.z == 4 and pf.lvid == 5, "fallback, not under the feet")
+snap_to = nil
+pf = zch_portal.point_in_front(); assert(pf.z == 4 and pf.lvid == 777)
+assert(zch_ui.try_choose(nil, 1) == "nothing selected" and zch_ui.try_choose("nope", 1):find("unknown"))
+
 -- конфиг энкаунтеров: 7 штук, у АТП 2 точки, сторона считается от смарта
 local list = zch_encounters.list()
 assert(#list == 7 and list[1].group == "atp" and list[7].group == "farm", #list)
@@ -143,10 +150,15 @@ assert(task_functor.zch_task_descr() == "st_zch_task_descr_portal")
 assert(task_functor.zch_task_target() == p.marker_id, "target is the portal")
 assert(fx_log[#fx_log - 1] == "play anomaly2\\teleport_idle" and fx_log[#fx_log] == "snd anomaly\\teleport_idle")
 
+-- портал открылся там, где стоит игрок: не срабатывает, пока игрок не отойдёт
+actor_pos = vector():set(0, 0, 4); now = 500; fire("actor_on_update")
+assert(travelled == nil and zch_portal.current() and not zch_portal.current().armed, "not entered at once")
+
 -- смена выбора до входа: старый портал закрыт, задание то же
 local old_marker = p.marker_id
 assert(zch("portal elevator"):find("opened"))
 assert(objects[old_marker] == nil and #given == 1 and task_functor.zch_task_title():find("elevator"))
+actor_pos = vector():set(0, 0, 0)
 zch("portal atp 1")
 
 -- далеко от портала — ничего; подошёл — вход, телепорт, портал исчез, цель — смарт

@@ -27,6 +27,14 @@ function choose(group, index)
 	return nil
 end
 
+-- Для кнопки окна: nil — портал открыт, иначе текст ошибки.
+function try_choose(group, index)
+	if not group then
+		return "nothing selected"
+	end
+	return choose(group, index)
+end
+
 local function entry_text(i, p)
 	local side = p.side and game.translate_string("st_zch_side_" .. p.side) or ""
 	return string.format("%s %d %s", game.translate_string("st_zch_ui_entry"), i, side)
@@ -119,7 +127,7 @@ function UIEncounters:SelectEntry(i)
 end
 
 function UIEncounters:OnOpen()
-	local err = self.group and choose(self.group, self.entry) or "nothing selected"
+	local err = try_choose(self.group, self.entry)
 	if err then
 		zch_main.log("! ui: %s", err)
 		self.info:TextControl():SetText(err)
