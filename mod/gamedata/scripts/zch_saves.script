@@ -1,0 +1,163 @@
+--[[
+	Зачистка (zch) — сохранения (шаг 1.2, SPEC §3.8, §3.10).
+
+	• Ручные сохранения запрещены: F5, «Сохранить» в меню, F6 в меню (on_before_save_input).
+	• Один слот: автосейв режима всегда пишется в один файл забега (SLOT_PREFIX .. run_id), новый
+	  затирает старый. Чужие сохранения через консольную команду save (сон, таймер автосейва GAMMA,
+	  костёр, сюжет) после записи удаляются (on_console_execute — колбэк приходит уже после сохранения).
+	  Консоль игры (~) не идёт через скрипты — это только для отладки, её не перехватываем.
+	• autosave(reason) — автосейв режима; перед записью растёт state().save_seq.
+	• Метка контакта — вне сейва, в axr_main.config (файл профиля, сразу на диск):
+	  «run_id|save_seq|encounter». Ставится при контакте (set_contact), снимается при зачистке и
+	  смерти (clear_contact). Если загружен сейв того же забега с save_seq не новее метки — это сейв
+	  до контакта: применяются правила смерти (§3.8; до шага 1.10 — только лог и сообщение).
+]]
+
+local CONFIG_SECTION = "zch"
+local CONFIG_KEY = "contact"
+SLOT_PREFIX = "zachistka - "
+local BLOCK_MSG_SEC = 4
+local DELETE_DELAY_SEC = 1   -- скриншот .dds пишется после сейва; удаляем чужой сейв чуть позже
+
+local own_save = nil   -- имя файла, который пишет autosave прямо сейчас
+
+-------------------------------------------------------------------------------
+-- Слот
+-------------------------------------------------------------------------------
+
+function slot_name()
+	local st = zch_main.state()
+	return SLOT_PREFIX .. tostring(st.run_id)
+end
+
+-- Автосейв режима. reason — для лога. Возвращает номер сейва или nil.
+function autosave(reason)
+	if not zch_main.is_active() then
+		return nil
+	end
+	if not (db.actor and db.actor:alive()) then
+		zch_main.log("! autosave (%s) skipped: actor is dead", reason)
+		return nil
+	end
+	local st = zch_main.state()
+	st.save_seq = (st.save_seq or 0) + 1
+	own_save = slot_name()
+	exec_console_cmd("save " .. own_save)
+	own_save = nil
+	zch_main.log("autosave #%s (%s) -> %s", st.save_seq, reason, slot_name())
+	return st.save_seq
+end
+
+-------------------------------------------------------------------------------
+-- Метка контакта (вне сейва)
+-------------------------------------------------------------------------------
+
+local function config()
+	return axr_main.config
+end
+
+-- Метка или nil: { run_id, seq, encounter }.
+function get_contact()
+	local raw = config() and config():r_value(CONFIG_SECTION, CONFIG_KEY)
+	if type(raw) ~= "string" or raw == "" then
+		return nil
+	end
+	local run_id, seq, encounter = raw:match("^([^|]+)|(%d+)|(.*)$")
+	if not run_id then
+		return nil
+	end
+	return { run_id = run_id, seq = tonumber(seq), encounter = encounter }
+end
+
+-- Контакт в энкаунтере: с этого момента откат на сейв до него = смерть.
+function set_contact(encounter)
+	if not zch_main.is_active() or not config() then
+		return
+	end
+	local st = zch_main.state()
+	local seq = st.save_seq or 0
+	config():w_value(CONFIG_SECTION, CONFIG_KEY, string.format("%s|%d|%s", tostring(st.run_id), seq, encounter or ""))
+	config():save()
+	zch_main.log("contact mark set: run=%s seq=%s encounter=%s", tostring(st.run_id), seq, tostring(encounter))
+end
+
+-- Снять метку (зачистка, смерть).
+function clear_contact(reason)
+	if not config() or not get_contact() then
+		return
+	end
+	config():w_value(CONFIG_SECTION, CONFIG_KEY)
+	config():save()
+	zch_main.log("contact mark cleared (%s)", tostring(reason))
+end
+
+-- Загружен сейв до контакта? (тот же забег, save_seq не новее метки)
+function is_rollback()
+	local mark = get_contact()
+	if not mark or not zch_main.is_active() then
+		return false
+	end
+	local st = zch_main.state()
+	return mark.run_id == tostring(st.run_id) and (st.save_seq or 0) <= mark.seq
+end
+
+-- Правила смерти за откат. До шага 1.10 (zch_death) — лог и сообщение.
+local function punish_rollback()
+	local mark = get_contact()
+	zch_main.log("! rollback after contact: loaded save #%s, mark #%s (%s)",
+		tostring(zch_main.state().save_seq), tostring(mark.seq), tostring(mark.encounter))
+	clear_contact("rollback")
+	if zch_death and zch_death.on_rollback then
+		zch_death.on_rollback(mark)
+	else
+		actor_menu.set_msg(1, game.translate_string("st_zch_rollback"), BLOCK_MSG_SEC)
+	end
+end
+
+-------------------------------------------------------------------------------
+-- Колбэки
+-------------------------------------------------------------------------------
+
+local function on_before_save_input(flags, typ, text)
+	if not zch_main.is_active() then
+		return
+	end
+	flags.ret = true
+	actor_menu.set_msg(1, game.translate_string("st_zch_save_blocked"), BLOCK_MSG_SEC)
+	exec_console_cmd("main_menu off")
+	zch_main.dbg("manual save blocked (type %s)", tostring(typ))
+end
+
+local function delete_later(name)
+	CreateTimeEvent("zch_saves", "delete_" .. name, DELETE_DELAY_SEC, function()
+		ui_load_dialog.delete_save_game(name)
+		zch_main.log("foreign save deleted: %s", name)
+		return true
+	end)
+end
+
+local function on_console_execute(name, ...)
+	if name ~= "save" or not zch_main.is_active() then
+		return
+	end
+	local file = table.concat({ ... }, " ")
+	if file == "" or file == own_save then
+		return
+	end
+	delete_later(file)
+end
+
+local function on_game_load()
+	if is_rollback() then
+		CreateTimeEvent("zch_saves", "rollback", 1, function()
+			punish_rollback()
+			return true
+		end)
+	end
+end
+
+function on_game_start()
+	RegisterScriptCallback("on_before_save_input", on_before_save_input)
+	RegisterScriptCallback("on_console_execute", on_console_execute)
+	RegisterScriptCallback("on_game_load", on_game_load)
+end

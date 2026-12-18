@@ -469,6 +469,28 @@ function subcommands.silence()
 	return "zch silence := " .. zch_silence.format_result(r)
 end
 
+-- zch save [reason] — автосейв режима в слот забега.
+function subcommands.save(args)
+	if not zch_main.is_active() then
+		return "zch save: mode is not active (zch enable)"
+	end
+	local seq = zch_saves.autosave(args[1] or "debug")
+	return seq and ("zch save := #" .. seq .. " -> " .. zch_saves.slot_name()) or "zch save: skipped, see log"
+end
+
+-- zch contact [encounter] | clear — метка контакта вне сейва.
+function subcommands.contact(args)
+	if args[1] == "clear" then
+		zch_saves.clear_contact("debug")
+	elseif args[1] then
+		zch_saves.set_contact(args[1])
+	end
+	local m = zch_saves.get_contact()
+	local st = zch_main.state()
+	return string.format("zch contact := %s, current save #%s   (zch contact <enc> | clear)",
+		m and (m.run_id .. " #" .. m.seq .. " " .. m.encounter) or "none", tostring(st.save_seq or 0))
+end
+
 function subcommands.status()
 	local st = alife_storage_manager.get_state().zch
 	if not st then

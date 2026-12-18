@@ -377,6 +377,16 @@ cd ~/Games/STALKER/ANOMALY/tools && WINEPREFIX=<отдельный префик�
 - «Тишина» оставляла сюжетные отряды, в т. ч. военных Южного блокпоста — они напали. Теперь сюжетные,
   но враждебные игроку (`is_factions_enemies(player_id, фракция игрока)` или мутанты), удаляются.
 
+## Шаг 1.2 — сохранения
+
+- Все кнопки сохранения (F5 `level_input.action_quick_save`, «Сохранить» и F6 в меню
+  `ui_main_menu`) шлют `on_before_save_input(flags, type, text)`; `flags.ret = true` отменяет. Моды
+  GAMMA эти файлы не переопределяют.
+- Скриптовые сейвы идут через `exec_console_cmd("save <имя>")`: колбэк `on_console_execute` приходит
+  **после** записи — отменить нельзя, только удалить (`ui_load_dialog.delete_save_game`). Так же
+  делает Soulslike (удаляет все сейвы своего забега, кроме последнего).
+- `axr_main.config:w_value(s, k)` без значения пишет пустую строку; `save()` пишет файл сразу.
+
 ## Логи
 
 - Лог движка `ANOMALY/appdata/logs/xray_steamuser.log` обнуляется при каждом запуске игры, но до

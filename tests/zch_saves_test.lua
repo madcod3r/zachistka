@@ -1,0 +1,94 @@
+-- Тест zch_saves (сохранения режима) на заглушках движка. Запуск: lua5.1 tests/zch_saves_test.lua
+local SCRIPTS = (arg and arg[0]:match("^(.*)/tests/") or ".") .. "/mod/gamedata/scripts"
+local function engine_fmt(fmt, ...) local p, i = { ... }, 0; return (tostring(fmt):gsub("%%s", function() i = i + 1; return tostring(p[i]) end)) end
+function printf(fmt, ...) print(engine_fmt(fmt, ...)) end
+USE_MARSHAL = true; DEV_DEBUG = true
+
+-- конфиг профиля (axr_main.config) в памяти; w_value без значения пишет пустую строку, как в движке
+local cfg, cfg_saved = {}, 0
+axr_main = { config = {
+	r_value = function(_, s, k, typ) local v = cfg[s .. "&" .. k]; if typ == 1 then return v == "true" end; return v end,
+	w_value = function(_, s, k, v) cfg[s .. "&" .. k] = v ~= nil and tostring(v) or "" end,
+	save = function() cfg_saved = cfg_saved + 1 end,
+} }
+local gs = {}
+alife_storage_manager = { get_state = function() return gs end }
+
+local callbacks = {}
+function RegisterScriptCallback(name, fn) callbacks[name] = fn end
+-- как _g.exec_console_cmd: сначала команда, потом колбэк с частями команды
+local console, saves, deleted = {}, {}, {}
+function str_explode(s, sep) local t = {}; for w in s:gmatch("[^" .. sep .. "]+") do t[#t + 1] = w end; return t end
+function exec_console_cmd(cmd)
+	console[#console + 1] = cmd
+	local name = cmd:match("^save (.+)$"); if name then saves[name] = true end
+	if callbacks.on_console_execute then callbacks.on_console_execute(unpack(str_explode(cmd, " "))) end
+end
+ui_load_dialog = { delete_save_game = function(name) deleted[#deleted + 1] = name; saves[name] = nil end }
+local events = {}
+function CreateTimeEvent(a, b, _, fn) events[a .. b] = fn end
+local function run_events() for k, fn in pairs(events) do events[k] = nil; fn() end end
+local msgs = {}
+actor_menu = { set_msg = function(_, text) msgs[#msgs + 1] = text end }
+game = { translate_string = function(s) return s end }
+db = { actor = { alive = function() return true end } }
+level = { name = function() return "l01_escape" end }
+
+local function load_mod(name)
+	local env = setmetatable({}, { __index = _G }); _G[name] = env
+	setfenv(assert(loadfile(SCRIPTS .. "/" .. name .. ".script")), env)(); if env.on_game_start then env.on_game_start() end
+end
+load_mod("zch_main"); load_mod("zch_saves")
+
+-- режим выключен: ничего не блокируется, чужие сейвы не трогаем, автосейва нет
+local f = { ret = false }; callbacks.on_before_save_input(f, 2, "save"); assert(f.ret == false)
+exec_console_cmd("save player - quicksave_1"); run_events(); assert(#deleted == 0)
+assert(zch_saves.autosave("x") == nil)
+
+-- режим включён
+zch_main.enable("test")
+local run = zch_main.state().run_id
+callbacks.on_before_save_input(f, 2, "save")
+assert(f.ret == true and msgs[1] == "st_zch_save_blocked", "manual save blocked")
+assert(console[#console] == "main_menu off")
+
+-- автосейв: один слот забега, номер растёт, свой сейв не удаляется
+assert(zch_saves.autosave("portal") == 1)
+assert(zch_saves.autosave("return") == 2)
+assert(saves["zachistka - " .. run], "slot written")
+run_events(); assert(#deleted == 0, "own save kept")
+
+-- чужой сейв (сон, таймер GAMMA) удаляется после записи
+exec_console_cmd("save player - sleep")
+assert(saves["player - sleep"]); run_events()
+assert(deleted[1] == "player - sleep" and not saves["player - sleep"], "foreign save deleted")
+
+-- метка контакта: вне сейва, сразу на диск
+assert(zch_saves.get_contact() == nil)
+zch_saves.set_contact("esc_atp")
+local m = zch_saves.get_contact()
+assert(m.run_id == run and m.seq == 2 and m.encounter == "esc_atp" and cfg_saved > 0)
+
+-- загрузка сейва #2 (вход в портал) после контакта = откат
+assert(zch_saves.is_rollback())
+callbacks.on_game_load(); run_events()
+assert(msgs[#msgs] == "st_zch_rollback", "rollback punished")
+assert(zch_saves.get_contact() == nil, "mark cleared after punishment")
+
+-- зачистка: метка снята, автосейв в хайдауте; старый сейв уже не откат
+zch_saves.set_contact("esc_atp")
+zch_saves.clear_contact("cleared")
+zch_saves.autosave("hideout")
+assert(not zch_saves.is_rollback())
+
+-- метка другого забега не влияет
+cfg["zch&contact"] = "other-run|99|esc_farm"
+zch_main.state().save_seq = 1
+assert(not zch_saves.is_rollback(), "other run ignored")
+-- сейв новее метки — не откат
+cfg["zch&contact"] = run .. "|1|esc_farm"
+zch_main.state().save_seq = 2
+assert(not zch_saves.is_rollback(), "newer save is fine")
+zch_main.state().save_seq = 1
+assert(zch_saves.is_rollback(), "same seq is rollback")
+print("ALL OK")
