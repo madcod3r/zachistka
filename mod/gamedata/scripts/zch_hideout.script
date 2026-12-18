@@ -106,6 +106,8 @@ local function move_workbench(h, p)
 	if not se then
 		local st = hs()
 		st.workbench_tries = (st.workbench_tries or 0) + 1
+		zch_main.dbg("hideout: workbench %s lookup try %s: vice_id cache=%s", tostring(h.workbench),
+			st.workbench_tries, tostring(bind_awr and bind_awr.vice_id and next(bind_awr.vice_id) ~= nil))
 		if st.workbench_tries < WORKBENCH_TRIES then
 			return false
 		end
