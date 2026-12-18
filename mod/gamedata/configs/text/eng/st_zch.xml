@@ -258,21 +258,6 @@
 	<string id="ui_mcm_zch_price_repair_desc">
 		<text>Cost of repairing weapons and armor for money at the hideout workbench.</text>
 	</string>
-	<string id="st_zch_repair_title">
-		<text>Workbench: repair</text>
-	</string>
-	<string id="st_zch_repair_hint">
-		<text>Pick an item and press Repair: it is restored to 100%.</text>
-	</string>
-	<string id="st_zch_repair_nothing">
-		<text>Nothing to repair: your weapons and armor are in full condition.</text>
-	</string>
-	<string id="st_zch_repair_pick">
-		<text>Pick an item first.</text>
-	</string>
-	<string id="st_zch_repair_done">
-		<text>Repaired.</text>
-	</string>
 	<string id="st_zch_repair_no_money">
 		<text>Not enough money.</text>
 	</string>
@@ -282,9 +267,6 @@
 	<string id="st_zch_repair_money">
 		<text>Money:</text>
 	</string>
-	<string id="st_zch_repair_btn">
-		<text>Repair</text>
-	</string>
 	<string id="ui_mcm_zch_key_encounters">
 		<text>Encounters window key</text>
 	</string>
@@ -293,5 +275,11 @@
 	</string>
 	<string id="st_zch_key_fight">
 		<text>Finish the current encounter first.</text>
+	</string>
+	<string id="st_zch_repair_price">
+		<text>Repair to 100% for money:</text>
+	</string>
+	<string id="st_zch_repair_full">
+		<text>The item is in full condition, nothing to repair.</text>
 	</string>
 </string_table>

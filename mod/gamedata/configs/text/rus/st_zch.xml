@@ -258,21 +258,6 @@
 	<string id="ui_mcm_zch_price_repair_desc">
 		<text>Стоимость ремонта стволов и брони за деньги на верстаке хайдаута.</text>
 	</string>
-	<string id="st_zch_repair_title">
-		<text>Верстак: ремонт</text>
-	</string>
-	<string id="st_zch_repair_hint">
-		<text>Выбери предмет и нажми «Починить»: он восстановится до 100%.</text>
-	</string>
-	<string id="st_zch_repair_nothing">
-		<text>Чинить нечего: стволы и броня в полном порядке.</text>
-	</string>
-	<string id="st_zch_repair_pick">
-		<text>Сначала выбери предмет.</text>
-	</string>
-	<string id="st_zch_repair_done">
-		<text>Починено.</text>
-	</string>
 	<string id="st_zch_repair_no_money">
 		<text>Не хватает денег.</text>
 	</string>
@@ -282,9 +267,6 @@
 	<string id="st_zch_repair_money">
 		<text>Деньги:</text>
 	</string>
-	<string id="st_zch_repair_btn">
-		<text>Починить</text>
-	</string>
 	<string id="ui_mcm_zch_key_encounters">
 		<text>Клавиша окна «Энкаунтеры»</text>
 	</string>
@@ -293,5 +275,11 @@
 	</string>
 	<string id="st_zch_key_fight">
 		<text>Сначала закончи текущий энкаунтер.</text>
+	</string>
+	<string id="st_zch_repair_price">
+		<text>Ремонт до 100% за деньги:</text>
+	</string>
+	<string id="st_zch_repair_full">
+		<text>Предмет в полном порядке, чинить нечего.</text>
 	</string>
 </string_table>

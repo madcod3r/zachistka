@@ -2,24 +2,24 @@
 	Зачистка (zch) — техник T1: ремонт за деньги на верстаке хайдаута (шаг 2.6, SPEC §3.14).
 
 	Техника в режиме нет, его роль играет верстак зоны (решение автора 2026-12-18). Ремнаборы, запчасти
-	и крафт GAMMA в режиме не нужны (решение автора: «не хочется лутать мусор для крафта»):
-	  - пока тир зоны ниже [repair] upgrades_from_tier (economy.ltx), верстак открывает окно ремонта
-	    режима, а мастерскую GAMMA (апгрейды, крафт, ремонт ремнаборами) закрывает: bind_awr.access
-	    для верстака хайдаута отвечает «нет» (обёртка поля модуля). Инфопоршня awr_<механик>_access
-	    мало: GAMMA «Vices are free» при каждой загрузке открывает все верстаки как «механик мёртв»
-	    (проверено в игре 2026-12-18);
-	  - с этого тира — выдаём инфопоршень, верстак открывает мастерскую GAMMA (T2+, этап 4).
-	Ремонт: стволы, броня и шлемы из инвентаря игрока (и надетые) ниже 100%; цена
-	  стоимость × (1 − состояние) × [repair] factor × MCM price_repair, не меньше [repair] min_price.
-	После ремонта состояние 1, состояние деталей GAMMA (item_parts) сбрасывается — пересчитается от 100%.
+	и крафт GAMMA в режиме не нужны (решение автора: «не хочется лутать мусор для крафта»). Окно — мастерская
+	GAMMA (иконки, схема деталей; решение автора после проверки в игре 2026-12-18), но у верстака хайдаута,
+	пока тир зоны ниже [repair] upgrades_from_tier (economy.ltx):
+	  - открывается сразу вкладка ремонта, вкладки крафта и апгрейдов скрыты;
+	  - выбрал ствол или броню — видна схема деталей и цена; «Отремонтировать» — за деньги, предмет и все
+	    его детали до 100% (замена деталей и ремнаборы не нужны).
+	  Цена: стоимость × (1 − состояние) × [repair] factor × MCM price_repair, не меньше min_price; состояние —
+	  худшее из состояния предмета и среднего по деталям (у ствола GAMMA детали изнашиваются отдельно).
+	С тира upgrades_from_tier мастерская GAMMA работает как обычно (апгрейды — этап 4, см. план).
+	Методы ui_workshop оборачиваются при первом использовании верстака, не на старте игры.
 
-	repair_cost(cost, cond, cfg, mult) -> цена; candidates(items) -> отсортированный список.
-	`zch repair` (отладка) — открыть окно.
+	repair_cost(cost, cond, cfg, mult) -> цена; effective_condition(cond, parts) -> 0..1.
+	`zch repair` (отладка) — снаряжение игрока и цены в лог.
 ]]
 
 ECONOMY_LTX = "zch\\economy.ltx"
 
-local USE_DISTANCE = 2
+local USE_DISTANCE = 3
 local FULL = 0.999
 local PERCENT = 100
 
@@ -90,6 +90,26 @@ local function item_name(sec)
 	return name or sec
 end
 
+-- Состояние для цены: худшее из состояния предмета и среднего по деталям (проценты GAMMA). -> 0..1
+function effective_condition(cond, parts_con)
+	local sum, n = 0, 0
+	for _, c in ipairs(parts_con or {}) do
+		if c >= 0 then
+			sum, n = sum + c, n + 1
+		end
+	end
+	if n == 0 then
+		return cond
+	end
+	return math.min(cond, sum / n / PERCENT)
+end
+
+-- Цена ремонта предмета с учётом MCM.
+function price_of(obj, parts_con)
+	return repair_cost(obj:cost(), effective_condition(obj:condition() or 1, parts_con), config(),
+		zch_economy.mcm_factor("price_repair"))
+end
+
 -- Снаряжение игрока, которое можно чинить (zch_economy.gear_kind: огнестрел, броня, шлем).
 function actor_items()
 	local items = {}
@@ -102,102 +122,155 @@ function actor_items()
 	return candidates(items, zch_economy.mcm_factor("price_repair"))
 end
 
--- Починить предмет за деньги. -> nil или текст ошибки (id строки локализации)
-function repair(entry)
-	local obj = level.object_by_id(entry.id)
+-- Починить предмет за деньги: состояние 1, детали GAMMA — 100. parts — секции деталей (или nil).
+-- -> nil или id строки ошибки
+function repair_paid(obj, price, parts)
 	if not obj then
 		return "st_zch_repair_gone"
 	end
-	if db.actor:money() < entry.price then
+	if db.actor:money() < price then
 		return "st_zch_repair_no_money"
 	end
-	db.actor:give_money(-entry.price)
+	db.actor:give_money(-price)
 	obj:set_condition(1)
-	if item_parts and item_parts.clear_parts_con then
-		item_parts.clear_parts_con(entry.id)
+	if item_parts and item_parts.set_parts_con and parts and #parts > 0 then
+		local sec = obj:section()
+		local t = { [ini_sys:r_string_ex(sec, "parent_section") or sec] = PERCENT }
+		for _, part in ipairs(parts) do
+			t[part] = PERCENT
+		end
+		item_parts.set_parts_con(obj:id(), t)
+	elseif item_parts and item_parts.clear_parts_con then
+		item_parts.clear_parts_con(obj:id())
 	end
-	zch_main.log("repair: %s (%d%%) for %d", entry.section, math.floor(entry.cond * PERCENT + 0.5), entry.price)
+	zch_main.log("repair: %s for %d", obj:section(), price)
 	return nil
 end
 
----------------------------------------------------------------- доступ к мастерской GAMMA
+---------------------------------------------------------------- верстак хайдаута
 
--- Инфопоршень доступа к верстаку по тиру зоны: на тирах ремонта за деньги — снят. Зовёт zch_hideout
--- после переноса верстака и этот модуль при загрузке.
+local function workbench_obj()
+	local st = zch_main.state().hideout
+	return st and st.workbench_id and level.object_by_id(st.workbench_id)
+end
+
+-- Игрок у верстака хайдаута, режим, тир ремонта за деньги?
+function money_repair_here()
+	if not (zch_main.is_active() and repair_mode(zch_encounters.zone_tier())) then
+		return false
+	end
+	local bench = workbench_obj()
+	return bench ~= nil and bench:position():distance_to(db.actor:position()) <= USE_DISTANCE
+end
+
+-- Мастерская GAMMA: ремонт за деньги у верстака хайдаута. Методы класса оборачиваются один раз.
+local function money_mode(tab)
+	return tab.owner and tab.owner.zch_money
+end
+
+function patch_workshop()
+	local ws = ui_workshop
+	if not (ws and ws.UIWorkshop and ws.UIWorkshopRepair) or ws.zch_patched then
+		return
+	end
+	local W, R = ws.UIWorkshop, ws.UIWorkshopRepair
+	local reset, list_parts, list_spare, do_repair = W.Reset, R.ListPartScheme, R.ListSpareParts, R.Repair
+
+	W.Reset = function(self, ...)
+		reset(self, ...)
+		local here = money_repair_here()
+		self.zch_money = here
+		self.btn_tab_craft:Show(not here)
+		self.btn_tab_upgrade:Show(not here)
+		if here then
+			self:OnButton_repair()
+		end
+	end
+
+	R.ListPartScheme = function(self, ...)
+		list_parts(self, ...)
+		if not money_mode(self) then
+			return
+		end
+		local obj = self.CC["inventory"]:GetCell_Selected(true)
+		if not obj then
+			return
+		end
+		local parts_con = {}
+		for i = 1, 6 do
+			local p = self.parts[i]
+			if p and p.sec and p.sec ~= "na" then
+				parts_con[#parts_con + 1] = p.con
+				self.itm_btn[i]:Enable(false)   -- замена деталей не нужна
+			end
+		end
+		self.zch_price = price_of(obj, parts_con)
+		self.btn_repair:Enable(self.zch_price > 0)
+		self.info_text:SetText(self.zch_price > 0
+			and string.format("%s %d RU (%s %d RU)", game.translate_string("st_zch_repair_price"), self.zch_price,
+				game.translate_string("st_zch_repair_money"), db.actor:money())
+			or game.translate_string("st_zch_repair_full"))
+	end
+
+	R.ListSpareParts = function(self, ...)
+		if money_mode(self) then
+			return
+		end
+		return list_spare(self, ...)
+	end
+
+	R.Repair = function(self, ...)
+		if not money_mode(self) then
+			return do_repair(self, ...)
+		end
+		local obj = self.CC["inventory"]:GetCell_Selected(true)
+		if not (obj and self.zch_price and self.zch_price > 0) then
+			return
+		end
+		local parts = {}
+		for i = 1, 6 do
+			local p = self.parts[i]
+			if p and p.sec and p.sec ~= "na" then
+				parts[#parts + 1] = p.sec
+			end
+		end
+		local err = repair_paid(obj, self.zch_price, parts)
+		if err then
+			self.info_text:SetText(game.translate_string(err))
+			return
+		end
+		actor_effects.play_item_fx("craft_dummy")
+		self.zch_price = nil
+		self:Reset()
+	end
+
+	ws.zch_patched = true
+	zch_main.log("repair: GAMMA workshop patched (money repair at the hideout workbench)")
+end
+
+-- Инфопоршень доступа к мастерской GAMMA: выдаётся всегда (её окно — окно ремонта режима). Зовёт
+-- zch_hideout после переноса верстака. «Vices are free» GAMMA и так открывает все верстаки.
 function sync_access(h)
 	h = h or zch_encounters.hideout()
 	if not (h and h.workbench_mechanic and db.actor) then
 		return
 	end
 	local info = string.format("awr_%s_access", h.workbench_mechanic)
-	local open = not repair_mode(zch_encounters.zone_tier())
-	if open and not db.actor:has_info(info) then
+	if not db.actor:has_info(info) then
 		db.actor:give_info_portion(info)
-		zch_main.log("repair: GAMMA workshop opened (%s)", info)
-	elseif not open and db.actor:has_info(info) then
-		db.actor:disable_info_portion(info)
-		zch_main.log("repair: GAMMA workshop closed, repair for money (%s)", info)
+		zch_main.log("repair: workbench access granted (%s)", info)
 	end
-end
-
-local function is_hideout_workbench(obj)
-	local st = zch_main.state().hideout
-	return st and st.workbench_id ~= nil and obj:id() == st.workbench_id
-end
-
--- Мастерская GAMMA закрыта для верстака хайдаута, пока тир ремонта за деньги?
-function gamma_workshop_blocked(obj)
-	return obj ~= nil and zch_main.is_active() and is_hideout_workbench(obj)
-		and repair_mode(zch_encounters.zone_tier())
-end
-
--- bind_awr.physic_object_on_use_callback зовёт access(obj) из окружения модуля: обёртка поля работает.
-local function patch_access()
-	local awr = bind_awr
-	if not (awr and awr.access) or awr.zch_access_patched then
-		return
-	end
-	local original = awr.access
-	awr.access = function(obj, ...)
-		if gamma_workshop_blocked(obj) then
-			return nil
-		end
-		return original(obj, ...)
-	end
-	awr.zch_access_patched = true
-end
-
----------------------------------------------------------------- окно
-
--- Окно — в zch_repair_ui: модуль с классом CUIScriptWnd грузится только при первом открытии.
--- Ранняя загрузка UI-модулей (на on_game_start) роняет загрузку сейва (2026-12-18).
-function open()
-	zch_repair_ui.open()
 end
 
 ---------------------------------------------------------------- колбэки
 
+-- Обёртка ставится при использовании верстака: окно GAMMA открывается позже (bind_awr — по таймеру).
 local function on_use(obj)
-	if not (obj and zch_main.is_active() and is_hideout_workbench(obj)) then
-		return
-	end
-	if not repair_mode(zch_encounters.zone_tier()) then
-		return   -- мастерская GAMMA (bind_awr)
-	end
-	if obj:position():distance_to(db.actor:position()) > USE_DISTANCE then
-		return
-	end
-	open()
-end
-
-local function on_first_update()
-	if zch_main.is_active() then
-		sync_access()
+	if obj and zch_main.is_active() and string.find(obj:name() or "", "awr", 1, true) then
+		patch_workshop()
 	end
 end
 
 function on_game_start()
-	patch_access()
 	RegisterScriptCallback("physic_object_on_use_callback", on_use)
-	RegisterScriptCallback("actor_on_first_update", on_first_update)
 end
