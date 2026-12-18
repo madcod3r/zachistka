@@ -6,6 +6,8 @@
 	  от смарта, 0 = север; side — «с какой стороны» для окна), back (портал возврата, nil — в точке
 	  высадки), difficulty 1..5, radius (м), faction, descr (id строки), npcs (состав: {role, rank,
 	  weapon, outfit}), commander (тот из npcs, у кого роль commander, или nil).
+	  weapon/outfit: секция (задана в составе), false ("-": своё из профиля NPC) или nil (не задано:
+	  из тира зоны по роли, zch_loot, шаг 2.2).
 
 	Загрузка с проверкой: битая строка состава пропускается, энкаунтер без смарта, точек высадки,
 	фракции или состава — целиком; всё это пишется в лог («! encounters: ...») и доступно через
@@ -74,20 +76,31 @@ local function trim(v)
 end
 
 local function item_ok(sec)
-	return sec == nil or (ini_sys ~= nil and ini_sys:section_exist(sec))
+	return not sec or (ini_sys ~= nil and ini_sys:section_exist(sec))
 end
 
--- "роль, ранг, оружие, броня" -> npc или nil и причина. Оружие и броня: секция или "-" (из профиля).
+-- Поле оружия/брони: "" -> nil (из тира), "-" -> false (из профиля), иначе секция.
+local function item_field(v)
+	if v == nil or v == "" then
+		return nil
+	end
+	if v == NO_ITEM then
+		return false
+	end
+	return v
+end
+
+-- "роль, ранг[, оружие[, броня]]" -> npc или nil и причина. Оружие и броня: секция, "-" (из профиля)
+-- или пусто/не указано (из тира зоны по роли).
 function parse_npc(text)
 	local parts = {}
 	for v in string.gmatch((text or "") .. ",", "([^,]*),") do
 		parts[#parts + 1] = trim(v)
 	end
-	if #parts ~= 4 then
-		return nil, "need 4 fields: role, rank, weapon, outfit"
+	if #parts < 2 or #parts > 4 then
+		return nil, "need 2..4 fields: role, rank[, weapon[, outfit]]"
 	end
-	local npc = { role = parts[1], rank = parts[2],
-		weapon = parts[3] ~= NO_ITEM and parts[3] or nil, outfit = parts[4] ~= NO_ITEM and parts[4] or nil }
+	local npc = { role = parts[1], rank = parts[2], weapon = item_field(parts[3]), outfit = item_field(parts[4]) }
 	if not ROLES[npc.role] then
 		return nil, "unknown role " .. npc.role
 	end
@@ -253,6 +266,12 @@ function zone_name()
 	return name and string.match(name, "^[%w_]+$") and name or nil
 end
 
+-- Тир снаряжения зоны ([zone] tier, configs\zch\tiers.ltx); по умолчанию 1.
+function zone_tier()
+	local n = tonumber(ini():r_string_ex("zone", "tier"))
+	return (n and n >= 1 and n % 1 == 0) and n or 1
+end
+
 -- Ошибки конфига при загрузке (строки как в логе).
 function errors()
 	return data().errors
@@ -271,6 +290,13 @@ function status(group)
 	return rec and rec.status or STATUS_NOT_CLEARED
 end
 
+-- Ролл энкаунтера: растёт при каждой зачистке — следующий бой с ним получает новое снаряжение
+-- (zch_loot: выбор детерминирован по забегу, энкаунтеру и роллу — превью до высадки, шаг 2.4).
+function roll(group)
+	local rec = statuses()[group]
+	return rec and rec.roll or 0
+end
+
 -- Сменить статус. Возвращает true или nil и причину.
 function set_status(group, value)
 	if not get(group) then
@@ -282,6 +308,9 @@ function set_status(group, value)
 	local rec = statuses()[group] or {}
 	local old = rec.status or STATUS_NOT_CLEARED
 	rec.status = value
+	if value == STATUS_CLEARED and old ~= STATUS_CLEARED then
+		rec.roll = (rec.roll or 0) + 1
+	end
 	statuses()[group] = rec
 	zch_main.log("encounter %s: %s -> %s", group, old, value)
 	return true

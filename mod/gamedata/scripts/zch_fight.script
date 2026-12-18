@@ -135,16 +135,17 @@ end
 
 ---------------------------------------------------------------- спавн
 
--- Снаряжение из состава на сервере, сразу после создания NPC.
-local function equip(se_npc, npc)
-	for _, sec in ipairs({ npc.weapon, npc.outfit }) do
+-- Снаряжение (zch_loot.plan) на сервере, сразу после создания NPC.
+local function equip(se_npc, gear)
+	for _, sec in ipairs({ gear.weapon or false, gear.secondary or false, gear.outfit or false,
+		gear.helmet or false }) do
 		if sec and not alife_create_item(sec, se_npc) then
 			zch_main.log("! fight: item %s not given to %s", sec, se_npc.id)
 		end
 	end
 end
 
-local function add_member(squad, smart, enc, npc, on_level, taken)
+local function add_member(squad, smart, enc, npc, gear, on_level, taken)
 	local sec = npc_section(enc.faction, npc.rank, zch_mcm.get("rank_shift"))
 	if not sec then
 		zch_main.log("! fight: no npc section for %s/%s", enc.faction, npc.rank)
@@ -157,7 +158,8 @@ local function add_member(squad, smart, enc, npc, on_level, taken)
 		return nil
 	end
 	SIMBOARD:setup_squad_and_group(se)
-	equip(se, npc)
+	equip(se, gear)
+	zch_main.dbg("fight %s: %s %s %s: %s", enc.group, id, npc.role, sec, zch_loot.describe(gear))
 	local f = current()
 	f.npcs[id] = { role = npc.role, alive = true }
 	f.pending[id] = post_for(npc, enc, smart, on_level, taken)
@@ -205,8 +207,9 @@ function start(group)
 	local n = 0
 	local npcs = scaled_npcs(enc.npcs, zch_mcm.get("enemy_mult"))
 	local taken = {}   -- посты снайперов этого боя
-	for _, npc in ipairs(npcs) do
-		if add_member(squad, smart, enc, npc, on_level, taken) then
+	local gear = zch_loot.plan(enc, npcs)
+	for i, npc in ipairs(npcs) do
+		if add_member(squad, smart, enc, npc, gear[i], on_level, taken) then
 			n = n + 1
 		end
 	end

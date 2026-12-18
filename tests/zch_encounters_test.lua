@@ -83,17 +83,23 @@ for _, enc in ipairs(E.list()) do
 	assert(#enc.entries >= 1 and E.status(enc.group) == "not_cleared", enc.group)
 end
 local atp = E.get("atp")
-assert(atp.faction == "bandit" and atp.difficulty == 2 and atp.commander and atp.commander.weapon == "wpn_akm")
-assert(atp.npcs[1].role == "assault" and atp.npcs[1].rank == "trainee" and atp.npcs[1].outfit == "bandit_novice_outfit")
+assert(atp.faction == "bandit" and atp.difficulty == 2 and atp.commander and atp.commander.weapon == nil,
+	"gear from tiers (step 2.2)")
+assert(atp.npcs[1].role == "assault" and atp.npcs[1].rank == "trainee" and atp.npcs[1].outfit == nil)
+assert(E.zone_tier() == 1)
 assert(E.composition(atp) == "assault x3, shotgun, commander", E.composition(atp))
 assert(E.get("farpost").faction == "army" and E.get("farpost").difficulty == 5)
 
 -- 2. разбор строки состава
-assert(E.parse_npc("sniper, veteran, -, -").weapon == nil, "- keeps the profile's item")
+assert(E.parse_npc("sniper, veteran, -, -").weapon == false, "- keeps the profile's item")
+assert(E.parse_npc("sniper, veteran").weapon == nil and E.parse_npc("sniper, veteran").outfit == nil, "from tier")
+local explicit = E.parse_npc("sniper, veteran, wpn_mosin")
+assert(explicit.weapon == "wpn_mosin" and explicit.outfit == nil, "weapon set, outfit from tier")
 local n, why = E.parse_npc("pilot, novice, wpn_pm, -"); assert(not n and why:find("role"))
 n, why = E.parse_npc("assault, general, wpn_pm, -"); assert(not n and why:find("rank"))
 n, why = E.parse_npc("assault, novice, wpn_nope, -"); assert(not n and why:find("weapon"))
-n, why = E.parse_npc("assault, novice, wpn_pm"); assert(not n and why:find("4 fields"))
+n, why = E.parse_npc("assault"); assert(not n and why:find("2..4 fields"))
+n, why = E.parse_npc("assault, novice, wpn_pm, -, extra"); assert(not n and why:find("2..4 fields"))
 
 -- 3. битый конфиг: плохие строки пропускаются, плохие энкаунтеры выбрасываются, без ошибок Lua
 local P = "100, 0, 100, 0, 1, 2, l01_escape"
@@ -133,4 +139,9 @@ assert(E.set_status("good", "active") and gs.zch.encounters.good.status == "acti
 local ok, err = E.set_status("good", "won"); assert(not ok and err:find("unknown status"))
 ok, err = E.set_status("nope", "cleared"); assert(not ok and err:find("unknown encounter"))
 assert(E.set_status("good", "cleared") and E.all_cleared() and log_has("encounter good: active -> cleared"))
+-- ролл растёт только при переходе в cleared (новое снаряжение для следующего боя)
+assert(E.roll("good") == 1)
+assert(E.set_status("good", "cleared") and E.roll("good") == 1, "cleared -> cleared keeps the roll")
+assert(E.set_status("good", "not_cleared") and E.set_status("good", "cleared") and E.roll("good") == 2)
+assert(E.roll("never_seen") == 0)
 print("ALL OK")

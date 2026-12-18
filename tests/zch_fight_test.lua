@@ -44,7 +44,8 @@ for _, file in ipairs({ "mod_system_zch_npc.ltx", "misc/squad_descr/squad_descr_
 		local s = line:match("^%[([^%]:]+)%]"); if s then sys[s] = true end
 	end
 end
-ini_sys = { section_exist = function(_, s) return sys[s] or s:match("^wpn_") or s:match("_outfit$") end }
+ini_sys = { section_exist = function(_, s) return sys[s] or s:match("^wpn_") or s:match("_outfit$") or s:match("^helm_")
+	or s == "tch_helmet" end }
 
 local gs = {}
 alife_storage_manager = { get_state = function() return gs end }
@@ -107,7 +108,7 @@ local function load_mod(name)
 	local env = setmetatable({}, { __index = _G }); _G[name] = env
 	setfenv(assert(loadfile(SCRIPTS .. "/" .. name .. ".script")), env)(); if env.on_game_start then env.on_game_start() end
 end
-for _, m in ipairs({ "zch_main", "zch_travel", "zch_encounters", "zch_squad", "zch_ai" }) do
+for _, m in ipairs({ "zch_main", "zch_travel", "zch_encounters", "zch_squad", "zch_ai", "zch_tiers", "zch_loot" }) do
 	load_mod(m)
 end
 -- портал и задание: только то, что нужно бою
@@ -142,7 +143,9 @@ assert(zch_fight.npc_section("army", "veteran") == "zch_enc_army_3")
 assert(zch_fight.npc_section("renegade", "master") == "zch_enc_renegade_2", "renegade has no tier 3-4")
 assert(zch_fight.npc_section("isg", "novice") == "zch_enc_isg_1", "isg has no tier 0")
 
--- 1. старт АТП: 5 NPC по составу, снаряжение из состава, статус active
+local function in_list(x, list) for _, v in ipairs(list) do if v == x then return true end end end
+
+-- 1. старт АТП: 5 NPC по составу, снаряжение из тиров по ролям (шаг 2.2), статус active
 local n = assert(zch_fight.start("atp"))
 local f = zch_fight.current()
 assert(n == 5 and f.group == "atp" and zch_encounters.status("atp") == "active")
@@ -151,9 +154,22 @@ assert(squad.sec == "zch_enc_bandit_squad" and #squad.members == 5)
 assert(gs.zch.squads[f.squad_id], "mode squad: kept by silence, alarm by zch_ai")
 local first = objects[squad.members[1]]
 assert(first.sec == "zch_enc_bandit_1" and first.grouped, "trainee -> tier 1")
-assert(items[first.id][1] == "wpn_ak74u" and items[first.id][2] == "bandit_novice_outfit")
+-- штурмовик T1: винтовок в T1 нет -> ПП; броня бандита или общая T1
+assert(in_list(items[first.id][1], zch_tiers.weapons(1, "smg")), "T1 assault -> smg: " .. tostring(items[first.id][1]))
+local first_outfit
+for _, sec in ipairs(items[first.id]) do if sec:match("_outfit$") then first_outfit = sec end end
+assert(in_list(first_outfit, zch_tiers.outfits(1, "bandit")), "T1 bandit outfit: " .. tostring(first_outfit))
 local commander = squad.members[5]
-assert(objects[commander].sec == "zch_enc_bandit_2" and items[commander][1] == "wpn_akm")
+-- командир: ствол следующего тира (T2: семейство АК)
+assert(objects[commander].sec == "zch_enc_bandit_2" and in_list(items[commander][1], zch_tiers.weapons(2, "rifle")),
+	"commander -> T2 rifle: " .. tostring(items[commander][1]))
+assert(in_list(items[commander][#items[commander]], zch_tiers.helmets(1)), "commander always has a helmet")
+-- то же снаряжение при повторном плане того же боя (превью, повтор после смерти)
+local atp_npcs = zch_fight.scaled_npcs(zch_encounters.get("atp").npcs, 1)
+local p1 = zch_loot.plan(zch_encounters.get("atp"), atp_npcs)
+local p2 = zch_loot.plan(zch_encounters.get("atp"), atp_npcs)
+for i = 1, #p1 do assert(zch_loot.describe(p1[i]) == zch_loot.describe(p2[i]), "deterministic plan") end
+assert(p1[1].weapon == items[first.id][1], "the fight used the same plan")
 assert(f.pending[commander] and f.pending[commander].lvid == 555 and f.pending[commander].anim == "guard",
 	"commander: post at the smart center")
 assert(f.pending[first.id] == nil, "assault: smart jobs")

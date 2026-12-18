@@ -48,3 +48,40 @@ shotgun          = wpn_bm16_full, wpn_wincheaster1300, wpn_mossberg590_rail, wpn
 smg              = wpn_thompson_m1a1, wpn_aug_freedom, wpn_p90_gs, wpn_p90gamma
 sniper           = wpn_k98, wpn_svt40, wpn_winchester1873, wpn_k98_mod, wpn_remington700
 
+; ---- Gear by enemy role (step 2.2) ---------------------------------------------------------------
+; [role_<role>]  classes    - weapon classes by preference: the first one that has items in the tier wins
+;                tier_bonus - weapon from the zone tier + this (commander: a next-tier gun, SPEC 3.14);
+;                             if that tier has nothing for the role, lower tiers are tried down to the zone tier
+;                helmet     - chance of a helmet, %
+; [loot]         secondary        - weapon class of the side arm (lootable, adds pistol variety)
+;                secondary_chance - chance of a side arm, %
+; An explicit weapon/outfit in an encounter's npc_N line overrides the table ("-" keeps the NPC profile's own).
+
+[loot]
+secondary        = pistol
+secondary_chance = 60
+
+[role_assault]
+classes    = rifle, smg
+tier_bonus = 0
+helmet     = 25
+
+[role_shotgun]
+classes    = shotgun
+tier_bonus = 0
+helmet     = 25
+
+[role_sniper]
+classes    = sniper, rifle
+tier_bonus = 0
+helmet     = 10
+
+[role_mg]
+classes    = mg, rifle, smg
+tier_bonus = 1
+helmet     = 50
+
+[role_commander]
+classes    = rifle, smg
+tier_bonus = 1
+helmet     = 100

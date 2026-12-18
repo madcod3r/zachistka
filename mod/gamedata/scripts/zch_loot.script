@@ -1,0 +1,183 @@
+--[[
+	Зачистка (zch) — снаряжение врагов из тиров по ролям, шаг 2.2. SPEC §3.2, §3.14.
+
+	plan(enc, npcs[, seed]) -> список снаряжения по NPC: { weapon, secondary, outfit, helmet, tier }
+	  (поле nil — не выдавать; false в составе — своё из профиля NPC, тоже nil здесь).
+	  - Оружие: роль -> [role_<роль>] classes в configs\zch\tiers.ltx, первый класс, где в тире есть
+	    предметы; тир = тир зоны + tier_bonus (командир — ствол следующего тира); если там пусто —
+	    тиры ниже, до тира зоны.
+	  - Запасной ствол: [loot] secondary с шансом secondary_chance (тир зоны).
+	  - Броня: броня фракции + общая (outfit_any) тира зоны; шлем — с шансом роли helmet.
+	  - Секция в составе энкаунтера (npc_N) главнее таблицы; "-" — своё из профиля NPC.
+
+	Выбор детерминирован: seed = забег + энкаунтер + ролл (zch_encounters.roll растёт с каждой
+	зачисткой). Один и тот же бой — одно и то же снаряжение (превью лута до высадки, шаг 2.4; смерть
+	и повтор — те же враги), следующий после зачистки — новое. Свой генератор (Park–Miller), чтобы не
+	трогать math.random других модов.
+]]
+
+local MOD = 2147483647
+local MUL = 48271
+local DEFAULT_CHANCE = 0
+
+local cache = nil
+
+---------------------------------------------------------------- генератор
+
+function hash(text)
+	local h = 5381
+	for i = 1, #text do
+		h = (h * 33 + string.byte(text, i)) % MOD
+	end
+	return h == 0 and 1 or h
+end
+
+-- Генератор: rnd(n) -> 1..n, rnd() -> 0..99 (для шансов в процентах).
+function new_rng(seed)
+	local state = seed % MOD
+	if state == 0 then
+		state = 1
+	end
+	return function(n)
+		state = (state * MUL) % MOD
+		return state % (n or 100) + (n and 1 or 0)
+	end
+end
+
+local function pick(rnd, list)
+	if not list or #list == 0 then
+		return nil
+	end
+	return list[rnd(#list)]
+end
+
+---------------------------------------------------------------- правила ролей
+
+local function trim(v)
+	return (string.gsub(v or "", "^%s*(.-)%s*$", "%1"))
+end
+
+local function split(v)
+	local out = {}
+	for raw in string.gmatch(v or "", "[^,]+") do
+		local s = trim(raw)
+		if s ~= "" then
+			out[#out + 1] = s
+		end
+	end
+	return out
+end
+
+local function read_rules()
+	local f = ini_file(zch_tiers.TIERS_LTX)
+	local rules = { roles = {},
+		secondary = f:r_string_ex("loot", "secondary"),
+		secondary_chance = tonumber(f:r_string_ex("loot", "secondary_chance")) or DEFAULT_CHANCE }
+	for role in pairs(zch_encounters.ROLES) do
+		local sec = "role_" .. role
+		if f:section_exist(sec) then
+			local classes = {}
+			for _, c in ipairs(split(f:r_string_ex(sec, "classes"))) do
+				if zch_tiers.WEAPON_CLASSES[c] then
+					classes[#classes + 1] = c
+				else
+					zch_main.log("! loot: [%s] unknown weapon class %s", sec, c)
+				end
+			end
+			rules.roles[role] = { classes = classes,
+				tier_bonus = tonumber(f:r_string_ex(sec, "tier_bonus")) or 0,
+				helmet = tonumber(f:r_string_ex(sec, "helmet")) or DEFAULT_CHANCE }
+		else
+			zch_main.log("! loot: no [%s] in %s, role gets no weapon from tiers", sec, zch_tiers.TIERS_LTX)
+		end
+	end
+	return rules
+end
+
+local function rules()
+	if not cache then
+		cache = read_rules()
+	end
+	return cache
+end
+
+function reload()
+	cache = nil
+	zch_tiers.reload()
+end
+
+---------------------------------------------------------------- выбор
+
+-- Оружие роли: тир зоны + бонус, при пустом — тиры ниже до тира зоны. -> секция, тир
+local function role_weapon(rnd, rule, zone_tier)
+	for t = zone_tier + rule.tier_bonus, zone_tier, -1 do
+		for _, class in ipairs(rule.classes) do
+			local list = zch_tiers.weapons(t, class)
+			if #list > 0 then
+				return pick(rnd, list), t
+			end
+		end
+	end
+	return nil
+end
+
+-- Значение из состава: секция -> она; false ("-") -> nil (своё из профиля); nil -> из таблицы.
+local function chosen(from_composition, from_table)
+	if from_composition == nil then
+		return from_table
+	end
+	return from_composition or nil
+end
+
+-- Снаряжение одного NPC (у каждого свой генератор — правка одной строки состава не меняет остальных).
+local function gear_for(rnd, npc, faction, zone_tier)
+	local r = rules()
+	local rule = r.roles[npc.role] or { classes = {}, tier_bonus = 0, helmet = DEFAULT_CHANCE }
+	local weapon, tier = role_weapon(rnd, rule, zone_tier)
+	local secondary = r.secondary and pick(rnd, zch_tiers.weapons(zone_tier, r.secondary)) or nil
+	local with_secondary = rnd() < r.secondary_chance
+	local outfit = pick(rnd, zch_tiers.outfits(zone_tier, faction))
+	local helmet = pick(rnd, zch_tiers.helmets(zone_tier))
+	local with_helmet = rnd() < rule.helmet
+	return {
+		weapon = chosen(npc.weapon, weapon),
+		tier = npc.weapon == nil and tier or nil,
+		secondary = with_secondary and secondary or nil,
+		outfit = chosen(npc.outfit, outfit),
+		helmet = with_helmet and helmet or nil,
+	}
+end
+
+-- Seed боя: забег + энкаунтер + ролл.
+function seed_for(group)
+	local st = zch_main.state()
+	return hash(string.format("%s:%s:%d", tostring(st.run_id), group, zch_encounters.roll(group)))
+end
+
+function plan(enc, npcs, seed)
+	seed = seed or seed_for(enc.group)
+	local zone_tier = zch_encounters.zone_tier()
+	local out = {}
+	for i, npc in ipairs(npcs) do
+		out[i] = gear_for(new_rng(hash(seed .. ":" .. i)), npc, enc.faction, zone_tier)
+	end
+	return out
+end
+
+-- Строка для лога: "wpn_ak74 (T2) + wpn_pb, bandit_novice_outfit, helm_bandana".
+function describe(g)
+	local parts = {}
+	if g.weapon then
+		parts[#parts + 1] = g.tier and string.format("%s (T%d)", g.weapon, g.tier) or g.weapon
+	else
+		parts[#parts + 1] = "own weapon"
+	end
+	if g.secondary then
+		parts[#parts] = parts[#parts] .. " + " .. g.secondary
+	end
+	parts[#parts + 1] = g.outfit or "own outfit"
+	if g.helmet then
+		parts[#parts + 1] = g.helmet
+	end
+	return table.concat(parts, ", ")
+end

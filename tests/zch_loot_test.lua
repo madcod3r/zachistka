@@ -1,0 +1,137 @@
+-- Тест zch_loot (шаг 2.2): снаряжение врагов из тиров по ролям. Запуск: lua5.1 tests/zch_loot_test.lua
+local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
+local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
+local CONFIGS = ROOT .. "/mod/gamedata/configs"
+local logged = {}
+local function log_has(s) for _, l in ipairs(logged) do if l:find(s, 1, true) then return true end end end
+
+local function parse_file(path)
+	local f = assert(io.open(CONFIGS .. "/" .. path:gsub("\\", "/"), "r"))
+	local secs, order, cur = {}, {}, nil
+	for line in f:lines() do
+		line = line:gsub(";.*$", ""):gsub("^%s+", ""):gsub("%s+$", "")
+		local s = line:match("^%[([^%]]+)%]")
+		if s then cur = s; secs[s] = {}; order[s] = {}
+		elseif cur and line ~= "" then
+			local k, v = line:match("^([^=]-)%s*=%s*(.*)$"); k = k or line
+			secs[cur][k] = v or ""; order[cur][#order[cur] + 1] = k
+		end
+	end
+	f:close()
+	return secs, order
+end
+local overrides = {}   -- путь -> { секция = { ключ = значение } } поверх файла
+function ini_file(path)
+	local secs, order = parse_file(path)
+	for s, keys in pairs(overrides[path] or {}) do
+		if keys == false then secs[s] = nil else
+			secs[s] = secs[s] or {}; order[s] = order[s] or {}
+			for k, v in pairs(keys) do if secs[s][k] == nil then order[s][#order[s] + 1] = k end; secs[s][k] = v end
+		end
+	end
+	return {
+		section_exist = function(_, s) return secs[s] ~= nil end,
+		line_count = function(_, s) return #(order[s] or {}) end,
+		r_line_ex = function(_, s, i) local k = order[s][i + 1]; return true, k, secs[s][k] end,
+		r_string_ex = function(_, s, k) if secs[s] and secs[s][k] and secs[s][k] ~= "" then return secs[s][k] end end,
+	}
+end
+ini_sys = { section_exist = function() return true end }
+
+local run_id, rolls, zone_tier = "run-a", {}, 1
+zch_main = { log = function(fmt, ...) logged[#logged + 1] = string.format(fmt, ...) end,
+	state = function() return { run_id = run_id } end }
+zch_encounters = {
+	ROLES = { assault = true, sniper = true, mg = true, shotgun = true, commander = true },
+	FACTIONS = { stalker = true, bandit = true, army = true, dolg = true, freedom = true, csky = true,
+		ecolog = true, killer = true, monolith = true, renegade = true, greh = true, isg = true },
+	zone_tier = function() return zone_tier end,
+	roll = function(g) return rolls[g] or 0 end,
+}
+local function load(name)
+	local env = setmetatable({}, { __index = _G }); _G[name] = env
+	setfenv(assert(loadfile(SCRIPTS .. "/" .. name .. ".script")), env)()
+	return env
+end
+local T = load("zch_tiers")
+local L = load("zch_loot")
+local function in_list(x, list) for _, v in ipairs(list) do if v == x then return true end end end
+
+-- 1. генератор: детерминирован, в границах, разные seed — разные ряды
+local a, b, c = L.new_rng(42), L.new_rng(42), L.new_rng(43)
+local same, diff = true, false
+for _ = 1, 50 do
+	local x, y, z = a(7), b(7), c(7)
+	assert(x >= 1 and x <= 7)
+	if x ~= y then same = false end
+	if x ~= z then diff = true end
+end
+assert(same and diff)
+local r = L.new_rng(1); for _ = 1, 100 do local v = r(); assert(v >= 0 and v <= 99) end
+assert(L.hash("abc") == L.hash("abc") and L.hash("abc") ~= L.hash("abd") and L.hash("") == 5381)
+
+-- 2. роли в T1 (Кордон)
+local enc = { group = "atp", faction = "bandit" }
+local npcs = {
+	{ role = "assault", rank = "novice" }, { role = "shotgun", rank = "novice" },
+	{ role = "sniper", rank = "trainee" }, { role = "mg", rank = "veteran" }, { role = "commander", rank = "veteran" },
+}
+local plan = L.plan(enc, npcs)
+assert(in_list(plan[1].weapon, T.weapons(1, "smg")) and plan[1].tier == 1, "T1 assault -> smg (no rifles in T1)")
+assert(in_list(plan[2].weapon, T.weapons(1, "shotgun")))
+assert(in_list(plan[3].weapon, T.weapons(1, "sniper")))
+assert(in_list(plan[4].weapon, T.weapons(2, "mg")) and plan[4].tier == 2, "mg: next tier (tier_bonus 1)")
+assert(in_list(plan[5].weapon, T.weapons(2, "rifle")) and plan[5].tier == 2, "commander: next-tier rifle")
+assert(plan[5].helmet and in_list(plan[5].helmet, T.helmets(1)), "commander: helmet 100%")
+for i = 1, #plan do
+	assert(in_list(plan[i].outfit, T.outfits(1, "bandit")), "bandit or common T1 outfit")
+	assert(plan[i].secondary == nil or in_list(plan[i].secondary, T.weapons(1, "pistol")))
+end
+
+-- 3. детерминизм: тот же забег/энкаунтер/ролл -> то же; другой ролл или забег -> другое
+local function sig(p) local t = {}; for i = 1, #p do t[i] = L.describe(p[i]) end; return table.concat(t, " | ") end
+local base = sig(plan)
+assert(sig(L.plan(enc, npcs)) == base, "same fight -> same gear")
+local many = {}
+for _ = 1, 30 do many[#many + 1] = { role = "assault", rank = "novice" } end
+local base_many = sig(L.plan(enc, many))
+rolls.atp = 1
+assert(sig(L.plan(enc, many)) ~= base_many, "after a clear-out (roll+1) the gear changes")
+rolls.atp = nil; run_id = "run-b"
+assert(sig(L.plan(enc, many)) ~= base_many, "another run -> other gear")
+run_id = "run-a"
+assert(sig(L.plan(enc, many)) == base_many)
+-- разнообразие: 30 штурмовиков получают больше одного вида ПП
+local kinds = {}; for _, g in ipairs(L.plan(enc, many)) do kinds[g.weapon] = true end
+local nk = 0; for _ in pairs(kinds) do nk = nk + 1 end
+assert(nk >= 4, "variety: " .. nk)
+
+-- 4. состав главнее таблицы: секция — она, "-" (false) — своё из профиля
+local fixed = L.plan(enc, { { role = "assault", rank = "novice", weapon = "wpn_custom_gun", outfit = false } })[1]
+assert(fixed.weapon == "wpn_custom_gun" and fixed.tier == nil and fixed.outfit == nil)
+-- правка одного NPC не меняет снаряжение остальных
+local edited = { npcs[1], { role = "commander", rank = "novice", weapon = "wpn_x" }, npcs[3], npcs[4], npcs[5] }
+local p2 = L.plan(enc, edited)
+assert(L.describe(p2[1]) == L.describe(plan[1]) and L.describe(p2[5]) == L.describe(plan[5]))
+
+-- 5. тир зоны без предметов роли (T2 у командира -> T3 нет -> T2)
+zone_tier = 2
+local p3 = L.plan(enc, { { role = "commander", rank = "veteran" }, { role = "assault", rank = "novice" } })
+assert(in_list(p3[1].weapon, T.weapons(2, "rifle")) and p3[1].tier == 2, "no T3 yet -> zone tier")
+assert(in_list(p3[2].weapon, T.weapons(2, "rifle")), "T2 assault -> rifle")
+zone_tier = 1
+
+-- 6. нет правил роли / неизвестный класс — запись в лог, без ошибки Lua
+overrides["zch\\tiers.ltx"] = { role_sniper = false, role_mg = { classes = "rifle, laser" } }
+L.reload()
+local p4 = L.plan(enc, { { role = "sniper", rank = "novice" }, { role = "mg", rank = "novice" } })
+assert(p4[1].weapon == nil and log_has("no [role_sniper]"))
+assert(log_has("[role_mg] unknown weapon class laser") and in_list(p4[2].weapon, T.weapons(2, "rifle")))
+overrides = {}; L.reload()
+
+-- 7. строка для лога
+assert(L.describe({ weapon = "wpn_ak74", tier = 2, secondary = "wpn_pb", outfit = "novice_outfit", helmet = "helm_bandana" })
+	== "wpn_ak74 (T2) + wpn_pb, novice_outfit, helm_bandana")
+assert(L.describe({}) == "own weapon, own outfit")
+
+print("ALL OK")

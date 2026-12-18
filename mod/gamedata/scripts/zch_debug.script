@@ -35,6 +35,7 @@
 	  zch spot go ключ    — перейти в записанную точку (например atp.entry.1)
 	  zch enc             — энкаунтеры зоны: сложность, фракция, состав, статус; ошибки конфига (подробно в логе)
 	  zch enc группа [статус] — один энкаунтер подробно / сменить статус (not_cleared active cleared)
+	  zch loot группа     — снаряжение следующего боя энкаунтера по ролям (подробно в логе)
 	  zch tiers [n|reload] — тиры снаряжения (configs\zch\tiers.ltx): сколько чего в тире, ошибки конфига
 	  zch fight группа    — бой энкаунтера сейчас: отряд по составу на смарте, посты, статус active
 	  zch fight           — идущий бой: живые по ролям (подробно в логе)
@@ -594,7 +595,7 @@ end
 function subcommands.tiers(args)
 	local arg = args[1]
 	if arg == "reload" then
-		zch_tiers.reload()
+		zch_loot.reload()
 		arg = nil
 	end
 	local parts = {}
@@ -611,6 +612,23 @@ function subcommands.tiers(args)
 	end
 	return string.format("zch tiers := %s; config errors: %d", #parts > 0 and table.concat(parts, " | ") or "none",
 		#errs)
+end
+
+-- zch loot группа — снаряжение следующего боя энкаунтера (как его выдаст высадка; подробно в логе)
+function subcommands.loot(args)
+	local enc = args[1] and zch_encounters.get(args[1])
+	if not enc then
+		return "zch loot := usage: zch loot <encounter>"
+	end
+	local npcs = zch_fight.scaled_npcs(enc.npcs, zch_mcm.get("enemy_mult"))
+	local plan = zch_loot.plan(enc, npcs)
+	local weapons = {}
+	for i, g in ipairs(plan) do
+		zch_main.log("loot %s #%d %s: %s", enc.group, i, npcs[i].role, zch_loot.describe(g))
+		weapons[#weapons + 1] = g.weapon or "own"
+	end
+	return string.format("zch loot := %s T%d roll %d: %s", enc.group, zch_encounters.zone_tier(),
+		zch_encounters.roll(enc.group), table.concat(weapons, ", "))
 end
 
 function subcommands.death()
