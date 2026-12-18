@@ -30,6 +30,15 @@
 	<string id="st_zch_ui_cleared">
 		<text>(cleared)</text>
 	</string>
+	<string id="st_zch_charged_found">
+		<text>A charged gun:</text>
+	</string>
+	<string id="ui_mcm_zch_charged_chance">
+		<text>Charged gun chance, %</text>
+	</string>
+	<string id="ui_mcm_zch_charged_chance_desc">
+		<text>Chance that an encounter commander carries a charged gun: a scope, GAMMA upgrades, 95-100% condition. Not shown in the loot preview.</text>
+	</string>
 	<string id="st_zch_ui_hint">
 		<text>Pick an encounter and a landing point.</text>
 	</string>

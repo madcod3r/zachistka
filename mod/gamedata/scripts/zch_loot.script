@@ -10,6 +10,9 @@
 	  - Запасной ствол: [loot] secondary с шансом secondary_chance (тир зоны).
 	  - Броня: броня фракции + общая (outfit_any) тира зоны; шлем — с шансом роли helmet.
 	  - Секция в составе энкаунтера (npc_N) главнее таблицы; "-" — своё из профиля NPC.
+	  - Редкий «заряженный» ствол (шаг 2.8): роли из [charged] tiers.ltx с шансом MCM charged_chance
+	    получают поле charged = { scope, upgrades } — ствол выдаётся вариантом с прицелом, апгрейды и
+	    состояние 95–100% ставятся после смерти (charge_weapon). В превью не виден.
 
 	Выбор детерминирован: seed = забег + энкаунтер + ролл (zch_encounters.roll растёт с каждой
 	зачисткой). Один и тот же бой — одно и то же снаряжение (превью лута до высадки, шаг 2.4; смерть
@@ -69,11 +72,36 @@ local function split(v)
 	return out
 end
 
+local CHARGED_SECTION = "charged"
+
+local function num(f, sec, key, default)
+	return tonumber(f:r_string_ex(sec, key)) or default
+end
+
+-- [charged] в tiers.ltx: { roles = { [роль] = true }, rows_min, rows_max, max_tier, cond_min, cond_max }.
+function read_charged(f)
+	local c = { roles = {} }
+	if not f:section_exist(CHARGED_SECTION) then
+		return c
+	end
+	for _, role in ipairs(split(f:r_string_ex(CHARGED_SECTION, "roles"))) do
+		c.roles[role] = true
+	end
+	c.rows_min = num(f, CHARGED_SECTION, "rows_min", 2)
+	c.rows_max = math.max(c.rows_min, num(f, CHARGED_SECTION, "rows_max", c.rows_min))
+	c.max_tier = num(f, CHARGED_SECTION, "max_tier", 2)
+	c.cond_min = num(f, CHARGED_SECTION, "cond_min", 95)
+	c.cond_max = math.max(c.cond_min, num(f, CHARGED_SECTION, "cond_max", 100))
+	c.scope_skip = split(f:r_string_ex(CHARGED_SECTION, "scope_skip"))
+	return c
+end
+
 local function read_rules()
 	local f = ini_file(zch_tiers.TIERS_LTX)
 	local rules = { roles = {},
 		secondary = f:r_string_ex("loot", "secondary"),
 		secondary_chance = tonumber(f:r_string_ex("loot", "secondary_chance")) or DEFAULT_CHANCE }
+	rules.charged = read_charged(f)
 	for role in pairs(zch_encounters.ROLES) do
 		local sec = "role_" .. role
 		if f:section_exist(sec) then
@@ -132,6 +160,82 @@ local function chosen(from_composition, from_table)
 	return from_composition or nil
 end
 
+---------------------------------------------------------------- заряженный ствол (шаг 2.8)
+
+-- Прицелы, для которых у ствола есть вариант-секция <ствол>_<прицел> (так GAMMA выдаёт ствол с прицелом).
+local function skipped_scope(scope)
+	for _, part in ipairs(rules().charged.scope_skip or {}) do
+		if string.find(scope, part, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+function scope_variants(weapon)
+	local out = {}
+	for _, scope in ipairs(split(ini_sys:r_string_ex(weapon, "scopes"))) do
+		if not skipped_scope(scope) and ini_sys:section_exist(weapon .. "_" .. scope) then
+			out[#out + 1] = scope
+		end
+	end
+	return out
+end
+
+local COLUMNS_PER_TIER = 2
+local NOT_AVAILABLE = "prop_not_available"
+local CHARGED_PERCENT = 100
+
+-- Апгрейды: rows_min..rows_max случайных рядов дерева GAMMA, в ряду одна сторона (колонки 1-3-5 или
+-- 2-4-6) от первой колонки вглубь до max_tier; недоступный апгрейд обрывает ряд. -> список секций
+function pick_upgrades(rnd, weapon, c)
+	local tree = utils_item.get_upgrades_tree(weapon) or {}
+	local rows = {}
+	for row in pairs(tree) do
+		rows[#rows + 1] = row
+	end
+	table.sort(rows)
+	local want = math.min(#rows, c.rows_min + rnd(c.rows_max - c.rows_min + 1) - 1)
+	local out = {}
+	for _ = 1, want do
+		local row = table.remove(rows, rnd(#rows))
+		local col = rnd(2)
+		while col <= c.max_tier * COLUMNS_PER_TIER do
+			local up = tree[row][col]
+			if not (up and up.section) or (up.prop and up.prop[1] == NOT_AVAILABLE) then
+				break
+			end
+			out[#out + 1] = up.section
+			col = col + COLUMNS_PER_TIER
+		end
+	end
+	return out
+end
+
+-- Заряженный ли ствол у NPC роли (шанс MCM, %) -> { scope, upgrades } или nil. Зовётся последним
+-- в gear_for — остальное снаряжение от него не зависит.
+local function roll_charged(rnd, role, weapon)
+	local c = rules().charged
+	local chance = tonumber(zch_mcm.get("charged_chance")) or 0
+	if not (weapon and c.roles[role] and chance > 0) or rnd() >= chance then
+		return nil
+	end
+	return { scope = pick(rnd, scope_variants(weapon)), upgrades = pick_upgrades(rnd, weapon, c) }
+end
+
+-- Секция выдаваемого ствола: заряженный с прицелом — вариант <ствол>_<прицел>.
+function weapon_section(g)
+	if g.weapon and g.charged and g.charged.scope then
+		return g.weapon .. "_" .. g.charged.scope
+	end
+	return g.weapon
+end
+
+function roll_charged_condition()
+	local c = rules().charged
+	return math.random(c.cond_min or 95, c.cond_max or 100) / CHARGED_PERCENT
+end
+
 -- Снаряжение одного NPC (у каждого свой генератор — правка одной строки состава не меняет остальных).
 local function gear_for(rnd, npc, faction, zone_tier, cap)
 	local r = rules()
@@ -142,13 +246,17 @@ local function gear_for(rnd, npc, faction, zone_tier, cap)
 	local outfit = pick(rnd, zch_tiers.outfits(zone_tier, faction))
 	local helmet = pick(rnd, zch_tiers.helmets(zone_tier))
 	local with_helmet = rnd() < rule.helmet
-	return {
+	local g = {
 		weapon = chosen(npc.weapon, weapon),
 		tier = npc.weapon == nil and tier or nil,
 		secondary = with_secondary and secondary or nil,
 		outfit = chosen(npc.outfit, outfit),
 		helmet = with_helmet and helmet or nil,
 	}
+	if npc.weapon == nil then
+		g.charged = roll_charged(rnd, npc.role, g.weapon)
+	end
+	return g
 end
 
 -- Seed боя: забег + энкаунтер + ролл.
@@ -175,6 +283,10 @@ function describe(g)
 	else
 		parts[#parts + 1] = "own weapon"
 	end
+	if g.charged then
+		parts[#parts] = string.format("%s [CHARGED: scope %s, %d upgrades]", parts[#parts],
+			tostring(g.charged.scope), #g.charged.upgrades)
+	end
 	if g.secondary then
 		parts[#parts] = parts[#parts] .. " + " .. g.secondary
 	end
@@ -198,6 +310,7 @@ end
 ]]
 
 local COND_DELAY_S = 1
+local CHARGED_MSG_SEC = 6
 local PERCENT = 100
 
 local function range(role)
@@ -218,6 +331,35 @@ end
 function roll_condition(role)
 	local lo, hi = range(role)
 	return math.random(lo, hi) / PERCENT
+end
+
+-- Заряженный ствол убитого: апгрейды (как NPC-техник Anomaly — force_upgrade) и сообщение игроку.
+-- -> число поставленных апгрейдов или nil (ствола нет/не заряжен)
+function charge_weapon(npc_id)
+	local rec = zch_fight.npc_record(npc_id)
+	local ch = rec and rec.charged
+	local obj = ch and level.object_by_id(ch.item_id)
+	if not obj then
+		return nil
+	end
+	local n = 0
+	inventory_upgrades.force_upgrade = true
+	for _, up in ipairs(ch.upgrades or {}) do
+		local ok, err = pcall(obj.install_upgrade, obj, up)
+		if ok and err ~= false then
+			n = n + 1
+		else
+			zch_main.log("! loot: upgrade %s on %s: %s", up, obj:section(), tostring(err))
+		end
+	end
+	inventory_upgrades.force_upgrade = false
+	zch_main.log("loot: charged %s from npc %s, %d/%d upgrades", obj:section(), npc_id, n, #(ch.upgrades or {}))
+	if n > 0 then
+		local name = ui_item and ui_item.get_sec_name and ui_item.get_sec_name(obj:section()) or obj:section()
+		actor_menu.set_msg(1, string.format("%s %s", game.translate_string("st_zch_charged_found"), name),
+			CHARGED_MSG_SEC)
+	end
+	return n
 end
 
 -- Поставить состояние снаряжения убитого участника боя. -> число обработанных предметов.
@@ -435,6 +577,11 @@ local function on_death(victim)
 	end
 	CreateTimeEvent("zch_loot", "cond_" .. id, COND_DELAY_S, function()
 		apply_conditions(id)
+		-- ошибка заряда не должна сорвать очистку трупа
+		local ok, err = pcall(charge_weapon, id)
+		if not ok then
+			zch_main.log("! loot: charge_weapon npc %s: %s", id, tostring(err))
+		end
 		local npc = level.object_by_id(id)
 		if npc then
 			strip_corpse(npc)

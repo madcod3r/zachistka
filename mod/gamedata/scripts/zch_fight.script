@@ -137,18 +137,26 @@ end
 
 -- Снаряжение (zch_loot.plan) на сервере, сразу после создания NPC. -> { [id предмета] = состояние }:
 -- состояние выбирается сразу (zch_loot.roll_condition) и ставится после смерти (шаг 2.3).
+-- Заряженный ствол (шаг 2.8): вариант с прицелом, состояние 95–100%; -> второе значение
+-- { item_id, upgrades } (апгрейды ставит zch_loot.charge_weapon после смерти).
 local function equip(se_npc, gear, role)
-	local cond = {}
-	for _, sec in ipairs({ gear.weapon or false, gear.secondary or false, gear.outfit or false,
+	local cond, charged = {}, nil
+	local weapon = zch_loot.weapon_section(gear)
+	for i, sec in ipairs({ weapon or false, gear.secondary or false, gear.outfit or false,
 		gear.helmet or false }) do
 		local se_item = sec and alife_create_item(sec, se_npc)
 		if se_item then
-			cond[se_item.id] = zch_loot.roll_condition(role)
+			if i == 1 and gear.charged then
+				cond[se_item.id] = zch_loot.roll_charged_condition()
+				charged = { item_id = se_item.id, upgrades = gear.charged.upgrades }
+			else
+				cond[se_item.id] = zch_loot.roll_condition(role)
+			end
 		elseif sec then
 			zch_main.log("! fight: item %s not given to %s", sec, se_npc.id)
 		end
 	end
-	return cond
+	return cond, charged
 end
 
 local function add_member(squad, smart, enc, npc, gear, on_level, taken)
@@ -164,10 +172,10 @@ local function add_member(squad, smart, enc, npc, gear, on_level, taken)
 		return nil
 	end
 	SIMBOARD:setup_squad_and_group(se)
-	local cond = equip(se, gear, npc.role)
+	local cond, charged = equip(se, gear, npc.role)
 	zch_main.dbg("fight %s: %s %s %s: %s", enc.group, id, npc.role, sec, zch_loot.describe(gear))
 	local f = current()
-	f.npcs[id] = { role = npc.role, alive = true, cond = cond }
+	f.npcs[id] = { role = npc.role, alive = true, cond = cond, charged = charged }
 	f.pending[id] = post_for(npc, enc, smart, on_level, taken)
 	if f.pending[id] then
 		f.posts = f.posts or {}

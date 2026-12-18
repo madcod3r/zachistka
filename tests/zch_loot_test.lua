@@ -38,6 +38,7 @@ function ini_file(path)
 end
 ini_sys = { section_exist = function() return true end }
 
+zch_mcm = { get = function() return nil end }   -- без MCM: заряженных стволов нет (charged_chance 0)
 local run_id, rolls, zone_tier = "run-a", {}, 1
 zch_main = { log = function(fmt, ...) logged[#logged + 1] = string.format(fmt, ...) end,
 	state = function() return { run_id = run_id } end }
@@ -240,5 +241,87 @@ local lines2 = L.preview_lines({ group = "x", faction = "bandit",
 	npcs = { { role = "assault", rank = "novice", weapon = false, outfit = false } } })
 assert(lines2[#lines2] == "cond 50-80%")
 assert(lines2[1] == "st_zch_loot_weapons" and lines2[2] == "  st_zch_loot_own")
+
+-- 11. заряженный ствол (шаг 2.8): только командир, шанс MCM, прицел-вариант, апгрейды по сторонам ряда
+local function up(sec, prop) return { section = sec, prop = { prop or "prop_damage" } } end
+utils_item = { get_upgrades_tree = function(w)
+	return {
+		[1] = { up(w .. "_1a"), up(w .. "_1b"), up(w .. "_1c"), up(w .. "_1d"), up(w .. "_1e"), up(w .. "_1f") },
+		[2] = { up(w .. "_2a"), up(w .. "_2b"), up(w .. "_2c", "prop_not_available"), up(w .. "_2d") },
+		[3] = { up(w .. "_3a"), up(w .. "_3b") },
+	} end }
+local variants = {}
+ini_sys = {
+	section_exist = function(_, s) return variants[s] ~= false end,
+	r_string_ex = function(_, s, k) if k == "scopes" then return "kobra, nope, okp, ots2_upgr_kit" end end,
+}
+mcm = { cond_min = 50, cond_max = 80, cond_cmd_min = 80, cond_cmd_max = 95, enemy_mult = 1, charged_chance = 100 }
+L.reload()
+local squad = { { role = "assault", rank = "novice" }, { role = "commander", rank = "veteran" },
+	{ role = "commander", rank = "veteran", weapon = "wpn_fixed" } }
+local enc2 = { group = "atp", faction = "bandit", tier_bonus = 0 }
+variants = {}
+local got = L.plan(enc2, squad, "seed-1")
+assert(got[1].charged == nil, "assault never charged")
+assert(got[3].charged == nil, "weapon from the composition: not charged")
+local ch = assert(got[2].charged, "commander charged at 100%")
+assert(ch.scope == "kobra" or ch.scope == "nope" or ch.scope == "okp", "not an upgrade kit: " .. tostring(ch.scope))
+assert(L.weapon_section(got[2]) == got[2].weapon .. "_" .. ch.scope, "spawned as the scope variant")
+assert(#ch.upgrades >= 2 and #ch.upgrades <= 6, "2..3 rows (tree has 3), up to 2 per row: " .. #ch.upgrades)
+local w = got[2].weapon
+for _, u in ipairs(ch.upgrades) do
+	assert(not u:find("_1e") and not u:find("_1f"), "max_tier 2: columns 5-6 never")
+	assert(u ~= w .. "_2c" and u ~= w .. "_2d", "unavailable upgrade breaks the row")
+	local row = u:sub(#w + 2, #w + 2)
+	for _, v in ipairs(ch.upgrades) do
+		if v ~= u and v:sub(#w + 2, #w + 2) == row then
+			local s1, s2 = u:byte(-1) % 2, v:byte(-1) % 2
+			assert(s1 == s2, "one side per row: " .. u .. " / " .. v)
+		end
+	end
+end
+-- детерминирован: тот же бой — тот же заряд; превью его не выдаёт
+local again = L.plan(enc2, squad, "seed-1")
+assert(again[2].charged.scope == ch.scope and table.concat(again[2].charged.upgrades, ",") == table.concat(ch.upgrades, ","))
+assert(L.describe(got[2]):find("CHARGED", 1, true), "debug log shows it")
+-- прицелы без вариант-секции не выбираются
+variants = { [w .. "_kobra"] = false, [w .. "_nope"] = false }
+assert(table.concat(L.scope_variants(w), ",") == "okp")
+variants = { [w .. "_kobra"] = false, [w .. "_nope"] = false, [w .. "_okp"] = false }
+local no_scope = L.plan(enc2, squad, "seed-1")[2]
+assert(no_scope.charged and no_scope.charged.scope == nil and L.weapon_section(no_scope) == no_scope.weapon,
+	"no scope variant: plain gun, still upgraded")
+-- шанс 0 — никогда
+mcm.charged_chance = 0
+for i = 1, 20 do assert(L.plan(enc2, squad, "s" .. i)[2].charged == nil) end
+-- шанс 15: примерно 15% командиров на 400 боях
+mcm.charged_chance = 15
+local hits = 0
+for i = 1, 400 do if L.plan(enc2, squad, "c" .. i)[2].charged then hits = hits + 1 end end
+assert(hits > 30 and hits < 95, "about 15%: " .. hits)
+-- состояние 95..100
+for _ = 1, 30 do local c = L.roll_charged_condition(); assert(c >= 0.95 and c <= 1) end
+
+-- 12. после смерти: апгрейды ставятся с force_upgrade, сообщение; без заряда — ничего
+local installed, forced, msg = {}, {}, nil
+inventory_upgrades = { force_upgrade = false }
+actor_menu = { set_msg = function(_, t) msg = t end }
+game = game or {}; game.translate_string = function(id) return id end
+ui_item = { get_sec_name = function(s) return "Name " .. s end }
+local gun = { section = function() return "wpn_bizon_kobra" end,
+	install_upgrade = function(_, u) forced[#forced + 1] = inventory_upgrades.force_upgrade
+		if u == "bad" then error("no such upgrade") end; installed[#installed + 1] = u end }
+level = { object_by_id = function(id) return id == 900 and gun or nil end }
+fight_npcs = { [77] = { role = "commander", charged = { item_id = 900, upgrades = { "u1", "bad", "u2" } } },
+	[78] = { role = "assault" } }
+assert(L.charge_weapon(77) == 2 and table.concat(installed, ",") == "u1,u2")
+assert(forced[1] == true and forced[3] == true and inventory_upgrades.force_upgrade == false, "force_upgrade only while installing")
+assert(log_has("! loot: upgrade bad") and log_has("charged wpn_bizon_kobra from npc 77, 2/3"))
+assert(msg and msg:find("st_zch_charged_found Name wpn_bizon_kobra", 1, true))
+assert(L.charge_weapon(78) == nil and L.charge_weapon(79) == nil)
+-- апгрейд, который движок не поставил (false), не считается; без апгрейдов — без сообщения
+msg, installed = nil, {}
+gun.install_upgrade = function() return false end
+assert(L.charge_weapon(77) == 0 and msg == nil, "nothing installed: no message")
 
 print("ALL OK")

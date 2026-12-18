@@ -61,6 +61,22 @@ sniper           = wpn_k98, wpn_svt40, wpn_winchester1873, wpn_k98_mod, wpn_remi
 secondary        = pistol
 secondary_chance = 60
 
+; Rare "charged" gun (step 2.8, author's decision 2026-12-18; idea from PoE): with the chance from MCM
+; (charged_chance, %) an NPC of these roles carries his gun with a scope from the gun's "scopes" list,
+; GAMMA upgrades and 95-100% condition. Not shown in the loot preview (a surprise); a message when the
+; owner dies. Deterministic like the rest of the gear (same fight - same roll).
+;   rows_min/rows_max - how many rows of the upgrade tree get upgrades
+;   max_tier          - deepest column tier: 1 (columns 1-2), 2 (3-4), 3 (5-6); a row gets one side
+[charged]
+roles    = commander
+rows_min = 2
+rows_max = 4
+max_tier = 2
+cond_min = 95
+cond_max = 100
+; entries of a gun's "scopes" that are not scopes (wpn_kiparis: ots2_upgr_kit) - name substrings
+scope_skip = _kit
+
 [role_assault]
 classes    = rifle, smg
 tier_bonus = 0
