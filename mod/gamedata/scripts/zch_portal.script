@@ -108,18 +108,21 @@ function hideout_center(h, smart)
 	return best
 end
 
--- Автовыбор: первая вершина сетки на 10-14 м от центра хайдаута (по кругу с севера), почти на той же
--- высоте. Считать можно только у хайдаута (костры в сети), поэтому результат запоминается в сейве
--- (state().hideout_portal).
-local function pick_near(c, gvid)
-	for _, r in ipairs(HIDEOUT_RADII) do
-		for k = 0, HIDEOUT_DIRECTIONS - 1 do
-			local a = math.rad(360 * k / HIDEOUT_DIRECTIONS)
+-- Автовыбор: первая вершина сетки на заданных расстояниях от точки c (по умолчанию 10-14 м, по кругу
+-- с севера), почти на той же высоте. Для портала считать можно только у хайдаута (костры в сети),
+-- поэтому результат запоминается в сейве (state().hideout_portal). Старт игры (zch_start) берёт ближе.
+function pick_near(c, gvid, radii, directions, max_dy)
+	radii = radii or HIDEOUT_RADII
+	directions = directions or HIDEOUT_DIRECTIONS
+	max_dy = max_dy or HIDEOUT_MAX_DY
+	for _, r in ipairs(radii) do
+		for k = 0, directions - 1 do
+			local a = math.rad(360 * k / directions)
 			local want = vector():set(c.x + math.sin(a) * r, c.y, c.z + math.cos(a) * r)
 			local lvid = level.vertex_id(want)
 			if lvid and lvid < NO_VERTEX then
 				local p = level.vertex_position(lvid)
-				if flat_dist(p, want) <= MAX_SNAP_DIST and math.abs(p.y - c.y) <= HIDEOUT_MAX_DY then
+				if flat_dist(p, want) <= MAX_SNAP_DIST and math.abs(p.y - c.y) <= max_dy then
 					return { x = p.x, y = p.y, z = p.z, yaw = 0, lvid = lvid, gvid = gvid, level = level.name() }
 				end
 			end

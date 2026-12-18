@@ -1,0 +1,112 @@
+--[[
+	Зачистка (zch) — старт новой игры в режиме (шаг 1.1).
+
+	Новая игра с галочкой стартует в «Деревне новичков» (zch_gamemode_injector), zch_main ставит
+	state().start_pending. Здесь, когда игрок уже на уровне хайдаута и костры в сети:
+	  • игрок переносится к костру Волка (центр хайдаута), лицом к огню;
+	  • инвентарь очищается (кроме базовых вещей из keep), выдаётся стартовый комплект, пистолет
+	    через секунду надевается и заряжается; деньги — ровно money.
+	Всё берётся из configs\zch\mode.ltx [start]. Флаг снимается сразу, поэтому повторно старт не идёт.
+	Если костёр так и не нашёлся (START_GIVE_UP_MS), комплект выдаётся без переноса.
+]]
+
+local MODE_LTX = "zch\\mode.ltx"
+local CHECK_PERIOD_MS = 500
+local START_DELAY_MS = 3000       -- после первого апдейта: дать отработать старту меню и загрузке
+local START_GIVE_UP_MS = 60000
+local EQUIP_DELAY_SEC = 1
+local SPOT_RADII = { 4, 5, 3, 6 }
+local SPOT_DIRECTIONS = 8
+local SPOT_MAX_DY = 2
+
+local first_update_at = nil
+local next_check = 0
+
+function read_config()
+	local ini = ini_file(MODE_LTX)
+	return {
+		kit = zch_test.parse_kit(ini:r_string_ex("start", "kit")),
+		keep = zch_test.parse_list(ini:r_string_ex("start", "keep") or ""),
+		money = ini:r_float_ex("start", "money") or 0,
+	}
+end
+
+function is_pending()
+	return zch_main.is_active() and zch_main.state().start_pending == true
+end
+
+-- Точка у костра хайдаута, лицом к огню; nil и причина, если пока нельзя.
+function spawn_point()
+	local h = zch_encounters.hideout()
+	local smart = h.smart and SIMBOARD.smarts_by_names[h.smart]
+	if not smart then
+		return nil, "hideout smart not found: " .. tostring(h.smart)
+	end
+	if alife():level_name(game_graph():vertex(smart.m_game_vertex_id):level_id()) ~= level.name() then
+		return nil, "not on the hideout level"
+	end
+	local center = zch_portal.hideout_center(h, smart)
+	if not center then
+		return nil, "hideout campfire not online yet"
+	end
+	local p = zch_portal.pick_near(center, smart.m_game_vertex_id, SPOT_RADII, SPOT_DIRECTIONS, SPOT_MAX_DY)
+	if not p then
+		return nil, "no free spot near the campfire"
+	end
+	p.yaw = -vector():set(center.x - p.x, 0, center.z - p.z):getH()
+	return p
+end
+
+-- Инвентарь -> стартовый комплект. Возвращает число удалённых и выданных предметов.
+function give_start_kit(cfg)
+	local removed = zch_test.clear_inventory(cfg.keep)
+	local ids = zch_test.give_kit(cfg.kit)
+	db.actor:give_money(cfg.money - db.actor:money())
+	CreateTimeEvent("zch_start", "equip", EQUIP_DELAY_SEC, function()
+		zch_test.equip(ids)
+		return true
+	end)
+	return removed, #ids
+end
+
+local function finish(point)
+	zch_main.state().start_pending = nil
+	if point then
+		zch_travel.teleport_in_level(point)
+	end
+	local removed, given = give_start_kit(read_config())
+	zch_main.log("new game start: %s, inventory cleared=%d, kit items=%d, money=%d",
+		point and zch_travel.format_point(point) or "no campfire spot (kit only)", removed, given, db.actor:money())
+end
+
+local function actor_on_update()
+	local now = time_global()
+	if now < next_check then
+		return
+	end
+	next_check = now + CHECK_PERIOD_MS
+	if not is_pending() then
+		return
+	end
+	first_update_at = first_update_at or now
+	if now - first_update_at < START_DELAY_MS or zch_travel.is_busy() then
+		return
+	end
+	local point, why = spawn_point()
+	if point then
+		finish(point)
+	elseif now - first_update_at >= START_GIVE_UP_MS then
+		zch_main.log("! new game start: %s", why)
+		finish(nil)
+	end
+end
+
+local function on_game_load()
+	first_update_at = nil
+	next_check = 0
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("on_game_load", on_game_load)
+end

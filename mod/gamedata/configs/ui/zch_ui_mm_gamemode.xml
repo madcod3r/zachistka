@@ -1,0 +1,12 @@
+<w>
+	<main_dialog>
+		<options>
+			<cap_check_zch_mode x="100" y="120" width="40" height="20" stretch="1">
+				<text r="170" g="170" b="170" font="letterica16" align="l" vert_align="c">st_cap_check_zch_mode</text>
+			</cap_check_zch_mode>
+			<check_zch_mode x="60" y="119" width="35" height="23" stretch="1">
+				<texture>ui_inGame2_checkbox</texture>
+			</check_zch_mode>
+		</options>
+	</main_dialog>
+</w>

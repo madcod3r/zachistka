@@ -220,9 +220,15 @@ local function consume_config_flag()
 		log("! marshal unavailable: mode state will not be saved")
 		return
 	end
-	enable("new game")
 	axr_main.config:w_value(CONFIG_SECTION, CONFIG_KEY)
 	axr_main.config:save()
+	-- Галочки взаимоисключающие, но флаг Soulslike может остаться в конфиге от прошлой игры.
+	if IsSoulslikeMode and IsSoulslikeMode() then
+		log("! Soulslike mode is active in this game: Zachistka NOT enabled")
+		return
+	end
+	enable("new game")
+	state().start_pending = true   -- старт у костра и комплект выдаст zch_start
 end
 
 -------------------------------------------------------------------------------

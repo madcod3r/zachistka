@@ -1,0 +1,151 @@
+--[[
+	Зачистка (zch) — галочка режима в меню «Новая игра» (шаг 1.1).
+
+	Обёртки ui_mm_faction_select.UINewGame (тот же приём, что у Soulslike Gamemode):
+	  • Main_Controls — после всех чужих обёрток (скрипты грузятся по алфавиту, zch_* последний)
+	    ставим галочку под самой нижней видимой галочкой меню; «No Extra Gamemode Options» уводит
+	    лишние за экран (x > HIDDEN_X), их не считаем;
+	  • Main_CallBacks — клик по нашей галочке и по конфликтующим (Ironman, Soulslike, Azazel, Warfare);
+	  • OnStartGame — при включённой галочке: фракция Одиночки, старт «Деревня новичков», конфликтующие
+	    режимы сняты; флаг new_game_zch_mode пишется в axr_main.config до старта (его переносит в сейв
+	    zch_main при первой загрузке).
+	Подсказка при наведении — стандартная: ck_states["ck_zch_mode"] → st_mm_ck_zch_mode_desc.
+]]
+
+local XML_FILE = "zch_ui_mm_gamemode.xml"
+local CK = "ck_zch_mode"
+local CK_ID = "check_zch_mode"
+local CONFIG_SECTION = "character_creation"
+local CONFIG_KEY = "new_game_zch_mode"
+
+START_FACTION = "stalker"
+START_MAP = "rookie_village"
+
+-- Галочки, которые наша снимает (и которые снимают нашу): поле окна -> id для AddCallback.
+CONFLICTS = {
+	ck_hardcore = "check_hardcore",
+	ck_soulslike_mode = "check_soulslike_mode",
+	ck_azazel_mode = "check_azazel_mode",
+	ck_warfare = "check_warfare",
+}
+
+-- Галочки меню, под которыми ищем свободное место.
+local LAYOUT_CHECKS = { "ck_story", "ck_routes", "ck_hardcore", "ck_conditions", "ck_soulslike_mode",
+	"ck_azazel_mode", "ck_survival", "ck_warfare", "ck_campfire" }
+local ROW_STEP = 25
+local CAPTION_DX = 40
+local HIDDEN_X = 1000
+
+local function set_check(self, name, value)
+	local ck = self[name]
+	if ck then
+		ck:SetCheck(value)
+		if self.ck_states then
+			self.ck_states[name] = false
+		end
+	end
+end
+
+local function is_checked(self)
+	return self[CK] ~= nil and self[CK]:GetCheck() == true
+end
+
+-- Самая нижняя видимая галочка меню: { x, y } или nil.
+function lowest_visible(self)
+	local best
+	for _, name in ipairs(LAYOUT_CHECKS) do
+		local ck = self[name]
+		if ck then
+			local pos = ck:GetWndPos()
+			if pos.x < HIDDEN_X and (not best or pos.y > best.y) then
+				best = { x = pos.x, y = pos.y }
+			end
+		end
+	end
+	return best
+end
+
+local function place(self)
+	local anchor = lowest_visible(self)
+	if not anchor then
+		return
+	end
+	self[CK]:SetWndPos(vector2():set(anchor.x, anchor.y + ROW_STEP))
+	self[CK .. "_cap"]:SetWndPos(vector2():set(anchor.x + CAPTION_DX, anchor.y + ROW_STEP + 1))
+end
+
+-- Включённый режим: снять конфликтующие режимы, выбрать фракцию старта.
+function apply_mode(self)
+	for name in pairs(CONFLICTS) do
+		set_check(self, name, false)
+	end
+	if self.selected_faction ~= START_FACTION and self.OnFactionSelect then
+		self:OnFactionSelect(START_FACTION)
+	end
+end
+
+local function patch(UI)
+	local base_controls = UI.Main_Controls
+	local base_callbacks = UI.Main_CallBacks
+	local base_start = UI.OnStartGame
+
+	function UI.Main_Controls(self, rand)
+		base_controls(self, rand)
+		local xml = CScriptXmlInit()
+		xml:ParseFile(XML_FILE)
+		self[CK .. "_cap"] = xml:InitStatic("main_dialog:options:cap_check_zch_mode", self.templ_options)
+		self[CK] = xml:InitCheck("main_dialog:options:check_zch_mode", self.templ_options)
+		self:Register(self[CK], CK_ID)
+		place(self)
+		if self.ck_states then
+			self.ck_states[CK] = false
+		end
+	end
+
+	function UI.Main_CallBacks(self)
+		base_callbacks(self)
+		self:AddCallback(CK_ID, ui_events.BUTTON_CLICKED, self.OnCheckSetZch, self)
+		for _, id in pairs(CONFLICTS) do
+			self:AddCallback(id, ui_events.BUTTON_CLICKED, self.OnZchConflictClicked, self)
+		end
+	end
+
+	function UI.OnCheckSetZch(self)
+		if self.access and is_checked(self) then
+			apply_mode(self)
+		end
+	end
+
+	function UI.OnZchConflictClicked(self)
+		if not self.access then
+			return
+		end
+		for name in pairs(CONFLICTS) do
+			if self[name] and self[name]:GetCheck() then
+				set_check(self, CK, false)
+				return
+			end
+		end
+	end
+
+	function UI.OnStartGame(self)
+		if self.access and axr_main and axr_main.config then
+			if is_checked(self) then
+				apply_mode(self)
+				self.selected_faction = START_FACTION
+				self.selected_map = START_MAP
+				axr_main.config:w_value(CONFIG_SECTION, CONFIG_KEY, true)
+			else
+				axr_main.config:w_value(CONFIG_SECTION, CONFIG_KEY)
+			end
+		end
+		return base_start(self)
+	end
+end
+
+local UI = ui_mm_faction_select and ui_mm_faction_select.UINewGame
+if UI and UI.Main_Controls and UI.OnStartGame then
+	patch(UI)
+else
+	printf("[zch] ! new game menu not found: mode checkbox not added")
+end
