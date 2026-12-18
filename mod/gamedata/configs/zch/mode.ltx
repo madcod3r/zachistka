@@ -10,6 +10,16 @@ money = 1500
 ; everything else (matches, bolts, detectors, batteries, food...) is removed. All slotted items get equipped.
 keep  = device_pda, device_torch, wpn_knife, itm_backpack
 
+; Free kit presets (MCM "Free kit"): used at the start and after death instead of [start] kit.
+[kit_pistol]
+kit = wpn_pm, ammo_9x18_fmj:2, bandage:3
+
+[kit_shotgun]
+kit = wpn_toz34_obrez, ammo_12x70_buck:2, bandage:3
+
+[kit_smg]
+kit = wpn_mp5, ammo_9x19_fmj:2, bandage:3
+
 [portal]
 ; Portal effect (particles.xr). Vanilla anomaly2\teleport_idle is barely visible in GAMMA (air distortion only).
 ; Try others in game: "zch portal fx 1|2|3" (anomaly_teleport, anomaly_spatial_bubble_idle, teleport_idle).

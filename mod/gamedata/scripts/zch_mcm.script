@@ -1,0 +1,84 @@
+--[[
+	Зачистка (zch) — настройки MCM (шаг 1.11, SPEC §MCM). Меню «Зачистка» (id zch).
+
+	Баланс (влияет на следующую высадку / следующую выдачу комплекта):
+	  enemy_mult    — множитель числа врагов энкаунтера (командир всегда один, остальные — по кругу
+	                  из состава; не меньше одного);
+	  rank_shift    — сдвиг ранга врагов (−2…+2 уровня секции NPC);
+	  kit           — бесплатный комплект (старт и смерть): секция kit_<значение> в zch\mode.ltx;
+	  rollback_death — откат на сейв после контакта = смерть (выкл — только сообщение, SPEC §3.8).
+	Отладка: подробный лог; кнопки «мгновенная зачистка» и «к энкаунтеру» (только в режиме, на уровне).
+
+	Без MCM — значения по умолчанию (defaults). get(key) — значение настройки.
+]]
+
+local MENU = "zch"
+
+defaults = {
+	enemy_mult = 1.0,
+	rank_shift = 0,
+	kit = "pistol",
+	rollback_death = true,
+	debug_log = true,
+}
+
+KITS = { "pistol", "shotgun", "smg" }
+
+function get(key)
+	if ui_mcm and ui_mcm.get then
+		local ok, v = pcall(ui_mcm.get, MENU .. "/" .. key)
+		if ok and v ~= nil then
+			return v
+		end
+	end
+	return defaults[key]
+end
+
+---------------------------------------------------------------- кнопки отладки
+
+local function in_mode()
+	return level.present() and zch_main.is_active()
+end
+
+local function btn_clear()
+	local n = zch_fight.kill_all("mcm")
+	actor_menu.set_msg(1, "zch: " .. (n and ("killed " .. n) or "no fight"), 4)
+end
+
+local function btn_to_encounter()
+	local err = zch_fight.go_to_encounter()
+	actor_menu.set_msg(1, "zch: " .. (err or "teleport"), 4)
+end
+
+---------------------------------------------------------------- меню
+
+function on_mcm_load()
+	local kits = {}
+	for _, k in ipairs(KITS) do
+		kits[#kits + 1] = { k, "zch_kit_" .. k }
+	end
+	return { id = MENU, sh = true, gr = {
+		{ id = "title", type = "slide", link = "ui_options_slider_player", text = "ui_mcm_menu_zch", size = { 512, 50 }, spacing = 20 },
+		{ id = "enemy_mult", type = "track", val = 2, min = 0.5, max = 2, step = 0.1, prec = 1, def = defaults.enemy_mult },
+		{ id = "rank_shift", type = "track", val = 2, min = -2, max = 2, step = 1, def = defaults.rank_shift },
+		{ id = "kit", type = "list", val = 0, content = kits, def = defaults.kit },
+		{ id = "rollback_death", type = "check", val = 1, def = defaults.rollback_death },
+		{ id = "line_debug", type = "line" },
+		{ id = "debug_log", type = "check", val = 1, def = defaults.debug_log },
+		{ id = "btn_clear", type = "button", functor = { btn_clear }, precondition = { in_mode } },
+		{ id = "btn_to_encounter", type = "button", functor = { btn_to_encounter }, precondition = { in_mode } },
+	} }
+end
+
+local function apply_options()
+	zch_main.set_debug(get("debug_log") == true)
+end
+
+local function on_option_change()
+	apply_options()
+end
+
+function on_game_start()
+	RegisterScriptCallback("on_option_change", on_option_change)
+	RegisterScriptCallback("on_game_load", apply_options)
+end

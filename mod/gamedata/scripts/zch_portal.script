@@ -184,6 +184,81 @@ function pick_near(c, gvid, radii, directions, max_dy, need_sky)
 	return nil
 end
 
+---------------------------------------------------------------- высадка и возврат у энкаунтера
+
+-- Проверка в игре 2026-12-19: высадка АТП в 90 м от смарта (автоточки r90) — за кустами АТП не видно,
+-- портал возврата там же трудно найти. Высадка подтягивается ближе, возврат — у центра смарта.
+local LANDING_MAX = 60                         -- дальше — подтянуть
+local LANDING_DISTS = { 50, 45, 55, 40, 60, 35 }
+local LANDING_SNAP = 3
+local EYE = 1.6
+local TARGET_HEIGHT = 1.5
+local RETURN_RADII = { 6, 9, 12, 15, 18 }
+local RETURN_DIRECTIONS = 16
+local RETURN_MAX_DY = 4
+
+-- Видно ли центр c с точки p (луч от глаз до центра не задел статическую геометрию).
+function visible(p, c)
+	local from = vector():set(p.x, p.y + EYE, p.z)
+	local dir = vector():set(c.x - from.x, c.y + TARGET_HEIGHT - from.y, c.z - from.z)
+	local dist = dir:magnitude()
+	if dist < 1 then
+		return true
+	end
+	local pick = ray_pick()
+	pick:set_position(from)
+	pick:set_direction(dir:normalize())
+	pick:set_flags(RQ_STATIC)
+	pick:set_range(dist)
+	return not pick:query()
+end
+
+-- Точка высадки: entry из конфига; если она дальше LANDING_MAX от смарта — вершина сетки на том же
+-- направлении ближе (сначала с видом на центр, иначе первая найденная). Только на текущем уровне.
+function landing_point(entry, smart)
+	if not (entry and smart) or (entry.level and entry.level ~= level.name()) then
+		return entry
+	end
+	local c = smart.position
+	local dx, dz = entry.x - c.x, entry.z - c.z
+	local d = math.sqrt(dx * dx + dz * dz)
+	if d <= LANDING_MAX then
+		return entry
+	end
+	local fallback
+	for _, r in ipairs(LANDING_DISTS) do
+		local k = r / d
+		local want = vector():set(c.x + dx * k, c.y + (entry.y - c.y) * k, c.z + dz * k)
+		local lvid = level.vertex_id(want)
+		if lvid and lvid < NO_VERTEX then
+			local v = level.vertex_position(lvid)
+			if flat_dist(v, want) <= LANDING_SNAP then
+				local p = { x = v.x, y = v.y, z = v.z, yaw = entry.yaw, lvid = lvid, gvid = entry.gvid,
+					level = entry.level or level.name() }
+				if visible(p, c) then
+					return p
+				end
+				fallback = fallback or p
+			end
+		end
+	end
+	return fallback or entry
+end
+
+-- Портал возврата у центра смарта энкаунтера (под открытым небом, иначе любая вершина рядом) или nil.
+function return_point(smart_name)
+	local smart = SIMBOARD and SIMBOARD.smarts_by_names[smart_name]
+	if not smart then
+		return nil
+	end
+	if alife():level_name(game_graph():vertex(smart.m_game_vertex_id):level_id()) ~= level.name() then
+		return nil
+	end
+	local c, gvid = smart.position, smart.m_game_vertex_id
+	return pick_near(c, gvid, RETURN_RADII, RETURN_DIRECTIONS, RETURN_MAX_DY, true)
+		or pick_near(c, gvid, RETURN_RADII, RETURN_DIRECTIONS, RETURN_MAX_DY)
+end
+
 -- Точка портала в хайдауте: из конфига, иначе запомненная, иначе автовыбор (на уровне хайдаута).
 -- Возвращает точку или nil и текст ошибки.
 function hideout_point()

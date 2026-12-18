@@ -117,4 +117,61 @@
 	<string id="st_zch_death_lost_more">
 		<text>ещё предметов: %d</text>
 	</string>
+	<string id="ui_mcm_menu_zch">
+		<text>Зачистка</text>
+	</string>
+	<string id="ui_mcm_zch_enemy_mult">
+		<text>Множитель числа врагов</text>
+	</string>
+	<string id="ui_mcm_zch_enemy_mult_desc">
+		<text>Сколько врагов в энкаунтере относительно его состава. Командир всегда один. Действует со следующей высадки.</text>
+	</string>
+	<string id="ui_mcm_zch_rank_shift">
+		<text>Сдвиг ранга врагов</text>
+	</string>
+	<string id="ui_mcm_zch_rank_shift_desc">
+		<text>Повышает или понижает ранг (меткость, живучесть) врагов энкаунтера на 1–2 уровня. Действует со следующей высадки.</text>
+	</string>
+	<string id="ui_mcm_zch_kit">
+		<text>Бесплатный комплект</text>
+	</string>
+	<string id="ui_mcm_zch_kit_desc">
+		<text>Что выдаётся в начале забега и после каждой смерти.</text>
+	</string>
+	<string id="ui_mcm_lst_zch_kit_pistol">
+		<text>Пистолет ПМ</text>
+	</string>
+	<string id="ui_mcm_lst_zch_kit_shotgun">
+		<text>Обрез</text>
+	</string>
+	<string id="ui_mcm_lst_zch_kit_smg">
+		<text>MP5</text>
+	</string>
+	<string id="ui_mcm_zch_rollback_death">
+		<text>Загрузка после контакта = смерть</text>
+	</string>
+	<string id="ui_mcm_zch_rollback_death_desc">
+		<text>Загрузка сейва, сделанного до начала боя (и вылет игры посреди боя), считается смертью. Выкл — только сообщение.</text>
+	</string>
+	<string id="ui_mcm_zch_debug_log">
+		<text>Подробный лог</text>
+	</string>
+	<string id="ui_mcm_zch_debug_log_desc">
+		<text>Дополнительные строки [zch] в логе игры для отладки.</text>
+	</string>
+	<string id="ui_mcm_zch_btn_clear">
+		<text>Отладка: зачистить энкаунтер сейчас</text>
+	</string>
+	<string id="ui_mcm_zch_btn_clear_desc">
+		<text>Убивает всех врагов текущего боя.</text>
+	</string>
+	<string id="ui_mcm_zch_btn_to_encounter">
+		<text>Отладка: к энкаунтеру</text>
+	</string>
+	<string id="ui_mcm_zch_btn_to_encounter_desc">
+		<text>На первую точку высадки энкаунтера текущего задания.</text>
+	</string>
+	<string id="st_zch_rollback_free">
+		<text>Загружен сейв до начала боя. Без наказания (MCM).</text>
+	</string>
 </string_table>

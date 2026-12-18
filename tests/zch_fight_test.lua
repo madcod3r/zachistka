@@ -1,6 +1,9 @@
 -- Тест zch_fight (шаг 1.6) на заглушках движка. Запуск: lua5.1 tests/zch_fight_test.lua
 local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
 local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
+-- настройки MCM: без ui_mcm — значения по умолчанию
+zch_mcm = setmetatable({}, { __index = _G })
+setfenv(assert(loadfile(SCRIPTS .. "/zch_mcm.script")), zch_mcm)()
 local CONFIGS = ROOT .. "/mod/gamedata/configs"
 local function engine_fmt(fmt, ...) local p, i = { ... }, 0; return (tostring(fmt):gsub("%%s", function() i = i + 1; return tostring(p[i]) end)) end
 local logged = {}
@@ -115,6 +118,7 @@ local arrive_handlers = {}
 zch_portal = { on_enter = function(fn) portal_handlers[#portal_handlers + 1] = fn end,
 	on_arrive = function(fn) arrive_handlers[#arrive_handlers + 1] = fn end,
 	hideout_point = function() return HOME end,
+	return_point = function(name) return RETURN_POINTS and RETURN_POINTS[name] end,
 	open = function(at, target, kind) opened = { at = at, target = target, kind = kind } end }
 local task
 zch_task = { current = function() return task end,
@@ -236,4 +240,34 @@ assert(f and f.group == "farm" and f.landing == LANDING and zch_encounters.statu
 -- зачистка: портал возврата в точке высадки
 for id in pairs(f.npcs) do objects[id].alive_flag = false; fire("npc_on_death_callback", { id = function() return id end }, nil) end
 assert(opened.at == LANDING and opened.kind == "back")
+-- у центра смарта нашлось место — портал возврата там, а не в точке высадки
+RETURN_POINTS = { esc_smart_terrain_5_9 = { x = 7, y = 7, z = 7 } }
+assert(zch_fight.start("elevator"))
+for id in pairs(zch_fight.current().npcs) do objects[id].alive_flag = false; fire("npc_on_death_callback", { id = function() return id end }, nil) end
+assert(opened.at == RETURN_POINTS.esc_smart_terrain_5_9)
+RETURN_POINTS = nil
+-- MCM «зачистить сейчас»: онлайн — kill (смерть через колбэк), офлайн — сразу отметка
+task = nil
+assert(zch_fight.kill_all("t") == nil, "no fight")
+assert(zch_fight.start("khutor") == 4)
+f = zch_fight.current()
+local killed = {}
+level.object_by_id = function(id)
+	if id % 2 == 0 then
+		return { alive = function() return true end, kill = function(self, who)
+			killed[#killed + 1] = id; objects[id].alive_flag = false
+			fire("npc_on_death_callback", { id = function() return id end }, who) end }
+	end
+end
+assert(zch_fight.kill_all("t") == 4 and f.cleared and zch_encounters.status("khutor") == "cleared" and #killed > 0)
+
+-- MCM: множитель числа врагов и сдвиг ранга
+local comp = { { role = "assault" }, { role = "sniper" }, { role = "commander" } }
+local function roles(l) local r = {} for _, n in ipairs(l) do r[#r + 1] = n.role end return table.concat(r, ",") end
+assert(roles(zch_fight.scaled_npcs(comp, 1)) == "assault,sniper,commander")
+assert(roles(zch_fight.scaled_npcs(comp, 2)) == "assault,sniper,assault,sniper,commander")
+assert(roles(zch_fight.scaled_npcs(comp, 0.5)) == "assault,commander")
+assert(roles(zch_fight.scaled_npcs({ { role = "assault" } }, 0.1)) == "assault", "at least one")
+assert(zch_fight.npc_section("bandit", "trainee", 2) == "zch_enc_bandit_3")
+assert(zch_fight.npc_section("bandit", "master", 1) == "zch_enc_bandit_4" and zch_fight.npc_section("bandit", "novice", -2) == "zch_enc_bandit_0")
 print("ALL OK")

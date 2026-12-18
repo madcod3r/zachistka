@@ -2,6 +2,9 @@
 -- Запуск: lua5.1 tests/zch_start_test.lua
 local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
 local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
+-- настройки MCM: без ui_mcm — значения по умолчанию
+zch_mcm = setmetatable({}, { __index = _G })
+setfenv(assert(loadfile(SCRIPTS .. "/zch_mcm.script")), zch_mcm)()
 local CONFIGS = ROOT .. "/mod/gamedata/configs"
 local function engine_fmt(fmt, ...) local p, i = { ... }, 0; return (tostring(fmt):gsub("%%s", function() i = i + 1; return tostring(p[i]) end)) end
 local logged = {}
@@ -242,11 +245,13 @@ assert(log_has("new game start"))
 -- повторно не стартует
 tp = nil; now = 9000; fire("actor_on_update"); assert(tp == nil)
 
--- игра поставила игрока у костра (своя стартовая точка) -> без переноса, только поворот к огню
+-- игра поставила игрока у костра (своя стартовая точка) -> без переноса и без поворота
+-- (взгляд на огонь задан при появлении; игрок мог уже повести мышью)
 zch_main.state().start_pending = true
+turned = nil
 actor_pos = vector():set(fire_pos.x + 5, fire_pos.y, fire_pos.z)
 fire("on_game_load"); now = 30000; fire("actor_on_update"); now = 34000; fire("actor_on_update")
-assert(tp == nil and turned ~= nil and zch_main.state().start_pending == nil, "no teleport near the fire")
+assert(tp == nil and turned == nil and zch_main.state().start_pending == nil, "no teleport, no turn near the fire")
 assert(log_has("already at the campfire"))
 
 -- костра нет -> ждём, потом выдаём комплект без переноса

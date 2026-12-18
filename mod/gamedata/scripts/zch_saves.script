@@ -151,7 +151,10 @@ local function punish_rollback()
 	zch_main.log("! rollback after contact: loaded save #%s, mark #%s (%s)",
 		tostring(zch_main.state().save_seq), tostring(mark.seq), tostring(mark.encounter))
 	clear_contact("rollback")
-	if zch_death and zch_death.on_rollback then
+	if zch_mcm.get("rollback_death") == false then
+		zch_main.log("rollback is not punished (MCM)")
+		actor_menu.set_msg(1, game.translate_string("st_zch_rollback_free"), BLOCK_MSG_SEC)
+	elseif zch_death and zch_death.on_rollback then
 		zch_death.on_rollback(mark)
 	else
 		actor_menu.set_msg(1, game.translate_string("st_zch_rollback"), BLOCK_MSG_SEC)

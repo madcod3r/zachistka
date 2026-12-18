@@ -113,6 +113,11 @@ function log(fmt, ...)
 	emit(LOG_PREFIX .. format(fmt, ...))
 end
 
+-- MCM «подробный лог».
+function set_debug(on)
+	debug_logging = on and true or false
+end
+
 function dbg(fmt, ...)
 	if debug_logging then
 		emit(LOG_PREFIX .. "[dbg] " .. format(fmt, ...))

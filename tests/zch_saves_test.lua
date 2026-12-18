@@ -1,5 +1,8 @@
 -- Тест zch_saves (сохранения режима) на заглушках движка. Запуск: lua5.1 tests/zch_saves_test.lua
 local SCRIPTS = (arg and arg[0]:match("^(.*)/tests/") or ".") .. "/mod/gamedata/scripts"
+-- настройки MCM: без ui_mcm — значения по умолчанию
+zch_mcm = setmetatable({}, { __index = _G })
+setfenv(assert(loadfile(SCRIPTS .. "/zch_mcm.script")), zch_mcm)()
 local function engine_fmt(fmt, ...) local p, i = { ... }, 0; return (tostring(fmt):gsub("%%s", function() i = i + 1; return tostring(p[i]) end)) end
 function printf(fmt, ...) print(engine_fmt(fmt, ...)) end
 USE_MARSHAL = true; DEV_DEBUG = true

@@ -26,6 +26,11 @@ function choose(group, index)
 	if not at then
 		return err
 	end
+	local landing = zch_portal.landing_point(target, SIMBOARD.smarts_by_names[enc.smart])
+	if landing ~= target then
+		zch_main.log("landing %s.%d moved closer: %s", group, index or 1, zch_travel.format_point(landing))
+		target = landing
+	end
 	zch_portal.open(at, target, "out")
 	zch_task.give(group)
 	return nil

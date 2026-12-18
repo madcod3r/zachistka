@@ -117,4 +117,61 @@
 	<string id="st_zch_death_lost_more">
 		<text>%d more items</text>
 	</string>
+	<string id="ui_mcm_menu_zch">
+		<text>Clear-out</text>
+	</string>
+	<string id="ui_mcm_zch_enemy_mult">
+		<text>Enemy count multiplier</text>
+	</string>
+	<string id="ui_mcm_zch_enemy_mult_desc">
+		<text>How many enemies an encounter has, relative to its composition. The commander is always one. Applies from the next landing.</text>
+	</string>
+	<string id="ui_mcm_zch_rank_shift">
+		<text>Enemy rank shift</text>
+	</string>
+	<string id="ui_mcm_zch_rank_shift_desc">
+		<text>Raises or lowers the rank (accuracy, toughness) of encounter enemies by up to 2 levels. Applies from the next landing.</text>
+	</string>
+	<string id="ui_mcm_zch_kit">
+		<text>Free kit</text>
+	</string>
+	<string id="ui_mcm_zch_kit_desc">
+		<text>What you get at the start of a run and after each death.</text>
+	</string>
+	<string id="ui_mcm_lst_zch_kit_pistol">
+		<text>PM pistol</text>
+	</string>
+	<string id="ui_mcm_lst_zch_kit_shotgun">
+		<text>Sawn-off shotgun</text>
+	</string>
+	<string id="ui_mcm_lst_zch_kit_smg">
+		<text>MP5</text>
+	</string>
+	<string id="ui_mcm_zch_rollback_death">
+		<text>Loading after contact = death</text>
+	</string>
+	<string id="ui_mcm_zch_rollback_death_desc">
+		<text>Loading a save made before the fight started (or a crash in the middle of a fight) counts as death. Off: only a message.</text>
+	</string>
+	<string id="ui_mcm_zch_debug_log">
+		<text>Detailed log</text>
+	</string>
+	<string id="ui_mcm_zch_debug_log_desc">
+		<text>Extra [zch] lines in the game log for debugging.</text>
+	</string>
+	<string id="ui_mcm_zch_btn_clear">
+		<text>Debug: clear the encounter now</text>
+	</string>
+	<string id="ui_mcm_zch_btn_clear_desc">
+		<text>Kills all enemies of the current fight.</text>
+	</string>
+	<string id="ui_mcm_zch_btn_to_encounter">
+		<text>Debug: teleport to the encounter</text>
+	</string>
+	<string id="ui_mcm_zch_btn_to_encounter_desc">
+		<text>To the first landing point of the current task encounter.</text>
+	</string>
+	<string id="st_zch_rollback_free">
+		<text>You loaded a save from before the fight. Not punished (MCM).</text>
+	</string>
 </string_table>

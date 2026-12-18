@@ -34,7 +34,9 @@ local next_check = 0
 function read_config()
 	local ini = ini_file(MODE_LTX)
 	return {
-		kit = zch_test.parse_kit(ini:r_string_ex("start", "kit")),
+		-- комплект: секция kit_<MCM kit> (pistol, shotgun, smg), иначе [start] kit
+		kit = zch_test.parse_kit(ini:r_string_ex("kit_" .. tostring(zch_mcm.get("kit")), "kit")
+			or ini:r_string_ex("start", "kit")),
 		keep = zch_test.parse_list(ini:r_string_ex("start", "keep") or ""),
 		money = ini:r_float_ex("start", "money") or 0,
 	}
@@ -100,9 +102,9 @@ local function finish(point)
 	local moved = false
 	if point then
 		local pos = db.actor:position()
-		if pos:distance_to(point.center) <= START_NEAR_M then
-			db.actor:set_actor_direction(-vector():set(point.center.x - pos.x, 0, point.center.z - pos.z):getH())
-		else
+		-- уже у костра: взгляд на огонь задан при появлении (wrap_change_level); здесь не поворачиваем —
+		-- игрок мог уже повести мышью (проверка 2026-12-19: доворот через секунду заметен)
+		if pos:distance_to(point.center) > START_NEAR_M then
 			zch_travel.teleport_in_level(point)
 			moved = true
 		end
