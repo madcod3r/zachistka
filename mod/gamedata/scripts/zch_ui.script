@@ -2,7 +2,7 @@
 	Зачистка (zch) — окно «Энкаунтеры» (шаг 0.10, прототип).
 
 	Слева — энкаунтеры зоны, справа — точки высадки выбранного. «Открыть портал» открывает портал
-	перед игроком (место портала в хайдауте — этап 1) и выдаёт задание «Зачистить: …».
+	в постоянном месте хайдаута (zch_portal.hideout_point) и выдаёт задание «Зачистить: …».
 	Окно открывает `zch ui` (отладка); клавиша — через MCM на этапе 1.
 ]]
 
@@ -12,7 +12,7 @@ local SELECTED_MARK = "> "
 
 GUI = nil
 
--- Выбрать энкаунтер и точку: портал перед игроком + задание. Возвращает текст ошибки или nil.
+-- Выбрать энкаунтер и точку: портал в хайдауте + задание. Возвращает текст ошибки или nil.
 function choose(group, index)
 	local enc = zch_encounters.get(group)
 	if not enc then
@@ -22,7 +22,11 @@ function choose(group, index)
 	if not target then
 		return "no landing point " .. tostring(index) .. " for " .. group
 	end
-	zch_portal.open(zch_portal.point_in_front(), target, "out")
+	local at, err = zch_portal.hideout_point()
+	if not at then
+		return err
+	end
+	zch_portal.open(at, target, "out")
 	zch_task.give(group)
 	return nil
 end

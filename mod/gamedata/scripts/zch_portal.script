@@ -7,8 +7,9 @@
 
 	Вход: игрок подошёл ближе ENTER_RADIUS → звук срабатывания → портал закрывается →
 	zch_travel.travel(цель) (затемнение, телепорт). Обработчики входа — on_enter(fn).
-	Портал «взводится», только когда игрок хотя бы раз оказался вне радиуса: открытый под ногами
-	портал не срабатывает сразу (проверка в игре 2026-12-18 — сработал в ту же секунду).
+	Портал «взводится», только когда игрок хотя бы раз оказался вне радиуса: если игрок стоит на месте
+	портала, тот не срабатывает сразу (проверка в игре 2026-12-18 — сработал в ту же секунду).
+	Место портала в хайдауте постоянное — hideout_point() (решение автора 2026-12-18).
 ]]
 
 local PARTICLES = "anomaly2\\teleport_idle"
@@ -17,8 +18,6 @@ local SOUND_WORK = "anomaly\\teleport_work_2"
 local MARKER_SECTION = "space_restrictor"
 ENTER_RADIUS = 1.5
 local ENTER_HEIGHT = 2.5
-local FRONT_DISTANCES = { 4, 6, 3 }   -- м перед игроком, по очереди
-local MIN_ACTOR_DISTANCE = ENTER_RADIUS + 1.5
 local MAX_SNAP_DIST = 1.5
 local CHECK_PERIOD_MS = 200
 local NO_VERTEX = 4294967295
@@ -83,29 +82,58 @@ local function flat_dist(a, b)
 	return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
 end
 
--- Точка перед игроком: высота и lvid — с навигационной сетки, если её вершина рядом с расчётной
--- точкой. Не ближе MIN_ACTOR_DISTANCE к игроку; не нашлось — точка на 4 м без сетки (lvid игрока).
-function point_in_front()
-	local here = zch_travel.capture_actor_point()
-	local dir = device().cam_dir
-	local flat = vector():set(dir.x, 0, dir.z)
-	if flat:magnitude() < 0.01 then
-		flat = vector():set(0, 0, 1)
-	end
-	flat:normalize()
-	for _, d in ipairs(FRONT_DISTANCES) do
-		local want = vector():set(here.x + flat.x * d, here.y, here.z + flat.z * d)
-		local lvid = level.vertex_id(want)
-		if lvid and lvid < NO_VERTEX then
-			local p = level.vertex_position(lvid)
-			if flat_dist(p, want) <= MAX_SNAP_DIST and flat_dist(p, here) >= MIN_ACTOR_DISTANCE then
-				return { x = p.x, y = p.y, z = p.z, yaw = here.yaw, lvid = lvid, gvid = here.gvid, level = here.level }
+---------------------------------------------------------------- место портала в хайдауте
+
+local HIDEOUT_RADII = { 12, 10, 14 }
+local HIDEOUT_DIRECTIONS = 8
+local HIDEOUT_MAX_DY = 3
+
+-- Автовыбор: первая вершина сетки на 10-14 м от центра смарта (по кругу с севера), почти на той же
+-- высоте. Результат детерминирован, но считать можно только на уровне хайдаута, поэтому он
+-- запоминается в сейве (state().hideout_portal).
+local function pick_near(smart)
+	local c = smart.position
+	for _, r in ipairs(HIDEOUT_RADII) do
+		for k = 0, HIDEOUT_DIRECTIONS - 1 do
+			local a = math.rad(360 * k / HIDEOUT_DIRECTIONS)
+			local want = vector():set(c.x + math.sin(a) * r, c.y, c.z + math.cos(a) * r)
+			local lvid = level.vertex_id(want)
+			if lvid and lvid < NO_VERTEX then
+				local p = level.vertex_position(lvid)
+				if flat_dist(p, want) <= MAX_SNAP_DIST and math.abs(p.y - c.y) <= HIDEOUT_MAX_DY then
+					return { x = p.x, y = p.y, z = p.z, yaw = 0, lvid = lvid, gvid = smart.m_game_vertex_id,
+						level = level.name() }
+				end
 			end
 		end
 	end
-	local d = FRONT_DISTANCES[1]
-	return { x = here.x + flat.x * d, y = here.y, z = here.z + flat.z * d, yaw = here.yaw, lvid = here.lvid,
-		gvid = here.gvid, level = here.level }
+	return nil
+end
+
+-- Точка портала в хайдауте: из конфига, иначе запомненная, иначе автовыбор (на уровне хайдаута).
+-- Возвращает точку или nil и текст ошибки.
+function hideout_point()
+	local h = zch_encounters.hideout()
+	if h.portal then
+		return h.portal
+	end
+	if st().hideout_portal then
+		return st().hideout_portal
+	end
+	local smart = h.smart and SIMBOARD.smarts_by_names[h.smart]
+	if not smart then
+		return nil, "hideout smart not found: " .. tostring(h.smart)
+	end
+	if alife():level_name(game_graph():vertex(smart.m_game_vertex_id):level_id()) ~= level.name() then
+		return nil, "go to the hideout level first"
+	end
+	local p = pick_near(smart)
+	if not p then
+		return nil, "no place for the portal near " .. h.smart
+	end
+	st().hideout_portal = p
+	zch_main.log("hideout portal point picked: %s", zch_travel.format_point(p))
+	return p
 end
 
 -- Закрыть портал (эффекты, метка, состояние).

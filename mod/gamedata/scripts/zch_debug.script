@@ -34,7 +34,7 @@
 	  zch spot auto       — подобрать точки высадки энкаунтеров текущего уровня (docs/escape_smarts.md)
 	  zch spot go ключ    — перейти в записанную точку (например atp.entry.1)
 	  zch ui              — окно «Энкаунтеры» (откроется после закрытия меню отладки)
-	  zch portal группа [n] — портал перед игроком на точку n энкаунтера + задание (как кнопка в окне)
+	  zch portal группа [n] — портал в хайдауте на точку n энкаунтера + задание (как кнопка в окне)
 	  zch portal close | info — закрыть портал / где он и куда ведёт
 	  zch task complete | fail | info — закрыть задание «Зачистить» / показать его
 	  zch test имя [nokit] — сценарий боя из configs\zch\test_scenarios.ltx (например, atp)
@@ -447,7 +447,7 @@ function subcommands.portal(args)
 	if err then
 		return "zch portal: " .. err
 	end
-	return "zch portal := opened in front of you -> " .. first .. " point " .. (tonumber(args[2]) or 1)
+	return "zch portal := opened in the hideout -> " .. first .. " point " .. (tonumber(args[2]) or 1)
 end
 
 function subcommands.task(args)

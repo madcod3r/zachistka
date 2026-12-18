@@ -71,6 +71,12 @@ local function load_all()
 	return { list = list, by_group = by_group }
 end
 
+-- Хайдаут зоны: { smart, portal = точка или nil }.
+function hideout()
+	local f = ini()
+	return { smart = f:r_string_ex("hideout", "smart"), portal = parse_point(f:r_string_ex("hideout", "portal")) }
+end
+
 local function data()
 	if not cache then
 		cache = load_all()
