@@ -242,6 +242,22 @@ box) — на этапе 1 вместе с данными зоны.
 
 ---
 
+## После MVP — лавка Сидоровича у костра (отложено автором 2026-12-18)
+
+Идея: Сидорович не в бункере, а в уличной лавке рядом с костром Волка (без маскировочных сетей —
+их нет отдельными объектами). Найдено, из чего собирать (моды мебели GAMMA, ставятся `alife_create`
++ `se_obj.angle = vector():set(0, yaw, 0)`, как в `placeable_furniture.createObject`):
+- 349 Hideout Furniture Expansion: `placeable_counter_1` (прилавок, base_rotation -90), `placeable_table1`,
+  `placeable_table_2`, `placeable_shelf_1/2`, `placeable_chair`, `placeable_prop_ammo_box`, `placeable_lamp1/2`;
+- 385 Even More Hideout Furnitures: `placeable_barrel_metal`, `placeable_countertop`, `placeable_bidon`,
+  `placeable_gaz_balon`, `placeable_cabinet`, `placeable_radiola`, `placeable_fuel`.
+  Мод 245 (Aoldri) в профиле выключен — его факелы/лампы не брать.
+- Лампы мебели светят через `createLightData` мода — при своём спавне свет не включится сам.
+- Риски: анимации Сидоровича (класс `AI_TRD_S`, `mob_trader`, `desk_idle`) подогнаны под стол бункера;
+  переносить его можно только вне сети (`set_switch_offline` → `TeleportObject` → вернуть флаги).
+- Проверка — одной командой `zch test shop` (собрать лавку + перенести), `zch test shop clear`.
+- До этого торговец в MVP — Сидорович в бункере (в той же деревне).
+
 ## Этап 2 — v0.2 «Лут и экономика»
 1. `zch_tiers.ltx` T1–T2: оружие и броня GAMMA по тирам и ролям (составляется по конфигам сборки,
    скрипт-помощник выгружает список секций с классами/калибрами).
