@@ -1,0 +1,164 @@
+--[[
+	Зачистка (zch) — тиры снаряжения врагов (configs\zch\tiers.ltx), шаг 2.1. SPEC §3.2, §3.14.
+
+	Тир n — секция [tier_n] (n = 1..MAX_TIER). Ключи:
+	  pistol, smg, shotgun, rifle, mg, sniper — оружие по классам;
+	  outfit_any — броня для любой фракции, outfit_<фракция> — только для неё;
+	  helmet — шлемы и маски.
+	Значение — секции через запятую.
+
+	Загрузка с проверкой: секция, которой нет в игре, повтор, неизвестный ключ или фракция — пропуск
+	и строка «! tiers: …» в логе (errors()), вместо вылета при раздаче снаряжения.
+
+	API (для zch_loot, шаг 2.2):
+	  weapons(n, class)   -> список секций (пустой, если нет);
+	  outfits(n, faction) -> броня фракции + общая (outfit_any);
+	  helmets(n)          -> шлемы;
+	  tiers()             -> номера тиров, которые есть в конфиге, по возрастанию.
+]]
+
+TIERS_LTX = "zch\\tiers.ltx"
+MAX_TIER = 5
+
+WEAPON_CLASSES = { pistol = true, smg = true, shotgun = true, rifle = true, mg = true, sniper = true }
+local ANY_FACTION = "any"
+
+local EMPTY = {}
+local cache = nil
+
+local function trim(v)
+	return (string.gsub(v or "", "^%s*(.-)%s*$", "%1"))
+end
+
+local function item_exists(sec)
+	return ini_sys ~= nil and ini_sys:section_exist(sec)
+end
+
+-- "a, b, c" -> список существующих секций без повторов; ошибки — через err.
+local function read_list(value, err, where)
+	local out, seen = {}, {}
+	for raw in string.gmatch(value or "", "[^,]+") do
+		local sec = trim(raw)
+		if sec ~= "" then
+			if seen[sec] then
+				err("%s: %s listed twice", where, sec)
+			elseif not item_exists(sec) then
+				err("%s: no item section %s", where, sec)
+			else
+				seen[sec] = true
+				out[#out + 1] = sec
+			end
+		end
+	end
+	return out
+end
+
+local function read_tier(f, n, err)
+	local section = "tier_" .. n
+	local tier = { n = n, weapons = {}, outfits = {}, helmets = {} }
+	for i = 0, f:line_count(section) - 1 do
+		local _, key, value = f:r_line_ex(section, i, "", "")
+		key = trim(key)
+		local where = section .. "." .. key
+		local faction = string.match(key, "^outfit_([%w_]+)$")
+		if WEAPON_CLASSES[key] then
+			tier.weapons[key] = read_list(value, err, where)
+		elseif faction then
+			if faction ~= ANY_FACTION and not (zch_encounters.FACTIONS and zch_encounters.FACTIONS[faction]) then
+				err("%s: unknown faction %s", where, faction)
+			else
+				tier.outfits[faction] = read_list(value, err, where)
+			end
+		elseif key == "helmet" then
+			tier.helmets = read_list(value, err, where)
+		elseif key ~= "" then
+			err("%s: unknown key", where)
+		end
+	end
+	return tier
+end
+
+local function load_all()
+	local f = ini_file(TIERS_LTX)
+	local by_n, order, errors = {}, {}, {}
+	local function err(fmt, ...)
+		local line = string.format(fmt, ...)
+		errors[#errors + 1] = line
+		zch_main.log("! tiers: %s", line)
+	end
+	for n = 1, MAX_TIER do
+		if f:section_exist("tier_" .. n) then
+			by_n[n] = read_tier(f, n, err)
+			order[#order + 1] = n
+		end
+	end
+	if #order == 0 then
+		err("no [tier_N] sections in %s", TIERS_LTX)
+	end
+	return { by_n = by_n, order = order, errors = errors }
+end
+
+local function data()
+	if not cache then
+		cache = load_all()
+	end
+	return cache
+end
+
+-- Сбросить кэш (после правки конфига — `zch tiers reload`).
+function reload()
+	cache = nil
+	return data()
+end
+
+function tiers()
+	return data().order
+end
+
+function weapons(n, class)
+	local t = data().by_n[n]
+	return t and t.weapons[class] or EMPTY
+end
+
+function outfits(n, faction)
+	local t = data().by_n[n]
+	if not t then
+		return EMPTY
+	end
+	local out = {}
+	for _, sec in ipairs(t.outfits[faction] or EMPTY) do
+		out[#out + 1] = sec
+	end
+	for _, sec in ipairs(t.outfits[ANY_FACTION] or EMPTY) do
+		out[#out + 1] = sec
+	end
+	return out
+end
+
+function helmets(n)
+	local t = data().by_n[n]
+	return t and t.helmets or EMPTY
+end
+
+function errors()
+	return data().errors
+end
+
+-- Сводка тира: "T1: pistol 11, smg 10, ...; outfits any 4, bandit 2; helmets 7".
+function summary(n)
+	local t = data().by_n[n]
+	if not t then
+		return string.format("T%d: none", n)
+	end
+	local w, o = {}, {}
+	for class in pairs(t.weapons) do
+		w[#w + 1] = string.format("%s %d", class, #t.weapons[class])
+	end
+	for faction in pairs(t.outfits) do
+		o[#o + 1] = string.format("%s %d", faction, #t.outfits[faction])
+	end
+	table.sort(w)
+	table.sort(o)
+	return string.format("T%d: %s; outfits %s; helmets %d", n, table.concat(w, ", "), table.concat(o, ", "),
+		#t.helmets)
+end

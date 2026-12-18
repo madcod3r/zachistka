@@ -1,0 +1,50 @@
+; Zachistka (zch): enemy gear by tier (SPEC 3.2, 3.14, step 2.1). Edited by hand, no code needed.
+;
+; Draft built by tools/arsenal.py tiers (2026-12-19), then tuned by hand:
+;   - weapons come only from GAMMA's random NPC loadouts (mod 437), so quest, reward and unique
+;     variants (_nimble, _custom, _isg ...) stay out;
+;   - tier by cost within a weapon class; T2 rifles and MGs are 5.45x39 / 7.62x39 only
+;     (western ARs and 9x39 start at T3);
+;   - outfits: T1 light jackets, T2 light and medium suits up to ~60k; heavy and science suits from T3.
+;
+; Keys of a tier:
+;   pistol smg shotgun rifle mg sniper - weapons by class (the enemy role picks the class, step 2.2)
+;   outfit_any       - outfits for any faction; outfit_<faction> - only for that faction
+;                      (factions as in encounters: stalker bandit army dolg freedom csky ecolog killer
+;                       monolith renegade greh isg)
+;   helmet           - helmets and masks
+; Sections missing in the game are skipped with "! tiers:" in the log (`zch tiers` shows a summary).
+; tools/arsenal.py check - every item section here exists in the current GAMMA build.
+
+[tier_1]
+helmet           = helm_bandana, helm_cloth_mask, helm_rp_bala, tch_helmet, helm_resp, helm_respirator, helm_respirator_old
+outfit_any       = novice_outfit, novice_outfit_camo, redline_novice_outfit, novice_outfit_tourist
+outfit_army      = army_outfit
+outfit_bandit    = bandit_novice_outfit_alt, bandit_novice_outfit
+outfit_csky      = cs_novice_outfit
+outfit_dolg      = dolg_novice_outfit
+outfit_freedom   = svoboda_novice_outfit
+pistol           = wpn_pm, wpn_walther_p99, wpn_pb, wpn_fort, wpn_fort17, wpn_oc33, wpn_aps, wpn_tt33_modern, wpn_glock, wpn_mp443, wpn_beretta_camo
+shotgun          = wpn_toz106_m1, wpn_bm16, wpn_toz34_obrez, wpn_ithacam37_stakeout_20x70, wpn_toz34
+smg              = wpn_vz61, wpn_ppsh41, wpn_kiparis, wpn_mac10, wpn_bizon, wpn_udp9, wpn_pp2000, wpn_mp5, wpn_mp5sd, wpn_vityaz
+sniper           = wpn_sks_b, wpn_sks_molot, wpn_mosin
+
+[tier_2]
+helmet           = helm_respirator_gp5, helm_hardhat, helm_ach7, helm_hardhat_snag, helm_m40, helm_ach7ex, helm_protective, helm_ppm88
+mg               = wpn_rpd, wpn_rpk
+outfit_any       = trenchcoat_outfit, trenchcoat_green_outfit, trenchcoat_brown_outfit, stalker_autumn_outfit, stalker_outfit
+outfit_army      = specops_outfit, specops_dolg_outfit
+outfit_bandit    = banditmerc_outfit
+outfit_csky      = cs_light_novice_outfit, cs_medium_outfit, cs_light_outfit, cs_stalker_outfit
+outfit_dolg      = dolg_red_outfit, nbc_dolg_outfit, dolg_outfit, trenchcoat_dolg_brown_outfit, dolg_voin_outfit
+outfit_freedom   = trenchcoat_freedom_brown_outfit, svoboda_heavy_outfit_2, svoboda_light_outfit
+outfit_greh      = greh_ps5_outfit
+outfit_isg       = isg_lcs_outfit, isg_lcs_urban_outfit, isg_camo_outfit, isg_lcs_camo_outfit
+outfit_killer    = merc_fighter_outfit, merc_outfit, merc_scout_outfit, nbc_merc_outfit, merc_sunset_outfit, merc_sun_outfit, merc_jackal_outfit
+outfit_renegade  = renegademerc_outfit
+pistol           = wpn_sig220_n, wpn_mp412, wpn_fnp45, wpn_sig226, wpn_fn57, wpn_glock_modern, wpn_glock17_m1, wpn_desert_eagle, wpn_colt1911_n
+rifle            = wpn_ak74u, wpn_ak, wpn_aks, wpn_ak105, wpn_akms_alt, wpn_ak74, wpn_akm, wpn_akms, wpn_ak74m
+shotgun          = wpn_bm16_full, wpn_wincheaster1300, wpn_mossberg590_rail, wpn_mp133, wpn_remington870, wpn_eft_mts_255, wpn_ithacam37_trench, wpn_protecta, wpn_spas12, wpn_mp153, wpn_mp155
+smg              = wpn_thompson_m1a1, wpn_aug_freedom, wpn_p90_gs, wpn_p90gamma
+sniper           = wpn_k98, wpn_svt40, wpn_winchester1873, wpn_k98_mod, wpn_remington700
+

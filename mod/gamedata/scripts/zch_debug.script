@@ -35,6 +35,7 @@
 	  zch spot go ключ    — перейти в записанную точку (например atp.entry.1)
 	  zch enc             — энкаунтеры зоны: сложность, фракция, состав, статус; ошибки конфига (подробно в логе)
 	  zch enc группа [статус] — один энкаунтер подробно / сменить статус (not_cleared active cleared)
+	  zch tiers [n|reload] — тиры снаряжения (configs\zch\tiers.ltx): сколько чего в тире, ошибки конфига
 	  zch fight группа    — бой энкаунтера сейчас: отряд по составу на смарте, посты, статус active
 	  zch fight           — идущий бой: живые по ролям (подробно в логе)
 	  zch fight stop      — убрать отряд боя, статус обратно not_cleared
@@ -587,6 +588,29 @@ function subcommands.enc(args)
 	end
 	enc_details(enc)
 	return "zch enc := " .. enc_line(enc)
+end
+
+-- zch tiers [n|reload]
+function subcommands.tiers(args)
+	local arg = args[1]
+	if arg == "reload" then
+		zch_tiers.reload()
+		arg = nil
+	end
+	local parts = {}
+	for _, n in ipairs(zch_tiers.tiers()) do
+		if not arg or tostring(n) == arg then
+			local line = zch_tiers.summary(n)
+			zch_main.log("tiers %s", line)
+			parts[#parts + 1] = line
+		end
+	end
+	local errs = zch_tiers.errors()
+	for _, e in ipairs(errs) do
+		zch_main.log("! tiers: %s", e)
+	end
+	return string.format("zch tiers := %s; config errors: %d", #parts > 0 and table.concat(parts, " | ") or "none",
+		#errs)
 end
 
 function subcommands.death()
