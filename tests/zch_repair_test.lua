@@ -18,7 +18,6 @@ local price_mult = 1
 zch_economy = { gear_kind = function(o) return o.gear end, mcm_factor = function() return price_mult end }
 
 local env = setmetatable({}, { __index = _G }); zch_repair = env
-function class(name) env[name] = {}; return function() end end
 setfenv(assert(loadfile(SCRIPTS .. "/zch_repair.script")), env)()
 local R = env
 
