@@ -15,7 +15,8 @@
 	Продажа оружия и брони (решение автора 2026-12-18): GAMMA запрещает игроку продавать стволы, броню и
 	шлемы (grok_no_sell_guns_armors; мод 495 — порог 83% и только у торговцев с gun_oil). В режиме это
 	снято для всех торговцев: utils_item.get_item_trade_status / get_item_cost оборачиваются поверх этих
-	патчей (их модули загружаются раньше обёртки). Снаряжение принимается от buy_item_condition_factor
+	патчей (их модули загружаются раньше обёртки), а окно торговли GAMMA спрашивает мод 495 —
+	оборачиваются и его process_trade_status / get_new_cost. Снаряжение принимается от buy_item_condition_factor
 	торговца; цена — обычная формула Anomaly (стоимость × скидка торговца × состояние^exponent) без
 	списка торговца, × множитель [prices] weapon / armor из economy.ltx.
 
@@ -229,42 +230,31 @@ local function selling_gear(obj, profile)
 	return gear_kind(obj)
 end
 
--- utils_ui (GAMMA UI) сохраняет get_item_trade_status / get_item_cost в локальные переменные при
--- загрузке — подмена в utils_item до окна торговли не доходит. Эти локальные — upvalue методов
--- UICellContainer/UICellItem (общие для всех замыканий модуля): ставим в них текущие функции utils_item
--- (так же GAMMA-моды 230 и 3DSS достают upvalue). -> число подменённых
-local UPVALUE_SCAN_MAX = 200
-
-local function set_upvalue(fn, name, value)
-	for i = 1, UPVALUE_SCAN_MAX do
-		local n = debug.getupvalue(fn, i)
-		if not n then
-			return false
-		end
-		if n == name then
-			debug.setupvalue(fn, i, value)
-			return true
-		end
+-- Мод 495 (zzz_cxv_wpn_armor_selling) сам переопределяет методы окна торговли (UICellItem.Check_TradeMode,
+-- UICellContainer.IsTradable/GetCellCost) и зовёт из них свои функции модуля process_trade_status /
+-- get_new_cost — их и оборачиваем (они берутся из окружения модуля при вызове). К utils_ui не
+-- обращаемся: ранняя загрузка модуля окон при старте игры роняла загрузку сейва (2026-12-18).
+local function patch_cxv()
+	local cxv = zzz_cxv_wpn_armor_selling
+	if not (cxv and cxv.process_trade_status and cxv.get_new_cost) then
+		zch_main.log("! economy: no mod 495 (zzz_cxv_wpn_armor_selling), trade window keeps GAMMA rules")
+		return false
 	end
-	return false
-end
-
-function rebind_ui()
-	local ui = utils_ui
-	local holder = ui and ui.UICellContainer and ui.UICellContainer.GetCellCost
-	if not (holder and debug and debug.getupvalue) then
-		zch_main.log("! economy: utils_ui.UICellContainer.GetCellCost not found, gear selling may stay blocked")
-		return 0
-	end
-	local n = 0
-	for _, name in ipairs({ "get_item_trade_status", "get_item_cost" }) do
-		if set_upvalue(holder, name, utils_item[name]) then
-			n = n + 1
-		else
-			zch_main.log("! economy: no upvalue %s in utils_ui, gear selling may stay blocked", name)
+	local status_prev, cost_prev = cxv.process_trade_status, cxv.get_new_cost
+	cxv.process_trade_status = function(obj, profile)
+		if selling_gear(obj, profile) then
+			return gear_trade_status(obj, profile)
 		end
+		return status_prev(obj, profile)
 	end
-	return n
+	cxv.get_new_cost = function(obj, profile)
+		local kind = selling_gear(obj, profile)
+		if kind then
+			return gear_cost(obj, profile, kind)
+		end
+		return cost_prev(obj, profile)
+	end
+	return true
 end
 
 local function patch_trade()
@@ -273,7 +263,6 @@ local function patch_trade()
 	end
 	-- Загрузить модули, которые патчат эти функции при загрузке, — наша обёртка должна быть поверх.
 	local _ = grok_no_sell_guns_armors
-	_ = zzz_cxv_wpn_armor_selling
 	local status_prev, cost_prev = utils_item.get_item_trade_status, utils_item.get_item_cost
 	utils_item.get_item_trade_status = function(obj, profile)
 		if selling_gear(obj, profile) then
@@ -288,8 +277,8 @@ local function patch_trade()
 		end
 		return cost_prev(obj, profile)
 	end
+	patch_cxv()
 	utils_item.zch_trade_patched = true
-	rebind_ui()
 end
 
 ---------------------------------------------------------------- торговец
