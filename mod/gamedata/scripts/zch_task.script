@@ -1,0 +1,108 @@
+--[[
+	Зачистка (zch) — задание в КПК «Зачистить: <энкаунтер>» (шаг 0.10).
+
+	Одно штатное задание zch_clear_task (configs\misc\task\tm_zch.ltx). Заголовок, описание и цель
+	считают наши функции (task_functor.zch_task_*), поэтому смена энкаунтера до входа в портал
+	просто меняет state().task — задание не пересоздаётся.
+
+	Стадии (state().task.stage):
+	  portal — портал открыт в хайдауте, цель на карте — портал;
+	  fight  — игрок на энкаунтере, цель — смарт энкаунтера.
+]]
+
+TASK_ID = "zch_clear_task"
+
+local function st()
+	return zch_main.state()
+end
+
+function current()
+	return st().task
+end
+
+local function manager()
+	return task_manager.get_task_manager()
+end
+
+local function task_alive()
+	return manager().task_info[TASK_ID] ~= nil
+end
+
+-- Выдать задание (или переключить его на другой энкаунтер).
+function give(group)
+	st().task = { group = group, stage = "portal" }
+	if not task_alive() then
+		manager():give_task(TASK_ID)
+	end
+	zch_main.log("task: clear %s (stage portal)", group)
+end
+
+function set_stage(stage)
+	local t = current()
+	if t then
+		t.stage = stage
+		zch_main.log("task: %s stage %s", t.group, stage)
+	end
+end
+
+-- Закрыть задание: "complete" или "fail".
+function finish(result)
+	local t = current()
+	if not task_alive() then
+		st().task = nil
+		return false
+	end
+	if result == "complete" then
+		manager():set_task_completed(TASK_ID)
+	else
+		manager():set_task_failed(TASK_ID)
+	end
+	zch_main.log("task: %s %s", t and t.group or "-", result)
+	st().task = nil
+	return true
+end
+
+---------------------------------------------------------------- функции задания для task_objects
+
+local function enc_of_task()
+	local t = current()
+	return t and zch_encounters.get(t.group)
+end
+
+local function title_fn(id, field, p, tsk)
+	local enc = enc_of_task()
+	local clear = game.translate_string("st_zch_task_clear")
+	return enc and (clear .. ": " .. zch_encounters.title(enc)) or clear
+end
+
+local function descr_fn(id, field, p, tsk)
+	local t = current()
+	if t and t.stage == "fight" then
+		return "st_zch_task_descr_fight"
+	end
+	return "st_zch_task_descr_portal"
+end
+
+local function target_fn(id, field, p, tsk)
+	local t = current()
+	if not t then
+		return nil
+	end
+	if t.stage == "portal" then
+		return zch_portal.marker_id()
+	end
+	local enc = enc_of_task()
+	return enc and zch_encounters.smart_id(enc)
+end
+
+function on_game_start()
+	task_functor.zch_task_title = title_fn
+	task_functor.zch_task_descr = descr_fn
+	task_functor.zch_task_target = target_fn
+	-- Вошёл в портал на энкаунтер — цель задания переходит на смарт.
+	zch_portal.on_enter(function(portal)
+		if portal.kind == "out" then
+			set_stage("fight")
+		end
+	end)
+end

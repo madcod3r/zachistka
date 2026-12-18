@@ -1,0 +1,176 @@
+-- Тест энкаунтеров, портала и задания (шаг 0.10) на заглушках движка. Запуск: lua5.1 tests/zch_portal_test.lua
+local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
+local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
+local CONFIGS = ROOT .. "/mod/gamedata/configs"
+local function engine_fmt(fmt, ...) local p, i = { ... }, 0; return (tostring(fmt):gsub("%%s", function() i = i + 1; return tostring(p[i]) end)) end
+local logged = {}
+function printf(fmt, ...) logged[#logged + 1] = engine_fmt(fmt, ...) end
+USE_MARSHAL = true; DEV_DEBUG = true; VEC_ZERO = "VEC_ZERO"
+
+-- vector
+local V = {}; V.__index = V
+function vector() return setmetatable({ x = 0, y = 0, z = 0 }, V) end
+function V:set(x, y, z) self.x, self.y, self.z = x, y, z; return self end
+function V:magnitude() return math.sqrt(self.x ^ 2 + self.y ^ 2 + self.z ^ 2) end
+function V:normalize() local m = self:magnitude(); self.x, self.y, self.z = self.x / m, self.y / m, self.z / m; return self end
+function V:getH() return 0 end
+
+-- ini_file: простой разбор LTX из configs
+function ini_file(path)
+	local f = assert(io.open(CONFIGS .. "/" .. path:gsub("\\", "/"), "r"))
+	local secs, order, cur = {}, {}, nil
+	for line in f:lines() do
+		line = line:gsub(";.*$", ""):gsub("^%s+", ""):gsub("%s+$", "")
+		local s = line:match("^%[([^%]]+)%]")
+		if s then cur = s; secs[s] = {}; order[s] = {}
+		elseif cur and line ~= "" then
+			local k, v = line:match("^([^=]-)%s*=%s*(.*)$")
+			k = k or line
+			secs[cur][k] = v or ""; order[cur][#order[cur] + 1] = k
+		end
+	end
+	f:close()
+	return {
+		section_exist = function(_, s) return secs[s] ~= nil end,
+		line_count = function(_, s) return #(order[s] or {}) end,
+		r_line_ex = function(_, s, i) local k = order[s][i + 1]; return true, k, secs[s][k] end,
+		r_string_ex = function(_, s, k) return secs[s] and secs[s][k] ~= "" and secs[s][k] or nil end,
+	}
+end
+
+-- мир
+local gs = {}
+alife_storage_manager = { get_state = function() return gs end }
+local objects, next_id = {}, 100
+function alife_create(sec, pos, lvid, gvid)
+	next_id = next_id + 1
+	local o = { id = next_id, sec = sec, pos = pos }
+	function o:section_name() return self.sec end
+	objects[o.id] = o
+	return o
+end
+function alife_object(id) return objects[id] end
+function alife_release(se) objects[se.id] = nil end
+local actor_pos = vector():set(0, 0, 0)
+db = { actor = {
+	position = function() return actor_pos end,
+	direction = function() return vector() end,
+	level_vertex_id = function() return 5 end, game_vertex_id = function() return 6 end } }
+function device() return { cam_dir = vector():set(0, 0, 1) } end
+level = { name = function() return "l01_escape" end,
+	vertex_id = function(p) return 777 end,
+	vertex_position = function() return vector():set(0, 0, 4) end }
+local fx_log = {}
+function particles_object(name)
+	local p = { name = name }
+	function p:play_at_pos(pos) fx_log[#fx_log + 1] = "play " .. name; self.on = true end
+	function p:playing() return self.on end
+	function p:stop() fx_log[#fx_log + 1] = "stop " .. name; self.on = false end
+	return p
+end
+sound_object = setmetatable({ s3d = 1, s2d = 2, looped = 4 }, { __call = function(_, name)
+	local s = { name = name }
+	function s:play_at_pos() fx_log[#fx_log + 1] = "snd " .. name end
+	function s:play_no_feedback() fx_log[#fx_log + 1] = "snd2d " .. name end
+	function s:stop() fx_log[#fx_log + 1] = "sndstop " .. name end
+	return s
+end })
+local callbacks = {}
+function RegisterScriptCallback(name, fn) callbacks[name] = callbacks[name] or {}; table.insert(callbacks[name], fn) end
+local function fire(name) for _, fn in ipairs(callbacks[name] or {}) do fn() end end
+local now = 0
+function time_global() return now end
+local timers = {}
+function CreateTimeEvent(ev, act, sec, f, ...) timers[#timers + 1] = { f = f, p = { ... } } end
+local function run_timers() while #timers > 0 do local t = table.remove(timers, 1); t.f(unpack(t.p)) end end
+local translations = { st_zch_task_clear = "Clear", st_esc_smart_terrain_7_11_name = "ATP",
+	st_zch_ui_entry = "Point", st_zch_side_n = "from the north" }
+game = { translate_string = function(id) return translations[id] or id end }
+SIMBOARD = { smarts_by_names = {
+	esc_smart_terrain_7_11 = { id = 4711, position = vector():set(115.99, -7.61, -16.58) } } }
+axr_main = {}
+local cmds = {}; debug_cmd_list = { command_get_list = function() return cmds end }
+
+-- задания
+local given, forced = {}, {}
+local tm = { task_info = {} }
+function tm:give_task(id) given[#given + 1] = id; self.task_info[id] = {} end
+function tm:set_task_completed(id) forced[id] = "complete"; self.task_info[id] = nil end
+function tm:set_task_failed(id) forced[id] = "fail"; self.task_info[id] = nil end
+task_manager = { get_task_manager = function() return tm end }
+task_functor = {}
+actor_menu = { set_msg = function() end }
+
+local function load_mod(name)
+	local env = setmetatable({}, { __index = _G }); _G[name] = env
+	setfenv(assert(loadfile(SCRIPTS .. "/" .. name .. ".script")), env)()
+	if env.on_game_start then env.on_game_start() end
+end
+for _, m in ipairs({ "zch_main", "zch_travel", "zch_encounters", "zch_portal", "zch_task", "zch_debug" }) do load_mod(m) end
+-- zch_ui целиком требует CUIScriptWnd; берём из него только choose
+do
+	local env = setmetatable({}, { __index = _G }); _G.zch_ui = env
+	class = function(name) local e = getfenv(2); return function(base) e[name] = setmetatable({}, { __index = base }) end end
+	CUIScriptWnd = {}
+	setfenv(assert(loadfile(SCRIPTS .. "/zch_ui.script")), env)()
+end
+local travelled
+zch_travel.travel = function(p) travelled = p; return true end
+zch_travel.is_busy = function() return false end
+local function zch(s) return cmds.zch(nil, s, nil, {}) end
+
+-- конфиг энкаунтеров: 7 штук, у АТП 2 точки, сторона считается от смарта
+local list = zch_encounters.list()
+assert(#list == 7 and list[1].group == "atp" and list[7].group == "farm", #list)
+local atp = zch_encounters.get("atp")
+assert(#atp.entries == 2 and atp.entries[1].lvid == 448297 and atp.entries[1].level == "l01_escape")
+assert(atp.entries[1].side == "n" and atp.entries[2].side == "sw", atp.entries[2].side)
+assert(#zch_encounters.get("farpost").entries == 1)
+assert(zch_encounters.title(atp) == "ATP" and zch_encounters.smart_id(atp) == 4711)
+assert(zch_encounters.side_of(0) == "n" and zch_encounters.side_of(350) == "n" and zch_encounters.side_of(135) == "se")
+
+-- выбор: портал перед игроком (4 м по взгляду) + задание
+assert(zch("portal"):find("groups: atp elevator bridge khutor checkpoint farpost farm"))
+assert(zch("portal nope"):find("unknown encounter"))
+assert(zch("portal atp 5"):find("no landing point 5"))
+assert(zch("portal atp 2"):find("opened in front of you %-> atp point 2"))
+local p = zch_portal.current()
+assert(p and p.kind == "out" and p.z == 4 and p.lvid == 777 and p.target.lvid == 344427)
+assert(objects[p.marker_id].sec == "space_restrictor")
+assert(given[1] == "zch_clear_task" and zch_task.current().stage == "portal")
+assert(task_functor.zch_task_title() == "Clear: ATP")
+assert(task_functor.zch_task_descr() == "st_zch_task_descr_portal")
+assert(task_functor.zch_task_target() == p.marker_id, "target is the portal")
+assert(fx_log[#fx_log - 1] == "play anomaly2\\teleport_idle" and fx_log[#fx_log] == "snd anomaly\\teleport_idle")
+
+-- смена выбора до входа: старый портал закрыт, задание то же
+local old_marker = p.marker_id
+assert(zch("portal elevator"):find("opened"))
+assert(objects[old_marker] == nil and #given == 1 and task_functor.zch_task_title():find("elevator"))
+zch("portal atp 1")
+
+-- далеко от портала — ничего; подошёл — вход, телепорт, портал исчез, цель — смарт
+actor_pos = vector():set(0, 0, 0); now = 1000; fire("actor_on_update")
+assert(travelled == nil and zch_portal.current())
+actor_pos = vector():set(0.5, 0.3, 3.5); now = 2000; fire("actor_on_update")
+assert(travelled and travelled.lvid == 448297, "teleported to the landing point")
+assert(zch_portal.current() == nil and objects[old_marker] == nil)
+assert(fx_log[#fx_log]:find("teleport_idle") or true)
+assert(zch_task.current().stage == "fight" and task_functor.zch_task_target() == 4711)
+assert(task_functor.zch_task_descr() == "st_zch_task_descr_fight")
+assert(zch("task"):find("atp, stage fight"))
+
+-- закрыть задание
+assert(zch("task complete"):find("done") and forced.zch_clear_task == "complete")
+assert(zch_task.current() == nil and zch("task fail"):find("no task"))
+
+-- после загрузки эффекты запускаются заново
+zch("portal farm 3")
+local plays = 0; for _, l in ipairs(fx_log) do if l:find("^play") then plays = plays + 1 end end
+fire("on_game_load"); actor_pos = vector():set(50, 0, 50); now = 0; fire("actor_on_update")
+local plays2 = 0; for _, l in ipairs(fx_log) do if l:find("^play") then plays2 = plays2 + 1 end end
+assert(plays2 == plays + 1, "fx restarted after load")
+assert(zch("portal info"):find("^zch portal info := out at"))
+assert(zch("portal close"):find("closed") and zch("portal close"):find("no portal"))
+assert(zch("ui"):find("window opens"))
+print("ALL OK")

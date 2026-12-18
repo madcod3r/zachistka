@@ -1,0 +1,169 @@
+--[[
+	Зачистка (zch) — портал (шаг 0.10).
+
+	Портал — это не настоящая аномалия: эффект и звук штатной аномалии-телепорта (zone_teleport)
+	в точке, проверка «игрок подошёл» и служебный объект-метка (space_restrictor) для метки задания
+	на карте КПК. Состояние — в сейве (state().portal); эффекты после загрузки запускаются заново.
+
+	Вход: игрок подошёл ближе ENTER_RADIUS → звук срабатывания → портал закрывается →
+	zch_travel.travel(цель) (затемнение, телепорт). Обработчики входа — on_enter(fn).
+]]
+
+local PARTICLES = "anomaly2\\teleport_idle"
+local SOUND_IDLE = "anomaly\\teleport_idle"
+local SOUND_WORK = "anomaly\\teleport_work_2"
+local MARKER_SECTION = "space_restrictor"
+ENTER_RADIUS = 1.5
+local ENTER_HEIGHT = 2.5
+local FRONT_DISTANCE = 4
+local CHECK_PERIOD_MS = 200
+local NO_VERTEX = 4294967295
+
+local fx = nil              -- { particle, sound } — только в памяти
+local listeners = {}
+local next_check = 0
+
+local function st()
+	return zch_main.state()
+end
+
+function current()
+	return st().portal
+end
+
+function marker_id()
+	local p = current()
+	return p and p.marker_id
+end
+
+-- Обработчик входа: fn(portal) — portal.kind и portal.target.
+function on_enter(fn)
+	listeners[#listeners + 1] = fn
+end
+
+local function to_vector(p)
+	return vector():set(p.x, p.y, p.z)
+end
+
+local function stop_fx()
+	if not fx then
+		return
+	end
+	if fx.particle then
+		fx.particle:stop()
+	end
+	if fx.sound then
+		fx.sound:stop()
+	end
+	fx = nil
+end
+
+local function start_fx(p)
+	local pos = to_vector(p)
+	local particle = particles_object(PARTICLES)
+	particle:play_at_pos(pos)
+	local sound = sound_object(SOUND_IDLE)
+	sound:play_at_pos(db.actor, pos, 0, sound_object.s3d + sound_object.looped)
+	fx = { particle = particle, sound = sound }
+end
+
+local function keep_fx_running(p)
+	if not fx then
+		start_fx(p)
+	elseif fx.particle and not fx.particle:playing() then
+		fx.particle:play_at_pos(to_vector(p))
+	end
+end
+
+-- Точка в FRONT_DISTANCE м перед игроком, на навигационной сетке (иначе — у ног игрока).
+function point_in_front()
+	local here = zch_travel.capture_actor_point()
+	local dir = device().cam_dir
+	local flat = vector():set(dir.x, 0, dir.z)
+	if flat:magnitude() < 0.01 then
+		return here
+	end
+	flat:normalize()
+	local want = vector():set(here.x + flat.x * FRONT_DISTANCE, here.y, here.z + flat.z * FRONT_DISTANCE)
+	local lvid = level.vertex_id(want)
+	if not lvid or lvid >= NO_VERTEX then
+		return here
+	end
+	local p = level.vertex_position(lvid)
+	return { x = p.x, y = p.y, z = p.z, yaw = here.yaw, lvid = lvid, gvid = here.gvid, level = here.level }
+end
+
+-- Закрыть портал (эффекты, метка, состояние).
+function close(reason)
+	local p = current()
+	stop_fx()
+	if not p then
+		return false
+	end
+	local se = p.marker_id and alife_object(p.marker_id)
+	if se and se:section_name() == MARKER_SECTION then
+		alife_release(se)
+	end
+	st().portal = nil
+	zch_main.log("portal closed (%s)", reason or "-")
+	return true
+end
+
+-- Открыть портал в точке at; target — куда ведёт; kind — "out" (на энкаунтер) или "back".
+function open(at, target, kind)
+	close("reopen")
+	local se = alife_create(MARKER_SECTION, to_vector(at), at.lvid, at.gvid)
+	st().portal = { x = at.x, y = at.y, z = at.z, lvid = at.lvid, gvid = at.gvid, level = at.level,
+		marker_id = se and se.id, target = target, kind = kind or "out" }
+	zch_main.log("portal %s opened at %s -> %s", kind or "out", zch_travel.format_point(at),
+		zch_travel.format_point(target))
+	if at.level == level.name() then
+		start_fx(at)
+	end
+	return st().portal
+end
+
+local function enter(p)
+	local work = sound_object(SOUND_WORK)
+	work:play_no_feedback(db.actor, sound_object.s2d, 0, VEC_ZERO, 1.0, 1.0)
+	local target = p.target
+	close("entered")
+	zch_main.log("portal %s entered -> %s", p.kind, zch_travel.format_point(target))
+	for _, fn in ipairs(listeners) do
+		fn(p)
+	end
+	zch_travel.travel(target)
+end
+
+local function near(p)
+	local pos = db.actor:position()
+	local dx, dz = pos.x - p.x, pos.z - p.z
+	return math.sqrt(dx * dx + dz * dz) <= ENTER_RADIUS and math.abs(pos.y - p.y) <= ENTER_HEIGHT
+end
+
+local function actor_on_update()
+	local now = time_global()
+	if now < next_check then
+		return
+	end
+	next_check = now + CHECK_PERIOD_MS
+	local game_state = alife_storage_manager.get_state().zch
+	local p = game_state and game_state.portal
+	if not p or p.level ~= level.name() then
+		return
+	end
+	keep_fx_running(p)
+	if near(p) and not zch_travel.is_busy() then
+		enter(p)
+	end
+end
+
+local function on_game_load()
+	fx = nil
+	next_check = 0
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("on_game_load", on_game_load)
+end

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<string_table>
+	<string id="st_zch_task_clear">
+		<text>Clear</text>
+	</string>
+	<string id="st_zch_task_descr_portal">
+		<text>Enter the portal in the hideout. There is no way back until the area is cleared.</text>
+	</string>
+	<string id="st_zch_task_descr_fight">
+		<text>Kill all enemies. A return portal opens after the clear-out.</text>
+	</string>
+	<string id="st_zch_ui_title">
+		<text>Encounters</text>
+	</string>
+	<string id="st_zch_ui_pick_enc">
+		<text>Encounter</text>
+	</string>
+	<string id="st_zch_ui_pick_entry">
+		<text>Landing point</text>
+	</string>
+	<string id="st_zch_ui_open">
+		<text>Open portal</text>
+	</string>
+	<string id="st_zch_ui_close">
+		<text>Close</text>
+	</string>
+	<string id="st_zch_ui_entry">
+		<text>Point</text>
+	</string>
+	<string id="st_zch_ui_hint">
+		<text>Pick an encounter and a landing point.</text>
+	</string>
+	<string id="st_zch_ui_opened">
+		<text>Portal is open. Enter it to begin.</text>
+	</string>
+	<string id="st_zch_ui_no_entries">
+		<text>No landing points.</text>
+	</string>
+	<string id="st_zch_side_n">
+		<text>from the north</text>
+	</string>
+	<string id="st_zch_side_ne">
+		<text>from the north-east</text>
+	</string>
+	<string id="st_zch_side_e">
+		<text>from the east</text>
+	</string>
+	<string id="st_zch_side_se">
+		<text>from the south-east</text>
+	</string>
+	<string id="st_zch_side_s">
+		<text>from the south</text>
+	</string>
+	<string id="st_zch_side_sw">
+		<text>from the south-west</text>
+	</string>
+	<string id="st_zch_side_w">
+		<text>from the west</text>
+	</string>
+	<string id="st_zch_side_nw">
+		<text>from the north-west</text>
+	</string>
+</string_table>

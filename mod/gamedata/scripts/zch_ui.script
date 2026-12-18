@@ -1,0 +1,153 @@
+--[[
+	Зачистка (zch) — окно «Энкаунтеры» (шаг 0.10, прототип).
+
+	Слева — энкаунтеры зоны, справа — точки высадки выбранного. «Открыть портал» открывает портал
+	перед игроком (место портала в хайдауте — этап 1) и выдаёт задание «Зачистить: …».
+	Окно открывает `zch ui` (отладка); клавиша — через MCM на этапе 1.
+]]
+
+local XML_FILE = "zch_encounters.xml"
+local ROW_STEP = 32
+local SELECTED_MARK = "> "
+
+GUI = nil
+
+-- Выбрать энкаунтер и точку: портал перед игроком + задание. Возвращает текст ошибки или nil.
+function choose(group, index)
+	local enc = zch_encounters.get(group)
+	if not enc then
+		return "unknown encounter " .. tostring(group)
+	end
+	local target = enc.entries[index or 1]
+	if not target then
+		return "no landing point " .. tostring(index) .. " for " .. group
+	end
+	zch_portal.open(zch_portal.point_in_front(), target, "out")
+	zch_task.give(group)
+	return nil
+end
+
+local function entry_text(i, p)
+	local side = p.side and game.translate_string("st_zch_side_" .. p.side) or ""
+	return string.format("%s %d %s", game.translate_string("st_zch_ui_entry"), i, side)
+end
+
+class "UIEncounters" (CUIScriptWnd)
+
+function UIEncounters:__init() super()
+	self.enc_buttons = {}
+	self.entry_buttons = {}
+	self.group = nil
+	self.entry = nil
+	self:InitControls()
+end
+
+function UIEncounters:__finalize()
+end
+
+function UIEncounters:InitControls()
+	self:SetWndRect(Frect():set(0, 0, 1024, 768))
+	local xml = CScriptXmlInit()
+	xml:ParseFile(XML_FILE)
+	self.xml = xml
+	xml:InitStatic("background", self)
+	xml:InitStatic("title", self)
+	xml:InitStatic("caption_enc", self)
+	xml:InitStatic("caption_entry", self)
+	self.info = xml:InitStatic("info", self)
+
+	for i, enc in ipairs(zch_encounters.list()) do
+		local name = "enc_" .. i
+		local btn = xml:Init3tButton("enc_btn", self)
+		local pos = btn:GetWndPos()
+		btn:SetWndPos(vector2():set(pos.x, pos.y + (i - 1) * ROW_STEP))
+		self:Register(btn, name)
+		self:AddCallback(name, ui_events.BUTTON_CLICKED, function() self:SelectEncounter(enc.group) end, self)
+		self.enc_buttons[enc.group] = { btn = btn, text = zch_encounters.title(enc) }
+	end
+
+	self:Register(xml:Init3tButton("btn_open", self), "btn_open")
+	self:AddCallback("btn_open", ui_events.BUTTON_CLICKED, self.OnOpen, self)
+	self:Register(xml:Init3tButton("btn_close", self), "btn_close")
+	self:AddCallback("btn_close", ui_events.BUTTON_CLICKED, self.Close, self)
+
+	local first = zch_encounters.list()[1]
+	if first then
+		self:SelectEncounter(first.group)
+	end
+end
+
+function UIEncounters:Refresh()
+	for group, b in pairs(self.enc_buttons) do
+		b.btn:TextControl():SetText((group == self.group and SELECTED_MARK or "") .. b.text)
+	end
+	for i, b in ipairs(self.entry_buttons) do
+		b.btn:TextControl():SetText((i == self.entry and SELECTED_MARK or "") .. b.text)
+	end
+end
+
+function UIEncounters:SelectEncounter(group)
+	self.group = group
+	self.entry = 1
+	for _, b in ipairs(self.entry_buttons) do
+		b.btn:Show(false)
+	end
+	local enc = zch_encounters.get(group)
+	for i, p in ipairs(enc.entries) do
+		local b = self.entry_buttons[i]
+		if not b then
+			local name = "entry_" .. i
+			local btn = self.xml:Init3tButton("entry_btn", self)
+			local pos = btn:GetWndPos()
+			btn:SetWndPos(vector2():set(pos.x, pos.y + (i - 1) * ROW_STEP))
+			self:Register(btn, name)
+			self:AddCallback(name, ui_events.BUTTON_CLICKED, function() self:SelectEntry(i) end, self)
+			b = { btn = btn }
+			self.entry_buttons[i] = b
+		end
+		b.text = entry_text(i, p)
+		b.btn:Show(true)
+	end
+	self.info:TextControl():SetText(game.translate_string(#enc.entries > 0 and "st_zch_ui_hint"
+		or "st_zch_ui_no_entries"))
+	self:Refresh()
+end
+
+function UIEncounters:SelectEntry(i)
+	self.entry = i
+	self:Refresh()
+end
+
+function UIEncounters:OnOpen()
+	local err = self.group and choose(self.group, self.entry) or "nothing selected"
+	if err then
+		zch_main.log("! ui: %s", err)
+		self.info:TextControl():SetText(err)
+		return
+	end
+	actor_menu.set_msg(1, game.translate_string("st_zch_ui_opened"), 5)
+	self:Close()
+end
+
+function UIEncounters:Close()
+	if self:IsShown() then
+		self:HideDialog()
+	end
+end
+
+function UIEncounters:OnKeyboard(dik, keyboard_action)
+	local res = CUIScriptWnd.OnKeyboard(self, dik, keyboard_action)
+	if res == false and keyboard_action == ui_events.WINDOW_KEY_PRESSED and dik == DIK_keys.DIK_ESCAPE then
+		self:Close()
+	end
+	return res
+end
+
+function open()
+	if not GUI then
+		GUI = UIEncounters()
+	end
+	if not GUI:IsShown() then
+		GUI:ShowDialog(true)
+	end
+end

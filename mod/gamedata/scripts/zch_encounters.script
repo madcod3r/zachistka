@@ -1,0 +1,105 @@
+--[[
+	Зачистка (zch) — данные энкаунтеров зоны (configs\zch\encounters_escape.ltx).
+
+	Только чтение конфига: список энкаунтеров, их смарты и точки высадки.
+	Точка высадки — {x, y, z, yaw, lvid, gvid, level, angle, side}; angle — направление от смарта
+	(0 = север), side — ключ строки «с какой стороны» для окна.
+]]
+
+ENCOUNTERS_LTX = "zch\\encounters_escape.ltx"
+
+local SIDES = { "n", "ne", "e", "se", "s", "sw", "w", "nw" }
+
+local cache = nil
+
+local function ini()
+	return ini_file(ENCOUNTERS_LTX)
+end
+
+-- "x, y, z, yaw, lvid, gvid, level" -> точка или nil.
+function parse_point(text)
+	local x, y, z, yaw, lvid, gvid, lvl = string.match(text or "",
+		"^%s*([%-%d%.]+)%s*,%s*([%-%d%.]+)%s*,%s*([%-%d%.]+)%s*,%s*([%-%d%.]+)%s*,%s*(%d+)%s*,%s*(%d+)%s*,%s*([%w_]+)")
+	if not x then
+		return nil
+	end
+	return { x = tonumber(x), y = tonumber(y), z = tonumber(z), yaw = tonumber(yaw), lvid = tonumber(lvid),
+		gvid = tonumber(gvid), level = lvl }
+end
+
+-- Направление (0 = север, по часовой) -> "n", "ne", ...
+function side_of(angle)
+	local i = math.floor(((angle % 360) + 22.5) / 45) % 8
+	return SIDES[i + 1]
+end
+
+local function angle_from(center, p)
+	-- 0 = +z (север на карте), 90 = +x (восток)
+	local a = math.deg(math.atan2(p.x - center.x, p.z - center.z))
+	return (a + 360) % 360
+end
+
+local function smart_center(name)
+	local smart = SIMBOARD and SIMBOARD.smarts_by_names[name]
+	return smart and smart.position
+end
+
+local function load_all()
+	local f = ini()
+	local list, by_group = {}, {}
+	local n = f:line_count("encounters")
+	for i = 0, n - 1 do
+		local _, group = f:r_line_ex("encounters", i, "", "")
+		if group and group ~= "" and f:section_exist(group) then
+			local enc = { group = group, smart = f:r_string_ex(group, "smart"), entries = {} }
+			local center = enc.smart and smart_center(enc.smart)
+			for k = 1, 9 do
+				local p = parse_point(f:r_string_ex(group, "entry_" .. k))
+				if not p then
+					break
+				end
+				if center then
+					p.angle = angle_from(center, p)
+					p.side = side_of(p.angle)
+				end
+				enc.entries[#enc.entries + 1] = p
+			end
+			list[#list + 1] = enc
+			by_group[group] = enc
+		end
+	end
+	return { list = list, by_group = by_group }
+end
+
+local function data()
+	if not cache then
+		cache = load_all()
+	end
+	return cache
+end
+
+function list()
+	return data().list
+end
+
+function get(group)
+	return data().by_group[group]
+end
+
+-- Игровое название энкаунтера: название смарта на карте КПК.
+function title(enc)
+	local id = "st_" .. tostring(enc.smart) .. "_name"
+	local text = game.translate_string(id)
+	return (text and text ~= id) and text or enc.group
+end
+
+-- id объекта смарта (для метки на карте) или nil.
+function smart_id(enc)
+	local smart = SIMBOARD and SIMBOARD.smarts_by_names[enc.smart]
+	return smart and smart.id
+end
+
+-- Для тестов: сбросить кеш конфига.
+function reset_cache()
+	cache = nil
+end

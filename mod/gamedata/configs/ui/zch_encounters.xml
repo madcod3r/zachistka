@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zachistka (zch): encounter window (step 0.10 prototype). Buttons are templates: the script
+     creates one per encounter / landing point and moves it. Coordinates are 1024x768. -->
+<zch_encounters>
+	<background x="232" y="164" width="560" height="440" stretch="1">
+		<texture>ui_inGame2_message_box</texture>
+	</background>
+	<title x="252" y="182" width="520" height="24">
+		<text font="letterica18" r="240" g="220" b="160" align="c">st_zch_ui_title</text>
+	</title>
+	<caption_enc x="262" y="214" width="240" height="20">
+		<text font="letterica16" r="200" g="200" b="200">st_zch_ui_pick_enc</text>
+	</caption_enc>
+	<caption_entry x="522" y="214" width="240" height="20">
+		<text font="letterica16" r="200" g="200" b="200">st_zch_ui_pick_entry</text>
+	</caption_entry>
+	<enc_btn x="262" y="240" width="240" height="28" check_mode="0">
+		<text font="letterica16" align="l" x="8"/>
+		<texture>ui_button_ordinary</texture>
+	</enc_btn>
+	<entry_btn x="522" y="240" width="240" height="28" check_mode="0">
+		<text font="letterica16" align="l" x="8"/>
+		<texture>ui_button_ordinary</texture>
+	</entry_btn>
+	<info x="262" y="500" width="500" height="40" complex_mode="1">
+		<text font="letterica16" r="220" g="220" b="220">st_zch_ui_hint</text>
+	</info>
+	<btn_open x="262" y="552" width="200" height="28" check_mode="0">
+		<text font="letterica18">st_zch_ui_open</text>
+		<texture>ui_button_ordinary</texture>
+	</btn_open>
+	<btn_close x="562" y="552" width="200" height="28" check_mode="0">
+		<text font="letterica18">st_zch_ui_close</text>
+		<texture>ui_button_ordinary</texture>
+	</btn_close>
+</zch_encounters>

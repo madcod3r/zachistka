@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<string_table>
+	<string id="st_zch_task_clear">
+		<text>Зачистить</text>
+	</string>
+	<string id="st_zch_task_descr_portal">
+		<text>Войдите в портал в хайдауте. Обратного пути до зачистки не будет.</text>
+	</string>
+	<string id="st_zch_task_descr_fight">
+		<text>Уничтожьте всех врагов. После зачистки откроется портал возврата.</text>
+	</string>
+	<string id="st_zch_ui_title">
+		<text>Энкаунтеры</text>
+	</string>
+	<string id="st_zch_ui_pick_enc">
+		<text>Энкаунтер</text>
+	</string>
+	<string id="st_zch_ui_pick_entry">
+		<text>Точка высадки</text>
+	</string>
+	<string id="st_zch_ui_open">
+		<text>Открыть портал</text>
+	</string>
+	<string id="st_zch_ui_close">
+		<text>Закрыть</text>
+	</string>
+	<string id="st_zch_ui_entry">
+		<text>Точка</text>
+	</string>
+	<string id="st_zch_ui_hint">
+		<text>Выберите энкаунтер и точку высадки.</text>
+	</string>
+	<string id="st_zch_ui_opened">
+		<text>Портал открыт. Войдите в него, чтобы начать.</text>
+	</string>
+	<string id="st_zch_ui_no_entries">
+		<text>Нет точек высадки.</text>
+	</string>
+	<string id="st_zch_side_n">
+		<text>с севера</text>
+	</string>
+	<string id="st_zch_side_ne">
+		<text>с северо-востока</text>
+	</string>
+	<string id="st_zch_side_e">
+		<text>с востока</text>
+	</string>
+	<string id="st_zch_side_se">
+		<text>с юго-востока</text>
+	</string>
+	<string id="st_zch_side_s">
+		<text>с юга</text>
+	</string>
+	<string id="st_zch_side_sw">
+		<text>с юго-запада</text>
+	</string>
+	<string id="st_zch_side_w">
+		<text>с запада</text>
+	</string>
+	<string id="st_zch_side_nw">
+		<text>с северо-запада</text>
+	</string>
+</string_table>

@@ -33,6 +33,10 @@
 	  zch spot list [группа] | undo — показать точки / убрать последнюю
 	  zch spot auto       — подобрать точки высадки энкаунтеров текущего уровня (docs/escape_smarts.md)
 	  zch spot go ключ    — перейти в записанную точку (например atp.entry.1)
+	  zch ui              — окно «Энкаунтеры» (откроется после закрытия меню отладки)
+	  zch portal группа [n] — портал перед игроком на точку n энкаунтера + задание (как кнопка в окне)
+	  zch portal close | info — закрыть портал / где он и куда ведёт
+	  zch task complete | fail | info — закрыть задание «Зачистить» / показать его
 	  zch test имя [nokit] — сценарий боя из configs\zch\test_scenarios.ltx (например, atp)
 
 	Телепорт начинается после закрытия меню отладки.
@@ -409,6 +413,51 @@ function subcommands.spot(args)
 	end
 	zch_main.log("spot: %s", line)
 	return "zch spot := " .. line
+end
+
+function subcommands.ui()
+	CreateTimeEvent("zch_debug", "open_ui", 0, function()
+		zch_ui.open()
+		return true
+	end)
+	return "zch ui := close this menu, the window opens"
+end
+
+function subcommands.portal(args)
+	local first = args[1] and string.lower(args[1])
+	if not first then
+		local groups = {}
+		for _, enc in ipairs(zch_encounters.list()) do
+			groups[#groups + 1] = enc.group
+		end
+		return "zch portal := <group> [n] | close | info   groups: " .. table.concat(groups, " ")
+	end
+	if first == "close" then
+		return "zch portal close := " .. (zch_portal.close("debug") and "closed" or "no portal")
+	end
+	if first == "info" then
+		local p = zch_portal.current()
+		if not p then
+			return "zch portal info := no portal"
+		end
+		return string.format("zch portal info := %s at %.1f, %.1f, %.1f (%s) -> %s, marker %s", p.kind, p.x, p.y, p.z,
+			p.level, zch_travel.format_point(p.target), tostring(p.marker_id))
+	end
+	local err = zch_ui.choose(first, tonumber(args[2]) or 1)
+	if err then
+		return "zch portal: " .. err
+	end
+	return "zch portal := opened in front of you -> " .. first .. " point " .. (tonumber(args[2]) or 1)
+end
+
+function subcommands.task(args)
+	local sub = args[1] and string.lower(args[1])
+	if sub == "complete" or sub == "fail" then
+		return "zch task " .. sub .. " := " .. (zch_task.finish(sub) and "done" or "no task")
+	end
+	local t = zch_task.current()
+	return "zch task := " .. (t and (t.group .. ", stage " .. t.stage) or "no task")
+		.. "   (zch task complete | fail)"
 end
 
 function subcommands.silence()

@@ -291,6 +291,25 @@ cd ~/Games/STALKER/ANOMALY/tools && WINEPREFIX=<отдельный префик�
 пропадают строка нашего мода и ярлык dbg (2026-12-18). Симлинк мода остаётся. Вернуть: `tools/mo2_setup.sh`
 (при закрытом MO2; повторный запуск ничего не дублирует).
 
+## Шаг 0.10 — окно, портал, задание (2026-12-18, прототип)
+
+- **Данные энкаунтеров:** `configs/zch/encounters_escape.ltx` (из `docs/escape_spots.txt`),
+  чтение — `zch_encounters.script`. Сторона точки высадки считается от смарта: 0° = +z = север.
+- **Портал** (`zch_portal.script`): частицы `anomaly2\teleport_idle` + зацикленный звук
+  `anomaly\teleport_idle` в точке, вход — игрок ближе 1,5 м (проверка раз в 200 мс), звук
+  `anomaly\teleport_work_2` → портал закрыт → `zch_travel.travel`. Метка на карте — служебный
+  `space_restrictor` (так же делает Dynamic Anomalies Overhaul). Эффекты в сейв не пишутся,
+  после загрузки запускаются заново. Пока портал открывается в 4 м перед игроком — место в хайдауте
+  будет на этапе 1.
+- **Задание** (`zch_task.script`, `configs/misc/task/tm_zch.ltx`): штатное `zch_clear_task`, файлы
+  `tm_*.ltx` движок подключает сам. Заголовок/описание/цель — свои `task_functor.zch_task_*`, поэтому
+  смена энкаунтера до входа не пересоздаёт задание. Цель: портал → после входа смарт энкаунтера.
+  Закрытие — `task_manager:set_task_completed/failed` (forced_status).
+- **Окно** (`zch_ui.script`, `configs/ui/zch_encounters.xml`): `CUIScriptWnd`, кнопки-шаблоны
+  `ui_button_ordinary` на фоне `ui_inGame2_message_box`. Тексты — `configs/text/{rus,eng}/st_zch.xml`
+  (rus — в cp1251). Открытие пока командой `zch ui`; клавиша — в MCM (шаг 1.11).
+- **Не проверено в игре:** вид окна, зацикливаются ли частицы, метка на карте, текст задания.
+
 ## Логи
 
 - Лог движка `ANOMALY/appdata/logs/xray_steamuser.log` обнуляется при каждом запуске игры, но до
