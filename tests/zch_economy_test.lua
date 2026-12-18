@@ -8,6 +8,7 @@ local ltx = {
 	stock_t1 = { { "bandage", "8" }, { "medkit", "4" }, { "grenade_f1", "2" }, { "no_such_item", "1" }, { "medkit_bad", "x" } },
 	stock_t2 = { { "medkit", "5" }, { "medkit_army", "2" }, { "bandage", "0" } },
 	ammo = { { "main", "5" }, { "other", "2" }, { "skip", "_bad, _verybad" } },
+	prices = { { "weapon", "0.5" }, { "armor", "0.25" } },
 }
 function ini_file(path)
 	assert(path == "zch\\economy.ltx")
@@ -103,5 +104,40 @@ assert(log_has("trade: restock npc100 (T1)"))
 zch_main.is_active = function() return false end
 registered.trader_on_restock(trader)
 assert(#events == 1, "mode off -> nothing")
+
+-- 5. продажа снаряжения в режиме: обёртка поверх запрета GAMMA, у любого торговца
+local function item(sec, kind, cond, cost)
+	return { kind = kind, section = function() return sec end, condition = function() return cond end,
+		cost = function() return cost end }
+end
+function IsOutfit(o) return o.kind == "outfit" end
+function IsHeadgear(o) return o.kind == "helmet" end
+function IsWeapon(o) return o.kind == "gun" or o.kind == "knife" end
+function IsMelee(o) return o.kind == "knife" end
+function IsItem() return false end
+local params = { quest_gun = { quest_item = true } }
+function SYS_GetParam(_, sec, key) return (params[sec] or {})[key] end
+local prev_status, prev_cost = 0, 0
+utils_item = {
+	get_item_trade_status = function() prev_status = prev_status + 1; return 1 end,   -- GAMMA: нельзя
+	get_item_cost = function() prev_cost = prev_cost + 1; return 111 end,
+}
+zch_main.is_active = function() return true end
+E.on_game_start(); E.on_game_start()
+assert(utils_item.zch_trade_patched)
+local sell = { mode = 1, cond_factor = 0.3, cond_exponent = 2, discount = 1 }
+local gun, vest, knife = item("wpn_mp5", "gun", 0.5, 1000), item("novice_outfit", "outfit", 1, 400), item("wpn_knife", "knife", 1, 50)
+assert(utils_item.get_item_trade_status(gun, sell) == 4 and utils_item.get_item_trade_status(vest, sell) == 4)
+assert(utils_item.get_item_trade_status(item("helm", "helmet", 0.2, 10), sell) == 2, "too damaged")
+assert(utils_item.get_item_trade_status(item("quest_gun", "gun", 1, 10), sell) == 1, "quest item")
+assert(prev_status == 0, "gear doesn't reach GAMMA's ban")
+assert(utils_item.get_item_trade_status(knife, sell) == 1 and prev_status == 1, "not gear -> previous")
+-- цена: 1000 * (0.5*0.9+0.1)^2 * 0.5 = 151.25; броня 400 * 1 * 0.25 = 100
+assert(math.abs(utils_item.get_item_cost(gun, sell) - 151.25) < 1e-6)
+assert(math.abs(utils_item.get_item_cost(vest, sell) - 100) < 1e-6)
+-- торговец продаёт (mode 2) и вне режима — как было
+assert(utils_item.get_item_trade_status(gun, { mode = 2 }) == 1 and utils_item.get_item_cost(gun, { mode = 2 }) == 111)
+zch_main.is_active = function() return false end
+assert(utils_item.get_item_trade_status(gun, sell) == 1 and utils_item.get_item_cost(gun, sell) == 111)
 
 print("ALL OK")

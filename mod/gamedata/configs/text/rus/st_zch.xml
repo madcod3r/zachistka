@@ -207,6 +207,12 @@
 	<string id="ui_mcm_zch_no_radiation_desc">
 		<text>Поля радиации на уровне выключены, пока включён режим. Если снять галочку, поля вернутся после загрузки сейва.</text>
 	</string>
+	<string id="ui_mcm_zch_anomaly_radius">
+		<text>Без аномалий у точек высадки, м</text>
+	</string>
+	<string id="ui_mcm_zch_anomaly_radius_desc">
+		<text>Аномалии ближе этого расстояния к точкам высадки энкаунтеров и постам врагов выключаются. 0 - оставить все аномалии.</text>
+	</string>
 	<string id="ui_mcm_zch_debug_log">
 		<text>Подробный лог</text>
 	</string>

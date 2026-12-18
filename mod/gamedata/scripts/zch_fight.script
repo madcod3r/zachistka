@@ -21,7 +21,7 @@
 	Метка снимается при зачистке.
 
 	Состояние в сейве: state().fight = { group, squad_id, npcs = { [id] = { role, alive } }, pending =
-	{ [id] = { lvid, anim } }, landing, contact, cleared }.
+	{ [id] = { lvid, anim } }, posts = { lvid }, landing, contact, cleared }.
 ]]
 
 local RANK_TIER = { novice = 0, trainee = 1, experienced = 2, professional = 2, veteran = 3, expert = 3,
@@ -169,6 +169,10 @@ local function add_member(squad, smart, enc, npc, gear, on_level, taken)
 	local f = current()
 	f.npcs[id] = { role = npc.role, alive = true, cond = cond }
 	f.pending[id] = post_for(npc, enc, smart, on_level, taken)
+	if f.pending[id] then
+		f.posts = f.posts or {}
+		f.posts[#f.posts + 1] = f.pending[id].lvid   -- для zch_hazards: аномалии у постов выключаются
+	end
 	return id
 end
 

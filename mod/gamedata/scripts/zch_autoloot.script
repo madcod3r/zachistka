@@ -1,0 +1,80 @@
+--[[
+	Зачистка (zch) — автолутер GAMMA (мод 294 Autolooter, z_auto_looter) в режиме (решение автора
+	2026-12-18): стволы и броня забираются целиком — их продают торговцу (zch_economy), а не разбирают.
+
+	Автолутер рассчитан на правила GAMMA (снаряжение не продаётся): разбирает броню и стволы на запчасти,
+	снимает с ворованных стволов детали, а сами стволы и броню не берёт. В режиме:
+	  • cond_weapon_disassemble / cond_armor_disassemble -> false для огнестрела и брони (не разбирать);
+	  • handle_strip — без снятия деталей и обвесов (сразу дальше, как у оригинала без очереди прицелов);
+	  • handle_loot — после оригинала переносит игроку огнестрел, броню и шлемы.
+	Остальное (патроны, расходники, запчасти, удаление трупа) — по настройкам самого автолутера.
+	Вне режима всё как было. Функции модуля зовут друг друга через его окружение, поэтому подмена
+	z_auto_looter.<функция> действует на внутренние вызовы.
+]]
+
+local function in_mode()
+	return zch_main.is_active()
+end
+
+local function is_firearm(obj)
+	return IsWeapon(obj) and not IsMelee(obj) and not IsItem("fake_ammo_wpn", obj:section())
+end
+
+local function is_armor(obj)
+	return IsOutfit(obj) or IsHeadgear(obj)
+end
+
+-- Перенести игроку огнестрел и броню из контейнера (труп, ящик). -> число предметов
+function take_gear(container, items)
+	local n = 0
+	for _, obj in pairs(items) do
+		if is_firearm(obj) or is_armor(obj) then
+			container:transfer_item(obj, db.actor)
+			n = n + 1
+		end
+	end
+	return n
+end
+
+local function patch()
+	local al = z_auto_looter
+	if not (al and al.handle_loot and al.handle_strip and al.collect_items) or al.zch_patched then
+		return al and al.zch_patched or false
+	end
+	local cond_weapon, cond_armor = al.cond_weapon_disassemble, al.cond_armor_disassemble
+	local strip, loot = al.handle_strip, al.handle_loot
+
+	al.cond_weapon_disassemble = function(obj)
+		if in_mode() then
+			return false
+		end
+		return cond_weapon(obj)
+	end
+	al.cond_armor_disassemble = function(obj)
+		if in_mode() then
+			return false
+		end
+		return cond_armor(obj)
+	end
+	al.handle_strip = function(actor)
+		if in_mode() then
+			return al.continue_looter(actor)
+		end
+		return strip(actor)
+	end
+	al.handle_loot = function(actor)
+		loot(actor)
+		if in_mode() then
+			local n = take_gear(actor, al.collect_items(actor))
+			zch_main.dbg("autoloot: %d weapon/armor item(s) taken whole", n)
+		end
+	end
+	al.zch_patched = true
+	return true
+end
+
+function on_game_start()
+	if not patch() then
+		zch_main.log("autoloot: no GAMMA autolooter (z_auto_looter), nothing to patch")
+	end
+end

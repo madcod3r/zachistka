@@ -12,6 +12,13 @@
 	    удаляется; его собственное снаряжение (слоты) не трогаем. Пополнение — с задержкой RESTOCK_DELAY_S,
 	    чтобы инжекторы успели отработать раньше нас.
 
+	Продажа оружия и брони (решение автора 2026-12-18): GAMMA запрещает игроку продавать стволы, броню и
+	шлемы (grok_no_sell_guns_armors; мод 495 — порог 83% и только у торговцев с gun_oil). В режиме это
+	снято для всех торговцев: utils_item.get_item_trade_status / get_item_cost оборачиваются поверх этих
+	патчей (их модули загружаются раньше обёртки). Снаряжение принимается от buy_item_condition_factor
+	торговца; цена — обычная формула Anomaly (стоимость × скидка торговца × состояние^exponent) без
+	списка торговца, × множитель [prices] weapon / armor из economy.ltx.
+
 	stock(tier) -> { [секция] = число }; restock_plan(stock, items, keep) -> { spawn = {sec = n}, release = {id} }.
 	`zch trade` — ассортимент текущего тира в лог, `zch trade restock` — пополнить сейчас (торговец в онлайне).
 ]]
@@ -77,6 +84,8 @@ local function read_config()
 	cfg.ammo_main = tonumber(f:r_string_ex("ammo", "main")) or 0
 	cfg.ammo_other = tonumber(f:r_string_ex("ammo", "other")) or 0
 	cfg.ammo_skip = split(f:r_string_ex("ammo", "skip"))
+	cfg.price_weapon = tonumber((f:r_string_ex("prices", "weapon"))) or 1
+	cfg.price_armor = tonumber((f:r_string_ex("prices", "armor"))) or 1
 	return cfg
 end
 
@@ -172,6 +181,78 @@ function restock_plan(want, items, keep)
 	return { spawn = spawn, release = release }
 end
 
+---------------------------------------------------------------- продажа снаряжения
+
+local GEAR_WEAPON, GEAR_ARMOR = "weapon", "armor"
+local MIN_COND_FACTOR = 0.1   -- формула Anomaly: (cond * 0.9 + 0.1) ^ exponent
+local DEFAULT_EXPONENT = 0.75
+
+-- Вид снаряжения: "weapon" (огнестрел), "armor" (броня, шлем) или nil.
+function gear_kind(obj)
+	if IsOutfit(obj) or IsHeadgear(obj) then
+		return GEAR_ARMOR
+	end
+	if IsWeapon(obj) and not IsMelee(obj) and not IsItem("fake_ammo_wpn", obj:section()) then
+		return GEAR_WEAPON
+	end
+	return nil
+end
+
+-- Статус продажи снаряжения игроком (коды utils_item.get_item_trade_status).
+function gear_trade_status(obj, profile)
+	local sec = obj:section()
+	if SYS_GetParam(1, sec, "quest_item") or SYS_GetParam(1, sec, "can_trade") == false then
+		return 1
+	end
+	if profile.cond_factor and (obj:condition() or 1) < profile.cond_factor then
+		return 2
+	end
+	return 4
+end
+
+function gear_cost(obj, profile, kind)
+	local cfg = config()
+	local cond = obj:condition() or 1
+	local exponent = profile.cond_exponent
+	if not exponent or exponent <= 0 then
+		exponent = DEFAULT_EXPONENT
+	end
+	local factor = kind == GEAR_WEAPON and cfg.price_weapon or cfg.price_armor
+	return obj:cost() * (profile.discount or 1) * math.pow(cond * (1 - MIN_COND_FACTOR) + MIN_COND_FACTOR, exponent) * factor
+end
+
+-- Игрок продаёт снаряжение в режиме? -> вид или nil
+local function selling_gear(obj, profile)
+	if not (obj and profile and profile.mode == 1 and zch_main.is_active()) then
+		return nil
+	end
+	return gear_kind(obj)
+end
+
+local function patch_trade()
+	if not utils_item or utils_item.zch_trade_patched then
+		return
+	end
+	-- Загрузить модули, которые патчат эти функции при загрузке, — наша обёртка должна быть поверх.
+	local _ = grok_no_sell_guns_armors
+	_ = zzz_cxv_wpn_armor_selling
+	local status_prev, cost_prev = utils_item.get_item_trade_status, utils_item.get_item_cost
+	utils_item.get_item_trade_status = function(obj, profile)
+		if selling_gear(obj, profile) then
+			return gear_trade_status(obj, profile)
+		end
+		return status_prev(obj, profile)
+	end
+	utils_item.get_item_cost = function(obj, profile)
+		local kind = selling_gear(obj, profile)
+		if kind then
+			return gear_cost(obj, profile, kind)
+		end
+		return cost_prev(obj, profile)
+	end
+	utils_item.zch_trade_patched = true
+end
+
 ---------------------------------------------------------------- торговец
 
 function trader_story_id()
@@ -252,6 +333,7 @@ end
 -- Колбэк trader_on_restock объявляет trader_autoinject (GAMMA) при загрузке модуля: обращение к нему
 -- загружает модуль раньше подписки.
 function on_game_start()
+	patch_trade()
 	if trader_autoinject and trader_autoinject.timed_update then
 		RegisterScriptCallback("trader_on_restock", on_restock)
 	else

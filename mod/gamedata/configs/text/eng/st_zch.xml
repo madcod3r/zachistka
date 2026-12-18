@@ -207,6 +207,12 @@
 	<string id="ui_mcm_zch_no_radiation_desc">
 		<text>Radiation fields of the level are switched off while the mode is on. Turning it back on affects fields after a reload.</text>
 	</string>
+	<string id="ui_mcm_zch_anomaly_radius">
+		<text>No anomalies near landings, m</text>
+	</string>
+	<string id="ui_mcm_zch_anomaly_radius_desc">
+		<text>Anomalies within this distance of encounter landing points and enemy posts are switched off. 0 - keep all anomalies.</text>
+	</string>
 	<string id="ui_mcm_zch_debug_log">
 		<text>Detailed log</text>
 	</string>
