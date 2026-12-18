@@ -286,8 +286,11 @@ assert(zch_fight.kill_all("t") == nil, "no fight")
 assert(zch_fight.start("khutor") == 4)
 f = zch_fight.current()
 local killed = {}
+-- половина участников онлайн (по порядку id; не по чётности — id зависят от числа выданных предметов)
+local ids = {}; for id in pairs(f.npcs) do ids[#ids + 1] = id end; table.sort(ids)
+local online = {}; for i = 1, #ids, 2 do online[ids[i]] = true end
 level.object_by_id = function(id)
-	if id % 2 == 0 then
+	if online[id] then
 		return { alive = function() return true end, kill = function(self, who)
 			killed[#killed + 1] = id; objects[id].alive_flag = false
 			fire("npc_on_death_callback", { id = function() return id end }, who) end }

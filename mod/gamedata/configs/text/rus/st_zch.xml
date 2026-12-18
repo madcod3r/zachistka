@@ -201,6 +201,12 @@
 	<string id="ui_mcm_zch_rollback_death_desc">
 		<text>Загрузка сейва, сделанного до начала боя (и вылет игры посреди боя), считается смертью. Выкл — только сообщение.</text>
 	</string>
+	<string id="ui_mcm_zch_no_radiation">
+		<text>Без полей радиации</text>
+	</string>
+	<string id="ui_mcm_zch_no_radiation_desc">
+		<text>Поля радиации на уровне выключены, пока включён режим. Если снять галочку, поля вернутся после загрузки сейва.</text>
+	</string>
 	<string id="ui_mcm_zch_debug_log">
 		<text>Подробный лог</text>
 	</string>

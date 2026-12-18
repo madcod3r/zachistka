@@ -1,0 +1,75 @@
+--[[
+	Зачистка (zch) — поля радиации выключены в режиме (решение автора 2026-12-18: на энкаунтерах
+	они не нужны). MCM no_radiation (по умолчанию вкл).
+
+	Поля радиации — зоны класса ZS_RADIO (zone_field_radioactive*, zone_radioactive* и секции модов
+	от них); биндер bind_anomaly_field кладёт их в db.zone_by_name, выключение — штатный
+	disable_anomaly(), как у динамических аномалий Anomaly. Состояние зоны не сохраняется и
+	сбрасывается, когда она снова выходит в онлайн, поэтому проверка периодическая: раз в
+	CHECK_PERIOD_MS выключаются зоны, которых ещё нет в списке выключенных (объект после выхода в
+	онлайн — новый, сравнение по объекту). Радиоактивная вода (gameplay_radioactive_water) — другое,
+	не трогаем. Выключение галочки действует на поля, которые выйдут в онлайн позже (или после загрузки).
+]]
+
+local CHECK_PERIOD_MS = 2000
+local RADIATION_CLASS = "ZS_RADIO"
+
+local next_check = 0
+local disabled = {}       -- имя зоны -> объект, который выключили
+local radio_section = {}  -- секция -> true/false (кеш)
+
+function is_radiation(section)
+	local v = radio_section[section]
+	if v == nil then
+		v = ini_sys:r_string_ex(section, "class") == RADIATION_CLASS
+		radio_section[section] = v
+	end
+	return v
+end
+
+-- Выключить поля радиации среди zones (имя -> объект). -> число выключенных сейчас.
+function sweep(zones)
+	local n = 0
+	for name, obj in pairs(zones) do
+		if disabled[name] ~= obj and is_radiation(obj:section()) then
+			obj:disable_anomaly()
+			disabled[name] = obj
+			n = n + 1
+			zch_main.dbg("radiation: field %s (%s) off", name, obj:section())
+		end
+	end
+	for name in pairs(disabled) do
+		if not zones[name] then
+			disabled[name] = nil
+		end
+	end
+	return n
+end
+
+local function enabled()
+	return zch_main.is_active() and zch_mcm.get("no_radiation") == true
+end
+
+local function actor_on_update()
+	local now = time_global()
+	if now < next_check then
+		return
+	end
+	next_check = now + CHECK_PERIOD_MS
+	if enabled() then
+		local n = sweep(db.zone_by_name)
+		if n > 0 then
+			zch_main.log("radiation: %d field(s) off", n)
+		end
+	end
+end
+
+local function reset()
+	disabled = {}
+	next_check = 0
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("on_game_load", reset)
+end

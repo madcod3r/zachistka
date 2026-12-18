@@ -9,6 +9,7 @@
 	  rollback_death — откат на сейв после контакта = смерть (выкл — только сообщение, SPEC §3.8);
 	  cond_min/cond_max         — состояние снаряжения с обычных врагов, % (шаг 2.3);
 	  cond_cmd_min/cond_cmd_max — то же с командира (SPEC §3.14: «у командиров хорошее»).
+	Мир: no_radiation — поля радиации выключены (zch_radiation).
 	Отладка: подробный лог; кнопки «мгновенная зачистка» и «к энкаунтеру» (только в режиме, на уровне).
 
 	Без MCM — значения по умолчанию (defaults). get(key) — значение настройки.
@@ -25,6 +26,7 @@ defaults = {
 	cond_max = 80,
 	cond_cmd_min = 80,
 	cond_cmd_max = 95,
+	no_radiation = true,
 	debug_log = true,
 }
 
@@ -73,6 +75,7 @@ function on_mcm_load()
 		{ id = "cond_max", type = "track", val = 2, min = 5, max = 100, step = 5, def = defaults.cond_max },
 		{ id = "cond_cmd_min", type = "track", val = 2, min = 5, max = 100, step = 5, def = defaults.cond_cmd_min },
 		{ id = "cond_cmd_max", type = "track", val = 2, min = 5, max = 100, step = 5, def = defaults.cond_cmd_max },
+		{ id = "no_radiation", type = "check", val = 1, def = defaults.no_radiation },
 		{ id = "line_debug", type = "line" },
 		{ id = "debug_log", type = "check", val = 1, def = defaults.debug_log },
 		{ id = "btn_clear", type = "button", functor = { btn_clear }, precondition = { in_mode } },

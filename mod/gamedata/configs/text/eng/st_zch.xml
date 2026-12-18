@@ -201,6 +201,12 @@
 	<string id="ui_mcm_zch_rollback_death_desc">
 		<text>Loading a save made before the fight started (or a crash in the middle of a fight) counts as death. Off: only a message.</text>
 	</string>
+	<string id="ui_mcm_zch_no_radiation">
+		<text>No radiation fields</text>
+	</string>
+	<string id="ui_mcm_zch_no_radiation_desc">
+		<text>Radiation fields of the level are switched off while the mode is on. Turning it back on affects fields after a reload.</text>
+	</string>
 	<string id="ui_mcm_zch_debug_log">
 		<text>Detailed log</text>
 	</string>
