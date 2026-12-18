@@ -64,6 +64,6 @@
 		<text>Zachistka (Clear-out)</text>
 	</string>
 	<string id="st_mm_ck_zch_mode_desc">
-		<text>%c[0,150,150,150]Clear-out mode: no free roaming Zone. You live in a hideout and go out through a portal to clear one encounter at a time; loot is your only progression.\n\n%c[0,150,150,150]Start: Loners only, at Wolf's campfire in the Rookie Village, with a cheap pistol and a few bandages.\n\n%c[200,200,50,50] Not compatible with Story mode, Ironman, Soulslike, Azazel and Warfare. Loadout, money, start location and economy are set by the mode.</text>
+		<text>%c[0,150,150,150]Clear-out mode: no free roaming Zone. You live in a hideout and go out through a portal to clear one encounter at a time; loot is your only progression.\n\n%c[0,150,150,150]Start: Loners only, at Wolf's campfire in the Rookie Village, with a cheap pistol and a few bandages.\n\n%c[200,200,50,50] Not compatible with Story mode, Ironman, Soulslike, Agony, Azazel and Warfare. Loadout, money, start location and economy are set by the mode.</text>
 	</string>
 </string_table>

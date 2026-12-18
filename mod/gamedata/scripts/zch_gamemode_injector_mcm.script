@@ -36,7 +36,11 @@ CONFLICTS = {
 	ck_soulslike_mode = "check_soulslike_mode",
 	ck_azazel_mode = "check_azazel_mode",
 	ck_warfare = "check_warfare",
+	ck_conditions = "check_conditions",   -- «Агония»: запрет сохранений; сохранениями управляет режим (1.2)
 }
+
+-- Галочки, которые при режиме включены и недоступны (для наглядности; на режим не влияют).
+FORCED_ON = { "ck_routes" }   -- «Открытая Зона»
 
 -- Галочки меню, под которыми ищем свободное место.
 local LAYOUT_CHECKS = { "ck_story", "ck_routes", "ck_hardcore", "ck_conditions", "ck_soulslike_mode",
@@ -132,6 +136,14 @@ function sync_visibility(self)
 	end
 	for _, name in ipairs(MODE_DISABLES) do
 		if self[name] then
+			self[name]:Enable(show)
+		end
+	end
+	for _, name in ipairs(FORCED_ON) do
+		if self[name] then
+			if not show then
+				self[name]:SetCheck(true)
+			end
 			self[name]:Enable(show)
 		end
 	end

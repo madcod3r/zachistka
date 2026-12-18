@@ -74,7 +74,7 @@ function UI.Main_Controls(self)
 	self.ck_states = {}
 	self.list_map = check(0, 0); self.list_economy = check(0, 0); self.text_money = check(0, 0)
 	self.CC = { inventory = check(0, 0), loadout = check(0, 0) }
-	self.list_hardcore_lives = check(0, 0)
+	self.list_hardcore_lives = check(0, 0); self.ck_routes = check(60, 45); self.ck_conditions = check(600, 20)
 	self.scroll_options = check(0, 0); self.templ_options = check(0, 0)
 end
 function UI.Main_CallBacks(self) end
@@ -118,6 +118,8 @@ assert(not w.list_map.shown and not w.list_economy.shown and not w.text_money.sh
 assert(not w.CC.inventory.shown and not w.CC.loadout.shown)
 -- конфликтующие галочки и списки Ironman недоступны
 assert(not w.ck_hardcore.enabled and not w.ck_story.enabled and not w.list_hardcore_lives.enabled)
+assert(not w.ck_conditions.enabled, "Agony disabled")
+assert(w.ck_routes.checked and not w.ck_routes.enabled, "Open Zone forced on, disabled")
 -- «Случайно» меняет фракцию — возвращаем Одиночек
 w:OnRandomize(); assert(w.selected_faction == "stalker")
 -- Ironman включили обратно -> наша снимается
