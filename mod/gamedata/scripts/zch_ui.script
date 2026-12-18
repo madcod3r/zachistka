@@ -6,12 +6,15 @@
 	в постоянном месте хайдаута (zch_portal.hideout_point) и выдаёт задание «Зачистить: …».
 	Окно открывает клавиша из MCM (F8), `zch ui` или вкладка «Зачистка» в КПК (zch_pda, своя разметка). В списке у энкаунтера звёзды сложности, зачищенные —
 	зелёным с пометкой (решение автора 2026-12-18).
+	Под точками высадки — челленджи (этап 3, zch_challenges): клик отмечает/снимает (до двух), в строке
+	награда за выбранный энкаунтер, в подсказке — описание; выбор уходит в забег при открытии портала.
 ]]
 
 -- Разметки: отдельное окно (клавиша MCM) и вкладка КПК (zch_pda, этап 3).
 local XML_FILES = { window = "zch_encounters.xml", pda = "zch_encounters_pda.xml" }
 local LAYOUT_PDA = "pda"
 local ROW_STEP = 32
+local CH_ROW_STEP = 30
 local SELECTED_MARK = "> "
 local CLEARED_RGB = { 120, 210, 120 }
 local DEFAULT_RGB = { 255, 255, 255 }
@@ -39,6 +42,7 @@ function choose(group, index)
 	end
 	zch_portal.open(at, target, "out")
 	zch_task.give(group)
+	zch_challenges.begin(group, enc.difficulty)
 	return nil
 end
 
@@ -133,6 +137,18 @@ function UIEncounters:InitControls()
 		self.enc_buttons[enc.group] = { btn = btn, enc = enc }
 	end
 
+	xml:InitStatic("caption_ch", self)
+	self.ch_buttons = {}
+	for i, id in ipairs(zch_challenges.config().list) do
+		local name = "ch_" .. i
+		local btn = xml:Init3tButton("ch_btn", self)
+		local pos = btn:GetWndPos()
+		btn:SetWndPos(vector2():set(pos.x, pos.y + (i - 1) * CH_ROW_STEP))
+		self:Register(btn, name)
+		self:AddCallback(name, ui_events.BUTTON_CLICKED, function() self:ToggleChallenge(id) end, self)
+		self.ch_buttons[#self.ch_buttons + 1] = { btn = btn, id = id }
+	end
+
 	self:Register(xml:Init3tButton("btn_open", self), "btn_open")
 	self:AddCallback("btn_open", ui_events.BUTTON_CLICKED, self.OnOpen, self)
 	if self.layout ~= LAYOUT_PDA then
@@ -164,6 +180,16 @@ function UIEncounters:Refresh()
 	for i, b in ipairs(self.entry_buttons) do
 		b.btn:TextControl():SetText((i == self.entry and SELECTED_MARK or "") .. b.text)
 	end
+	local enc = self.group and zch_encounters.get(self.group)
+	for _, b in ipairs(self.ch_buttons or {}) do
+		b.btn:TextControl():SetText(zch_challenges.label(b.id, enc))
+	end
+end
+
+function UIEncounters:ToggleChallenge(id)
+	local why = zch_challenges.toggle(id)
+	self.info:TextControl():SetText(game.translate_string(why or ("st_zch_ch_" .. id .. "_desc")))
+	self:Refresh()
 end
 
 function UIEncounters:SelectEncounter(group)

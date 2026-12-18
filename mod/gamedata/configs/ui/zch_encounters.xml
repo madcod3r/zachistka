@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Zachistka (zch): encounter window. Buttons are templates: the script creates one per
      encounter / landing point and moves it. Right column: loot preview of the next fight (step 2.4).
+     Under the landing points: challenges to take into the fight (stage 3, ch_btn - one per challenge).
      Coordinates are 1024x768. -->
 <zch_encounters>
 	<background x="112" y="104" width="800" height="560" stretch="1">
@@ -26,6 +27,13 @@
 		<text font="letterica16" align="l" x="8"/>
 		<texture>ui_button_ordinary</texture>
 	</entry_btn>
+	<caption_ch x="402" y="300" width="210" height="20">
+		<text font="letterica16" r="200" g="200" b="200">st_zch_ui_challenges</text>
+	</caption_ch>
+	<ch_btn x="402" y="326" width="210" height="26" check_mode="0">
+		<text font="letterica16" align="l" x="8"/>
+		<texture>ui_button_ordinary</texture>
+	</ch_btn>
 	<loot x="622" y="182" width="270" height="380" complex_mode="1">
 		<text font="letterica16" r="220" g="220" b="200"/>
 	</loot>

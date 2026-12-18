@@ -1,5 +1,7 @@
 -- Тест zch_fight (шаг 1.6) на заглушках движка. Запуск: lua5.1 tests/zch_fight_test.lua
 local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
+-- челленджи (этап 3) — в zch_challenges_test; здесь заглушка
+zch_challenges = { on_enemy_death = function() end, drop = function() end, begin = function() end }
 local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
 -- настройки MCM: без ui_mcm — значения по умолчанию
 zch_mcm = setmetatable({}, { __index = _G })

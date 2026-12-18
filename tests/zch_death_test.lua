@@ -1,5 +1,7 @@
 -- Тест zch_death (шаг 1.9: откат после контакта = смерть). Запуск: lua5.1 tests/zch_death_test.lua
 local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
+-- челленджи (этап 3) — в zch_challenges_test; здесь заглушка
+zch_challenges = { on_enemy_death = function() end, drop = function() end, begin = function() end }
 local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
 local calls = {}
 local function rec(name) return function(...) calls[#calls + 1] = name; calls[name] = { ... }; return true end end

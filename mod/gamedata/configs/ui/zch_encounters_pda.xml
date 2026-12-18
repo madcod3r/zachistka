@@ -12,21 +12,28 @@
 	<caption_enc x="44" y="136" width="240" height="20">
 		<text font="letterica16" r="200" g="200" b="200">st_zch_ui_pick_enc</text>
 	</caption_enc>
-	<caption_entry x="296" y="136" width="190" height="20">
+	<caption_entry x="296" y="136" width="214" height="20">
 		<text font="letterica16" r="200" g="200" b="200">st_zch_ui_pick_entry</text>
 	</caption_entry>
-	<caption_loot x="498" y="136" width="280" height="20">
+	<caption_loot x="522" y="136" width="256" height="20">
 		<text font="letterica16" r="200" g="200" b="200">st_zch_ui_loot</text>
 	</caption_loot>
 	<enc_btn x="44" y="162" width="240" height="28" check_mode="0">
 		<text font="letterica16" align="l" x="8"/>
 		<texture>ui_button_ordinary</texture>
 	</enc_btn>
-	<entry_btn x="296" y="162" width="190" height="28" check_mode="0">
+	<entry_btn x="296" y="162" width="214" height="28" check_mode="0">
 		<text font="letterica16" align="l" x="8"/>
 		<texture>ui_button_ordinary</texture>
 	</entry_btn>
-	<loot x="498" y="164" width="280" height="440" complex_mode="1">
+	<caption_ch x="296" y="284" width="214" height="20">
+		<text font="letterica16" r="200" g="200" b="200">st_zch_ui_challenges</text>
+	</caption_ch>
+	<ch_btn x="296" y="310" width="214" height="26" check_mode="0">
+		<text font="letterica16" align="l" x="8"/>
+		<texture>ui_button_ordinary</texture>
+	</ch_btn>
+	<loot x="522" y="164" width="256" height="440" complex_mode="1">
 		<text font="letterica16" r="220" g="220" b="200"/>
 	</loot>
 	<info x="44" y="616" width="734" height="40" complex_mode="1">

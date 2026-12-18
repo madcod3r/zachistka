@@ -273,4 +273,82 @@
 	<string id="st_zch_key_fight">
 		<text>Сначала закончи текущий энкаунтер.</text>
 	</string>
+	<string id="st_zch_ch_title">
+		<text>Челленджи</text>
+	</string>
+	<string id="st_zch_ui_challenges">
+		<text>Челленджи (до 2):</text>
+	</string>
+	<string id="st_zch_ch_headshots">
+		<text>В голову</text>
+	</string>
+	<string id="st_zch_ch_headshots_desc">
+		<text>Каждого врага, которого убил ты, - в голову.</text>
+	</string>
+	<string id="st_zch_ch_pistol">
+		<text>Пистолет</text>
+	</string>
+	<string id="st_zch_ch_pistol_desc">
+		<text>Все твои убийства - из пистолета.</text>
+	</string>
+	<string id="st_zch_ch_knife">
+		<text>Нож</text>
+	</string>
+	<string id="st_zch_ch_knife_desc">
+		<text>Все твои убийства - ножом.</text>
+	</string>
+	<string id="st_zch_ch_no_meds">
+		<text>Без медицины</text>
+	</string>
+	<string id="st_zch_ch_no_meds_desc">
+		<text>За бой не использовать аптечки, бинты и стимуляторы.</text>
+	</string>
+	<string id="st_zch_ch_min_hp">
+		<text>HP не ниже %s%%</text>
+	</string>
+	<string id="st_zch_ch_min_hp_desc">
+		<text>Здоровье не опускается ниже порога (порог - в MCM).</text>
+	</string>
+	<string id="st_zch_ch_silent">
+		<text>Без тревоги</text>
+	</string>
+	<string id="st_zch_ch_silent_desc">
+		<text>Первое убийство в бою - твоё, до того как отряд поднял тревогу.</text>
+	</string>
+	<string id="st_zch_ch_clutch">
+		<text>Клатч: %s за %s с</text>
+	</string>
+	<string id="st_zch_ch_clutch_desc">
+		<text>Убей нескольких врагов за несколько секунд.</text>
+	</string>
+	<string id="st_zch_ch_failed">
+		<text>Челлендж провален:</text>
+	</string>
+	<string id="st_zch_ch_done">
+		<text>Челленджи выполнены:</text>
+	</string>
+	<string id="st_zch_ch_reward_later">
+		<text>Награда - по возвращении в хайдаут.</text>
+	</string>
+	<string id="st_zch_ch_paid">
+		<text>Награда за челленджи:</text>
+	</string>
+	<string id="st_zch_ch_max">
+		<text>Не больше двух челленджей на бой.</text>
+	</string>
+	<string id="st_zch_ch_unknown">
+		<text>Неизвестный челлендж.</text>
+	</string>
+	<string id="st_zch_ch_state_done">
+		<text>(выполнен)</text>
+	</string>
+	<string id="st_zch_ch_state_failed">
+		<text>(провален)</text>
+	</string>
+	<string id="ui_mcm_zch_challenge_min_hp">
+		<text>Челлендж "HP не ниже", %</text>
+	</string>
+	<string id="ui_mcm_zch_challenge_min_hp_desc">
+		<text>Порог здоровья челленджа "HP не ниже".</text>
+	</string>
 </string_table>

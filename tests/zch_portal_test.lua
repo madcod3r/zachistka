@@ -1,5 +1,7 @@
 -- Тест энкаунтеров, портала и задания (шаг 0.10) на заглушках движка. Запуск: lua5.1 tests/zch_portal_test.lua
 local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
+-- челленджи (этап 3) — в zch_challenges_test; здесь заглушка
+zch_challenges = { on_enemy_death = function() end, drop = function() end, begin = function() end }
 local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
 local CONFIGS = ROOT .. "/mod/gamedata/configs"
 local function engine_fmt(fmt, ...) local p, i = { ... }, 0; return (tostring(fmt):gsub("%%s", function() i = i + 1; return tostring(p[i]) end)) end

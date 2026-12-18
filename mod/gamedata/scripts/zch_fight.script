@@ -250,6 +250,7 @@ function stop(reason, uncount)
 		return false
 	end
 	zch_squad.remove(f.squad_id)
+	zch_challenges.drop(reason)
 	if not f.cleared or uncount then
 		zch_encounters.set_status(f.group, zch_encounters.STATUS_NOT_CLEARED)
 	end
@@ -367,11 +368,15 @@ function npc_record(id)
 	return f and f.npcs[id]
 end
 
-local function mark_dead(id)
+local function mark_dead(id, by_actor)
 	local f = current()
 	local rec = f and not f.cleared and f.npcs[id]
 	if not (rec and rec.alive) then
 		return
+	end
+	local ok, err = pcall(zch_challenges.on_enemy_death, id, by_actor)   -- до отметки: последняя смерть зачищает бой
+	if not ok then
+		zch_main.log("! fight %s: challenges: %s", f.group, tostring(err))
 	end
 	rec.alive = false
 	f.pending[id] = nil
@@ -392,7 +397,10 @@ end
 
 local function on_death(victim, who)
 	if victim then
-		mark_dead(victim:id())
+		local aid = db.actor and db.actor:id()
+		local by_actor = who ~= nil and aid ~= nil and (who:id() == aid
+			or (who.parent and who:parent() ~= nil and who:parent():id() == aid)) or false
+		mark_dead(victim:id(), by_actor)
 	end
 end
 

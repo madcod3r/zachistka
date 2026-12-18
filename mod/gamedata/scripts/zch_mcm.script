@@ -9,6 +9,7 @@
 	  cond_min/cond_max         — состояние снаряжения с обычных врагов, % (шаг 2.3);
 	  cond_cmd_min/cond_cmd_max — то же с командира (SPEC §3.14: «у командиров хорошее»).
 	  charged_chance — шанс «заряженного» ствола (прицел, апгрейды), % (шаг 2.8; роли — [charged] tiers.ltx).
+	  challenge_min_hp — порог здоровья челленджа «HP не ниже», % (этап 3, zch_challenges).
 	Цены (шаг 2.6, zch_economy.mcm_factor, ×, по умолчанию 1): price_buy — сколько торговец хайдаута
 	  платит за лут; price_sell — цены его товаров (и ремнаборов); price_gear — продажа стволов и брони
 	  любому торговцу.
@@ -32,6 +33,7 @@ defaults = {
 	cond_cmd_min = 80,
 	cond_cmd_max = 95,
 	charged_chance = 15,
+	challenge_min_hp = 50,
 	no_radiation = true,
 	anomaly_radius = 15,
 	price_buy = 1.0,
@@ -80,6 +82,7 @@ function on_mcm_load()
 		{ id = "cond_cmd_min", type = "track", val = 2, min = 5, max = 100, step = 5, def = defaults.cond_cmd_min },
 		{ id = "cond_cmd_max", type = "track", val = 2, min = 5, max = 100, step = 5, def = defaults.cond_cmd_max },
 		{ id = "charged_chance", type = "track", val = 2, min = 0, max = 100, step = 1, def = defaults.charged_chance },
+		{ id = "challenge_min_hp", type = "track", val = 2, min = 10, max = 95, step = 5, def = defaults.challenge_min_hp },
 		{ id = "no_radiation", type = "check", val = 1, def = defaults.no_radiation },
 		{ id = "anomaly_radius", type = "track", val = 2, min = 0, max = 50, step = 5, def = defaults.anomaly_radius },
 		{ id = "key_encounters", type = "key_bind", val = 2, def = defaults.key_encounters },

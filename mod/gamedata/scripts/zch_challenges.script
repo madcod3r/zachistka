@@ -1,0 +1,430 @@
+--[[
+	Зачистка (zch) — челленджи энкаунтера (этап 3, SPEC §3.12; решения автора 2026-12-18).
+
+	Игрок отмечает до max_picked челленджей в окне «Энкаунтеры» (вкладка КПК, F8) — выбор помнится
+	(state().challenge_picks) и уходит в забег при открытии портала (begin из zch_ui.choose; высадка с
+	карты берёт тот же выбор). Проверка идёт, пока идёт бой этого энкаунтера. Провал — сразу сообщение,
+	награды за него нет. Итог — после зачистки, награда — при возврате в хайдаут: деньги
+	(money × звёзды энкаунтера) и с шансом предмет. Смерть до возврата — забег сброшен (drop из
+	zch_fight.stop).
+
+	  headshots — каждое убийство игрока в голову (последнее попадание игрока — кость head_bones);
+	  pistol    — каждое убийство игрока из пистолета (kind = w_pistol);
+	  knife     — каждое убийство игрока ножом (IsMelee);
+	    (у трёх выше нужно хотя бы одно убийство игрока; убийства не игроком не считаются)
+	  no_meds   — за бой не использовать медицину (kind = i_medical: аптечки, бинты, стимуляторы);
+	  min_hp    — здоровье не опускалось ниже challenge_min_hp % (MCM);
+	  silent    — первое убийство в бою — игрока, и удар нанесён до тревоги отряда (контакт zch_fight);
+	  clutch    — clutch_kills убийств игрока за clutch_window_sec секунд.
+
+	Попадания игрока по врагам (npc_on_before_hit) помнятся до смерти — в памяти, не в сейве: после
+	загрузки враг без записи попадания считается убитым не игроком.
+	Состояние: state().challenges = { group, stars, ids, result = { [id] = active|done|failed },
+	actor_kills, first_death, cleared }.
+]]
+
+CHALLENGES_LTX = "zch\\challenges.ltx"
+STATE_ACTIVE = "active"
+STATE_DONE = "done"
+STATE_FAILED = "failed"
+
+local KIND_PISTOL = "w_pistol"
+local KIND_MEDICAL = "i_medical"
+local MSG_SHOW_MS = 8000
+local NEWS_ICON = "ui_iconsTotal_grouping"
+local HEALTH_CHECK_MS = 500
+local PERCENT = 100
+
+local cache = nil
+local last_hit = {}     -- [npc_id] = { head, kind, melee, clean } — последнее попадание игрока
+local kill_times = {}   -- time_global() убийств игрока (clutch)
+local next_health_check = 0
+
+---------------------------------------------------------------- конфиг
+
+local function trim(v)
+	return (string.gsub(v or "", "^%s*(.-)%s*$", "%1"))
+end
+
+local function split(v)
+	local out = {}
+	for raw in string.gmatch(v or "", "[^,]+") do
+		local s = trim(raw)
+		if s ~= "" then
+			out[#out + 1] = s
+		end
+	end
+	return out
+end
+
+local function num(f, sec, key, def)
+	return tonumber(f:r_string_ex(sec, key)) or def
+end
+
+function config()
+	if cache then
+		return cache
+	end
+	local f = ini_file(CHALLENGES_LTX)
+	local c = { list = split(f:r_string_ex("challenges", "list")), money = {}, head = {} }
+	c.max_picked = num(f, "challenges", "max_picked", 2)
+	c.clutch_kills = num(f, "challenges", "clutch_kills", 3)
+	c.clutch_window_ms = num(f, "challenges", "clutch_window_sec", 10) * 1000
+	for _, b in ipairs(split(f:r_string_ex("challenges", "head_bones"))) do
+		c.head[tonumber(b)] = true
+	end
+	for _, id in ipairs(c.list) do
+		c.money[id] = num(f, id, "money", 0)
+	end
+	c.item_chance = num(f, "reward", "item_chance", 0)
+	c.items = split(f:r_string_ex("reward", "items"))
+	cache = c
+	return c
+end
+
+function reload()
+	cache = nil
+end
+
+local function known(id)
+	return config().money[id] ~= nil
+end
+
+---------------------------------------------------------------- выбор в окне
+
+local function st()
+	return zch_main.state()
+end
+
+function picks()
+	local p = st().challenge_picks
+	if not p then
+		p = {}
+		st().challenge_picks = p
+	end
+	return p
+end
+
+function is_picked(id)
+	for _, v in ipairs(picks()) do
+		if v == id then
+			return true
+		end
+	end
+	return false
+end
+
+-- Отметить/снять челлендж. -> nil или id строки с причиной отказа.
+function toggle(id)
+	if not known(id) then
+		return "st_zch_ch_unknown"
+	end
+	local p = picks()
+	for i, v in ipairs(p) do
+		if v == id then
+			table.remove(p, i)
+			return nil
+		end
+	end
+	if #p >= config().max_picked then
+		return "st_zch_ch_max"
+	end
+	p[#p + 1] = id
+	return nil
+end
+
+function min_hp_percent()
+	return tonumber(zch_mcm.get("challenge_min_hp")) or 50
+end
+
+-- Название челленджа (с числами из конфига / MCM).
+function name(id)
+	local text = game.translate_string("st_zch_ch_" .. id)
+	if id == "min_hp" then
+		return string.format(text, min_hp_percent())
+	elseif id == "clutch" then
+		return string.format(text, config().clutch_kills, config().clutch_window_ms / 1000)
+	end
+	return text
+end
+
+function reward_money(id, stars)
+	return (config().money[id] or 0) * math.max(1, stars or 1)
+end
+
+function current()
+	return st().challenges
+end
+
+-- Строка окна: "[x] В голову +800" (для энкаунтера enc); в идущем забеге — со статусом.
+function label(id, enc)
+	local run = current()
+	local mark = is_picked(id) and "[x] " or "[ ] "
+	local text = mark .. name(id) .. " +" .. reward_money(id, enc and enc.difficulty)
+	local res = run and run.result[id]
+	if res and res ~= STATE_ACTIVE then
+		text = text .. " " .. game.translate_string("st_zch_ch_state_" .. res)
+	end
+	return text
+end
+
+---------------------------------------------------------------- забег
+
+-- Портал на энкаунтер открыт (zch_ui.choose): забег с текущим выбором. -> число челленджей
+function begin(group, stars)
+	last_hit, kill_times = {}, {}
+	local ids = {}
+	for _, id in ipairs(picks()) do
+		if known(id) then
+			ids[#ids + 1] = id
+		end
+	end
+	if #ids == 0 then
+		st().challenges = nil
+		return 0
+	end
+	local result = {}
+	for _, id in ipairs(ids) do
+		result[id] = STATE_ACTIVE
+	end
+	st().challenges = { group = group, stars = stars or 1, ids = ids, result = result, actor_kills = 0 }
+	zch_main.log("challenges %s: %s", group, table.concat(ids, ", "))
+	return #ids
+end
+
+function drop(reason)
+	local run = current()
+	if run then
+		zch_main.log("challenges %s dropped (%s)", run.group, tostring(reason))
+	end
+	st().challenges = nil
+	last_hit, kill_times = {}, {}
+end
+
+-- Забег, который сейчас проверяется: бой его энкаунтера идёт и не зачищен.
+local function tracking()
+	local run = current()
+	if not run or run.cleared then
+		return nil
+	end
+	local f = zch_fight.current()
+	if not (f and f.group == run.group and not f.cleared) then
+		return nil
+	end
+	return run, f
+end
+
+local function news(text)
+	if db.actor then
+		db.actor:give_game_news(game.translate_string("st_zch_ch_title"), text, NEWS_ICON, 0, MSG_SHOW_MS)
+	end
+end
+
+local function fail(run, id, why)
+	if run.result[id] ~= STATE_ACTIVE then
+		return false
+	end
+	run.result[id] = STATE_FAILED
+	zch_main.log("challenge %s: %s FAILED (%s)", run.group, id, why)
+	news(game.translate_string("st_zch_ch_failed") .. " " .. name(id))
+	return true
+end
+
+local function done(run, id, why)
+	if run.result[id] ~= STATE_ACTIVE then
+		return false
+	end
+	run.result[id] = STATE_DONE
+	zch_main.log("challenge %s: %s done (%s)", run.group, id, why)
+	return true
+end
+
+---------------------------------------------------------------- события (вызываются колбэками и тестами)
+
+-- Попадание игрока по участнику боя: кость, оружие (секция, объект для IsMelee).
+function on_actor_hit(npc_id, bone, wpn_section, is_melee)
+	local run, f = tracking()
+	if not (run and f.npcs[npc_id]) then
+		return
+	end
+	local kind = wpn_section and ini_sys:r_string_ex(wpn_section, "kind")
+	last_hit[npc_id] = { head = config().head[bone] == true, kind = kind, melee = is_melee == true,
+		clean = not f.contact }
+end
+
+-- Смерть участника боя (by_actor — убийца игрок или его оружие): зовёт zch_fight.mark_dead до отметки (после последней бой уже cleared).
+function on_enemy_death(npc_id, by_actor)
+	local run, f = tracking()
+	if not (run and f.npcs[npc_id]) then
+		return
+	end
+	local hit = by_actor and last_hit[npc_id] or nil   -- задел игрок, добил другой — не его убийство
+	last_hit[npc_id] = nil
+	local first = not run.first_death
+	run.first_death = true
+	if run.result.silent == STATE_ACTIVE and first then
+		if hit and hit.clean then
+			done(run, "silent", "first kill before alarm")
+		else
+			fail(run, "silent", hit and "alarm before the first kill" or "first kill not by actor")
+		end
+	end
+	if not hit then
+		return
+	end
+	run.actor_kills = run.actor_kills + 1
+	if not hit.head then
+		fail(run, "headshots", "kill not in the head")
+	end
+	if hit.kind ~= KIND_PISTOL then
+		fail(run, "pistol", "kill with " .. tostring(hit.kind))
+	end
+	if not hit.melee then
+		fail(run, "knife", "kill not with a knife")
+	end
+	if run.result.clutch == STATE_ACTIVE then
+		local now = time_global()
+		kill_times[#kill_times + 1] = now
+		local window = config().clutch_window_ms
+		local n = 0
+		for _, t in ipairs(kill_times) do
+			if now - t <= window then
+				n = n + 1
+			end
+		end
+		if n >= config().clutch_kills then
+			done(run, "clutch", n .. " kills in the window")
+		end
+	end
+end
+
+function on_item_use(section)
+	local run = tracking()
+	if run and section and ini_sys:r_string_ex(section, "kind") == KIND_MEDICAL then
+		fail(run, "no_meds", "used " .. section)
+	end
+end
+
+function on_health(health)
+	local run = tracking()
+	if run and health and health * PERCENT < min_hp_percent() then
+		fail(run, "min_hp", string.format("health %d%%", math.floor(health * PERCENT)))
+	end
+end
+
+-- Зона зачищена: итог по каждому челленджу. -> { done = {ids}, failed = {ids} }
+function on_cleared(group)
+	local run = current()
+	if not (run and run.group == group) or run.cleared then
+		return nil
+	end
+	for _, id in ipairs(run.ids) do
+		if run.result[id] == STATE_ACTIVE then
+			if id == "headshots" or id == "pistol" or id == "knife" then
+				if run.actor_kills > 0 then
+					done(run, id, run.actor_kills .. " actor kills")
+				else
+					fail(run, id, "no actor kills")
+				end
+			elseif id == "no_meds" or id == "min_hp" then
+				done(run, id, "held to the end")
+			else
+				fail(run, id, "not achieved")
+			end
+		end
+	end
+	run.cleared = true
+	local out = { done = {}, failed = {} }
+	for _, id in ipairs(run.ids) do
+		local list = run.result[id] == STATE_DONE and out.done or out.failed
+		list[#list + 1] = name(id)
+	end
+	if #out.done > 0 then
+		news(game.translate_string("st_zch_ch_done") .. " " .. table.concat(out.done, ", ") .. ". "
+			.. game.translate_string("st_zch_ch_reward_later"))
+	end
+	return out
+end
+
+-- Возврат в хайдаут после зачистки: награда. -> деньги, секция предмета или nil
+function pay(roll)
+	local run = current()
+	if not (run and run.cleared) then
+		return nil
+	end
+	roll = roll or math.random
+	local c = config()
+	local money, item = 0, nil
+	for _, id in ipairs(run.ids) do
+		if run.result[id] == STATE_DONE then
+			money = money + reward_money(id, run.stars)
+			if not item and #c.items > 0 and roll(PERCENT) <= c.item_chance then
+				item = c.items[roll(#c.items)]
+			end
+		end
+	end
+	st().challenges = nil
+	if money > 0 then
+		db.actor:give_money(money)
+	end
+	if item then
+		alife_create_item(item, db.actor)
+	end
+	zch_main.log("challenges %s: reward %d RU, item %s", run.group, money, tostring(item))
+	if money > 0 or item then
+		local text = game.translate_string("st_zch_ch_paid") .. " " .. money .. " RU"
+		if item then
+			text = text .. ", " .. game.translate_string(ini_sys:r_string_ex(item, "inv_name") or item)
+		end
+		news(text)
+	end
+	return money, item
+end
+
+---------------------------------------------------------------- колбэки движка
+
+local function on_before_hit(npc, shit, bone_id, flags)
+	local who = shit and shit.draftsman
+	if not (npc and who and db.actor and who:id() == db.actor:id()) then
+		return
+	end
+	local wpn = shit.weapon_id and level.object_by_id(shit.weapon_id)
+	on_actor_hit(npc:id(), bone_id, wpn and wpn:section(), wpn and IsMelee(wpn) or false)
+end
+
+local function on_use(obj)
+	if obj then
+		on_item_use(obj:section())
+	end
+end
+
+local function on_update()
+	local now = time_global()
+	if now < next_health_check then
+		return
+	end
+	next_health_check = now + HEALTH_CHECK_MS
+	if db.actor then
+		on_health(db.actor.health)
+	end
+end
+
+local function on_load()
+	last_hit, kill_times = {}, {}
+	next_health_check = 0
+end
+
+function on_game_start()
+	-- Смерти здесь нет: после последней zch_fight ставит cleared, и порядок колбэков стал бы важен —
+	-- поэтому zch_fight.mark_dead сам зовёт on_enemy_death до отметки.
+	RegisterScriptCallback("npc_on_before_hit", on_before_hit)
+	RegisterScriptCallback("actor_on_item_use", on_use)
+	RegisterScriptCallback("actor_on_update", on_update)
+	RegisterScriptCallback("on_game_load", on_load)
+	zch_fight.on_cleared(on_cleared)
+	zch_portal.on_enter(function(portal)
+		if portal.kind == "back" then
+			pay()
+		end
+	end)
+end

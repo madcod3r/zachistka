@@ -273,4 +273,82 @@
 	<string id="st_zch_key_fight">
 		<text>Finish the current encounter first.</text>
 	</string>
+	<string id="st_zch_ch_title">
+		<text>Challenges</text>
+	</string>
+	<string id="st_zch_ui_challenges">
+		<text>Challenges (up to 2):</text>
+	</string>
+	<string id="st_zch_ch_headshots">
+		<text>Headshots</text>
+	</string>
+	<string id="st_zch_ch_headshots_desc">
+		<text>Every enemy you kill - in the head.</text>
+	</string>
+	<string id="st_zch_ch_pistol">
+		<text>Pistol</text>
+	</string>
+	<string id="st_zch_ch_pistol_desc">
+		<text>All your kills - with a pistol.</text>
+	</string>
+	<string id="st_zch_ch_knife">
+		<text>Knife</text>
+	</string>
+	<string id="st_zch_ch_knife_desc">
+		<text>All your kills - with a knife.</text>
+	</string>
+	<string id="st_zch_ch_no_meds">
+		<text>No meds</text>
+	</string>
+	<string id="st_zch_ch_no_meds_desc">
+		<text>Do not use medkits, bandages or stimulants during the fight.</text>
+	</string>
+	<string id="st_zch_ch_min_hp">
+		<text>HP not below %s%%</text>
+	</string>
+	<string id="st_zch_ch_min_hp_desc">
+		<text>Health never drops below the threshold (set in MCM).</text>
+	</string>
+	<string id="st_zch_ch_silent">
+		<text>No alarm</text>
+	</string>
+	<string id="st_zch_ch_silent_desc">
+		<text>The first kill of the fight is yours, before the squad raises the alarm.</text>
+	</string>
+	<string id="st_zch_ch_clutch">
+		<text>Clutch: %s in %s s</text>
+	</string>
+	<string id="st_zch_ch_clutch_desc">
+		<text>Kill several enemies within a few seconds.</text>
+	</string>
+	<string id="st_zch_ch_failed">
+		<text>Challenge failed:</text>
+	</string>
+	<string id="st_zch_ch_done">
+		<text>Challenges done:</text>
+	</string>
+	<string id="st_zch_ch_reward_later">
+		<text>Reward - on return to the hideout.</text>
+	</string>
+	<string id="st_zch_ch_paid">
+		<text>Challenge reward:</text>
+	</string>
+	<string id="st_zch_ch_max">
+		<text>No more than two challenges per fight.</text>
+	</string>
+	<string id="st_zch_ch_unknown">
+		<text>Unknown challenge.</text>
+	</string>
+	<string id="st_zch_ch_state_done">
+		<text>(done)</text>
+	</string>
+	<string id="st_zch_ch_state_failed">
+		<text>(failed)</text>
+	</string>
+	<string id="ui_mcm_zch_challenge_min_hp">
+		<text>Challenge "HP not below", %</text>
+	</string>
+	<string id="ui_mcm_zch_challenge_min_hp_desc">
+		<text>Health threshold of the "HP not below" challenge.</text>
+	</string>
 </string_table>

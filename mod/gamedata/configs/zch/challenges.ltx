@@ -1,0 +1,48 @@
+; Zachistka (zch): encounter challenges (stage 3, SPEC 3.12). Author decisions 2026-12-18:
+; the player picks up to max_picked challenges in the encounter window before landing; a failed one
+; just gives no reward (message at once); rewards are paid on return to the hideout.
+;
+; [challenges]
+;   list               - challenges in window order (each has its own section below)
+;   max_picked         - how many the player may take into one fight
+;   head_bones         - bone ids of the stalker head (bip01_head, eyes, eyelid, jaw) for "headshots"
+;   clutch_kills       - "clutch": this many actor kills ...
+;   clutch_window_sec  - ... within this many seconds
+;   (health threshold of "min_hp" is in MCM: challenge_min_hp, %)
+; [<challenge>]
+;   money              - reward per difficulty star of the encounter, RU
+; [reward]
+;   item_chance        - chance of an extra item for each done challenge, %
+;   items              - the item is picked from this list
+
+[challenges]
+list               = headshots, pistol, knife, no_meds, min_hp, silent, clutch
+max_picked         = 2
+head_bones         = 15, 16, 17, 18, 19
+clutch_kills       = 3
+clutch_window_sec  = 10
+
+[headshots]
+money              = 800
+
+[pistol]
+money              = 600
+
+[knife]
+money              = 1500
+
+[no_meds]
+money              = 500
+
+[min_hp]
+money              = 700
+
+[silent]
+money              = 400
+
+[clutch]
+money              = 600
+
+[reward]
+item_chance        = 25
+items              = toolkit_p, toolkit_s, sewing_kit_b, medkit, kobra
