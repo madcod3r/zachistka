@@ -347,6 +347,24 @@ cd ~/Games/STALKER/ANOMALY/tools && WINEPREFIX=<отдельный префик�
 - **Голод:** сытость — движковая (`satiety_v` в `actor.ltx`), значение `db.actor.satiety` можно
   присваивать. В режиме — держать 1 (раз в несколько секунд).
 
+## Шаг 0.12 — совместимость (2026-12-18, по файлам)
+
+Итог — таблица §5.5 в спецификации. Детали:
+- **Порядок загрузки обёрток меню:** скрипты грузятся по алфавиту, поэтому обёртки
+  `ui_mm_faction_select.UINewGame.Main_Controls` идут так: `souslike_gamemode_injector_mcm` (добавляет
+  `ck_soulslike_mode`) → `ui_mm_faction_select_oleh_mcm` («No Extra Gamemode Options», сдвигает контролы,
+  лишние уводит на +9999 по X) → наш `zch_*`. Свою галочку ставим относительно `ck_soulslike_mode`.
+  Образец инъекции — `souslike_gamemode_injector_mcm.script` (XML-шаблон, `Register`, `AddCallback`,
+  `OnStartGame` пишет флаг в `axr_main.config`).
+- **Soulslike включён:** `IsSoulslikeMode()` = флаг `character_creation.new_game_soulslike_mode` в
+  `axr_main.config` или `get_state().enable_soulslike_mode`.
+- **Loot Claim Remade:** вся логика в `grok_loot_claim.script` (оригинальные `npc_loot_claim` пустые).
+  Колбэк регистрируется ссылкой на функцию — подмена функции модуля после регистрации не сработает,
+  нужно Unregister/Register.
+- **Squad Filler:** `actor_on_update` раз в игровые сутки → `xcvb_add_member(squad)` для оффлайн-отрядов
+  с `sim_squad` в секции и < 2 бойцов, шанс 70 %. Глобальная функция модуля — обёртка работает.
+- В `modlist.txt` концы строк CRLF (учитывать в скриптах, `mo2_setup.sh` это уже делает).
+
 ## Логи
 
 - Лог движка `ANOMALY/appdata/logs/xray_steamuser.log` обнуляется при каждом запуске игры, но до

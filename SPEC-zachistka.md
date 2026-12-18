@@ -352,15 +352,18 @@ gamedata/
 
 ### 5.5. Совместимость с модами GAMMA (проверить на этапе 0)
 
-| Мод | Риск | Действие |
+| Мод (в профиле GAMMA) | Риск | Способ (шаг 0.12, подробности — `docs/research.md`) |
 |---|---|---|
-| Soulslike Gamemode (338) | Тоже перехватывает смерть и сохранения | Режимы взаимоисключающие; в режиме «Зачистка» Soulslike не активен |
-| Ironman Roguelite (208) | Логика смерти | То же |
-| No Extra Gamemode Options in New Game Menu | Может скрыть нашу галочку | Проверить, при необходимости адаптировать инъекцию |
-| NPC Loot Claim (211), More Aggressive NPC Looting (231) | NPC лутают трупы и мешают луту | Отключать на время энкаунтера или для NPC энкаунтера |
-| Bounty Squads Extended (44), Mugging Squads (381), Squad Filler (480) | Лишние отряды, ломают «тишину» | Отключать в режиме или фильтровать |
-| Механики выживания GAMMA | Голод, жажда, сон | Найти, какие скрипты отвечают, и отключить в режиме |
-| Autolooter (294) | Ок | Совместим, ускоряет лутинг |
+| Soulslike Gamemode (338), **включён** | Тоже перехватывает смерть и сохранения | Взаимоисключение галочек в «Новой игре»: наша галочка снимает `ck_soulslike_mode` и `ck_hardcore`, а их клики снимают нашу (обёртки `OnCheckSetSoulslike`/`OnCheckHardcore`). При старте в режиме пишем `character_creation.new_game_soulslike_mode = nil`. В игре: если `IsSoulslikeMode()` — режим не включается, в лог ошибка |
+| Ironman Roguelite (208) | Логика смерти | **Выключен** в профиле. Базовый Ironman (`ck_hardcore`) — взаимоисключение, как выше |
+| No Extra Gamemode Options, **включён** | Может скрыть нашу галочку | Не скрывает: он уводит за экран только конкретные контролы (azazel, survival, warfare, campfire). Наша обёртка `UINewGame.Main_Controls` грузится последней (`zch_*` по алфавиту после `souslike_*` и `ui_mm_*`) и ставит галочку под `ck_soulslike_mode`. Вид проверить на шаге 1.1 |
+| NPC Loot Claim Remade (GAMMA), **включён** | NPC «забирает» труп, убитый им | Действует, только если NPC убил NPC — в одно-фракционном энкаунтере не бывает. Если понадобится: снять `grok_loot_claim.npc_on_death_callback` с колбэка и зарегистрировать обёртку, пропускающую жертв из наших отрядов |
+| NPC Loot Claim (211), More Aggressive NPC Looting (231) | NPC лутают трупы | **Выключены** в профиле |
+| Bounty Squads (44, Rework), Mugging Squads (381) | Лишние отряды | **Выключены**; «Disable Bounty Squads» включён |
+| Squad Filler (480), **включён** | Раз в игровые сутки добавляет бойцов в оффлайн-отряды `*sim_squad*` (наши тоже такие) | Обернуть `squads_filler.xcvb_add_member`: при активном режиме ничего не делать |
+| Прочие спавнеры (ZCP/`smr_pop`, Night Mutants, Guards Spawner, Duty Expansion, задания) | Новые отряды | Уже закрыто «тишиной» (0.7): чужой отряд удаляется ≤1 с после регистрации |
+| Механики выживания GAMMA | Голод, жажда, сон | Шаг 0.11: `actor_status_thirst/sleep.toggle_feature(false)`, сытость держать 1 |
+| Autolooter (294), **включён** | Ок | Совместим. Шум в логе: `zz_autoloot_dotmarks` зовёт `alive()` у наших ящиков (`inv_backpack`) — ошибка чужого скрипта, на игру не влияет |
 
 ### 5.6. Технические вопросы для этапа 0
 
