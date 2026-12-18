@@ -132,6 +132,30 @@
 	<string id="ui_mcm_zch_rank_shift_desc">
 		<text>Повышает или понижает ранг (меткость, живучесть) врагов энкаунтера на 1–2 уровня. Действует со следующей высадки.</text>
 	</string>
+	<string id="ui_mcm_zch_cond_min">
+		<text>Состояние лута: враги, от %</text>
+	</string>
+	<string id="ui_mcm_zch_cond_min_desc">
+		<text>Состояние оружия, брони и шлемов с обычных врагов: поношенное, но рабочее. Действует на врагов, убитых после изменения.</text>
+	</string>
+	<string id="ui_mcm_zch_cond_max">
+		<text>Состояние лута: враги, до %</text>
+	</string>
+	<string id="ui_mcm_zch_cond_max_desc">
+		<text>Верхняя граница состояния снаряжения с обычных врагов.</text>
+	</string>
+	<string id="ui_mcm_zch_cond_cmd_min">
+		<text>Состояние лута: командир, от %</text>
+	</string>
+	<string id="ui_mcm_zch_cond_cmd_min_desc">
+		<text>Состояние снаряжения командира: главный приз энкаунтера достаётся в хорошем виде.</text>
+	</string>
+	<string id="ui_mcm_zch_cond_cmd_max">
+		<text>Состояние лута: командир, до %</text>
+	</string>
+	<string id="ui_mcm_zch_cond_cmd_max_desc">
+		<text>Верхняя граница состояния снаряжения командира.</text>
+	</string>
 	<string id="ui_mcm_zch_kit">
 		<text>Бесплатный комплект</text>
 	</string>

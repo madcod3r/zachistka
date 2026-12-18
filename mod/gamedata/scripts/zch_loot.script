@@ -181,3 +181,95 @@ function describe(g)
 	end
 	return table.concat(parts, ", ")
 end
+
+---------------------------------------------------------------- состояние лута (шаг 2.3)
+--[[
+	SPEC §3.14: у обычных врагов снаряжение поношенное, но рабочее; у командира — хорошее.
+	Диапазоны — MCM (cond_min/max, cond_cmd_min/max, %). Состояние выбирается при выдаче
+	(zch_fight хранит его по id предмета) и ставится через секунду после смерти NPC — поверх того,
+	что выставил death_manager GAMMA (износ по рангу; броня — отложенно через itms_manager, поэтому
+	тоже через itms_manager: та же очередь по id, последнее значение побеждает). Через секунду
+	успевает и ствол из рук, который движок роняет при смерти.
+	Броню и шлем по модели NPC (death_manager.spawn_cosmetics) у врагов режима не создаём: их броня —
+	из тира (zch_loot.plan), иначе на трупе два комплекта.
+]]
+
+local COND_DELAY_S = 1
+local PERCENT = 100
+
+local function range(role)
+	local lo, hi
+	if role == "commander" then
+		lo, hi = zch_mcm.get("cond_cmd_min"), zch_mcm.get("cond_cmd_max")
+	else
+		lo, hi = zch_mcm.get("cond_min"), zch_mcm.get("cond_max")
+	end
+	lo, hi = tonumber(lo) or PERCENT, tonumber(hi) or PERCENT
+	if lo > hi then
+		lo, hi = hi, lo
+	end
+	return math.max(1, lo), math.min(PERCENT, hi)
+end
+
+-- Состояние предмета для роли: 0.01..1.
+function roll_condition(role)
+	local lo, hi = range(role)
+	return math.random(lo, hi) / PERCENT
+end
+
+-- Поставить состояние снаряжения убитого участника боя. -> число обработанных предметов.
+function apply_conditions(npc_id)
+	local rec = zch_fight.npc_record(npc_id)
+	if not (rec and rec.cond) then
+		return 0
+	end
+	local n, parts = 0, {}
+	for item_id, cond in pairs(rec.cond) do
+		local se_item = alife_object(item_id)
+		if se_item then
+			itms_manager.process_item(se_item:section_name(), item_id, { cond = cond })
+			parts[#parts + 1] = string.format("%s %d%%", se_item:section_name(), math.floor(cond * PERCENT + 0.5))
+			n = n + 1
+		end
+	end
+	zch_main.dbg("loot cond npc %s (%s): %s", npc_id, rec.role, table.concat(parts, ", "))
+	return n
+end
+
+local function on_death(victim)
+	if not (victim and zch_main.is_active()) then
+		return
+	end
+	local id = victim:id()
+	if not zch_fight.npc_record(id) then
+		return
+	end
+	CreateTimeEvent("zch_loot", "cond_" .. id, COND_DELAY_S, function()
+		apply_conditions(id)
+		return true
+	end)
+end
+
+-- death_manager.spawn_cosmetics: враги режима получают только нашивку фракции, без брони по модели.
+local function patch_cosmetics()
+	if not (death_manager and death_manager.spawn_cosmetics) or death_manager.zch_cosmetics_patched then
+		return
+	end
+	local original = death_manager.spawn_cosmetics
+	death_manager.spawn_cosmetics = function(npc, npc_id, npc_comm, npc_rank, ...)
+		if zch_main.is_active() and npc_id and zch_fight.npc_record(npc_id) then
+			local patch = tostring(npc_comm) .. "_patch"
+			if ini_sys:section_exist(patch) then
+				alife_create_item(patch, npc)
+			end
+			return nil
+		end
+		return original(npc, npc_id, npc_comm, npc_rank, ...)
+	end
+	death_manager.zch_cosmetics_patched = true
+end
+
+function on_game_start()
+	RegisterScriptCallback("npc_on_death_callback", on_death)
+	patch_cosmetics()
+end

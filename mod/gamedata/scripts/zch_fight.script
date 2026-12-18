@@ -135,14 +135,20 @@ end
 
 ---------------------------------------------------------------- спавн
 
--- Снаряжение (zch_loot.plan) на сервере, сразу после создания NPC.
-local function equip(se_npc, gear)
+-- Снаряжение (zch_loot.plan) на сервере, сразу после создания NPC. -> { [id предмета] = состояние }:
+-- состояние выбирается сразу (zch_loot.roll_condition) и ставится после смерти (шаг 2.3).
+local function equip(se_npc, gear, role)
+	local cond = {}
 	for _, sec in ipairs({ gear.weapon or false, gear.secondary or false, gear.outfit or false,
 		gear.helmet or false }) do
-		if sec and not alife_create_item(sec, se_npc) then
+		local se_item = sec and alife_create_item(sec, se_npc)
+		if se_item then
+			cond[se_item.id] = zch_loot.roll_condition(role)
+		elseif sec then
 			zch_main.log("! fight: item %s not given to %s", sec, se_npc.id)
 		end
 	end
+	return cond
 end
 
 local function add_member(squad, smart, enc, npc, gear, on_level, taken)
@@ -158,10 +164,10 @@ local function add_member(squad, smart, enc, npc, gear, on_level, taken)
 		return nil
 	end
 	SIMBOARD:setup_squad_and_group(se)
-	equip(se, gear)
+	local cond = equip(se, gear, npc.role)
 	zch_main.dbg("fight %s: %s %s %s: %s", enc.group, id, npc.role, sec, zch_loot.describe(gear))
 	local f = current()
-	f.npcs[id] = { role = npc.role, alive = true }
+	f.npcs[id] = { role = npc.role, alive = true, cond = cond }
 	f.pending[id] = post_for(npc, enc, smart, on_level, taken)
 	return id
 end
@@ -342,6 +348,12 @@ local function actor_on_hit_callback(obj, amount, dir, who, bone)
 end
 
 ---------------------------------------------------------------- смерть
+
+-- Участник текущего боя (живой или убитый): { role, alive, cond } или nil. Для zch_loot.
+function npc_record(id)
+	local f = current()
+	return f and f.npcs[id]
+end
 
 local function mark_dead(id)
 	local f = current()

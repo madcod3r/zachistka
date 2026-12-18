@@ -134,4 +134,31 @@ assert(L.describe({ weapon = "wpn_ak74", tier = 2, secondary = "wpn_pb", outfit 
 	== "wpn_ak74 (T2) + wpn_pb, novice_outfit, helm_bandana")
 assert(L.describe({}) == "own weapon, own outfit")
 
+-- 8. состояние лута (шаг 2.3): диапазоны MCM, перепутанные границы, командир
+local mcm = { cond_min = 50, cond_max = 80, cond_cmd_min = 80, cond_cmd_max = 95 }
+zch_mcm = { get = function(k) return mcm[k] end }
+for _ = 1, 200 do
+	local c = L.roll_condition("assault"); assert(c >= 0.5 and c <= 0.8)
+	c = L.roll_condition("commander"); assert(c >= 0.8 and c <= 0.95)
+end
+mcm.cond_min, mcm.cond_max = 90, 30
+for _ = 1, 50 do local c = L.roll_condition("mg"); assert(c >= 0.3 and c <= 0.9, "min > max -> swapped") end
+mcm.cond_min, mcm.cond_max = 0, 500
+for _ = 1, 50 do local c = L.roll_condition("mg"); assert(c >= 0.01 and c <= 1, "clamped to 1..100%") end
+
+-- 9. броня по модели (death_manager.spawn_cosmetics): врагам режима — только нашивка
+local fight_npcs, active, spawned = { [77] = { role = "assault" } }, true, {}
+zch_fight = { npc_record = function(id) return fight_npcs[id] end }
+zch_main.is_active = function() return active end
+alife_create_item = function(sec) spawned[#spawned + 1] = sec end
+local original_calls = 0
+death_manager = { spawn_cosmetics = function() original_calls = original_calls + 1; return 555 end }
+RegisterScriptCallback = function() end
+L.on_game_start(); L.on_game_start()   -- повторный вызов не оборачивает дважды
+assert(death_manager.spawn_cosmetics({}, 77, "bandit", "novice") == nil and original_calls == 0)
+assert(spawned[1] == "bandit_patch" and #spawned == 1)
+assert(death_manager.spawn_cosmetics({}, 78, "bandit", "novice") == 555 and original_calls == 1, "other npc")
+active = false
+assert(death_manager.spawn_cosmetics({}, 77, "bandit", "novice") == 555 and original_calls == 2, "mode off")
+
 print("ALL OK")

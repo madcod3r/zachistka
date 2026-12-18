@@ -59,9 +59,22 @@ function time_global() return now end
 -- сервер
 local objects, next_id, items = {}, 1000, {}
 local released = {}
-function alife_object(id) return objects[id] end
+local item_secs = {}
+function alife_object(id)
+	if item_secs[id] then return { id = id, section_name = function() return item_secs[id] end } end
+	return objects[id]
+end
 function alife_release(o) released[o.id] = true; objects[o.id] = nil end
-function alife_create_item(sec, owner) items[owner.id] = items[owner.id] or {}; table.insert(items[owner.id], sec); return { id = 1 } end
+-- предметы — серверные объекты (их id нужен для состояния лута, шаг 2.3)
+function alife_create_item(sec, owner)
+	items[owner.id] = items[owner.id] or {}; table.insert(items[owner.id], sec)
+	next_id = next_id + 1; item_secs[next_id] = sec
+	return { id = next_id }
+end
+local events = {}
+function CreateTimeEvent(ev, id, delay, fn) events[ev .. "/" .. id] = fn end
+local processed = {}
+itms_manager = { process_item = function(sec, id, t) processed[id] = { sec = sec, cond = t.cond } end }
 local smart_atp = { id = 7, position = vector():set(100, 0, 0), m_level_vertex_id = 555, m_game_vertex_id = 444,
 	name = function() return "esc_smart_terrain_7_11" end }
 local smarts = { esc_smart_terrain_7_11 = smart_atp }
@@ -200,6 +213,17 @@ local function kill(id) objects[id].alive_flag = false; fire("npc_on_death_callb
 for i = 1, 4 do kill(squad.members[i]) end
 assert(zch_fight.alive_count() == 1 and not f.cleared and #cleared_groups == 0)
 kill(squad.members[1])   -- повторная смерть не считается
+
+-- состояние лута (шаг 2.3): через секунду после смерти — в диапазоне MCM, у командира выше
+local first_rec = zch_fight.npc_record(squad.members[1])
+assert(first_rec and next(first_rec.cond), "item conditions rolled at spawn")
+assert(events["zch_loot/cond_" .. squad.members[1]], "condition applied after death, delayed")
+assert(zch_loot.apply_conditions(squad.members[1]) == #items[squad.members[1]])
+for item_id, c in pairs(first_rec.cond) do
+	assert(processed[item_id] and processed[item_id].cond == c and c >= 0.5 and c <= 0.8, "ordinary 50-80%")
+end
+for _, c in pairs(zch_fight.npc_record(squad.members[5]).cond) do assert(c >= 0.8 and c <= 0.95, "commander 80-95%") end
+assert(zch_loot.apply_conditions(424242) == 0, "not a fight npc")
 assert(zch_fight.alive_count() == 1)
 fire("npc_on_death_callback", { id = function() return 4242 end }, nil)   -- чужой NPC
 kill(commander)

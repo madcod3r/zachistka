@@ -132,6 +132,30 @@
 	<string id="ui_mcm_zch_rank_shift_desc">
 		<text>Raises or lowers the rank (accuracy, toughness) of encounter enemies by up to 2 levels. Applies from the next landing.</text>
 	</string>
+	<string id="ui_mcm_zch_cond_min">
+		<text>Loot condition: enemies, min %</text>
+	</string>
+	<string id="ui_mcm_zch_cond_min_desc">
+		<text>Condition of weapons, outfits and helmets taken from ordinary enemies: worn but working. Applies to enemies killed after the change.</text>
+	</string>
+	<string id="ui_mcm_zch_cond_max">
+		<text>Loot condition: enemies, max %</text>
+	</string>
+	<string id="ui_mcm_zch_cond_max_desc">
+		<text>Upper bound of the condition of gear taken from ordinary enemies.</text>
+	</string>
+	<string id="ui_mcm_zch_cond_cmd_min">
+		<text>Loot condition: commander, min %</text>
+	</string>
+	<string id="ui_mcm_zch_cond_cmd_min_desc">
+		<text>Condition of the commander's gear: the main prize of an encounter comes in good shape.</text>
+	</string>
+	<string id="ui_mcm_zch_cond_cmd_max">
+		<text>Loot condition: commander, max %</text>
+	</string>
+	<string id="ui_mcm_zch_cond_cmd_max_desc">
+		<text>Upper bound of the condition of the commander's gear.</text>
+	</string>
 	<string id="ui_mcm_zch_kit">
 		<text>Free kit</text>
 	</string>
