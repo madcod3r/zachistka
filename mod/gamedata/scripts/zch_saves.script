@@ -2,8 +2,12 @@
 	Зачистка (zch) — сохранения (шаг 1.2, SPEC §3.8, §3.10).
 
 	• Ручные сохранения запрещены: F5, «Сохранить» в меню, F6 в меню (on_before_save_input).
-	• Один слот: автосейв режима всегда пишется в один файл забега (SLOT_PREFIX .. run_id), новый
-	  затирает старый. Чужие сохранения через консольную команду save (сон, таймер автосейва GAMMA,
+	• Один слот: автосейв режима всегда пишется в один файл забега «zachistka - run N - <зона>», новый
+	  затирает старый. Зона — [zone] name в конфиге зоны (латиницей); при смене зоны (или имени после
+	  обновления мода) прежний файл забега после записи удаляется — имя прежнего хранится в
+	  state().save_slot. N — порядковый номер забега: счётчик в axr_main.config (профиль, вне сейва),
+	  номер берётся при первом сейве забега и хранится в state().run_no. Латиницей: строки скриптов
+	  идут в cp1251, кириллица в имени файла ломается. Чужие сохранения через консольную команду save (сон, таймер автосейва GAMMA,
 	  костёр, сюжет) после записи удаляются (on_console_execute — колбэк приходит уже после сохранения).
 	  Консоль игры (~) не идёт через скрипты — это только для отладки, её не перехватываем.
 	• autosave(reason) — автосейв режима; перед записью растёт state().save_seq.
@@ -25,9 +29,41 @@ local own_save = nil   -- имя файла, который пишет autosave 
 -- Слот
 -------------------------------------------------------------------------------
 
-function slot_name()
+local RUN_COUNTER_KEY = "run_counter"
+local CONFIG_NUMBER = 2      -- axr_main.config:r_value: тип «число»
+
+local function config()
+	return axr_main.config
+end
+
+-- Порядковый номер забега. Первый вызов в забеге берёт следующий номер из счётчика профиля.
+function run_number()
 	local st = zch_main.state()
-	return SLOT_PREFIX .. tostring(st.run_id)
+	if not st.run_no then
+		local cfg = config()
+		local last = cfg and tonumber(cfg:r_value(CONFIG_SECTION, RUN_COUNTER_KEY, CONFIG_NUMBER)) or 0
+		st.run_no = last + 1
+		if cfg then
+			cfg:w_value(CONFIG_SECTION, RUN_COUNTER_KEY, st.run_no)
+			cfg:save()
+		end
+		zch_main.log("run number %s (run=%s)", st.run_no, tostring(st.run_id))
+	end
+	return st.run_no
+end
+
+function slot_name()
+	local zone = zch_encounters.zone_name()
+	return SLOT_PREFIX .. "run " .. run_number() .. (zone and (" - " .. zone) or "")
+end
+
+-- what — для лога («foreign save», «previous run save»).
+local function delete_later(name, what)
+	CreateTimeEvent("zch_saves", "delete_" .. name, DELETE_DELAY_SEC, function()
+		ui_load_dialog.delete_save_game(name)
+		zch_main.log("%s deleted: %s", what, name)
+		return true
+	end)
 end
 
 -- Автосейв режима. reason — для лога. Возвращает номер сейва или nil.
@@ -41,20 +77,27 @@ function autosave(reason)
 	end
 	local st = zch_main.state()
 	st.save_seq = (st.save_seq or 0) + 1
-	own_save = slot_name()
-	exec_console_cmd("save " .. own_save)
+	local name = slot_name()
+	-- прежний файл забега: имя из состояния; у забега, начатого до номеров (сейвы были, имени нет), —
+	-- по хэшу run_id
+	local previous = st.save_slot
+	if not previous and st.save_seq > 1 and st.run_id then
+		previous = SLOT_PREFIX .. tostring(st.run_id)
+	end
+	st.save_slot = name
+	own_save = name
+	exec_console_cmd("save " .. name)
 	own_save = nil
-	zch_main.log("autosave #%s (%s) -> %s", st.save_seq, reason, slot_name())
+	zch_main.log("autosave #%s (%s) -> %s", st.save_seq, reason, name)
+	if previous and previous ~= name then
+		delete_later(previous, "previous run save")
+	end
 	return st.save_seq
 end
 
 -------------------------------------------------------------------------------
 -- Метка контакта (вне сейва)
 -------------------------------------------------------------------------------
-
-local function config()
-	return axr_main.config
-end
 
 -- Метка или nil: { run_id, seq, encounter }.
 function get_contact()
@@ -128,14 +171,6 @@ local function on_before_save_input(flags, typ, text)
 	zch_main.dbg("manual save blocked (type %s)", tostring(typ))
 end
 
-local function delete_later(name)
-	CreateTimeEvent("zch_saves", "delete_" .. name, DELETE_DELAY_SEC, function()
-		ui_load_dialog.delete_save_game(name)
-		zch_main.log("foreign save deleted: %s", name)
-		return true
-	end)
-end
-
 local function on_console_execute(name, ...)
 	if name ~= "save" or not zch_main.is_active() then
 		return
@@ -144,7 +179,7 @@ local function on_console_execute(name, ...)
 	if file == "" or file == own_save then
 		return
 	end
-	delete_later(file)
+	delete_later(file, "foreign save")
 end
 
 local function on_game_load()

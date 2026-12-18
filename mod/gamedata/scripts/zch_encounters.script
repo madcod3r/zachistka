@@ -247,6 +247,12 @@ function get(group)
 	return data().by_group[group]
 end
 
+-- Зона: латинское имя из [zone] name (для имени сейва) или nil.
+function zone_name()
+	local name = ini():r_string_ex("zone", "name")
+	return name and string.match(name, "^[%w_]+$") and name or nil
+end
+
 -- Ошибки конфига при загрузке (строки как в логе).
 function errors()
 	return data().errors

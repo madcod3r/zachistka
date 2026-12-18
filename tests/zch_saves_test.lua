@@ -38,6 +38,8 @@ local function load_mod(name)
 	local env = setmetatable({}, { __index = _G }); _G[name] = env
 	setfenv(assert(loadfile(SCRIPTS .. "/" .. name .. ".script")), env)(); if env.on_game_start then env.on_game_start() end
 end
+local zone = "cordon"
+zch_encounters = { zone_name = function() return zone end }
 load_mod("zch_main"); load_mod("zch_saves")
 
 -- режим выключен: ничего не блокируется, чужие сейвы не трогаем, автосейва нет
@@ -55,7 +57,8 @@ assert(console[#console] == "main_menu off")
 -- автосейв: один слот забега, номер растёт, свой сейв не удаляется
 assert(zch_saves.autosave("portal") == 1)
 assert(zch_saves.autosave("return") == 2)
-assert(saves["zachistka - " .. run], "slot written")
+assert(saves["zachistka - run 1 - cordon"] and zch_main.state().run_no == 1, "slot: run number and zone")
+assert(cfg["zch&run_counter"] == "1", "run counter kept in the profile")
 run_events(); assert(#deleted == 0, "own save kept")
 
 -- чужой сейв (сон, таймер GAMMA) удаляется после записи
@@ -91,4 +94,24 @@ zch_main.state().save_seq = 2
 assert(not zch_saves.is_rollback(), "newer save is fine")
 zch_main.state().save_seq = 1
 assert(zch_saves.is_rollback(), "same seq is rollback")
+-- переезд в другую зону: новый файл, прежний файл забега удаляется
+local n_deleted = #deleted
+zone = "garbage"
+zch_saves.autosave("new zone"); run_events()
+assert(saves["zachistka - run 1 - garbage"] and deleted[#deleted] == "zachistka - run 1 - cordon"
+	and #deleted == n_deleted + 1, "previous zone file deleted")
+zch_saves.autosave("again"); run_events()
+assert(#deleted == n_deleted + 1, "same name: nothing deleted")
+
+-- забег, начатый до номеров (в сейве только run_id): файл с хэшем удаляется после первого сейва
+zch_main.state().save_slot = nil
+zch_saves.autosave("legacy"); run_events()
+assert(deleted[#deleted] == "zachistka - " .. run, "legacy hash file deleted")
+
+-- следующий забег (новая игра): следующий номер, старый счётчик в профиле
+zone = "cordon"
+gs.zch = nil
+zch_main.enable("test")
+zch_saves.autosave("start")
+assert(saves["zachistka - run 2 - cordon"] and cfg["zch&run_counter"] == "2", "next run gets the next number")
 print("ALL OK")
