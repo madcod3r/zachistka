@@ -257,6 +257,21 @@ assert(zch_fight.kill_all("t") == 4 and f.cleared and zch_encounters.status("khu
 -- смерть после зачистки до возврата: энкаунтер не засчитан
 assert(zch_fight.stop("death", true) and zch_encounters.status("khutor") == "not_cleared" and zch_fight.current() == nil)
 
+-- два снайпера (множитель x2): разные посты на высоте, не ближе 10 м
+zch_fight.stop("t")
+local real_get = zch_mcm.get
+zch_mcm.get = function(k) if k == "enemy_mult" then return 2 end return real_get(k) end
+level.object_by_id = function() return nil end
+assert(zch_fight.start("elevator") == 10)
+local sniper_posts = {}
+for id, rec in pairs(zch_fight.current().npcs) do
+	if rec.role == "sniper" then sniper_posts[#sniper_posts + 1] = zch_fight.current().pending[id] end
+end
+assert(#sniper_posts == 2 and sniper_posts[1] and sniper_posts[2] and sniper_posts[1].lvid ~= sniper_posts[2].lvid)
+assert(log_has("sniper post lvid"))
+zch_mcm.get = real_get
+zch_fight.stop("t")
+
 -- MCM: множитель числа врагов и сдвиг ранга
 local comp = { { role = "assault" }, { role = "sniper" }, { role = "commander" } }
 local function roles(l) local r = {} for _, n in ipairs(l) do r[#r + 1] = n.role end return table.concat(r, ",") end
