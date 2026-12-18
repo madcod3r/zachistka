@@ -130,7 +130,7 @@ assert(w.ck_story.enabled and w.list_hardcore_lives.enabled, "enabled again")
 -- старт с галочкой
 w.ck_hardcore.checked = true; w.ck_zch_mode.checked = true; w.selected_faction = "dolg"
 w:OnStartGame()
-assert(started_with.faction == "stalker" and started_with.map == "rookie_village" and started_with.zch == true)
+assert(started_with.faction == "stalker" and started_with.map == "zch_fanat_fire" and started_with.zch == true)
 assert(not w.ck_hardcore.checked)
 -- старт без галочки: флаг стирается, выбор игрока не трогаем
 local w2 = new_menu(); w2:OnStartGame()
@@ -182,10 +182,14 @@ db = { campfire_table_by_smart_names = { esc_smart_terrain_2_12 = { [1] = { obje
 local inv = { { sec = "device_pda_1", id = 1 }, { sec = "wpn_sks_b", id = 2 }, { sec = "novice_outfit", id = 3 },
 	{ sec = "wpn_knife", id = 4 }, { sec = "bolts_pack", id = 5 }, { sec = "vodka", id = 6 } }
 local money = 7000
+actor_pos = vector():set(-221, -20, -168)   -- старая точка rookie_village: далеко от костра
+turned = nil
 db.actor = {
 	iterate_inventory = function(_, fn) for _, it in ipairs(inv) do fn(nil, { section = function() return it.sec end, id = function() return it.id end }) end end,
 	money = function() return money end,
 	give_money = function(_, d) money = money + d end,
+	position = function() return actor_pos end,
+	set_actor_direction = function(_, yaw) turned = yaw end,
 }
 local released = {}
 function alife_release_id(id) released[#released + 1] = id end
@@ -218,14 +222,21 @@ assert(log_has("new game start"))
 -- повторно не стартует
 tp = nil; now = 9000; fire("actor_on_update"); assert(tp == nil)
 
+-- игра поставила игрока у костра (своя стартовая точка) -> без переноса, только поворот к огню
+zch_main.state().start_pending = true
+actor_pos = vector():set(fire_pos.x + 5, fire_pos.y, fire_pos.z)
+fire("on_game_load"); now = 30000; fire("actor_on_update"); now = 34000; fire("actor_on_update")
+assert(tp == nil and turned ~= nil and zch_main.state().start_pending == nil, "no teleport near the fire")
+assert(log_has("already at the campfire"))
+
 -- костра нет -> ждём, потом выдаём комплект без переноса
 zch_main.state().start_pending = true
 db.campfire_table_by_smart_names = {}
 created = {}
 fire("on_game_load")
-now = 10000; fire("actor_on_update")
-now = 20000; fire("actor_on_update"); assert(#created == 0, "still waiting for campfire")
-now = 80000; fire("actor_on_update")
+now = 40000; fire("actor_on_update")
+now = 50000; fire("actor_on_update"); assert(#created == 0, "still waiting for campfire")
+now = 110000; fire("actor_on_update")
 assert(#created == 6 and tp == nil and log_has("hideout campfire not online yet"))
 
 print("ALL OK")

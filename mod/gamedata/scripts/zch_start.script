@@ -3,7 +3,9 @@
 
 	Новая игра с галочкой стартует в «Деревне новичков» (zch_gamemode_injector), zch_main ставит
 	state().start_pending. Здесь, когда игрок уже на уровне хайдаута и костры в сети:
-	  • игрок переносится к костру Фаната (центр хайдаута), лицом к огню;
+	  • игра сама ставит игрока у костра Фаната: стартовая точка zch_fanat_fire
+	    (configs\plugins\mod_new_game_start_locations_zch.ltx). Здесь игрок только поворачивается к
+	    огню, без затемнения. Если он всё же далеко от костра (точка не подошла) — перенос с затемнением;
 	  • инвентарь очищается (кроме keep: КПК, фонарь, нож, рюкзак), выдаётся стартовый комплект; через
 	    секунду всё со слотом надевается, пистолет заряжается; деньги — ровно money.
 	Всё берётся из configs\zch\mode.ltx [start]. Флаг снимается сразу, поэтому повторно старт не идёт.
@@ -12,6 +14,7 @@
 
 local MODE_LTX = "zch\\mode.ltx"
 local CHECK_PERIOD_MS = 500
+local START_NEAR_M = 12            -- ближе к костру — не переносим, только поворачиваем к огню
 local START_DELAY_MS = 3000       -- после первого апдейта: дать отработать старту меню и загрузке
 local START_GIVE_UP_MS = 60000
 local EQUIP_DELAY_SEC = 1
@@ -54,6 +57,7 @@ function spawn_point()
 		return nil, "no free spot near the campfire"
 	end
 	p.yaw = -vector():set(center.x - p.x, 0, center.z - p.z):getH()
+	p.center = center
 	return p
 end
 
@@ -87,12 +91,21 @@ end
 
 local function finish(point)
 	zch_main.state().start_pending = nil
+	local moved = false
 	if point then
-		zch_travel.teleport_in_level(point)
+		local pos = db.actor:position()
+		if pos:distance_to(point.center) <= START_NEAR_M then
+			db.actor:set_actor_direction(-vector():set(point.center.x - pos.x, 0, point.center.z - pos.z):getH())
+		else
+			zch_travel.teleport_in_level(point)
+			moved = true
+		end
 	end
 	local removed, given = give_start_kit(read_config())
 	zch_main.log("new game start: %s, inventory cleared=%d, kit items=%d, money=%d",
-		point and zch_travel.format_point(point) or "no campfire spot (kit only)", removed, given, db.actor:money())
+		not point and "no campfire spot (kit only)"
+			or moved and ("moved to " .. zch_travel.format_point(point))
+			or "already at the campfire", removed, given, db.actor:money())
 end
 
 local function actor_on_update()

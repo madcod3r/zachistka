@@ -377,6 +377,12 @@ cd ~/Games/STALKER/ANOMALY/tools && WINEPREFIX=<отдельный префик�
 - «Тишина» оставляла сюжетные отряды, в т. ч. военных Южного блокпоста — они напали. Теперь сюжетные,
   но враждебные игроку (`is_factions_enemies(player_id, фракция игрока)` или мутанты), удаляются.
 
+- Старт новой игры: меню пишет `character_creation.new_game_map`, на первом апдейте
+  `ui_mm_faction_select` делает `ChangeLevel` в точку секции `plugins\new_game_start_locations.ltx`.
+  Своя секция `[zch_fanat_fire]` добавлена через DLTX (`mod_new_game_start_locations_zch.ltx`) и не
+  вписана в `stalker_start_locations` — в обычном списке карт её нет. Игрок сразу у костра Фаната,
+  второй перенос с затемнением не нужен (остался запасным, если точка далеко от костра).
+
 ## Шаг 1.2 — сохранения
 
 - Все кнопки сохранения (F5 `level_input.action_quick_save`, «Сохранить» и F6 в меню

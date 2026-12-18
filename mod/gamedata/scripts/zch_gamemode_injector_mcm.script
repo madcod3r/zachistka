@@ -27,7 +27,7 @@ local CONFIG_SECTION = "character_creation"
 local CONFIG_KEY = "new_game_zch_mode"
 
 START_FACTION = "stalker"
-START_MAP = "rookie_village"
+START_MAP = "zch_fanat_fire"   -- configs\plugins\mod_new_game_start_locations_zch.ltx
 
 -- Галочки, которые наша снимает (и которые снимают нашу): поле окна -> id для AddCallback.
 CONFLICTS = {
