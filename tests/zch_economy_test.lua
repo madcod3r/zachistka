@@ -148,4 +148,21 @@ zch_main.is_active = function() return false end
 assert(utils_item.get_item_trade_status(gun, sell) == 1 and utils_item.get_item_cost(gun, sell) == 111)
 assert(cxv.process_trade_status(gun, sell) == 1 and cxv.get_new_cost(gun, sell) == 222, "mode off -> mod 495 as is")
 
+-- 6. множители цен из MCM (шаг 2.6): снаряжение, скидки торговца хайдаута
+zch_main.is_active = function() return true end
+local mcm = {}
+zch_mcm = { get = function(k) return mcm[k] end }
+assert(E.mcm_factor("price_gear") == 1, "no value -> 1")
+mcm.price_gear = 2
+assert(math.abs(utils_item.get_item_cost(vest, sell) - 200) < 1e-6, "gear price x MCM")
+mcm.price_gear = -1
+assert(E.mcm_factor("price_gear") == 1, "bad value -> 1")
+trade_manager = { get_buy_discount = function() return 0.5 end, get_sell_discount = function() return 2 end }
+E.on_game_start(); E.on_game_start()
+mcm.price_buy, mcm.price_sell = 1.5, 0.5
+assert(trade_manager.get_buy_discount(100) == 0.75 and trade_manager.get_sell_discount(100) == 1, "hideout trader")
+assert(trade_manager.get_buy_discount(200) == 0.5 and trade_manager.get_sell_discount(200) == 2, "other trader")
+zch_main.is_active = function() return false end
+assert(trade_manager.get_buy_discount(100) == 0.5, "mode off")
+
 print("ALL OK")

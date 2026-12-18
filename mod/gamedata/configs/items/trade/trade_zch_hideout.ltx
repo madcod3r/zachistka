@@ -1,7 +1,7 @@
 ; Zachistka (zch): hideout trader (step 2.5, SPEC 3.14). Logic: scripts\zch\zch_hideout_trader.ltx.
 ; - Buys the loot: weapons, armor, helmets, ammo, consumables, anything but money and technical items.
 ;   Items from buy_item_condition_factor up (loot condition is 50-95%, MCM).
-; - Sells only consumables and ammo. The stock is put by zch_economy.script on restock (by the zone
+; - Sells only consumables, ammo and simple attachments (red dots, step 2.6). The stock is put by zch_economy.script on restock (by the zone
 ;   tier, configs\zch\economy.ltx); here weapons and armor are closed for sale the same way GAMMA
 ;   closes them for Sidorovich (empty entries of the presets), and zch_economy removes everything else
 ;   (items injected by other mods, sold by the player) on restock.
@@ -24,5 +24,10 @@ sell = 1
 [zch_buy]:unused,money
 
 [zch_sell]:unused,money,weapons,outfits_all,parts,w_addons,backpacks,artefacts,devices,tools,repair_kits,upgrade_items
+; T1 attachments (technician T1, step 2.6): opened over the empty w_addons entries; the stock is in
+; configs\zch\economy.ltx [stock_t1]
+kobra = 1, 1
+okp   = 1, 1
+eot   = 1, 1
 
 [supplies_1]

@@ -191,8 +191,8 @@ end
 	что выставил death_manager GAMMA (износ по рангу; броня — отложенно через itms_manager, поэтому
 	тоже через itms_manager: та же очередь по id, последнее значение побеждает). Через секунду
 	успевает и ствол из рук, который движок роняет при смерти.
-	Броню и шлем по модели NPC (death_manager.spawn_cosmetics) у врагов режима не создаём: их броня —
-	из тира (zch_loot.plan), иначе на трупе два комплекта.
+	Броню и шлем по модели NPC у врагов режима не создаём (их броня — из тира): с шага 2.6 GAMMA
+	вообще ничего не кладёт им на труп, см. «чистый труп» ниже.
 ]]
 
 local COND_DELAY_S = 1
@@ -372,6 +372,43 @@ function preview_text(enc)
 	return table.concat(preview_lines(enc), "\\n")
 end
 
+---------------------------------------------------------------- чистый труп (шаг 2.6)
+--[[
+	Решение автора 2026-12-18: на телах врагов режима только их снаряжение (стволы, броня, шлем) и
+	деньги, без мусора. death_manager.create_release_item GAMMA (патроны, гранаты, компоненты крафта,
+	еда, нашивка, броня по модели) для них не вызывается; через секунду после смерти с трупа убирается
+	всё, что не снаряжение (запасы из профиля NPC, нож). Деньги — не предмет, их не трогаем.
+]]
+
+-- Предмет трупа остаётся? Только снаряжение: огнестрел, броня, шлем (zch_economy.gear_kind).
+function keep_on_corpse(item)
+	return zch_economy.gear_kind(item) ~= nil
+end
+
+-- Убрать с трупа всё, кроме снаряжения. -> число убранных предметов
+function strip_corpse(npc)
+	local ids, parts = {}, {}
+	npc:iterate_inventory(function(_, item)
+		if not keep_on_corpse(item) then
+			ids[#ids + 1] = item:id()
+			parts[#parts + 1] = item:section()
+		end
+	end, npc)
+	for _, id in ipairs(ids) do
+		if alife_object(id) then
+			alife_release_id(id)
+		end
+	end
+	if #ids > 0 then
+		zch_main.dbg("loot corpse %s: removed %s", npc:id(), table.concat(parts, ", "))
+	end
+	return #ids
+end
+
+local function is_mode_enemy(npc_id)
+	return zch_main.is_active() and npc_id ~= nil and zch_fight.npc_record(npc_id) ~= nil
+end
+
 local function on_death(victim)
 	if not (victim and zch_main.is_active()) then
 		return
@@ -382,30 +419,30 @@ local function on_death(victim)
 	end
 	CreateTimeEvent("zch_loot", "cond_" .. id, COND_DELAY_S, function()
 		apply_conditions(id)
+		local npc = level.object_by_id(id)
+		if npc then
+			strip_corpse(npc)
+		end
 		return true
 	end)
 end
 
--- death_manager.spawn_cosmetics: враги режима получают только нашивку фракции, без брони по модели.
-local function patch_cosmetics()
-	if not (death_manager and death_manager.spawn_cosmetics) or death_manager.zch_cosmetics_patched then
+-- death_manager.create_release_item: врагам режима GAMMA ничего не добавляет на труп.
+local function patch_release()
+	if not (death_manager and death_manager.create_release_item) or death_manager.zch_release_patched then
 		return
 	end
-	local original = death_manager.spawn_cosmetics
-	death_manager.spawn_cosmetics = function(npc, npc_id, npc_comm, npc_rank, ...)
-		if zch_main.is_active() and npc_id and zch_fight.npc_record(npc_id) then
-			local patch = tostring(npc_comm) .. "_patch"
-			if ini_sys:section_exist(patch) then
-				alife_create_item(patch, npc)
-			end
+	local original = death_manager.create_release_item
+	death_manager.create_release_item = function(npc, ...)
+		if npc and is_mode_enemy(npc:id()) then
 			return nil
 		end
-		return original(npc, npc_id, npc_comm, npc_rank, ...)
+		return original(npc, ...)
 	end
-	death_manager.zch_cosmetics_patched = true
+	death_manager.zch_release_patched = true
 end
 
 function on_game_start()
 	RegisterScriptCallback("npc_on_death_callback", on_death)
-	patch_cosmetics()
+	patch_release()
 end

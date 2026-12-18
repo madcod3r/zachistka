@@ -1,0 +1,274 @@
+--[[
+	Зачистка (zch) — техник T1: ремонт за деньги на верстаке хайдаута (шаг 2.6, SPEC §3.14).
+
+	Техника в режиме нет, его роль играет верстак зоны (решение автора 2026-12-18). Ремнаборы, запчасти
+	и крафт GAMMA в режиме не нужны (решение автора: «не хочется лутать мусор для крафта»):
+	  - пока тир зоны ниже [repair] upgrades_from_tier (economy.ltx), верстак открывает окно ремонта
+	    режима, а мастерскую GAMMA (апгрейды, крафт, ремонт ремнаборами) закрывает: доступ к ней —
+	    инфопоршень awr_<механик>_access (bind_awr.access), его здесь снимаем;
+	  - с этого тира — выдаём инфопоршень, верстак открывает мастерскую GAMMA (T2+, этап 4).
+	Ремонт: стволы, броня и шлемы из инвентаря игрока (и надетые) ниже 100%; цена
+	  стоимость × (1 − состояние) × [repair] factor × MCM price_repair, не меньше [repair] min_price.
+	После ремонта состояние 1, состояние деталей GAMMA (item_parts) сбрасывается — пересчитается от 100%.
+
+	repair_cost(cost, cond, cfg, mult) -> цена; candidates(items) -> отсортированный список.
+	`zch repair` (отладка) — открыть окно.
+]]
+
+ECONOMY_LTX = "zch\\economy.ltx"
+
+local XML_FILE = "zch_repair.xml"
+local USE_DISTANCE = 2
+local FULL = 0.999
+local PERCENT = 100
+local MAX_ROWS = 12
+local ROW_STEP = 30
+local SELECTED_MARK = "> "
+
+local cache = nil
+
+---------------------------------------------------------------- конфиг и цены
+
+local function read_config()
+	local f = ini_file(ECONOMY_LTX)
+	local function num(key, def)
+		return tonumber((f:r_string_ex("repair", key))) or def
+	end
+	return {
+		factor = num("factor", 0.5),
+		min_price = num("min_price", 0),
+		upgrades_from_tier = num("upgrades_from_tier", 2),
+	}
+end
+
+function config()
+	if not cache then
+		cache = read_config()
+	end
+	return cache
+end
+
+function reload()
+	cache = nil
+	return config()
+end
+
+-- Цена ремонта до 100%, целое; 0 — чинить нечего.
+function repair_cost(cost, cond, cfg, mult)
+	if cond >= FULL then
+		return 0
+	end
+	local price = (cost or 0) * (1 - math.max(0, cond)) * cfg.factor * (mult or 1)
+	return math.floor(math.max(price, cfg.min_price) + 0.5)
+end
+
+-- Ремонт за деньги на этом тире? (иначе — мастерская GAMMA)
+function repair_mode(tier)
+	return tier < config().upgrades_from_tier
+end
+
+-- items: { {id, section, name, cond, cost} } -> те, что можно чинить, с ценой; хуже состояние — выше.
+function candidates(items, mult)
+	local cfg, out = config(), {}
+	for _, it in ipairs(items) do
+		local price = repair_cost(it.cost, it.cond, cfg, mult)
+		if price > 0 then
+			out[#out + 1] = { id = it.id, section = it.section, name = it.name, cond = it.cond, price = price }
+		end
+	end
+	table.sort(out, function(a, b)
+		if a.cond ~= b.cond then
+			return a.cond < b.cond
+		end
+		return a.id < b.id
+	end)
+	return out
+end
+
+---------------------------------------------------------------- игра
+
+local function item_name(sec)
+	local name = ui_item and ui_item.get_sec_name and ui_item.get_sec_name(sec)
+	return name or sec
+end
+
+-- Снаряжение игрока, которое можно чинить (zch_economy.gear_kind: огнестрел, броня, шлем).
+function actor_items()
+	local items = {}
+	db.actor:iterate_inventory(function(_, obj)
+		if zch_economy.gear_kind(obj) then
+			items[#items + 1] = { id = obj:id(), section = obj:section(), name = item_name(obj:section()),
+				cond = obj:condition() or 1, cost = obj:cost() }
+		end
+	end, db.actor)
+	return candidates(items, zch_economy.mcm_factor("price_repair"))
+end
+
+-- Починить предмет за деньги. -> nil или текст ошибки (id строки локализации)
+function repair(entry)
+	local obj = level.object_by_id(entry.id)
+	if not obj then
+		return "st_zch_repair_gone"
+	end
+	if db.actor:money() < entry.price then
+		return "st_zch_repair_no_money"
+	end
+	db.actor:give_money(-entry.price)
+	obj:set_condition(1)
+	if item_parts and item_parts.clear_parts_con then
+		item_parts.clear_parts_con(entry.id)
+	end
+	zch_main.log("repair: %s (%d%%) for %d", entry.section, math.floor(entry.cond * PERCENT + 0.5), entry.price)
+	return nil
+end
+
+---------------------------------------------------------------- доступ к мастерской GAMMA
+
+-- Инфопоршень доступа к верстаку по тиру зоны: на тирах ремонта за деньги — снят. Зовёт zch_hideout
+-- после переноса верстака и этот модуль при загрузке.
+function sync_access(h)
+	h = h or zch_encounters.hideout()
+	if not (h and h.workbench_mechanic and db.actor) then
+		return
+	end
+	local info = string.format("awr_%s_access", h.workbench_mechanic)
+	local open = not repair_mode(zch_encounters.zone_tier())
+	if open and not db.actor:has_info(info) then
+		db.actor:give_info_portion(info)
+		zch_main.log("repair: GAMMA workshop opened (%s)", info)
+	elseif not open and db.actor:has_info(info) then
+		db.actor:disable_info_portion(info)
+		zch_main.log("repair: GAMMA workshop closed, repair for money (%s)", info)
+	end
+end
+
+local function is_hideout_workbench(obj)
+	local st = zch_main.state().hideout
+	return st and st.workbench_id ~= nil and obj:id() == st.workbench_id
+end
+
+---------------------------------------------------------------- окно
+
+GUI = nil
+
+class "UIRepair" (CUIScriptWnd)
+
+function UIRepair:__init() super()
+	self.rows = {}
+	self.list = {}
+	self.selected = nil
+	self:InitControls()
+end
+
+function UIRepair:__finalize()
+end
+
+function UIRepair:InitControls()
+	self:SetWndRect(Frect():set(0, 0, 1024, 768))
+	local xml = CScriptXmlInit()
+	xml:ParseFile(XML_FILE)
+	xml:InitStatic("background", self)
+	xml:InitStatic("title", self)
+	self.info = xml:InitStatic("info", self)
+	for i = 1, MAX_ROWS do
+		local name = "row_" .. i
+		local btn = xml:Init3tButton("row", self)
+		local pos = btn:GetWndPos()
+		btn:SetWndPos(vector2():set(pos.x, pos.y + (i - 1) * ROW_STEP))
+		self:Register(btn, name)
+		self:AddCallback(name, ui_events.BUTTON_CLICKED, function() self:Select(i) end, self)
+		self.rows[i] = btn
+	end
+	self:Register(xml:Init3tButton("btn_repair", self), "btn_repair")
+	self:AddCallback("btn_repair", ui_events.BUTTON_CLICKED, self.OnRepair, self)
+	self:Register(xml:Init3tButton("btn_close", self), "btn_close")
+	self:AddCallback("btn_close", ui_events.BUTTON_CLICKED, self.Close, self)
+end
+
+local function row_text(e, selected)
+	return string.format("%s%s  %d%%  %d RU", selected and SELECTED_MARK or "", e.name,
+		math.floor(e.cond * PERCENT + 0.5), e.price)
+end
+
+function UIRepair:Refresh(message)
+	self.list = actor_items()
+	if self.selected and not self.list[self.selected] then
+		self.selected = self.list[1] and 1 or nil
+	end
+	for i, btn in ipairs(self.rows) do
+		local e = self.list[i]
+		btn:Show(e ~= nil)
+		if e then
+			btn:TextControl():SetText(row_text(e, i == self.selected))
+		end
+	end
+	local text = message or (#self.list == 0 and "st_zch_repair_nothing" or "st_zch_repair_hint")
+	self.info:TextControl():SetText(game.translate_string(text) .. "\\n" ..
+		game.translate_string("st_zch_repair_money") .. " " .. db.actor:money() .. " RU")
+end
+
+function UIRepair:Select(i)
+	self.selected = i
+	self:Refresh()
+end
+
+function UIRepair:OnRepair()
+	local e = self.selected and self.list[self.selected]
+	if not e then
+		self:Refresh("st_zch_repair_pick")
+		return
+	end
+	local err = repair(e)
+	self:Refresh(err or "st_zch_repair_done")
+end
+
+function UIRepair:Close()
+	if self:IsShown() then
+		self:HideDialog()
+	end
+end
+
+function UIRepair:OnKeyboard(dik, keyboard_action)
+	local res = CUIScriptWnd.OnKeyboard(self, dik, keyboard_action)
+	if res == false and keyboard_action == ui_events.WINDOW_KEY_PRESSED and dik == DIK_keys.DIK_ESCAPE then
+		self:Close()
+	end
+	return res
+end
+
+function open()
+	if not GUI then
+		GUI = UIRepair()
+	end
+	GUI.selected = 1
+	GUI:Refresh()
+	if not GUI:IsShown() then
+		GUI:ShowDialog(true)
+	end
+end
+
+---------------------------------------------------------------- колбэки
+
+local function on_use(obj)
+	if not (obj and zch_main.is_active() and is_hideout_workbench(obj)) then
+		return
+	end
+	if not repair_mode(zch_encounters.zone_tier()) then
+		return   -- мастерская GAMMA (bind_awr)
+	end
+	if obj:position():distance_to(db.actor:position()) > USE_DISTANCE then
+		return
+	end
+	open()
+end
+
+local function on_first_update()
+	if zch_main.is_active() then
+		sync_access()
+	end
+end
+
+function on_game_start()
+	RegisterScriptCallback("physic_object_on_use_callback", on_use)
+	RegisterScriptCallback("actor_on_first_update", on_first_update)
+end

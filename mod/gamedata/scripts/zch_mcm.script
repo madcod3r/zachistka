@@ -9,6 +9,9 @@
 	  rollback_death — откат на сейв после контакта = смерть (выкл — только сообщение, SPEC §3.8);
 	  cond_min/cond_max         — состояние снаряжения с обычных врагов, % (шаг 2.3);
 	  cond_cmd_min/cond_cmd_max — то же с командира (SPEC §3.14: «у командиров хорошее»).
+	Цены (шаг 2.6, zch_economy.mcm_factor, ×, по умолчанию 1): price_buy — сколько торговец хайдаута
+	  платит за лут; price_sell — цены его товаров; price_gear — продажа стволов и брони любому торговцу;
+	  price_repair — ремонт на верстаке хайдаута (zch_repair).
 	Мир (zch_hazards): no_radiation — поля радиации выключены; anomaly_radius — аномалии в этом радиусе
 	  от входов энкаунтеров, точки высадки и постов выключены, м (0 — не трогать).
 	Отладка: подробный лог; кнопки «мгновенная зачистка» и «к энкаунтеру» (только в режиме, на уровне).
@@ -29,6 +32,10 @@ defaults = {
 	cond_cmd_max = 95,
 	no_radiation = true,
 	anomaly_radius = 15,
+	price_buy = 1.0,
+	price_sell = 1.0,
+	price_gear = 1.0,
+	price_repair = 1.0,
 	debug_log = true,
 }
 
@@ -79,6 +86,11 @@ function on_mcm_load()
 		{ id = "cond_cmd_max", type = "track", val = 2, min = 5, max = 100, step = 5, def = defaults.cond_cmd_max },
 		{ id = "no_radiation", type = "check", val = 1, def = defaults.no_radiation },
 		{ id = "anomaly_radius", type = "track", val = 2, min = 0, max = 50, step = 5, def = defaults.anomaly_radius },
+		{ id = "line_prices", type = "line" },
+		{ id = "price_buy", type = "track", val = 2, min = 0.1, max = 3, step = 0.05, prec = 2, def = defaults.price_buy },
+		{ id = "price_sell", type = "track", val = 2, min = 0.1, max = 3, step = 0.05, prec = 2, def = defaults.price_sell },
+		{ id = "price_gear", type = "track", val = 2, min = 0.1, max = 3, step = 0.05, prec = 2, def = defaults.price_gear },
+		{ id = "price_repair", type = "track", val = 2, min = 0.1, max = 3, step = 0.05, prec = 2, def = defaults.price_repair },
 		{ id = "line_debug", type = "line" },
 		{ id = "debug_log", type = "check", val = 1, def = defaults.debug_log },
 		{ id = "btn_clear", type = "button", functor = { btn_clear }, precondition = { in_mode } },

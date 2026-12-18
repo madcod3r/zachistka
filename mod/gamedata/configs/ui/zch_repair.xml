@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zachistka (zch): repair window of the hideout workbench (technician T1, step 2.6).
+     The row is a template: the script makes 12 rows and moves them. Coordinates are 1024x768. -->
+<zch_repair>
+	<background x="212" y="104" width="600" height="560" stretch="1">
+		<texture>ui_inGame2_message_box</texture>
+	</background>
+	<title x="232" y="122" width="560" height="24">
+		<text font="letterica18" r="240" g="220" b="160" align="c">st_zch_repair_title</text>
+	</title>
+	<row x="242" y="160" width="540" height="26" check_mode="0">
+		<text font="letterica16" align="l" x="8"/>
+		<texture>ui_button_ordinary</texture>
+	</row>
+	<info x="242" y="526" width="540" height="80" complex_mode="1">
+		<text font="letterica16" r="220" g="220" b="220">st_zch_repair_hint</text>
+	</info>
+	<btn_repair x="242" y="616" width="200" height="28" check_mode="0">
+		<text font="letterica18">st_zch_repair_btn</text>
+		<texture>ui_button_ordinary</texture>
+	</btn_repair>
+	<btn_close x="582" y="616" width="200" height="28" check_mode="0">
+		<text font="letterica18">st_zch_ui_close</text>
+		<texture>ui_button_ordinary</texture>
+	</btn_close>
+</zch_repair>

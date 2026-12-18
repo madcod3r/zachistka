@@ -234,4 +234,55 @@
 	<string id="st_zch_rollback_free">
 		<text>Загружен сейв до начала боя. Без наказания (MCM).</text>
 	</string>
+	<string id="ui_mcm_zch_price_buy">
+		<text>Торговец хайдаута: скупка лута, x</text>
+	</string>
+	<string id="ui_mcm_zch_price_buy_desc">
+		<text>Сколько торговец хайдаута платит за лут (за всё, стволы и броню тоже).</text>
+	</string>
+	<string id="ui_mcm_zch_price_sell">
+		<text>Торговец хайдаута: цены товаров, x</text>
+	</string>
+	<string id="ui_mcm_zch_price_sell_desc">
+		<text>Цены расходников, патронов и обвесов у торговца хайдаута.</text>
+	</string>
+	<string id="ui_mcm_zch_price_gear">
+		<text>Продажа стволов и брони, x</text>
+	</string>
+	<string id="ui_mcm_zch_price_gear_desc">
+		<text>Цена стволов, брони и шлемов при продаже любому торговцу в режиме (поверх базового множителя в economy.ltx).</text>
+	</string>
+	<string id="ui_mcm_zch_price_repair">
+		<text>Ремонт на верстаке, x</text>
+	</string>
+	<string id="ui_mcm_zch_price_repair_desc">
+		<text>Стоимость ремонта стволов и брони за деньги на верстаке хайдаута.</text>
+	</string>
+	<string id="st_zch_repair_title">
+		<text>Верстак: ремонт</text>
+	</string>
+	<string id="st_zch_repair_hint">
+		<text>Выбери предмет и нажми «Починить»: он восстановится до 100%.</text>
+	</string>
+	<string id="st_zch_repair_nothing">
+		<text>Чинить нечего: стволы и броня в полном порядке.</text>
+	</string>
+	<string id="st_zch_repair_pick">
+		<text>Сначала выбери предмет.</text>
+	</string>
+	<string id="st_zch_repair_done">
+		<text>Починено.</text>
+	</string>
+	<string id="st_zch_repair_no_money">
+		<text>Не хватает денег.</text>
+	</string>
+	<string id="st_zch_repair_gone">
+		<text>Предмета уже нет в инвентаре.</text>
+	</string>
+	<string id="st_zch_repair_money">
+		<text>Деньги:</text>
+	</string>
+	<string id="st_zch_repair_btn">
+		<text>Починить</text>
+	</string>
 </string_table>

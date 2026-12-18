@@ -18,7 +18,11 @@
 	патчей (их модули загружаются раньше обёртки), а окно торговли GAMMA спрашивает мод 495 —
 	оборачиваются и его process_trade_status / get_new_cost. Снаряжение принимается от buy_item_condition_factor
 	торговца; цена — обычная формула Anomaly (стоимость × скидка торговца × состояние^exponent) без
-	списка торговца, × множитель [prices] weapon / armor из economy.ltx.
+	списка торговца, × множитель [prices] weapon / armor из economy.ltx × MCM price_gear.
+
+	Множители цен в MCM (шаг 2.6): price_buy / price_sell — скидки торговца хайдаута (что он платит за
+	лут и сколько просит за товар), price_gear — продажа стволов и брони, price_repair — ремонт на
+	верстаке (zch_repair). Все по умолчанию 1.
 
 	stock(tier) -> { [секция] = число }; restock_plan(stock, items, keep) -> { spawn = {sec = n}, release = {id} }.
 	`zch trade` — ассортимент текущего тира в лог, `zch trade restock` — пополнить сейчас (торговец в онлайне).
@@ -218,7 +222,7 @@ function gear_cost(obj, profile, kind)
 	if not exponent or exponent <= 0 then
 		exponent = DEFAULT_EXPONENT
 	end
-	local factor = kind == GEAR_WEAPON and cfg.price_weapon or cfg.price_armor
+	local factor = (kind == GEAR_WEAPON and cfg.price_weapon or cfg.price_armor) * mcm_factor("price_gear")
 	return obj:cost() * (profile.discount or 1) * math.pow(cond * (1 - MIN_COND_FACTOR) + MIN_COND_FACTOR, exponent) * factor
 end
 
@@ -281,6 +285,43 @@ local function patch_trade()
 	utils_item.zch_trade_patched = true
 end
 
+---------------------------------------------------------------- множители цен (MCM, шаг 2.6)
+
+-- Множитель цены из MCM (price_buy, price_sell, price_gear, price_repair); без MCM или мусор -> 1.
+function mcm_factor(key)
+	local v = zch_mcm and tonumber(zch_mcm.get(key))
+	if not v or v <= 0 then
+		return 1
+	end
+	return v
+end
+
+-- Скидки торговца хайдаута (trade_manager: buy — цена вещей игрока, sell — цена товаров торговца)
+-- умножаются на price_buy / price_sell из MCM. Движок и окно торговли берут функции из модуля при
+-- каждом вызове, поэтому обёртка в поле модуля работает.
+local function patch_discounts()
+	local tm = trade_manager
+	if not (tm and tm.get_buy_discount and tm.get_sell_discount) or tm.zch_discounts_patched then
+		return
+	end
+	local buy_prev, sell_prev = tm.get_buy_discount, tm.get_sell_discount
+	tm.get_buy_discount = function(npc_id)
+		local v = buy_prev(npc_id)
+		if zch_main.is_active() and npc_id == our_trader_id() then
+			return v * mcm_factor("price_buy")
+		end
+		return v
+	end
+	tm.get_sell_discount = function(npc_id)
+		local v = sell_prev(npc_id)
+		if zch_main.is_active() and npc_id == our_trader_id() then
+			return v * mcm_factor("price_sell")
+		end
+		return v
+	end
+	tm.zch_discounts_patched = true
+end
+
 ---------------------------------------------------------------- торговец
 
 function trader_story_id()
@@ -288,9 +329,14 @@ function trader_story_id()
 	return h and h.trader
 end
 
-local function is_our_trader(npc)
+function our_trader_id()
 	local sid = trader_story_id()
-	return sid ~= nil and npc ~= nil and get_story_object_id(sid) == npc:id()
+	return sid and get_story_object_id(sid)
+end
+
+local function is_our_trader(npc)
+	local id = our_trader_id()
+	return id ~= nil and npc ~= nil and id == npc:id()
 end
 
 local function inventory_of(npc)
@@ -362,6 +408,7 @@ end
 -- загружает модуль раньше подписки.
 function on_game_start()
 	patch_trade()
+	patch_discounts()
 	if trader_autoinject and trader_autoinject.timed_update then
 		RegisterScriptCallback("trader_on_restock", on_restock)
 	else

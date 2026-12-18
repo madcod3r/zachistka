@@ -12,6 +12,10 @@
 ; [prices]     - selling weapons and armor (allowed in the mode at every trader, GAMMA forbids it):
 ;                price = item cost x trader discount x condition curve x this factor
 ;                weapon - firearms; armor - outfits and helmets
+; [repair]    - repair for money at the hideout workbench (zch_repair.script, technician T1):
+;                price = item cost x (1 - condition) x factor x MCM price_repair, at least min_price
+;                upgrades_from_tier - from this zone tier the workbench opens GAMMA's workshop
+;                (upgrades, crafting) instead of the repair window
 ; Missing sections are skipped with "! economy:" in the log (`zch trade` shows the stock).
 
 [stock_t1]
@@ -23,6 +27,11 @@ salicidic_acid = 2
 antirad        = 2
 grenade_rgd5   = 3
 grenade_f1     = 2
+; simple attachments (SPEC 3.14, technician T1): red dot sights. They are also opened for sale in
+; items\trade\trade_zch_hideout.ltx ([zch_sell]) - add a new one in both files.
+kobra          = 1
+okp            = 1
+eot            = 1
 
 [stock_t2]
 medkit         = 5
@@ -40,3 +49,8 @@ skip  = _bad, _verybad
 [prices]
 weapon = 0.35
 armor  = 0.35
+
+[repair]
+factor             = 0.5
+min_price          = 100
+upgrades_from_tier = 2

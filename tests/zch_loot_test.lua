@@ -146,20 +146,42 @@ for _ = 1, 50 do local c = L.roll_condition("mg"); assert(c >= 0.3 and c <= 0.9,
 mcm.cond_min, mcm.cond_max = 0, 500
 for _ = 1, 50 do local c = L.roll_condition("mg"); assert(c >= 0.01 and c <= 1, "clamped to 1..100%") end
 
--- 9. броня по модели (death_manager.spawn_cosmetics): врагам режима — только нашивка
-local fight_npcs, active, spawned = { [77] = { role = "assault" } }, true, {}
+-- 9. чистый труп (шаг 2.6): GAMMA ничего не кладёт врагам режима, с трупа убирается всё, кроме снаряжения
+local fight_npcs, active = { [77] = { role = "assault" } }, true
 zch_fight = { npc_record = function(id) return fight_npcs[id] end }
 zch_main.is_active = function() return active end
-alife_create_item = function(sec) spawned[#spawned + 1] = sec end
+zch_main.dbg = function() end
 local original_calls = 0
-death_manager = { spawn_cosmetics = function() original_calls = original_calls + 1; return 555 end }
-RegisterScriptCallback = function() end
+death_manager = { create_release_item = function() original_calls = original_calls + 1; return 555 end }
+local registered = {}
+RegisterScriptCallback = function(name, fn) registered[name] = fn end
 L.on_game_start(); L.on_game_start()   -- повторный вызов не оборачивает дважды
-assert(death_manager.spawn_cosmetics({}, 77, "bandit", "novice") == nil and original_calls == 0)
-assert(spawned[1] == "bandit_patch" and #spawned == 1)
-assert(death_manager.spawn_cosmetics({}, 78, "bandit", "novice") == 555 and original_calls == 1, "other npc")
+local function npc_obj(id, inv)
+	return { id = function() return id end,
+		iterate_inventory = function(self, fn, obj) for _, it in ipairs(inv or {}) do
+			fn(obj, { id = function() return it.id end, section = function() return it.section end, gear = it.gear }) end end }
+end
+assert(death_manager.create_release_item(npc_obj(77)) == nil and original_calls == 0, "mode enemy: no GAMMA loot")
+assert(death_manager.create_release_item(npc_obj(78)) == 555 and original_calls == 1, "other npc")
 active = false
-assert(death_manager.spawn_cosmetics({}, 77, "bandit", "novice") == 555 and original_calls == 2, "mode off")
+assert(death_manager.create_release_item(npc_obj(77)) == 555 and original_calls == 2, "mode off")
+active = true
+zch_economy = { gear_kind = function(item) return item.gear end }
+local released, alive_ids = {}, { [1] = true, [2] = true, [3] = true, [4] = true }
+alife_object = function(id) return alive_ids[id] and {} or nil end
+alife_release_id = function(id) released[#released + 1] = id end
+local corpse = npc_obj(77, { { id = 1, section = "wpn_ak74", gear = "weapon" }, { id = 2, section = "bread" },
+	{ id = 3, section = "novice_outfit", gear = "armor" }, { id = 4, section = "wpn_knife" }, { id = 5, section = "gone" } })
+assert(L.strip_corpse(corpse) == 3)
+assert(table.concat(released, ",") == "2,4", "junk and knife removed, gear kept, gone item skipped")
+-- колбэк смерти: через секунду состояние и чистка
+local timers = {}
+CreateTimeEvent = function(a, b, delay, fn) timers[#timers + 1] = fn end
+level = { object_by_id = function(id) return id == 77 and corpse or nil end }
+itms_manager = { process_item = function() end }
+released = {}
+registered.npc_on_death_callback(corpse)
+assert(#timers == 1 and timers[1]() == true and #released == 2)
 
 -- 10. превью лута (шаг 2.4): сводка по видам, тир выше зоны, своё снаряжение, совпадение с боем
 active = true

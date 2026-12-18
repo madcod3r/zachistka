@@ -234,4 +234,55 @@
 	<string id="st_zch_rollback_free">
 		<text>You loaded a save from before the fight. Not punished (MCM).</text>
 	</string>
+	<string id="ui_mcm_zch_price_buy">
+		<text>Hideout trader: loot buy prices, x</text>
+	</string>
+	<string id="ui_mcm_zch_price_buy_desc">
+		<text>How much the hideout trader pays for your loot (all items, weapons and armor too).</text>
+	</string>
+	<string id="ui_mcm_zch_price_sell">
+		<text>Hideout trader: shop prices, x</text>
+	</string>
+	<string id="ui_mcm_zch_price_sell_desc">
+		<text>Prices of consumables, ammo and attachments sold by the hideout trader.</text>
+	</string>
+	<string id="ui_mcm_zch_price_gear">
+		<text>Selling weapons and armor, x</text>
+	</string>
+	<string id="ui_mcm_zch_price_gear_desc">
+		<text>Price of weapons, armor and helmets sold to any trader in the mode (on top of the base factor in economy.ltx).</text>
+	</string>
+	<string id="ui_mcm_zch_price_repair">
+		<text>Workbench repair prices, x</text>
+	</string>
+	<string id="ui_mcm_zch_price_repair_desc">
+		<text>Cost of repairing weapons and armor for money at the hideout workbench.</text>
+	</string>
+	<string id="st_zch_repair_title">
+		<text>Workbench: repair</text>
+	</string>
+	<string id="st_zch_repair_hint">
+		<text>Pick an item and press Repair: it is restored to 100%.</text>
+	</string>
+	<string id="st_zch_repair_nothing">
+		<text>Nothing to repair: your weapons and armor are in full condition.</text>
+	</string>
+	<string id="st_zch_repair_pick">
+		<text>Pick an item first.</text>
+	</string>
+	<string id="st_zch_repair_done">
+		<text>Repaired.</text>
+	</string>
+	<string id="st_zch_repair_no_money">
+		<text>Not enough money.</text>
+	</string>
+	<string id="st_zch_repair_gone">
+		<text>The item is no longer in your inventory.</text>
+	</string>
+	<string id="st_zch_repair_money">
+		<text>Money:</text>
+	</string>
+	<string id="st_zch_repair_btn">
+		<text>Repair</text>
+	</string>
 </string_table>
