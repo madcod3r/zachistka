@@ -36,6 +36,30 @@
 	<string id="st_zch_ui_no_entries">
 		<text>Нет точек высадки.</text>
 	</string>
+	<string id="st_zch_ui_loot">
+		<text>Лут следующего боя</text>
+	</string>
+	<string id="st_zch_ui_loot_error">
+		<text>Превью лута недоступно (см. лог).</text>
+	</string>
+	<string id="st_zch_loot_weapons">
+		<text>Оружие:</text>
+	</string>
+	<string id="st_zch_loot_outfits">
+		<text>Броня:</text>
+	</string>
+	<string id="st_zch_loot_helmets">
+		<text>Шлемы:</text>
+	</string>
+	<string id="st_zch_loot_own">
+		<text>своё снаряжение</text>
+	</string>
+	<string id="st_zch_loot_cond">
+		<text>Состояние %d-%d%%</text>
+	</string>
+	<string id="st_zch_loot_cond_cmd">
+		<text>, командир %d-%d%%</text>
+	</string>
 	<string id="st_zch_side_n">
 		<text>с севера</text>
 	</string>

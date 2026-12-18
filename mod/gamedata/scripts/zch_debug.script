@@ -614,18 +614,21 @@ function subcommands.tiers(args)
 		#errs)
 end
 
--- zch loot группа — снаряжение следующего боя энкаунтера (как его выдаст высадка; подробно в логе)
+-- zch loot группа — снаряжение следующего боя энкаунтера (как его выдаст высадка) и превью окна (в логе)
 function subcommands.loot(args)
 	local enc = args[1] and zch_encounters.get(args[1])
 	if not enc then
 		return "zch loot := usage: zch loot <encounter>"
 	end
-	local npcs = zch_fight.scaled_npcs(enc.npcs, zch_mcm.get("enemy_mult"))
+	local npcs = zch_loot.fight_npcs(enc)
 	local plan = zch_loot.plan(enc, npcs)
 	local weapons = {}
 	for i, g in ipairs(plan) do
 		zch_main.log("loot %s #%d %s: %s", enc.group, i, npcs[i].role, zch_loot.describe(g))
 		weapons[#weapons + 1] = g.weapon or "own"
+	end
+	for _, line in ipairs(zch_loot.preview_lines(enc)) do
+		zch_main.log("loot preview %s: %s", enc.group, line)
 	end
 	return string.format("zch loot := %s T%d roll %d: %s", enc.group, zch_encounters.zone_tier(),
 		zch_encounters.roll(enc.group), table.concat(weapons, ", "))

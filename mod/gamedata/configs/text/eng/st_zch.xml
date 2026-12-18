@@ -36,6 +36,30 @@
 	<string id="st_zch_ui_no_entries">
 		<text>No landing points.</text>
 	</string>
+	<string id="st_zch_ui_loot">
+		<text>Loot of the next fight</text>
+	</string>
+	<string id="st_zch_ui_loot_error">
+		<text>Loot preview is unavailable (see log).</text>
+	</string>
+	<string id="st_zch_loot_weapons">
+		<text>Weapons:</text>
+	</string>
+	<string id="st_zch_loot_outfits">
+		<text>Armor:</text>
+	</string>
+	<string id="st_zch_loot_helmets">
+		<text>Helmets:</text>
+	</string>
+	<string id="st_zch_loot_own">
+		<text>own gear</text>
+	</string>
+	<string id="st_zch_loot_cond">
+		<text>Condition %d-%d%%</text>
+	</string>
+	<string id="st_zch_loot_cond_cmd">
+		<text>, commander %d-%d%%</text>
+	</string>
 	<string id="st_zch_side_n">
 		<text>from the north</text>
 	</string>

@@ -1,5 +1,6 @@
 --[[
-	Зачистка (zch) — снаряжение врагов из тиров по ролям, шаг 2.2. SPEC §3.2, §3.14.
+	Зачистка (zch) — снаряжение врагов из тиров по ролям (шаг 2.2), состояние лута (2.3),
+	превью лута в окне энкаунтеров (2.4). SPEC §3.2, §3.14.
 
 	plan(enc, npcs[, seed]) -> список снаряжения по NPC: { weapon, secondary, outfit, helmet, tier }
 	  (поле nil — не выдавать; false в составе — своё из профиля NPC, тоже nil здесь).
@@ -234,6 +235,141 @@ function apply_conditions(npc_id)
 	end
 	zch_main.dbg("loot cond npc %s (%s): %s", npc_id, rec.role, table.concat(parts, ", "))
 	return n
+end
+
+---------------------------------------------------------------- превью лута (шаг 2.4)
+--[[
+	Карточка энкаунтера в окне показывает лут следующего боя: тот же состав с множителем MCM и тот же
+	seed, что у высадки (zch_fight.start), поэтому превью совпадает с боем до предмета. Сводка:
+	оружие (основное и запасное), броня, шлемы — по видам с количеством; тир выше тира зоны
+	помечен (T2); «своё» — секция "-" в составе (снаряжение профиля NPC, заранее не известно).
+]]
+
+local INDENT = "  "
+
+-- Состав следующего боя — как в zch_fight.start.
+function fight_npcs(enc)
+	return zch_fight.scaled_npcs(enc.npcs, zch_mcm.get("enemy_mult"))
+end
+
+local function count_item(list, index, sec, tier)
+	local item = index[sec]
+	if not item then
+		item = { sec = sec, count = 0 }
+		index[sec] = item
+		list[#list + 1] = item
+	end
+	item.count = item.count + 1
+	if tier and (not item.tier or tier > item.tier) then
+		item.tier = tier
+	end
+end
+
+local function by_tier_count_sec(a, b)
+	if (a.tier or 0) ~= (b.tier or 0) then
+		return (a.tier or 0) > (b.tier or 0)
+	end
+	if a.count ~= b.count then
+		return a.count > b.count
+	end
+	return a.sec < b.sec
+end
+
+-- Сводка плана: { weapons, outfits, helmets = {{ sec, count, tier }}, own_weapon, own_outfit }.
+function summary(gear)
+	local s = { weapons = {}, outfits = {}, helmets = {}, own_weapon = 0, own_outfit = 0 }
+	local wi, oi, hi = {}, {}, {}
+	for _, g in ipairs(gear) do
+		if g.weapon then
+			count_item(s.weapons, wi, g.weapon, g.tier)
+		else
+			s.own_weapon = s.own_weapon + 1
+		end
+		if g.secondary then
+			count_item(s.weapons, wi, g.secondary)
+		end
+		if g.outfit then
+			count_item(s.outfits, oi, g.outfit)
+		else
+			s.own_outfit = s.own_outfit + 1
+		end
+		if g.helmet then
+			count_item(s.helmets, hi, g.helmet)
+		end
+	end
+	table.sort(s.weapons, by_tier_count_sec)
+	table.sort(s.outfits, by_tier_count_sec)
+	table.sort(s.helmets, by_tier_count_sec)
+	return s
+end
+
+-- Игровое имя предмета (как в инвентаре), иначе секция.
+function item_name(sec)
+	local ok, name = pcall(function()
+		return ui_item and ui_item.get_sec_name and ui_item.get_sec_name(sec)
+	end)
+	if ok and name and name ~= "" then
+		return name
+	end
+	return sec
+end
+
+local function counted(text, count)
+	return count > 1 and string.format("%s x%d", text, count) or text
+end
+
+local function item_line(item, zone_tier)
+	local text = counted(item_name(item.sec), item.count)
+	if item.tier and item.tier > zone_tier then
+		text = string.format("%s (T%d)", text, item.tier)
+	end
+	return INDENT .. text
+end
+
+local function has_role(npcs, role)
+	for _, npc in ipairs(npcs) do
+		if npc.role == role then
+			return true
+		end
+	end
+	return false
+end
+
+-- Строки превью для карточки энкаунтера (тексты — из st_zch.xml).
+function preview_lines(enc)
+	local npcs = fight_npcs(enc)
+	local s = summary(plan(enc, npcs))
+	local zone_tier = zch_encounters.zone_tier()
+	local tr = game.translate_string
+	local lines = {}
+	local function block(caption, items, own)
+		if #items == 0 and own == 0 then
+			return
+		end
+		lines[#lines + 1] = tr(caption)
+		for _, item in ipairs(items) do
+			lines[#lines + 1] = item_line(item, zone_tier)
+		end
+		if own > 0 then
+			lines[#lines + 1] = INDENT .. counted(tr("st_zch_loot_own"), own)
+		end
+	end
+	block("st_zch_loot_weapons", s.weapons, s.own_weapon)
+	block("st_zch_loot_outfits", s.outfits, s.own_outfit)
+	block("st_zch_loot_helmets", s.helmets, 0)
+	local lo, hi = range("assault")
+	local cond = string.format(tr("st_zch_loot_cond"), lo, hi)
+	if has_role(npcs, "commander") then
+		local clo, chi = range("commander")
+		cond = cond .. string.format(tr("st_zch_loot_cond_cmd"), clo, chi)
+	end
+	lines[#lines + 1] = cond
+	return lines
+end
+
+-- Текст превью для статика с complex_mode (перенос строки — "\\n").
+function preview_text(enc)
+	return table.concat(preview_lines(enc), "\\n")
 end
 
 local function on_death(victim)

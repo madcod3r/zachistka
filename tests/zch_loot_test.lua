@@ -161,4 +161,51 @@ assert(death_manager.spawn_cosmetics({}, 78, "bandit", "novice") == 555 and orig
 active = false
 assert(death_manager.spawn_cosmetics({}, 77, "bandit", "novice") == 555 and original_calls == 2, "mode off")
 
+-- 10. превью лута (шаг 2.4): сводка по видам, тир выше зоны, своё снаряжение, совпадение с боем
+active = true
+local sum = L.summary({
+	{ weapon = "wpn_a", tier = 1, outfit = "o1", helmet = "h1" },
+	{ weapon = "wpn_a", tier = 1, secondary = "wpn_p", outfit = "o1" },
+	{ weapon = "wpn_c", tier = 2, outfit = "o2", helmet = "h1" },
+	{ outfit = nil },
+})
+assert(#sum.weapons == 3 and sum.weapons[1].sec == "wpn_c" and sum.weapons[1].tier == 2, "higher tier first")
+assert(sum.weapons[2].sec == "wpn_a" and sum.weapons[2].count == 2, "then by count")
+assert(sum.weapons[3].sec == "wpn_p" and sum.weapons[3].tier == nil)
+assert(sum.own_weapon == 1 and sum.own_outfit == 1)
+assert(#sum.outfits == 2 and sum.outfits[1].sec == "o1" and sum.outfits[1].count == 2)
+assert(#sum.helmets == 1 and sum.helmets[1].count == 2)
+
+local names = { wpn_a = "Gun A", wpn_c = "Gun C" }
+ui_item = { get_sec_name = function(sec) return names[sec] or "" end }
+assert(L.item_name("wpn_a") == "Gun A" and L.item_name("o1") == "o1", "no name -> section")
+ui_item = { get_sec_name = function() error("broken") end }
+assert(L.item_name("wpn_a") == "wpn_a", "name lookup error -> section")
+ui_item = nil
+
+game = { translate_string = function(id) return ({ st_zch_loot_cond = "cond %d-%d%%",
+	st_zch_loot_cond_cmd = ", cmd %d-%d%%" })[id] or id end }
+mcm = { cond_min = 50, cond_max = 80, cond_cmd_min = 80, cond_cmd_max = 95, enemy_mult = 1 }
+zch_fight.scaled_npcs = function(list, mult)
+	assert(mult == 1); local out = {}; for i, n in ipairs(list) do out[i] = n end; return out
+end
+local enc2 = { group = "atp", faction = "bandit", npcs = npcs }
+local lines = L.preview_lines(enc2)
+assert(lines[1] == "st_zch_loot_weapons" and lines[#lines] == "cond 50-80%, cmd 80-95%", lines[#lines])
+local text = L.preview_text(enc2)
+assert(text == table.concat(lines, "\\n") and text:find("(T2)", 1, true), "commander/mg: next tier marked")
+-- превью = бой: те же предметы, что в plan() для того же состава
+local all = {}; for _, g in ipairs(L.plan(enc2, npcs)) do all[g.weapon] = true; all[g.outfit] = true end
+for sec in pairs(all) do assert(text:find(sec, 1, true), "preview lists " .. sec) end
+assert(L.preview_text(enc2) == text, "deterministic until the fight")
+rolls.atp = 1
+assert(L.preview_text({ group = "atp", faction = "bandit", npcs = many }) ~=
+	(function() rolls.atp = nil; return L.preview_text({ group = "atp", faction = "bandit", npcs = many }) end)(),
+	"after a clear-out the preview changes")
+-- без командира — без его диапазона; "-" в составе -> своё снаряжение
+local lines2 = L.preview_lines({ group = "x", faction = "bandit",
+	npcs = { { role = "assault", rank = "novice", weapon = false, outfit = false } } })
+assert(lines2[#lines2] == "cond 50-80%")
+assert(lines2[1] == "st_zch_loot_weapons" and lines2[2] == "  st_zch_loot_own")
+
 print("ALL OK")

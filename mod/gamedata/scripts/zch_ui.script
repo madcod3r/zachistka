@@ -1,7 +1,8 @@
 --[[
 	Зачистка (zch) — окно «Энкаунтеры» (шаг 0.10, прототип).
 
-	Слева — энкаунтеры зоны, справа — точки высадки выбранного. «Открыть портал» открывает портал
+	Слева — энкаунтеры зоны, в середине — точки высадки выбранного, справа — превью лута следующего
+	боя (шаг 2.4, zch_loot.preview_text). «Открыть портал» открывает портал
 	в постоянном месте хайдаута (zch_portal.hideout_point) и выдаёт задание «Зачистить: …».
 	Окно открывает `zch ui` (отладка); клавиша — через MCM на этапе 1.
 ]]
@@ -34,6 +35,16 @@ function choose(group, index)
 	zch_portal.open(at, target, "out")
 	zch_task.give(group)
 	return nil
+end
+
+-- Текст превью лута; ошибка в данных не должна ронять окно (колбэк UI). -> текст
+function loot_text(enc)
+	local ok, text = pcall(zch_loot.preview_text, enc)
+	if ok then
+		return text
+	end
+	zch_main.log("! ui: loot preview %s: %s", tostring(enc and enc.group), tostring(text))
+	return game.translate_string("st_zch_ui_loot_error")
 end
 
 -- Для кнопки окна: nil — портал открыт, иначе текст ошибки.
@@ -71,6 +82,8 @@ function UIEncounters:InitControls()
 	xml:InitStatic("title", self)
 	xml:InitStatic("caption_enc", self)
 	xml:InitStatic("caption_entry", self)
+	xml:InitStatic("caption_loot", self)
+	self.loot = xml:InitStatic("loot", self)
 	self.info = xml:InitStatic("info", self)
 
 	for i, enc in ipairs(zch_encounters.list()) do
@@ -125,6 +138,7 @@ function UIEncounters:SelectEncounter(group)
 		b.text = entry_text(i, p)
 		b.btn:Show(true)
 	end
+	self.loot:TextControl():SetText(loot_text(enc))
 	self.info:TextControl():SetText(game.translate_string(#enc.entries > 0 and "st_zch_ui_hint"
 		or "st_zch_ui_no_entries"))
 	self:Refresh()

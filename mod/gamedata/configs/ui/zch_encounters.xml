@@ -1,35 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Zachistka (zch): encounter window (step 0.10 prototype). Buttons are templates: the script
-     creates one per encounter / landing point and moves it. Coordinates are 1024x768. -->
+<!-- Zachistka (zch): encounter window. Buttons are templates: the script creates one per
+     encounter / landing point and moves it. Right column: loot preview of the next fight (step 2.4).
+     Coordinates are 1024x768. -->
 <zch_encounters>
-	<background x="232" y="164" width="560" height="440" stretch="1">
+	<background x="112" y="104" width="800" height="560" stretch="1">
 		<texture>ui_inGame2_message_box</texture>
 	</background>
-	<title x="252" y="182" width="520" height="24">
+	<title x="132" y="122" width="760" height="24">
 		<text font="letterica18" r="240" g="220" b="160" align="c">st_zch_ui_title</text>
 	</title>
-	<caption_enc x="262" y="214" width="240" height="20">
+	<caption_enc x="142" y="154" width="240" height="20">
 		<text font="letterica16" r="200" g="200" b="200">st_zch_ui_pick_enc</text>
 	</caption_enc>
-	<caption_entry x="522" y="214" width="240" height="20">
+	<caption_entry x="402" y="154" width="200" height="20">
 		<text font="letterica16" r="200" g="200" b="200">st_zch_ui_pick_entry</text>
 	</caption_entry>
-	<enc_btn x="262" y="240" width="240" height="28" check_mode="0">
+	<caption_loot x="622" y="154" width="270" height="20">
+		<text font="letterica16" r="200" g="200" b="200">st_zch_ui_loot</text>
+	</caption_loot>
+	<enc_btn x="142" y="180" width="240" height="28" check_mode="0">
 		<text font="letterica16" align="l" x="8"/>
 		<texture>ui_button_ordinary</texture>
 	</enc_btn>
-	<entry_btn x="522" y="240" width="240" height="28" check_mode="0">
+	<entry_btn x="402" y="180" width="200" height="28" check_mode="0">
 		<text font="letterica16" align="l" x="8"/>
 		<texture>ui_button_ordinary</texture>
 	</entry_btn>
-	<info x="262" y="500" width="500" height="40" complex_mode="1">
+	<loot x="622" y="182" width="270" height="380" complex_mode="1">
+		<text font="letterica16" r="220" g="220" b="200"/>
+	</loot>
+	<info x="142" y="570" width="750" height="36" complex_mode="1">
 		<text font="letterica16" r="220" g="220" b="220">st_zch_ui_hint</text>
 	</info>
-	<btn_open x="262" y="552" width="200" height="28" check_mode="0">
+	<btn_open x="142" y="616" width="200" height="28" check_mode="0">
 		<text font="letterica18">st_zch_ui_open</text>
 		<texture>ui_button_ordinary</texture>
 	</btn_open>
-	<btn_close x="562" y="552" width="200" height="28" check_mode="0">
+	<btn_close x="692" y="616" width="200" height="28" check_mode="0">
 		<text font="letterica18">st_zch_ui_close</text>
 		<texture>ui_button_ordinary</texture>
 	</btn_close>
