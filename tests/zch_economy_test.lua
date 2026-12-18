@@ -122,12 +122,18 @@ utils_item = {
 	get_item_trade_status = function() prev_status = prev_status + 1; return 1 end,   -- GAMMA: нельзя
 	get_item_cost = function() prev_cost = prev_cost + 1; return 111 end,
 }
+-- utils_ui (GAMMA UI) держит функции в локальных переменных — подменяются через upvalue
+local get_item_trade_status, get_item_cost = utils_item.get_item_trade_status, utils_item.get_item_cost
+utils_ui = { UICellContainer = { GetCellCost = function(_, obj, p) return get_item_trade_status(obj, p), get_item_cost(obj, p) end } }
 zch_main.is_active = function() return true end
 E.on_game_start(); E.on_game_start()
 assert(utils_item.zch_trade_patched)
+assert(get_item_trade_status == utils_item.get_item_trade_status and get_item_cost == utils_item.get_item_cost, "utils_ui locals rebound")
 local sell = { mode = 1, cond_factor = 0.3, cond_exponent = 2, discount = 1 }
 local gun, vest, knife = item("wpn_mp5", "gun", 0.5, 1000), item("novice_outfit", "outfit", 1, 400), item("wpn_knife", "knife", 1, 50)
 assert(utils_item.get_item_trade_status(gun, sell) == 4 and utils_item.get_item_trade_status(vest, sell) == 4)
+local st_ui, cost_ui = utils_ui.UICellContainer.GetCellCost(nil, gun, sell)
+assert(st_ui == 4 and cost_ui > 0, "trade window sees the mode's rules")
 assert(utils_item.get_item_trade_status(item("helm", "helmet", 0.2, 10), sell) == 2, "too damaged")
 assert(utils_item.get_item_trade_status(item("quest_gun", "gun", 1, 10), sell) == 1, "quest item")
 assert(prev_status == 0, "gear doesn't reach GAMMA's ban")

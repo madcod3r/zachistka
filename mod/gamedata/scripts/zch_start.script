@@ -31,12 +31,24 @@ local SPOT_MAX_DY = 2
 local first_update_at = nil
 local next_check = 0
 
+local function with_gear(kit, gear)
+	local out = {}
+	for _, it in ipairs(kit) do
+		out[#out + 1] = it
+	end
+	for _, it in ipairs(gear) do
+		out[#out + 1] = it
+	end
+	return out
+end
+
 function read_config()
 	local ini = ini_file(MODE_LTX)
 	return {
 		-- комплект: секция kit_<MCM kit> (pistol, shotgun, smg), иначе [start] kit
-		kit = zch_test.parse_kit(ini:r_string_ex("kit_" .. tostring(zch_mcm.get("kit")), "kit")
-			or ini:r_string_ex("start", "kit")),
+		-- плюс [start] gear (броня и шлем) — к любому комплекту
+		kit = with_gear(zch_test.parse_kit(ini:r_string_ex("kit_" .. tostring(zch_mcm.get("kit")), "kit")
+			or ini:r_string_ex("start", "kit")), zch_test.parse_kit(ini:r_string_ex("start", "gear"))),
 		keep = zch_test.parse_list(ini:r_string_ex("start", "keep") or ""),
 		money = ini:r_float_ex("start", "money") or 0,
 	}
