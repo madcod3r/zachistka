@@ -3,9 +3,9 @@
 
 	Новая игра с галочкой стартует в «Деревне новичков» (zch_gamemode_injector), zch_main ставит
 	state().start_pending. Здесь, когда игрок уже на уровне хайдаута и костры в сети:
-	  • игрок переносится к костру Волка (центр хайдаута), лицом к огню;
-	  • инвентарь очищается (кроме базовых вещей из keep), выдаётся стартовый комплект, пистолет
-	    через секунду надевается и заряжается; деньги — ровно money.
+	  • игрок переносится к костру Фаната (центр хайдаута), лицом к огню;
+	  • инвентарь очищается (кроме keep: КПК, фонарь, нож, рюкзак), выдаётся стартовый комплект; через
+	    секунду всё со слотом надевается, пистолет заряжается; деньги — ровно money.
 	Всё берётся из configs\zch\mode.ltx [start]. Флаг снимается сразу, поэтому повторно старт не идёт.
 	Если костёр так и не нашёлся (START_GIVE_UP_MS), комплект выдаётся без переноса.
 ]]
@@ -57,13 +57,29 @@ function spawn_point()
 	return p
 end
 
+-- Комплект первым (его оружие занимает слоты), затем всё оставленное: КПК, фонарь, нож, рюкзак
+-- после очистки лежат в рюкзаке, их тоже надеваем.
+function with_inventory(ids)
+	local all, seen = {}, {}
+	for _, id in ipairs(ids) do
+		all[#all + 1] = id
+		seen[id] = true
+	end
+	db.actor:iterate_inventory(function(owner, item)
+		if not seen[item:id()] then
+			all[#all + 1] = item:id()
+		end
+	end, db.actor)
+	return all
+end
+
 -- Инвентарь -> стартовый комплект. Возвращает число удалённых и выданных предметов.
 function give_start_kit(cfg)
 	local removed = zch_test.clear_inventory(cfg.keep)
 	local ids = zch_test.give_kit(cfg.kit)
 	db.actor:give_money(cfg.money - db.actor:money())
 	CreateTimeEvent("zch_start", "equip", EQUIP_DELAY_SEC, function()
-		zch_test.equip(ids)
+		zch_test.equip(with_inventory(ids))
 		return true
 	end)
 	return removed, #ids

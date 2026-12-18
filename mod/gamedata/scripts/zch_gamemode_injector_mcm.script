@@ -10,7 +10,10 @@
 	    лишние за экран (x > HIDDEN_X), их не считаем;
 	  • Main_CallBacks — клик по нашей галочке и по конфликтующим (сюжет, Ironman, Soulslike, Azazel, Warfare);
 	  • при включённой галочке прячутся покупка снаряжения, деньги, выбор локации и экономики:
-	    комплект, деньги и старт задаёт режим (configs\zch\mode.ltx);
+	    комплект, деньги и старт задаёт режим (configs\zch\mode.ltx); конфликтующие галочки и списки
+	    Ironman становятся недоступными (Enable(false));
+	  • OnRandomize — «Случайно» меняет фракцию: при галочке возвращаем Одиночек;
+	  • высота блока режимов подгоняется под видимую область, чтобы не было полосы прокрутки;
 	  • OnStartGame — при включённой галочке: фракция Одиночки, старт «Деревня новичков», конфликтующие
 	    режимы сняты; флаг new_game_zch_mode пишется в axr_main.config до старта (его переносит в сейв
 	    zch_main при первой загрузке).
@@ -38,13 +41,17 @@ CONFLICTS = {
 -- Галочки меню, под которыми ищем свободное место.
 local LAYOUT_CHECKS = { "ck_story", "ck_routes", "ck_hardcore", "ck_conditions", "ck_soulslike_mode",
 	"ck_azazel_mode", "ck_survival", "ck_warfare", "ck_campfire" }
+-- Недоступны, пока галочка стоит (кроме галочек из CONFLICTS).
+local MODE_DISABLES = { "list_hardcore_lives", "list_hardcore_regen", "list_timer" }
+
 -- Чем управляет режим сам — прячется, пока галочка стоит (подписи-статики меню без имени остаются).
 local MODE_HIDES = { "text_money", "text_points_left", "text_points_used", "ck_reset", "list_map",
 	"list_economy", "list_economy_cap" }
 local MODE_HIDES_CC = { "inventory", "loadout" }
 
 local ROW_STEP = 25
-local CAPTION_DX = 40
+local CAPTION_DX = 40   -- если нет галочки Soulslike, по которой меряем отступ подписи
+local CHECK_HEIGHT = 23
 local HIDDEN_X = 1000
 
 local function set_check(self, name, value)
@@ -76,18 +83,58 @@ function lowest_visible(self)
 	return best
 end
 
+-- Отступ подписи от галочки — как у Soulslike (подписи всех галочек меню выровнены одинаково).
+local function caption_offset(self)
+	local ck, cap = self.ck_soulslike_mode, self.ck_soulslike_mode_cap
+	if ck and cap then
+		local a, b = ck:GetWndPos(), cap:GetWndPos()
+		return b.x - a.x, b.y - a.y
+	end
+	return CAPTION_DX, 1
+end
+
 local function place(self)
 	local anchor = lowest_visible(self)
 	if not anchor then
 		return
 	end
+	local dx, dy = caption_offset(self)
 	self[CK]:SetWndPos(vector2():set(anchor.x, anchor.y + ROW_STEP))
-	self[CK .. "_cap"]:SetWndPos(vector2():set(anchor.x + CAPTION_DX, anchor.y + ROW_STEP + 1))
+	self[CK .. "_cap"]:SetWndPos(vector2():set(anchor.x + dx, anchor.y + ROW_STEP + dy))
+end
+
+-- Блок режимов (templ_options) выше видимой области (180 против 160) — отсюда полоса прокрутки.
+-- Ужимаем до видимой высоты, если всё влезает, и заново кладём в прокрутку (как описание в меню).
+local function fit_options(self)
+	local scroll, templ = self.scroll_options, self.templ_options
+	if not (scroll and templ) then
+		return
+	end
+	local bottom = self[CK]:GetWndPos().y + CHECK_HEIGHT
+	local visible = scroll:GetHeight()
+	if bottom > visible then
+		return
+	end
+	templ:SetWndSize(vector2():set(templ:GetWidth(), visible))
+	templ:SetAutoDelete(false)
+	scroll:Clear()
+	scroll:AddWindow(templ, true)
+	templ:SetAutoDelete(false)
 end
 
 -- Показать/спрятать то, чем при галочке управляет режим.
 function sync_visibility(self)
 	local show = not is_checked(self)
+	for name in pairs(CONFLICTS) do
+		if self[name] then
+			self[name]:Enable(show)
+		end
+	end
+	for _, name in ipairs(MODE_DISABLES) do
+		if self[name] then
+			self[name]:Enable(show)
+		end
+	end
 	for _, name in ipairs(MODE_HIDES) do
 		if self[name] then
 			self[name]:Show(show)
@@ -115,6 +162,7 @@ local function patch(UI)
 	local base_controls = UI.Main_Controls
 	local base_callbacks = UI.Main_CallBacks
 	local base_start = UI.OnStartGame
+	local base_randomize = UI.OnRandomize
 
 	function UI.Main_Controls(self, rand)
 		base_controls(self, rand)
@@ -124,6 +172,7 @@ local function patch(UI)
 		self[CK] = xml:InitCheck("main_dialog:options:check_zch_mode", self.templ_options)
 		self:Register(self[CK], CK_ID)
 		place(self)
+		fit_options(self)
 		if self.ck_states then
 			self.ck_states[CK] = false
 		end
@@ -156,6 +205,16 @@ local function patch(UI)
 				set_check(self, CK, false)
 				sync_visibility(self)
 				return
+			end
+		end
+	end
+
+	if base_randomize then
+		function UI.OnRandomize(self)
+			base_randomize(self)
+			if self.access and is_checked(self) then
+				apply_mode(self)
+				sync_visibility(self)
 			end
 		end
 	end

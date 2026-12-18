@@ -6,5 +6,6 @@
 ; Spec 3.1: a cheap pistol, 2-3 magazines, bandages, a little money.
 kit   = wpn_pm, ammo_9x18_fmj:2, bandage:3
 money = 1500
-; Basic things of the GAMMA loadout that stay (PDA, knife, backpack, detectors, bolts, matches...).
-keep  = device_pda, device_torch, bolt, wpn_knife, itm_actor_backpack, itm_backpack, detector_simple, detector_radio, box_matches, swiss_knife, grooming, batteries, picture_woman
+; Only these things of the GAMMA loadout stay (PDA, flashlight, knife, the worn backpack);
+; everything else (matches, bolts, detectors, batteries, food...) is removed. All slotted items get equipped.
+keep  = device_pda, device_torch, wpn_knife, itm_backpack

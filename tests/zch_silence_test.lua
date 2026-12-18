@@ -12,15 +12,17 @@ local objects, released = {}, {}
 function alife_object(id) return objects[id] end
 function alife_release(se) released[se.id] = true; objects[se.id] = nil; SIMBOARD.squads[se.id] = nil end
 SIMBOARD = { squads = {} }
-local function squad(id, sec, members)
-	local s = { id = id, sec = sec, m = members or {} }
+local function squad(id, sec, members, faction)
+	local s = { id = id, sec = sec, m = members or {}, player_id = faction or "stalker" }
 	function s:clsid() return clsid.online_offline_group_s end
 	function s:section_name() return self.sec end
 	function s:squad_members() local i = 0; return function() i = i + 1; return self.m[i] end end
 	objects[id] = s; SIMBOARD.squads[id] = s
 	return s
 end
-local story = { [11] = "esc_2_12_stalker_wolf_squad", [33] = "esc_m_trader" }
+local story = { [11] = "esc_2_12_stalker_wolf_squad", [33] = "esc_m_trader", [17] = "esc_military_squad", [18] = "story_dogs" }
+is_squad_monster = { monster = true }
+game_relations = { is_factions_enemies = function(a, b) return a == "army" and b == "stalker" end }
 function get_object_story_id(id) return story[id] end
 axr_companions = { companion_squads = { [40] = true } }
 
@@ -45,6 +47,8 @@ squad(12, "stalker_sim_squad", { {id = 33} }) -- сюжетный участни
 squad(13, "dog_squad")                        -- мутанты
 squad(40, "companions")                       -- компаньоны
 squad(50, "zch_test_bandits_atp")             -- отряд режима
+squad(17, "esc_military", nil, "army")        -- сюжетный, но враждебный: удаляется
+squad(18, "story_dogs", nil, "monster")       -- сюжетные мутанты: удаляются
 
 -- режим выключен: ничего не блокируется и не удаляется
 local f = { disabled = false }; callbacks.on_try_respawn({}, f); assert(f.disabled == false)
@@ -60,6 +64,7 @@ local p = { allow = true }; callbacks.on_before_psi_storm(p); assert(p.allow == 
 -- первый шаг после загрузки — полный обход
 callbacks.on_game_load(); callbacks.actor_on_update()
 assert(released[10] and released[13], "ordinary squads and mutants removed")
+assert(released[17] and released[18], "hostile story squads removed")
 assert(not released[11] and not released[12] and not released[40] and not released[50], "story/companion/zch kept")
 -- новый посторонний отряд: удаляется на следующем шаге, но не раньше периода проверки
 squad(14, "night_mutants"); callbacks.server_entity_on_register(objects[14], "sim_squad_scripted")

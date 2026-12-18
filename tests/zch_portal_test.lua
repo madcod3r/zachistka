@@ -92,8 +92,8 @@ SIMBOARD = { smarts_by_names = {
 	esc_smart_terrain_2_12 = { id = 212, position = vector():set(0, 0, 0), m_game_vertex_id = 6 } } }
 function game_graph() return { vertex = function() return { level_id = function() return 1 end } end } end
 function alife() return { level_name = function() return "l01_escape" end } end
-local wolf = { position = function() return vector():set(22, 0, 1) end }
-function get_story_object_id(sid) return sid == "esc_2_12_stalker_wolf" and 900 or nil end
+local fanat = { position = function() return vector():set(22, 0, 1) end }
+function get_story_object_id(sid) return sid == "esc_2_12_stalker_fanat" and 900 or nil end
 local function fire_at(x, z) return { object = { position = function() return vector():set(x, 0, z) end } } end
 db.campfire_table_by_smart_names = {}
 level.object_by_id = function() return nil end
@@ -135,13 +135,13 @@ level.name = function() return "l02_garbage" end
 local hp, herr = zch_portal.hideout_point(); assert(hp == nil and herr == "go to the hideout level first")
 level.name = real_name
 hp, herr = zch_portal.hideout_point(); assert(hp == nil and herr:find("come to the hideout campfire"), herr)
--- два костра деревни; Волк у костра (20, 0) -> центр там (без Волка в сети был бы ближний к центру смарта)
+-- два костра деревни; Фанат у костра (20, 0) -> центр там; пока Фанат не в сети — центра нет
 db.campfire_table_by_smart_names.esc_smart_terrain_2_12 = { [1] = fire_at(-5, 0), [2] = fire_at(20, 0) }
 local h = zch_encounters.hideout()
-assert(h.center_npc == "esc_2_12_stalker_wolf")
-assert(zch_portal.hideout_center(h, SIMBOARD.smarts_by_names.esc_smart_terrain_2_12).x == -5, "no Wolf online")
-level.object_by_id = function(id) return id == 900 and wolf or nil end
-assert(zch_portal.hideout_center(h, SIMBOARD.smarts_by_names.esc_smart_terrain_2_12).x == 20, "Wolf's fire")
+assert(h.center_npc == "esc_2_12_stalker_fanat")
+assert(zch_portal.hideout_center(h, SIMBOARD.smarts_by_names.esc_smart_terrain_2_12) == nil, "no Fanat online")
+level.object_by_id = function(id) return id == 900 and fanat or nil end
+assert(zch_portal.hideout_center(h, SIMBOARD.smarts_by_names.esc_smart_terrain_2_12).x == 20, "Fanat's fire")
 snap_to = vector():set(20, 0, 0.5)
 hp, herr = zch_portal.hideout_point(); assert(hp == nil and herr:find("no place"), herr)
 snap_to = nil

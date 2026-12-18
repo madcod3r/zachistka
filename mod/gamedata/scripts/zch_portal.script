@@ -88,13 +88,17 @@ local HIDEOUT_RADII = { 12, 10, 14 }
 local HIDEOUT_DIRECTIONS = 8
 local HIDEOUT_MAX_DY = 3
 
--- Центр хайдаута — костёр смарта хайдаута, ближайший к center_npc (Волк); без NPC — к центру смарта.
--- Костры известны движку, только пока они в сети (игрок рядом). Возвращает позицию или nil.
+-- Центр хайдаута — костёр смарта хайдаута, ближайший к center_npc (Фанат); без center_npc в конфиге —
+-- к центру смарта. Костры и NPC известны движку, только пока они в сети (игрок рядом): пока center_npc
+-- не в сети — nil (иначе можно выбрать чужой костёр, так было со стартом у края деревни).
 function hideout_center(h, smart)
 	local base = smart.position
-	local npc_id = h.center_npc and get_story_object_id(h.center_npc)
-	local npc = npc_id and level.object_by_id(npc_id)
-	if npc then
+	if h.center_npc then
+		local npc_id = get_story_object_id(h.center_npc)
+		local npc = npc_id and level.object_by_id(npc_id)
+		if not npc then
+			return nil
+		end
 		base = npc:position()
 	end
 	local best, best_d = nil, nil

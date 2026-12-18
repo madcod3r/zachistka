@@ -50,6 +50,14 @@ axr_main = { config = {
 local function check(x, y)
 	local c = { checked = false, shown = true, pos = vector2():set(x, y) }
 	function c:Show(v) self.shown = v end
+	c.enabled = true
+	function c:Enable(v) self.enabled = v end
+	function c:GetHeight() return 160 end
+	function c:GetWidth() return 880 end
+	function c:SetWndSize(v) self.size = v end
+	function c:SetAutoDelete() end
+	function c:Clear() self.cleared = true end
+	function c:AddWindow(w) self.added = w end
 	function c:GetCheck() return self.checked end
 	function c:SetCheck(v) self.checked = v end
 	function c:GetWndPos() return self.pos end
@@ -60,11 +68,14 @@ ui_events = { BUTTON_CLICKED = 1 }
 local started_with
 local UI = {}
 function UI.Main_Controls(self)
-	self.ck_story = check(60, 70); self.ck_hardcore = check(60, 95); self.ck_soulslike_mode = check(60, 140)
-	self.ck_azazel_mode = check(60, 160); self.ck_warfare = check(9999, 200)   -- спрятан другим модом
+	self.ck_story = check(60, 20); self.ck_hardcore = check(300, 20); self.ck_soulslike_mode = check(60, 70)
+	self.ck_soulslike_mode_cap = check(100, 71)
+	self.ck_azazel_mode = check(600, 95); self.ck_warfare = check(9999, 200)   -- спрятан другим модом
 	self.ck_states = {}
 	self.list_map = check(0, 0); self.list_economy = check(0, 0); self.text_money = check(0, 0)
 	self.CC = { inventory = check(0, 0), loadout = check(0, 0) }
+	self.list_hardcore_lives = check(0, 0)
+	self.scroll_options = check(0, 0); self.templ_options = check(0, 0)
 end
 function UI.Main_CallBacks(self) end
 function UI.OnStartGame(self)
@@ -72,6 +83,7 @@ function UI.OnStartGame(self)
 		zch = cfg["character_creation.new_game_zch_mode"] }
 end
 function UI.OnFactionSelect(self, f) self.selected_faction = f end
+function UI.OnRandomize(self) self.selected_faction = "monolith" end
 ui_mm_faction_select = { UINewGame = UI }
 function CScriptXmlInit()
 	return { ParseFile = function() end,
@@ -91,9 +103,11 @@ end
 
 local w = new_menu()
 -- галочка под самой нижней видимой (азазель y=160), спрятанный warfare не считается
-assert(w.ck_zch_mode.pos.x == 60 and w.ck_zch_mode.pos.y == 185, "placed at " .. w.ck_zch_mode.pos.y)
-assert(w.ck_zch_mode_cap.pos.x == 100)
+assert(w.ck_zch_mode.pos.x == 600 and w.ck_zch_mode.pos.y == 120, "placed at " .. w.ck_zch_mode.pos.y)
+assert(w.ck_zch_mode_cap.pos.x == 640 and w.ck_zch_mode_cap.pos.y == 121, "caption offset as Soulslike")
 assert(w.ck_states.ck_zch_mode == false, "hint registered")
+-- блок режимов ужат до видимой высоты (нет полосы прокрутки) и заново положен в прокрутку
+assert(w.templ_options.size.y == 160 and w.scroll_options.cleared and w.scroll_options.added == w.templ_options)
 -- включение снимает конфликтующие и ставит Одиночек
 w.ck_hardcore.checked = true; w.ck_soulslike_mode.checked = true; w.ck_story.checked = true
 w.ck_zch_mode.checked = true; w:click("check_zch_mode")
@@ -102,10 +116,15 @@ assert(w.selected_faction == "stalker")
 -- покупка снаряжения, деньги, локация, экономика спрятаны
 assert(not w.list_map.shown and not w.list_economy.shown and not w.text_money.shown)
 assert(not w.CC.inventory.shown and not w.CC.loadout.shown)
+-- конфликтующие галочки и списки Ironman недоступны
+assert(not w.ck_hardcore.enabled and not w.ck_story.enabled and not w.list_hardcore_lives.enabled)
+-- «Случайно» меняет фракцию — возвращаем Одиночек
+w:OnRandomize(); assert(w.selected_faction == "stalker")
 -- Ironman включили обратно -> наша снимается
 w.ck_hardcore.checked = true; w:click("check_hardcore")
 assert(not w.ck_zch_mode.checked, "conflict unchecks ours")
 assert(w.list_map.shown and w.CC.inventory.shown, "shown again")
+assert(w.ck_story.enabled and w.list_hardcore_lives.enabled, "enabled again")
 -- старт с галочкой
 w.ck_hardcore.checked = true; w.ck_zch_mode.checked = true; w.selected_faction = "dolg"
 w:OnStartGame()
@@ -155,7 +174,7 @@ local smart = { position = vector():set(-194, -20, -147), m_game_vertex_id = 454
 SIMBOARD = { smarts_by_names = { esc_smart_terrain_2_12 = smart } }
 function alife() return { level_name = function() return "l01_escape" end } end
 function game_graph() return { vertex = function() return { level_id = function() return 1 end } end } end
-function get_story_object_id() return nil end
+function get_story_object_id(sid) return sid == "esc_2_12_stalker_fanat" and 900 or nil end
 local fire_pos = vector():set(-190, -20, -150)
 db = { campfire_table_by_smart_names = { esc_smart_terrain_2_12 = { [1] = { object = { position = function() return fire_pos end } } } } }
 local inv = { { sec = "device_pda_1", id = 1 }, { sec = "wpn_sks_b", id = 2 }, { sec = "novice_outfit", id = 3 },
@@ -181,14 +200,18 @@ fire("on_game_load")
 now = 1000; fire("actor_on_update")
 assert(tp == nil and zch_main.state().start_pending, "waits START_DELAY")
 now = 5000; fire("actor_on_update")
+assert(tp == nil and zch_main.state().start_pending, "waits for Fanat online")
+local fanat = { position = function() return vector():set(-191, -20, -151) end }
+level.object_by_id = function(id) return id == 900 and fanat or nil end
+now = 5500; fire("actor_on_update")
 assert(tp and math.abs(tp.x - fire_pos.x) + math.abs(tp.z - fire_pos.z) <= 6.5, "near the fire")
 assert(zch_main.state().start_pending == nil)
--- очищено всё, кроме keep: PDA, нож, болты остались
+-- очищено всё, кроме keep: КПК и нож остались, болты удалены
 table.sort(released)
-assert(table.concat(released, ",") == "2,3,6", table.concat(released, ","))
+assert(table.concat(released, ",") == "2,3,5,6", table.concat(released, ","))
 assert(table.concat(created, ",") == "wpn_pm,ammo_9x18_fmj,ammo_9x18_fmj,bandage,bandage,bandage", table.concat(created, ","))
 assert(money == 1500, money)
-run_events(); assert(equipped and #equipped == 6, "equip after delay")
+run_events(); assert(equipped and equipped[1] == 501 and #equipped == 6 + #inv, "kit first, then kept items")
 assert(log_has("new game start"))
 -- повторно не стартует
 tp = nil; now = 9000; fire("actor_on_update"); assert(tp == nil)
