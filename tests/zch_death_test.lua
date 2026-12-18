@@ -5,7 +5,8 @@ local calls = {}
 local function rec(name) return function(...) calls[#calls + 1] = name; calls[name] = { ... }; return true end end
 local active = true
 local on_done
-zch_main = { is_active = function() return active end, log = function() end }
+local mstate = {}
+zch_main = { is_active = function() return active end, log = function() end, state = function() return mstate end }
 zch_saves = { clear_contact = rec("clear_contact"), autosave = rec("autosave") }
 local fight = { group = "atp" }
 zch_fight = { current = function() return fight end, stop = rec("fight_stop") }
@@ -16,7 +17,8 @@ zch_start = { read_config = function() return { keep = { "device_pda" }, kit = {
 	with_inventory = function(ids) return ids end }
 zch_test = { clear_inventory = function(keep) calls.keep = keep; return 7 end,
 	give_kit = function() return { 101, 102 } end, equip = rec("equip") }
-zch_travel = { travel = function(p, cb) calls.travel = p; on_done = cb; return true end }
+local travel_ok = true
+zch_travel = { travel = function(p, cb) calls.travel = p; on_done = cb; return travel_ok end }
 local timers = {}
 function CreateTimeEvent(_, name, _, fn) timers[name] = fn end
 actor_menu = { set_msg = function(_, t) calls.msg = t end }
@@ -50,10 +52,12 @@ active = true
 -- откат: метка снята, бой сброшен, задание провалено, портал закрыт, инвентарь -> комплект, в Убежище
 zch_death.on_rollback({ encounter = "atp" })
 assert(calls.clear_contact and calls.fight_stop and calls.task_finish[1] == "fail" and calls.portal_close)
+assert(calls.fight_stop[1] == "death" and calls.fight_stop[2] == true, "cleared but not extracted: not counted")
 assert(calls.keep[1] == "device_pda" and calls.msg == "st_zch_death" and calls.travel == home)
 assert(calls.autosave == nil, "autosave after the move")
+assert(mstate.death_pending == true)
 on_done()
-assert(calls.autosave[1] == "death")
+assert(calls.autosave[1] == "death" and mstate.death_pending == nil)
 timers.equip(); assert(calls.equip[1][1] == 101)
 
 -- без боя: stop не зовётся; без точки Убежища — автосейв на месте
@@ -86,4 +90,16 @@ timers.lost_msg(); assert(calls.msg:find("st_zch_death_lost N:wpn_pm"))
 active = false
 local flags3 = { ret_value = true }
 callbacks.actor_on_before_death(1, flags3); assert(flags3.ret_value == true)
+-- перенос занят: повтор через таймер, после 3 попыток — автосейв на месте
+active = true; calls = {}; fight = nil; travel_ok = false
+zch_portal.hideout_point = function() return home end
+zch_death.apply("killed")
+assert(calls.autosave == nil and timers.go_home)
+timers.go_home(); timers.go_home()
+assert(calls.autosave[1] == "death" and mstate.death_pending == nil)
+travel_ok = true
+-- переход через загрузку: автосейв после загрузки
+calls = {}; mstate.death_pending = true
+callbacks.on_game_load(); timers.autosave_after_load()
+assert(calls.autosave[1] == "death" and mstate.death_pending == nil)
 print("ALL OK")

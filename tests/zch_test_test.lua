@@ -88,7 +88,7 @@ local function run_timers() while #timers > 0 do local t = table.remove(timers,1
 
 clsid = { online_offline_group_s = 1, online_offline_group = 2 }
 local objects, next_id, released = {}, 1000, {}
-function alife_object(id) return objects[id] end
+function alife_object(id) return objects[id] or inv[id] end
 function alife_release(se) released[se.id] = true; objects[se.id] = nil end
 local function smart(name, x, z) local s = { position = vector():set(x,0,z), m_level_vertex_id = 9, m_game_vertex_id = 1 }
 	function s:name() return name end; return s end

@@ -21,13 +21,15 @@ local LOST_MSG_DELAY_SEC = 3
 local LOST_NAMES_MAX = 4
 local EQUIP_DELAY_SEC = 1
 local INVULNERABLE_MS = 15000
+local TRAVEL_ATTEMPTS = 3
+local TRAVEL_RETRY_SEC = 2
 local dying = false     -- смерть уже перехвачена, последствия ещё не применены
 
 -- Сбросить бой: отряд, статус, задание, портал.
 local function reset_fight()
 	local f = zch_fight.current()
 	if f then
-		zch_fight.stop("death")
+		zch_fight.stop("death", true)   -- погиб до возврата: энкаунтер не засчитан, даже если зачищен (§3.9)
 	end
 	zch_task.finish("fail")
 	zch_portal.close("death")
@@ -113,10 +115,31 @@ function apply(reason)
 		zch_saves.autosave("death")
 		return true
 	end
-	zch_travel.travel(home, function()
+	go_home(home, 1)
+	return true
+end
+
+-- В Убежище, затем автосейв. Перенос занят — повтор; не вышло — автосейв на месте. Переход на другой
+-- уровень: колбэк не переживёт загрузку — автосейв после загрузки (state().death_pending).
+function go_home(home, attempt)
+	zch_main.state().death_pending = true
+	local ok = zch_travel.travel(home, function()
+		zch_main.state().death_pending = nil
 		zch_saves.autosave("death")
 	end)
-	return true
+	if ok then
+		return
+	end
+	if attempt < TRAVEL_ATTEMPTS then
+		CreateTimeEvent("zch_death", "go_home", TRAVEL_RETRY_SEC, function()
+			go_home(home, attempt + 1)
+			return true
+		end)
+		return
+	end
+	zch_main.log("! death: travel to the hideout failed, autosave here")
+	zch_main.state().death_pending = nil
+	zch_saves.autosave("death")
 end
 
 -- Загружен сейв до контакта (zch_saves): откат = смерть.
@@ -157,6 +180,18 @@ local function actor_on_before_death(who_id, flags)
 	end)
 end
 
+-- Умер, перенос в Убежище шёл через загрузку уровня: автосейв уже здесь.
+local function on_game_load()
+	if zch_main.is_active() and zch_main.state().death_pending then
+		CreateTimeEvent("zch_death", "autosave_after_load", TRAVEL_RETRY_SEC, function()
+			zch_main.state().death_pending = nil
+			zch_saves.autosave("death")
+			return true
+		end)
+	end
+end
+
 function on_game_start()
 	RegisterScriptCallback("actor_on_before_death", actor_on_before_death)
+	RegisterScriptCallback("on_game_load", on_game_load)
 end

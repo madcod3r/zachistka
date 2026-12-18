@@ -56,10 +56,16 @@ function clear_inventory(keep)
 			ids[#ids + 1] = item:id()
 		end
 	end, db.actor)
+	-- у части предметов нет серверного объекта (служебные предметы модов): alife_release на них пишет
+	-- стек в лог (приёмка v0.1, 2026-12-19) — такие пропускаем
+	local n = 0
 	for _, id in ipairs(ids) do
-		alife_release_id(id)
+		if alife_object(id) then
+			alife_release_id(id)
+			n = n + 1
+		end
 	end
-	return #ids
+	return n
 end
 
 -- Слот предмета по конфигу (как в ui_inventory: slot + 1), 0 — без слота.

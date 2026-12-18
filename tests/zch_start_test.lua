@@ -195,6 +195,7 @@ db.actor = {
 }
 local released = {}
 function alife_release_id(id) released[#released + 1] = id end
+function alife_object(id) return { id = id } end
 ini_sys = { section_exist = function() return true end }
 local created = {}
 function alife_create_item(sec) created[#created + 1] = sec; return { id = 500 + #created } end

@@ -260,6 +260,8 @@ level.object_by_id = function(id)
 	end
 end
 assert(zch_fight.kill_all("t") == 4 and f.cleared and zch_encounters.status("khutor") == "cleared" and #killed > 0)
+-- смерть после зачистки до возврата: энкаунтер не засчитан
+assert(zch_fight.stop("death", true) and zch_encounters.status("khutor") == "not_cleared" and zch_fight.current() == nil)
 
 -- MCM: множитель числа врагов и сдвиг ранга
 local comp = { { role = "assault" }, { role = "sniper" }, { role = "commander" } }
