@@ -87,7 +87,9 @@ R.sync_access({})   -- без механика ничего
 -- 7. колбэки: окно только у верстака хайдаута, в режиме, на тире ремонта и рядом
 local registered, opened = {}, 0
 function RegisterScriptCallback(name, fn) registered[name] = fn end
-R.on_game_start()
+local awr_calls = 0
+bind_awr = { access = function() awr_calls = awr_calls + 1; return true end }
+R.on_game_start(); R.on_game_start()   -- обёртка один раз
 R.open = function() opened = opened + 1 end
 db.actor.position = function() return "actor" end
 local function bench(id, d)
@@ -112,5 +114,15 @@ assert(infos.awr_mech_access, "mode off: access untouched")
 active = true
 registered.actor_on_first_update()
 assert(not infos.awr_mech_access, "load in mode: access synced")
+
+-- 8. мастерская GAMMA: верстак хайдаута на T1 закрыт (Vices are free открывает всё), иначе как было
+local function obj(id) return { id = function() return id end } end
+tier, active = 1, true
+assert(bind_awr.access(obj(500)) == nil and awr_calls == 0, "hideout workbench T1 -> closed")
+assert(bind_awr.access(obj(501)) == true and awr_calls == 1, "other workbench")
+tier = 2
+assert(bind_awr.access(obj(500)) == true and awr_calls == 2, "T2 -> GAMMA workshop")
+tier, active = 1, false
+assert(bind_awr.access(obj(500)) == true and awr_calls == 3, "mode off")
 
 print("ALL OK")

@@ -4,8 +4,10 @@
 	Техника в режиме нет, его роль играет верстак зоны (решение автора 2026-12-18). Ремнаборы, запчасти
 	и крафт GAMMA в режиме не нужны (решение автора: «не хочется лутать мусор для крафта»):
 	  - пока тир зоны ниже [repair] upgrades_from_tier (economy.ltx), верстак открывает окно ремонта
-	    режима, а мастерскую GAMMA (апгрейды, крафт, ремонт ремнаборами) закрывает: доступ к ней —
-	    инфопоршень awr_<механик>_access (bind_awr.access), его здесь снимаем;
+	    режима, а мастерскую GAMMA (апгрейды, крафт, ремонт ремнаборами) закрывает: bind_awr.access
+	    для верстака хайдаута отвечает «нет» (обёртка поля модуля). Инфопоршня awr_<механик>_access
+	    мало: GAMMA «Vices are free» при каждой загрузке открывает все верстаки как «механик мёртв»
+	    (проверено в игре 2026-12-18);
 	  - с этого тира — выдаём инфопоршень, верстак открывает мастерскую GAMMA (T2+, этап 4).
 	Ремонт: стволы, броня и шлемы из инвентаря игрока (и надетые) ниже 100%; цена
 	  стоимость × (1 − состояние) × [repair] factor × MCM price_repair, не меньше [repair] min_price.
@@ -143,6 +145,28 @@ local function is_hideout_workbench(obj)
 	return st and st.workbench_id ~= nil and obj:id() == st.workbench_id
 end
 
+-- Мастерская GAMMA закрыта для верстака хайдаута, пока тир ремонта за деньги?
+function gamma_workshop_blocked(obj)
+	return obj ~= nil and zch_main.is_active() and is_hideout_workbench(obj)
+		and repair_mode(zch_encounters.zone_tier())
+end
+
+-- bind_awr.physic_object_on_use_callback зовёт access(obj) из окружения модуля: обёртка поля работает.
+local function patch_access()
+	local awr = bind_awr
+	if not (awr and awr.access) or awr.zch_access_patched then
+		return
+	end
+	local original = awr.access
+	awr.access = function(obj, ...)
+		if gamma_workshop_blocked(obj) then
+			return nil
+		end
+		return original(obj, ...)
+	end
+	awr.zch_access_patched = true
+end
+
 ---------------------------------------------------------------- окно
 
 -- Окно — в zch_repair_ui: модуль с классом CUIScriptWnd грузится только при первом открытии.
@@ -173,6 +197,7 @@ local function on_first_update()
 end
 
 function on_game_start()
+	patch_access()
 	RegisterScriptCallback("physic_object_on_use_callback", on_use)
 	RegisterScriptCallback("actor_on_first_update", on_first_update)
 end

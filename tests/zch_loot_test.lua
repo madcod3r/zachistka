@@ -166,14 +166,18 @@ assert(death_manager.create_release_item(npc_obj(78)) == 555 and original_calls 
 active = false
 assert(death_manager.create_release_item(npc_obj(77)) == 555 and original_calls == 2, "mode off")
 active = true
-zch_economy = { gear_kind = function(item) return item.gear end }
+zch_economy = { gear_kind = function(item) return item.gear end,
+	is_damaged_ammo = function(sec) return sec:find("_bad$") ~= nil end }
+IsAmmo = function(item) return item:section():find("^ammo_") ~= nil end
 local released, alive_ids = {}, { [1] = true, [2] = true, [3] = true, [4] = true }
 alife_object = function(id) return alive_ids[id] and {} or nil end
 alife_release_id = function(id) released[#released + 1] = id end
 local corpse = npc_obj(77, { { id = 1, section = "wpn_ak74", gear = "weapon" }, { id = 2, section = "bread" },
-	{ id = 3, section = "novice_outfit", gear = "armor" }, { id = 4, section = "wpn_knife" }, { id = 5, section = "gone" } })
-assert(L.strip_corpse(corpse) == 3)
-assert(table.concat(released, ",") == "2,4", "junk and knife removed, gear kept, gone item skipped")
+	{ id = 3, section = "novice_outfit", gear = "armor" }, { id = 4, section = "wpn_knife" }, { id = 5, section = "gone" },
+	{ id = 6, section = "ammo_9x19_fmj" }, { id = 7, section = "ammo_9x19_fmj_bad" } })
+alive_ids[6], alive_ids[7] = true, true
+assert(L.strip_corpse(corpse) == 4)
+assert(table.concat(released, ",") == "2,4,7", "junk, knife, damaged ammo removed; gear and good ammo kept")
 -- колбэк смерти: через секунду состояние и чистка
 local timers = {}
 CreateTimeEvent = function(a, b, delay, fn) timers[#timers + 1] = fn end
@@ -181,7 +185,7 @@ level = { object_by_id = function(id) return id == 77 and corpse or nil end }
 itms_manager = { process_item = function() end }
 released = {}
 registered.npc_on_death_callback(corpse)
-assert(#timers == 1 and timers[1]() == true and #released == 2)
+assert(#timers == 1 and timers[1]() == true and #released == 3)
 
 -- 10. превью лута (шаг 2.4): сводка по видам, тир выше зоны, своё снаряжение, совпадение с боем
 active = true

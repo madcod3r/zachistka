@@ -32,7 +32,9 @@ ini_sys = {
 local weapons = { [1] = { pistol = { "wpn_pm" }, shotgun = { "wpn_toz" }, smg = { "wpn_kiparis" } }, [2] = { rifle = { "wpn_ak74" } } }
 zch_tiers = { WEAPON_CLASSES = { pistol = true, smg = true, shotgun = true, rifle = true, mg = true, sniper = true },
 	weapons = function(n, class) return (weapons[n] or {})[class] or {} end }
-zch_main = { log = function(fmt, ...) logged[#logged + 1] = string.format(fmt, ...) end, is_active = function() return true end }
+local mstate = {}
+zch_main = { log = function(fmt, ...) logged[#logged + 1] = string.format(fmt, ...) end, is_active = function() return true end,
+	state = function() return mstate end }
 
 local env = setmetatable({}, { __index = _G }); zch_economy = env
 setfenv(assert(loadfile(SCRIPTS .. "/zch_economy.script")), env)()
@@ -101,6 +103,7 @@ assert(#released == 1 and released[1] == 11, "injected weapon removed, own pisto
 local nb = 0; for _, s in ipairs(created) do if s == "bandage" then nb = nb + 1 end end
 assert(nb == 7, "bandage topped up to 8")
 assert(log_has("trade: restock npc100 (T1)"))
+assert(mstate.trade_stock_sig == E.stock_signature(E.stock(1)), "restock remembers the stock signature")
 zch_main.is_active = function() return false end
 registered.trader_on_restock(trader)
 assert(#events == 1, "mode off -> nothing")
@@ -164,5 +167,22 @@ assert(trade_manager.get_buy_discount(100) == 0.75 and trade_manager.get_sell_di
 assert(trade_manager.get_buy_discount(200) == 0.5 and trade_manager.get_sell_discount(200) == 2, "other trader")
 zch_main.is_active = function() return false end
 assert(trade_manager.get_buy_discount(100) == 0.5, "mode off")
+
+-- 7. испорченные патроны; пополнение при загрузке, если ассортимент в конфиге изменился
+assert(E.is_damaged_ammo("ammo_9x18_fmj_bad") and not E.is_damaged_ammo("ammo_9x18_fmj"))
+assert(E.stock_signature({ b = 2, a = 1 }) == "a=1,b=2")
+local now = 0
+function time_global() return now end
+zch_main.is_active = function() return true end
+local restocks = #events
+registered.actor_on_update()
+assert(not log_has("stock config changed"), "same signature -> nothing")
+mstate.trade_stock_sig = "old"
+registered.actor_on_update()
+assert(not log_has("stock config changed"), "checked once per load")
+registered.on_game_load()
+released = {}
+registered.actor_on_update()
+assert(log_has("stock config changed") and mstate.trade_stock_sig == E.stock_signature(E.stock(1)))
 
 print("ALL OK")

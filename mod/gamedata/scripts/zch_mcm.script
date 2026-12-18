@@ -38,7 +38,7 @@ defaults = {
 	price_sell = 1.0,
 	price_gear = 1.0,
 	price_repair = 1.0,
-	key_encounters = DIK_keys and DIK_keys.DIK_F7 or -1,
+	key_encounters = DIK_keys and DIK_keys.DIK_F8 or -1,
 	debug_log = true,
 }
 

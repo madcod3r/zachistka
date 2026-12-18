@@ -121,6 +121,11 @@ local function skipped(sec, suffixes)
 	return false
 end
 
+-- Испорченные патроны (суффиксы [ammo] skip: _bad, _verybad)?
+function is_damaged_ammo(sec)
+	return skipped(sec, config().ammo_skip)
+end
+
 -- Патроны к стволам тиров 1..tier: { [секция патрона] = коробок } (основной тип — больше).
 function ammo_stock(tier)
 	local cfg = config()
@@ -373,6 +378,7 @@ function restock(npc)
 	end
 	zch_main.log("trade: restock %s (T%d): +%d items, -%d removed", npc:name(), zch_encounters.zone_tier(),
 		spawned, #plan.release)
+	zch_main.state().trade_stock_sig = stock_signature(stock(zch_encounters.zone_tier()))
 	return plan
 end
 
@@ -388,6 +394,48 @@ local function on_restock(npc)
 		end
 		return true
 	end)
+end
+
+-- Подпись ассортимента: если конфиг изменился (обновление мода), пополнить сразу при загрузке, не ждать
+-- суток (GAMMA пополняет раз в игровые сутки).
+function stock_signature(want)
+	local keys = {}
+	for sec, n in pairs(want) do
+		keys[#keys + 1] = sec .. "=" .. n
+	end
+	table.sort(keys)
+	return table.concat(keys, ",")
+end
+
+local RESTOCK_CHECK_MS = 5000
+local next_restock_check = 0
+local stock_checked = false   -- проверка один раз за загрузку (сбрасывается в on_game_load)
+
+local function actor_on_update()
+	local now = time_global()
+	if stock_checked or now < next_restock_check then
+		return
+	end
+	next_restock_check = now + RESTOCK_CHECK_MS
+	if not zch_main.is_active() then
+		return
+	end
+	local st = zch_main.state()
+	if st.trade_stock_sig == stock_signature(stock(zch_encounters.zone_tier())) then
+		stock_checked = true
+		return
+	end
+	local npc = trader_object()   -- торговец вне сети — проверим позже
+	if npc and npc:alive() then
+		zch_main.log("trade: stock config changed, restock now")
+		restock(npc)
+		stock_checked = true
+	end
+end
+
+local function on_game_load()
+	stock_checked = false
+	next_restock_check = 0
 end
 
 -- Для отладки: торговец хайдаута в онлайне или nil и причина.
@@ -409,6 +457,8 @@ end
 function on_game_start()
 	patch_trade()
 	patch_discounts()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("on_game_load", on_game_load)
 	if trader_autoinject and trader_autoinject.timed_update then
 		RegisterScriptCallback("trader_on_restock", on_restock)
 	else
