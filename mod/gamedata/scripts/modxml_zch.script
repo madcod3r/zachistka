@@ -7,6 +7,8 @@
 	в обычной игре ничего не меняется (шаг 1.3, проверка: задания у техника и куча лишнего у Сидоровича).
 	Работает по списку разрешённых, поэтому ловит и диалоги, которые другие моды добавят позже.
 
+	Вкладка «Зачистка» в КПК (этап 3): кнопка в ряду вкладок ui\pda_16.xml / ui\pda.xml.
+
 	Ещё здесь профиль торговца хайдаута (шаг 1.4): specific_character в character_desc_escape.xml и
 	character в npc_profile_mlr.xml. Секция NPC — zch_hideout_trader (mod_system_zch.ltx), отряд —
 	zch_hideout_trader_squad, ассортимент — trade в его работе (scripts\zch\zch_hideout_trader.ltx).
@@ -70,8 +72,56 @@ function patch_dialogs(xml_obj)
 	return patched
 end
 
+-- Вкладка «Зачистка» в КПК (этап 3, шаг 0): кнопка eptZachistka второй в ряду вкладок, ряд уплотняется,
+-- чтобы девять кнопок поместились в ширину <tab> (у GAMMA их восемь через 68 px). Окно вкладки отдаёт
+-- zch_pda (обёртка pda.set_active_subdialog).
+PDA_FILES = { [ [[ui\pda_16.xml]] ] = true, [ [[ui\pda.xml]] ] = true }
+PDA_TAB_ID = "eptZachistka"
+local PDA_TAB_POS = 1
+local PDA_TAB_BUTTON = [[
+		<button x="0" y="0" width="79" height="27" id="eptZachistka" frame_mode="0">
+			<text align="c" vert_align="c" x="0" y="0" font="letterica16">st_zch_pda_tab</text>
+			<texture>ui_inGame2_pda_button</texture>
+			<text_color>
+				<t r="255" g="220" b="160"/>
+				<d r="255" g="220" b="160"/>
+				<e r="200" g="200" b="200"/>
+				<h r="170" g="170" b="170"/>
+			</text_color>
+		</button>]]
+
+-- -> число кнопок после вставки или nil (нет <tab> / уже есть)
+function patch_pda_tabs(xml_obj)
+	local tab = xml_obj:query("tab")
+	tab = type(tab) == "table" and tab[1]
+	if not tab then
+		return nil
+	end
+	local buttons = xml_obj:query("tab button")
+	for _, el in ipairs(buttons or {}) do
+		if (xml_obj:getElementAttr(el) or {}).id == PDA_TAB_ID then
+			return nil
+		end
+	end
+	xml_obj:insertFromXMLString(PDA_TAB_BUTTON, tab, PDA_TAB_POS)
+	buttons = xml_obj:query("tab button")
+	local tab_w = tonumber((xml_obj:getElementAttr(tab) or {}).width) or 550
+	local btn_w = tonumber((xml_obj:getElementAttr(buttons[1]) or {}).width) or 79
+	local step = math.floor((tab_w - btn_w) / math.max(1, #buttons - 1))
+	for i, el in ipairs(buttons) do
+		xml_obj:setElementAttr(el, { x = tostring((i - 1) * step) })
+	end
+	return #buttons
+end
+
 function on_xml_read()
 	RegisterScriptCallback("on_xml_read", function(xml_file_name, xml_obj)
+		if PDA_FILES[xml_file_name] then
+			local n = patch_pda_tabs(xml_obj)
+			if n then
+				printf("[zch] %s: PDA tab added (%s tabs)", xml_file_name, n)
+			end
+		end
 		local insert = INSERTS[xml_file_name]
 		if insert then
 			xml_obj:insertFromXMLString(insert)

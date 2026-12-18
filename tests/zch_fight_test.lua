@@ -4,6 +4,8 @@ local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
 -- настройки MCM: без ui_mcm — значения по умолчанию
 zch_mcm = setmetatable({}, { __index = _G })
 setfenv(assert(loadfile(SCRIPTS .. "/zch_mcm.script")), zch_mcm)()
+-- заряженный ствол (шаг 2.8) — в zch_loot_test; здесь выключен: id забега случайный, иначе тест плавает
+do local get = zch_mcm.get; zch_mcm.get = function(k) if k == "charged_chance" then return 0 end return get(k) end end
 local CONFIGS = ROOT .. "/mod/gamedata/configs"
 local function engine_fmt(fmt, ...) local p, i = { ... }, 0; return (tostring(fmt):gsub("%%s", function() i = i + 1; return tostring(p[i]) end)) end
 local logged = {}

@@ -177,7 +177,19 @@ level.name = function() return "l02_garbage" end
 assert(zch_portal.hideout_point() == hp, "remembered, works from another level")
 level.name = real_name
 assert(zch_encounters.hideout().smart == "esc_smart_terrain_2_12")
+local saved_active, saved_fight = zch_main.is_active, zch_fight
+local in_fight, busy = false, false
+zch_main.is_active = function() return true end
+zch_fight = { current = function() return in_fight or nil end }
+zch_travel.is_busy = function() return busy end
 assert(zch_ui.try_choose(nil, 1) == "nothing selected" and zch_ui.try_choose("nope", 1):find("unknown"))
+-- вкладка КПК открыта в любой момент: портал — только в режиме, вне боя и переноса
+in_fight = true; assert(zch_ui.blocked_reason() == "st_zch_key_fight" and zch_ui.try_choose("atp", 1) == "st_zch_key_fight")
+in_fight, busy = false, true; assert(zch_ui.blocked_reason() == "st_zch_pda_busy")
+busy = false; zch_main.is_active = function() return false end
+assert(zch_ui.try_choose("atp", 1) == "st_zch_pda_inactive")
+zch_main.is_active, zch_fight = saved_active, saved_fight
+zch_travel.is_busy = function() return false end
 
 -- конфиг энкаунтеров: 7 штук, у АТП 2 точки, сторона считается от смарта
 local list = zch_encounters.list()

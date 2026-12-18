@@ -4,11 +4,13 @@
 	Слева — энкаунтеры зоны, в середине — точки высадки выбранного, справа — превью лута следующего
 	боя (шаг 2.4, zch_loot.preview_text). «Открыть портал» открывает портал
 	в постоянном месте хайдаута (zch_portal.hideout_point) и выдаёт задание «Зачистить: …».
-	Окно открывает клавиша из MCM (F8) или `zch ui`. В списке у энкаунтера звёзды сложности, зачищенные —
+	Окно открывает клавиша из MCM (F8), `zch ui` или вкладка «Зачистка» в КПК (zch_pda, своя разметка). В списке у энкаунтера звёзды сложности, зачищенные —
 	зелёным с пометкой (решение автора 2026-12-18).
 ]]
 
-local XML_FILE = "zch_encounters.xml"
+-- Разметки: отдельное окно (клавиша MCM) и вкладка КПК (zch_pda, этап 3).
+local XML_FILES = { window = "zch_encounters.xml", pda = "zch_encounters_pda.xml" }
+local LAYOUT_PDA = "pda"
 local ROW_STEP = 32
 local SELECTED_MARK = "> "
 local CLEARED_RGB = { 120, 210, 120 }
@@ -50,12 +52,43 @@ function loot_text(enc)
 	return game.translate_string("st_zch_ui_loot_error")
 end
 
+-- Почему сейчас нельзя открыть портал: id строки или nil (вкладка КПК открыта в любой момент).
+function blocked_reason()
+	if not zch_main.is_active() then
+		return "st_zch_pda_inactive"
+	end
+	if zch_fight.current() then
+		return "st_zch_key_fight"
+	end
+	if zch_travel.is_busy() then
+		return "st_zch_pda_busy"
+	end
+	return nil
+end
+
 -- Для кнопки окна: nil — портал открыт, иначе текст ошибки.
 function try_choose(group, index)
+	local why = blocked_reason()
+	if why then
+		return game.translate_string(why)
+	end
 	if not group then
 		return "nothing selected"
 	end
 	return choose(group, index)
+end
+
+-- Закрыть КПК (3D КПК — убрать из рук, как actor_effects для клавиши карты).
+local PDA_SLOT_NONE = 0
+local function close_pda()
+	if get_console_cmd(1, "g_3d_pda") then
+		db.actor:activate_slot(PDA_SLOT_NONE)
+		return
+	end
+	local menu = ActorMenu.get_pda_menu()
+	if menu and menu:IsShown() then
+		menu:HideDialog()
+	end
 end
 
 -- Строка энкаунтера в списке: "Хутор **" или "Хутор ** (зачищен)".
@@ -74,7 +107,8 @@ end
 
 class "UIEncounters" (CUIScriptWnd)
 
-function UIEncounters:__init() super()
+function UIEncounters:__init(layout) super()
+	self.layout = layout or "window"
 	self.enc_buttons = {}
 	self.entry_buttons = {}
 	self.group = nil
@@ -88,7 +122,7 @@ end
 function UIEncounters:InitControls()
 	self:SetWndRect(Frect():set(0, 0, 1024, 768))
 	local xml = CScriptXmlInit()
-	xml:ParseFile(XML_FILE)
+	xml:ParseFile(XML_FILES[self.layout] or XML_FILES.window)
 	self.xml = xml
 	xml:InitStatic("background", self)
 	xml:InitStatic("title", self)
@@ -105,19 +139,30 @@ function UIEncounters:InitControls()
 		btn:SetWndPos(vector2():set(pos.x, pos.y + (i - 1) * ROW_STEP))
 		self:Register(btn, name)
 		self:AddCallback(name, ui_events.BUTTON_CLICKED, function() self:SelectEncounter(enc.group) end, self)
-		local rgb = zch_encounters.status(enc.group) == zch_encounters.STATUS_CLEARED and CLEARED_RGB or DEFAULT_RGB
-		btn:TextControl():SetTextColor(GetARGB(255, rgb[1], rgb[2], rgb[3]))
-		self.enc_buttons[enc.group] = { btn = btn, text = enc_label(enc) }
+		self.enc_buttons[enc.group] = { btn = btn, enc = enc }
 	end
 
 	self:Register(xml:Init3tButton("btn_open", self), "btn_open")
 	self:AddCallback("btn_open", ui_events.BUTTON_CLICKED, self.OnOpen, self)
-	self:Register(xml:Init3tButton("btn_close", self), "btn_close")
-	self:AddCallback("btn_close", ui_events.BUTTON_CLICKED, self.Close, self)
+	if self.layout ~= LAYOUT_PDA then
+		self:Register(xml:Init3tButton("btn_close", self), "btn_close")
+		self:AddCallback("btn_close", ui_events.BUTTON_CLICKED, self.Close, self)
+	end
+	self:Reload()
+end
 
+-- Подписи и цвета энкаунтеров по текущим статусам, выбранный — заново (вкладка КПК живёт долго).
+function UIEncounters:Reload()
+	for _, b in pairs(self.enc_buttons) do
+		local rgb = zch_encounters.status(b.enc.group) == zch_encounters.STATUS_CLEARED and CLEARED_RGB
+			or DEFAULT_RGB
+		b.btn:TextControl():SetTextColor(GetARGB(255, rgb[1], rgb[2], rgb[3]))
+		b.text = enc_label(b.enc)
+	end
 	local first = zch_encounters.list()[1]
-	if first then
-		self:SelectEncounter(first.group)
+	local group = self.group and zch_encounters.get(self.group) and self.group or (first and first.group)
+	if group then
+		self:SelectEncounter(group)
 	end
 end
 
@@ -171,7 +216,11 @@ function UIEncounters:OnOpen()
 		return
 	end
 	actor_menu.set_msg(1, game.translate_string("st_zch_ui_opened"), 5)
-	self:Close()
+	if self.layout == LAYOUT_PDA then
+		close_pda()
+	else
+		self:Close()
+	end
 end
 
 function UIEncounters:Close()
@@ -182,7 +231,8 @@ end
 
 function UIEncounters:OnKeyboard(dik, keyboard_action)
 	local res = CUIScriptWnd.OnKeyboard(self, dik, keyboard_action)
-	if res == false and keyboard_action == ui_events.WINDOW_KEY_PRESSED and dik == DIK_keys.DIK_ESCAPE then
+	if self.layout ~= LAYOUT_PDA and res == false and keyboard_action == ui_events.WINDOW_KEY_PRESSED
+		and dik == DIK_keys.DIK_ESCAPE then
 		self:Close()
 	end
 	return res
@@ -195,4 +245,19 @@ function open()
 	if not GUI:IsShown() then
 		GUI:ShowDialog(true)
 	end
+end
+
+-- Окно вкладки «Зачистка» в КПК (zch_pda). Один объект на игру, при каждом показе — свежие статусы.
+PDA_GUI = nil
+function pda_tab()
+	if not PDA_GUI then
+		PDA_GUI = UIEncounters(LAYOUT_PDA)
+	else
+		PDA_GUI:Reload()
+	end
+	local why = blocked_reason()
+	if why then
+		PDA_GUI.info:TextControl():SetText(game.translate_string(why))
+	end
+	return PDA_GUI
 end

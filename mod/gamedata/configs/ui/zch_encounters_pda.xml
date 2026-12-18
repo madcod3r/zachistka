@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zachistka (zch): "Zachistka" PDA tab (stage 3, step 0) - the encounter window inside the PDA.
+     Same elements as zch_encounters.xml (no close button: the PDA closes itself). Content area as in
+     GAMMA's PDA Taskboard tab: x=28 y=94 764x614 in 1024x768 coordinates. -->
+<zch_encounters>
+	<background x="28" y="94" width="764" height="614" stretch="1">
+		<texture>ui_inGame2_pda_buttons_background</texture>
+	</background>
+	<title x="44" y="104" width="732" height="24">
+		<text font="letterica18" r="240" g="220" b="160" align="c">st_zch_ui_title</text>
+	</title>
+	<caption_enc x="44" y="136" width="240" height="20">
+		<text font="letterica16" r="200" g="200" b="200">st_zch_ui_pick_enc</text>
+	</caption_enc>
+	<caption_entry x="296" y="136" width="190" height="20">
+		<text font="letterica16" r="200" g="200" b="200">st_zch_ui_pick_entry</text>
+	</caption_entry>
+	<caption_loot x="498" y="136" width="280" height="20">
+		<text font="letterica16" r="200" g="200" b="200">st_zch_ui_loot</text>
+	</caption_loot>
+	<enc_btn x="44" y="162" width="240" height="28" check_mode="0">
+		<text font="letterica16" align="l" x="8"/>
+		<texture>ui_button_ordinary</texture>
+	</enc_btn>
+	<entry_btn x="296" y="162" width="190" height="28" check_mode="0">
+		<text font="letterica16" align="l" x="8"/>
+		<texture>ui_button_ordinary</texture>
+	</entry_btn>
+	<loot x="498" y="164" width="280" height="440" complex_mode="1">
+		<text font="letterica16" r="220" g="220" b="200"/>
+	</loot>
+	<info x="44" y="616" width="734" height="40" complex_mode="1">
+		<text font="letterica16" r="220" g="220" b="220">st_zch_ui_hint</text>
+	</info>
+	<btn_open x="44" y="664" width="220" height="30" check_mode="0">
+		<text font="letterica18">st_zch_ui_open</text>
+		<texture>ui_button_ordinary</texture>
+	</btn_open>
+</zch_encounters>

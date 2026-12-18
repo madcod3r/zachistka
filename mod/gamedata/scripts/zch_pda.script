@@ -1,0 +1,22 @@
+--[[
+	Зачистка (zch) — вкладка «Зачистка» в КПК (этап 3, шаг 0; решение автора 2026-12-18).
+
+	Кнопку вкладки добавляет DXML (modxml_zch.patch_pda_tabs), здесь — обёртка pda.set_active_subdialog:
+	для eptZachistka окно «Энкаунтеры» в разметке КПК (zch_ui.pda_tab). Класс окна живёт в zch_ui —
+	модуле без on_game_start, он грузится при первом открытии вкладки (UI-классы при старте игры роняли
+	загрузку сейва). Остальные вкладки — как было. Клавиша из MCM (F8) по-прежнему открывает отдельное окно.
+]]
+
+function on_game_start()
+	if not (pda and pda.set_active_subdialog) or pda.zch_tab_patched then
+		return
+	end
+	local original = pda.set_active_subdialog
+	pda.set_active_subdialog = function(section, ...)
+		if section == modxml_zch.PDA_TAB_ID then
+			return zch_ui.pda_tab()
+		end
+		return original(section, ...)
+	end
+	pda.zch_tab_patched = true
+end
