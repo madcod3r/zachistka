@@ -82,6 +82,13 @@ local function propagate_to_squad(sid, source_id)
 	end
 end
 
+local combat_listeners = {}
+
+-- Обработчик перехода отряда режима в бой: fn(squad_id, reason) (шаг 1.9: метка контакта).
+function on_combat(fn)
+	combat_listeners[#combat_listeners + 1] = fn
+end
+
 function raise(npc, level_, reason)
 	local sid, entry = tracked(npc)
 	if not entry or (entry.alarm or LEVEL_CALM) >= level_ then
@@ -94,6 +101,11 @@ function raise(npc, level_, reason)
 	zch_main.log("squad %s alarm %s -> %s: %s (npc %s)", sid, level_name(old), level_name(level_), reason, npc:id())
 	if level_ == LEVEL_COMBAT and propagate then
 		propagate_to_squad(sid, npc:id())
+	end
+	if level_ == LEVEL_COMBAT then
+		for _, fn in ipairs(combat_listeners) do
+			fn(sid, reason)
+		end
 	end
 	return true
 end

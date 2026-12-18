@@ -129,7 +129,8 @@ do
 	setfenv(assert(loadfile(SCRIPTS .. "/zch_ui.script")), env)()
 end
 local travelled
-zch_travel.travel = function(p) travelled = p; return true end
+local travel_done
+zch_travel.travel = function(p, on_done) travelled = p; travel_done = on_done; return true end
 zch_travel.is_busy = function() return false end
 local function zch(s) return cmds.zch(nil, s, nil, {}) end
 
@@ -201,7 +202,12 @@ assert(given[1] == "zch_clear_task" and zch_task.current().stage == "portal")
 assert(task_functor.zch_task_title() == "Clear: ATP")
 assert(task_functor.zch_task_descr() == "st_zch_task_descr_portal")
 assert(task_functor.zch_task_target() == p.marker_id, "target is the portal")
-assert(fx_log[#fx_log - 1] == "play anomaly2\\teleport_idle" and fx_log[#fx_log] == "snd anomaly\\teleport_idle")
+assert(fx_log[#fx_log - 1] == "play anomaly2\\anomaly_teleport" and fx_log[#fx_log] == "snd anomaly\\teleport_idle")
+-- эффект на лету: номер из списка, имя, сброс к конфигу
+assert(zch("portal fx"):find("now anomaly2\\anomaly_teleport"))
+assert(zch("portal fx 2"):find("spatial_bubble_idle") and fx_log[#fx_log - 1] == "play anomaly2\\anomaly_spatial_bubble_idle")
+assert(zch("portal fx anomaly2\\teleport_out"):find("teleport_out"))
+assert(zch("portal fx reset"):find("anomaly2\\anomaly_teleport$"))
 
 -- портал открылся там, где стоит игрок: не срабатывает, пока игрок не отойдёт
 actor_pos = vector():set(-5, 0, 12); now = 500; fire("actor_on_update")
@@ -219,6 +225,12 @@ actor_pos = vector():set(0, 0, 0); now = 1000; fire("actor_on_update")
 assert(travelled == nil and zch_portal.current())
 actor_pos = vector():set(-4.5, 0.3, 12.5); now = 2000; fire("actor_on_update")
 assert(travelled and travelled.lvid == 448297, "teleported to the landing point")
+-- прибытие (после переноса) — обработчики on_arrive, отметка прибытия снимается
+local arrived
+zch_portal.on_arrive(function(p) arrived = p end)
+assert(gs.zch.arrival and gs.zch.arrival.kind == "out" and arrived == nil)
+travel_done()
+assert(arrived and arrived.kind == "out" and gs.zch.arrival == nil)
 assert(zch_portal.current() == nil and objects[old_marker] == nil)
 assert(fx_log[#fx_log]:find("teleport_idle") or true)
 assert(zch_task.current().stage == "fight" and task_functor.zch_task_target() == 4711)

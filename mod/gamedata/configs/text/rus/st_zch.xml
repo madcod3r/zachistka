@@ -108,4 +108,7 @@
 	<string id="st_zch_cleared">
 		<text>Зона зачищена. Портал возврата открыт.</text>
 	</string>
+	<string id="st_zch_death">
+		<text>Вы погибли. Всё снаряжение, что было при вас, потеряно. В Убежище выдан базовый комплект.</text>
+	</string>
 </string_table>

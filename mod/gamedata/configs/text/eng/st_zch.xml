@@ -108,4 +108,7 @@
 	<string id="st_zch_cleared">
 		<text>Area cleared. The return portal is open.</text>
 	</string>
+	<string id="st_zch_death">
+		<text>You died. All gear you carried is lost. A basic kit is issued in the Hideout.</text>
+	</string>
 </string_table>

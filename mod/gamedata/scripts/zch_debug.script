@@ -38,9 +38,11 @@
 	  zch fight группа    — бой энкаунтера сейчас: отряд по составу на смарте, посты, статус active
 	  zch fight           — идущий бой: живые по ролям (подробно в логе)
 	  zch fight stop      — убрать отряд боя, статус обратно not_cleared
+	  zch death           — правила смерти сейчас: инвентарь -> базовый комплект, бой сброшен, Убежище, автосейв
 	  zch ui              — окно «Энкаунтеры» (откроется после закрытия меню отладки)
 	  zch portal группа [n] — портал в хайдауте на точку n энкаунтера + задание (как кнопка в окне)
 	  zch portal close | info — закрыть портал / где он и куда ведёт
+	  zch portal fx [n|имя|reset] — эффект портала на лету: 1 anomaly_teleport, 2 spatial_bubble, 3 teleport_idle
 	  zch task complete | fail | info — закрыть задание «Зачистить» / показать его
 	  zch test имя [nokit] — сценарий боя из configs\zch\test_scenarios.ltx (например, atp)
 
@@ -435,10 +437,27 @@ function subcommands.portal(args)
 		for _, enc in ipairs(zch_encounters.list()) do
 			groups[#groups + 1] = enc.group
 		end
-		return "zch portal := <group> [n] | close | info   groups: " .. table.concat(groups, " ")
+		return "zch portal := <group> [n] | close | info | fx   groups: " .. table.concat(groups, " ")
 	end
 	if first == "close" then
 		return "zch portal close := " .. (zch_portal.close("debug") and "closed" or "no portal")
+	end
+	if first == "fx" then
+		local c = zch_portal.FX_CANDIDATES
+		local arg = args[2]
+		if not arg then
+			local list = {}
+			for i, name in ipairs(c) do
+				list[#list + 1] = i .. "=" .. name
+			end
+			return "zch portal fx := now " .. zch_portal.particles_name() .. "   choose: " .. table.concat(list, "  ")
+				.. "  | <particle name> | reset"
+		end
+		local name = nil
+		if arg ~= "reset" then
+			name = c[tonumber(arg) or 0] or arg
+		end
+		return "zch portal fx := " .. zch_portal.set_particles(name)
 	end
 	if first == "info" then
 		local p = zch_portal.current()
@@ -568,6 +587,10 @@ function subcommands.enc(args)
 	end
 	enc_details(enc)
 	return "zch enc := " .. enc_line(enc)
+end
+
+function subcommands.death()
+	return "zch death := " .. (zch_death.apply("debug") and "applied (details in log)" or "mode is off")
 end
 
 -- zch fight [группа|stop]

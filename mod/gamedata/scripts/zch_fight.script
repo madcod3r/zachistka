@@ -15,8 +15,13 @@
 	переходит в этап back («Вернуться в хайдаут», цель — портал); обработчики on_cleared(fn).
 	Вход в портал возврата — задание выполнено, бой окончен. Трупы и отряд остаются — их лутают.
 
+	Шаг 1.9 (SPEC §3.8): прибытие через портал (на точку высадки и обратно в Убежище) — автосейв.
+	Контакт — отряд боя перешёл в бой (zch_ai.on_combat: попадание, бой с игроком) или NPC боя попал по
+	игроку — метка контакта вне сейва (zch_saves.set_contact): откат на сейв до неё = смерть (zch_death).
+	Метка снимается при зачистке.
+
 	Состояние в сейве: state().fight = { group, squad_id, npcs = { [id] = { role, alive } }, pending =
-	{ [id] = { lvid, anim } }, landing, cleared }.
+	{ [id] = { lvid, anim } }, landing, contact, cleared }.
 ]]
 
 local RANK_TIER = { novice = 0, trainee = 1, experienced = 2, professional = 2, veteran = 3, expert = 3,
@@ -212,10 +217,40 @@ local function open_return(f)
 end
 
 local function on_clear(f)
+	zch_saves.clear_contact("cleared")
 	open_return(f)
 	actor_menu.set_msg(1, game.translate_string("st_zch_cleared"), CLEARED_MSG_SEC)
 	for _, fn in ipairs(listeners) do
 		fn(f.group)
+	end
+end
+
+---------------------------------------------------------------- контакт
+
+function contact(reason)
+	local f = current()
+	if not f or f.cleared or f.contact then
+		return false
+	end
+	f.contact = true
+	zch_main.log("fight %s: contact (%s)", f.group, tostring(reason))
+	zch_saves.set_contact(f.group)
+	return true
+end
+
+local function on_combat(squad_id, reason)
+	local f = current()
+	if f and f.squad_id == squad_id then
+		contact(reason)
+	end
+end
+
+-- Попадание по игроку от NPC боя (снайпер может попасть раньше, чем отряд перейдёт в бой).
+local function actor_on_hit_callback(obj, amount, dir, who, bone)
+	local f = current()
+	local rec = f and who and f.npcs[who:id()]
+	if rec then
+		contact("actor hit by npc " .. who:id())
 	end
 end
 
@@ -298,6 +333,12 @@ function on_game_start()
 	RegisterScriptCallback("npc_on_death_callback", on_death)
 	RegisterScriptCallback("actor_on_update", actor_on_update)
 	RegisterScriptCallback("on_game_load", on_game_load)
+	RegisterScriptCallback("actor_on_hit_callback", actor_on_hit_callback)
+	zch_ai.on_combat(on_combat)
+	-- Прибыл через портал — автосейв (§3.8): на точке высадки (до контакта) и в Убежище.
+	zch_portal.on_arrive(function(portal)
+		zch_saves.autosave(portal.kind == "back" and "hideout" or "landing")
+	end)
 	-- Вход в портал на энкаунтер — отряд появляется (SPEC §3.5); повторный вход не спавнит второй.
 	zch_portal.on_enter(function(portal)
 		local t = zch_task.current()

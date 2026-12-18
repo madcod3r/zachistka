@@ -9,3 +9,8 @@ money = 1500
 ; Only these things of the GAMMA loadout stay (PDA, flashlight, knife, the worn backpack);
 ; everything else (matches, bolts, detectors, batteries, food...) is removed. All slotted items get equipped.
 keep  = device_pda, device_torch, wpn_knife, itm_backpack
+
+[portal]
+; Portal effect (particles.xr). Vanilla anomaly2\teleport_idle is barely visible in GAMMA (air distortion only).
+; Try others in game: "zch portal fx 1|2|3" (anomaly_teleport, anomaly_spatial_bubble_idle, teleport_idle).
+particles = anomaly2\anomaly_teleport

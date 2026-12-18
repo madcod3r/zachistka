@@ -14,7 +14,8 @@
 	• Метка контакта — вне сейва, в axr_main.config (файл профиля, сразу на диск):
 	  «run_id|save_seq|encounter». Ставится при контакте (set_contact), снимается при зачистке и
 	  смерти (clear_contact). Если загружен сейв того же забега с save_seq не новее метки — это сейв
-	  до контакта: применяются правила смерти (§3.8; до шага 1.10 — только лог и сообщение).
+	  до контакта: применяются правила смерти (§3.8, zch_death.on_rollback). Ставит и снимает метку
+	  бой (zch_fight): контакт — переход отряда боя в бой или попадание по игроку; снятие — зачистка.
 ]]
 
 local CONFIG_SECTION = "zch"
@@ -144,7 +145,7 @@ function is_rollback()
 	return mark.run_id == tostring(st.run_id) and (st.save_seq or 0) <= mark.seq
 end
 
--- Правила смерти за откат. До шага 1.10 (zch_death) — лог и сообщение.
+-- Правила смерти за откат (zch_death).
 local function punish_rollback()
 	local mark = get_contact()
 	zch_main.log("! rollback after contact: loaded save #%s, mark #%s (%s)",

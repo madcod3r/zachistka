@@ -12,7 +12,12 @@
 	Место портала в хайдауте постоянное — hideout_point() (решение автора 2026-12-18).
 ]]
 
-local PARTICLES = "anomaly2\\teleport_idle"
+-- Эффект портала: [portal] particles в zch\mode.ltx; отладка zch portal fx — сменить на лету (2026-12-19:
+-- штатный teleport_idle в GAMMA еле заметен — только искажение воздуха).
+local MODE_LTX = "zch\\mode.ltx"
+local DEFAULT_PARTICLES = "anomaly2\\teleport_idle"
+FX_CANDIDATES = { "anomaly2\\anomaly_teleport", "anomaly2\\anomaly_spatial_bubble_idle", "anomaly2\\teleport_idle" }
+local particles_override = nil   -- только в памяти (zch portal fx)
 local SOUND_IDLE = "anomaly\\teleport_idle"
 local SOUND_WORK = "anomaly\\teleport_work_2"
 local MARKER_SECTION = "space_restrictor"
@@ -24,6 +29,7 @@ local NO_VERTEX = 4294967295
 
 local fx = nil              -- { particle, sound } — только в памяти
 local listeners = {}
+local arrive_listeners = {}
 local next_check = 0
 
 local function st()
@@ -40,12 +46,33 @@ function marker_id()
 end
 
 -- Обработчик входа: fn(portal) — portal.kind и portal.target.
+-- Обработчик прибытия: fn(portal) — после переноса и возврата ввода (шаг 1.9: автосейв). При переходе
+-- на другой уровень — после загрузки уровня (state().arrival).
+function on_arrive(fn)
+	arrive_listeners[#arrive_listeners + 1] = fn
+end
+
+local function fire_arrive(p)
+	st().arrival = nil
+	for _, fn in ipairs(arrive_listeners) do
+		fn(p)
+	end
+end
+
 function on_enter(fn)
 	listeners[#listeners + 1] = fn
 end
 
 local function to_vector(p)
 	return vector():set(p.x, p.y, p.z)
+end
+
+function particles_name()
+	if particles_override then
+		return particles_override
+	end
+	local ini = ini_file(MODE_LTX)
+	return ini and ini:r_string_ex("portal", "particles") or DEFAULT_PARTICLES
 end
 
 local function stop_fx()
@@ -63,11 +90,23 @@ end
 
 local function start_fx(p)
 	local pos = to_vector(p)
-	local particle = particles_object(PARTICLES)
+	local particle = particles_object(particles_name())
 	particle:play_at_pos(pos)
 	local sound = sound_object(SOUND_IDLE)
 	sound:play_at_pos(db.actor, pos, 0, sound_object.s3d + sound_object.looped)
 	fx = { particle = particle, sound = sound }
+end
+
+-- Отладка: сменить эффект открытого портала (до перезапуска игры). nil — вернуть из конфига.
+function set_particles(name)
+	particles_override = name
+	local p = current()
+	stop_fx()
+	if p and p.level == level.name() then
+		start_fx(p)
+	end
+	zch_main.log("portal fx -> %s", particles_name())
+	return particles_name()
 end
 
 local function keep_fx_running(p)
@@ -217,7 +256,10 @@ local function enter(p)
 	for _, fn in ipairs(listeners) do
 		fn(p)
 	end
-	zch_travel.travel(target)
+	st().arrival = { kind = p.kind, target = target }
+	zch_travel.travel(target, function()
+		fire_arrive(p)
+	end)
 end
 
 local function near(p)
@@ -245,9 +287,19 @@ local function actor_on_update()
 	end
 end
 
+local ARRIVAL_DELAY_SEC = 1
+
 local function on_game_load()
 	fx = nil
 	next_check = 0
+	-- прибыл на другой уровень через портал: колбэк переноса не выжил после загрузки
+	local a = st().arrival
+	if a and a.target and a.target.level == level.name() then
+		CreateTimeEvent("zch_portal", "arrival", ARRIVAL_DELAY_SEC, function()
+			fire_arrive(a)
+			return true
+		end)
+	end
 end
 
 function on_game_start()

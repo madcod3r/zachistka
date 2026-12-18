@@ -1,0 +1,68 @@
+--[[
+	Зачистка (zch) — правила смерти Hunt (SPEC §3.8, §3.9).
+
+	apply(reason) — последствия смерти:
+	  • всё, что на игроке, теряется (кроме служебного из [start] keep — КПК, фонарь и т.п.);
+	    ящики Убежища и деньги остаются;
+	  • бой энкаунтера сброшен: отряд убран, статус обратно not_cleared, задание провалено, порталы
+	    закрыты, метка контакта снята;
+	  • бесплатный базовый комплект из [start] kit (до шага 1.10 — сразу на игрока);
+	  • перенос в Убежище (точка портала Убежища), затем автосейв;
+	  • сообщение «Вы потеряли всё снаряжение».
+	Шаг 1.9: вызывается за откат на сейв до контакта (zch_saves → on_rollback).
+	Шаг 1.10: перехват настоящей смерти (actor_on_before_death).
+]]
+
+local MSG_SEC = 8
+local EQUIP_DELAY_SEC = 1
+
+-- Сбросить бой: отряд, статус, задание, портал.
+local function reset_fight()
+	local f = zch_fight.current()
+	if f then
+		zch_fight.stop("death")
+	end
+	zch_task.finish("fail")
+	zch_portal.close("death")
+	return f and f.group
+end
+
+local function give_free_kit()
+	local cfg = zch_start.read_config()
+	local removed = zch_test.clear_inventory(cfg.keep)
+	local ids = zch_test.give_kit(cfg.kit)
+	CreateTimeEvent("zch_death", "equip", EQUIP_DELAY_SEC, function()
+		zch_test.equip(zch_start.with_inventory(ids))
+		return true
+	end)
+	return removed, #ids
+end
+
+-- Последствия смерти. reason — для лога («rollback», «killed»).
+function apply(reason)
+	if not zch_main.is_active() then
+		return false
+	end
+	zch_saves.clear_contact("death: " .. tostring(reason))
+	local group = reset_fight()
+	local removed, given = give_free_kit()
+	local home, why = zch_portal.hideout_point()
+	zch_main.log("DEATH (%s): encounter %s lost, items removed=%d, free kit=%d", tostring(reason),
+		tostring(group), removed, given)
+	actor_menu.set_msg(1, game.translate_string("st_zch_death"), MSG_SEC)
+	if not home then
+		zch_main.log("! death: no hideout point (%s), autosave here", tostring(why))
+		zch_saves.autosave("death")
+		return true
+	end
+	zch_travel.travel(home, function()
+		zch_saves.autosave("death")
+	end)
+	return true
+end
+
+-- Загружен сейв до контакта (zch_saves): откат = смерть.
+function on_rollback(mark)
+	zch_main.log("rollback after contact in %s: death rules", tostring(mark and mark.encounter))
+	apply("rollback")
+end

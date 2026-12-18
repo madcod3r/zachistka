@@ -74,7 +74,7 @@ local function new_squad(section)
 	function sq:npc_count() return #self.members end
 	function sq:add_squad_member(sec, pos, lvid, gvid)
 		next_id = next_id + 1
-		local npc = { id = next_id, sec = sec, alive_flag = true }
+		local npc = { id = next_id, sec = sec, alive_flag = true, group_id = self.id }
 		function npc:alive() return self.alive_flag end
 		objects[npc.id] = npc
 		table.insert(self.members, npc.id)
@@ -111,12 +111,18 @@ end
 local portal_handlers = {}
 local opened
 local HOME = { x = 1, y = 2, z = 3, level = "l01_escape" }
+local arrive_handlers = {}
 zch_portal = { on_enter = function(fn) portal_handlers[#portal_handlers + 1] = fn end,
+	on_arrive = function(fn) arrive_handlers[#arrive_handlers + 1] = fn end,
 	hideout_point = function() return HOME end,
 	open = function(at, target, kind) opened = { at = at, target = target, kind = kind } end }
 local task
 zch_task = { current = function() return task end,
 	set_stage = function(s) task = task or {}; task.stage = s end }
+local saves = { contact = {}, cleared = 0, autosaves = {} }
+zch_saves = { set_contact = function(g) table.insert(saves.contact, g) end,
+	clear_contact = function() saves.cleared = saves.cleared + 1 end,
+	autosave = function(r) table.insert(saves.autosaves, r) end }
 local msg
 actor_menu = { set_msg = function(_, text) msg = text end }
 game = { translate_string = function(s) return s end }
@@ -158,6 +164,18 @@ online[commander] = { id = function() return commander end, alive = function() r
 now = 5000; fire("actor_on_update")
 assert(posts[commander] and posts[commander].anim == "guard" and f.pending[commander] == nil)
 
+-- контакт: бой чужого отряда — нет; отряд боя перешёл в бой — метка один раз
+fire("npc_on_death_callback", { id = function() return 4242 end }, nil)
+zch_ai.on_combat(function() end)
+local function npc_obj(id) return { id = function() return id end } end
+gs.zch.squads[777] = {}
+assert(not zch_fight.contact_for_test)
+for _, fn in ipairs(callbacks.actor_on_hit_callback or {}) do fn(db.actor, 0.1, nil, npc_obj(4242), 0) end
+assert(#saves.contact == 0 and not f.contact, "hit by a stranger: no contact")
+for _, fn in ipairs(callbacks.actor_on_hit_callback or {}) do fn(db.actor, 0.1, nil, npc_obj(commander), 0) end
+assert(f.contact and saves.contact[1] == "atp", "hit by an encounter npc: contact")
+assert(not zch_fight.contact("again") and #saves.contact == 1, "contact is set once")
+
 -- 2. смерти: последний убит -> cleared, обработчики
 local function kill(id) objects[id].alive_flag = false; fire("npc_on_death_callback", { id = function() return id end }, nil) end
 for i = 1, 4 do kill(squad.members[i]) end
@@ -171,10 +189,16 @@ assert(log_has("fight atp: CLEARED") and not released[f.squad_id], "squad stays 
 -- портал возврата: без высадки через портал — первая точка входа; цель — портал хайдаута
 assert(opened and opened.kind == "back" and opened.target == HOME and opened.at == zch_encounters.get("atp").entries[1])
 assert(task.stage == "back" and msg == "st_zch_cleared")
+assert(saves.cleared == 1, "contact mark cleared on clear-out")
 -- вход в портал возврата — бой окончен
 for _, fn in ipairs(portal_handlers) do fn({ kind = "back" }) end
 assert(zch_fight.current() == nil and zch_encounters.status("atp") == "cleared")
 task = nil
+
+-- прибытие через портал — автосейв
+for _, fn in ipairs(arrive_handlers) do fn({ kind = "out" }) end
+for _, fn in ipairs(arrive_handlers) do fn({ kind = "back" }) end
+assert(saves.autosaves[1] == "landing" and saves.autosaves[2] == "hideout")
 
 -- 3. следующий бой; снайпер — на высоте (холм NE), hide
 level.object_by_id = function() return nil end
@@ -183,6 +207,12 @@ f = zch_fight.current()
 local sniper
 for id, rec in pairs(f.npcs) do if rec.role == "sniper" then sniper = id end end
 assert(f.pending[sniper] and f.pending[sniper].anim == "hide", "sniper post on the high ground")
+
+-- переход отряда боя в бой (zch_ai) — контакт
+local sniper_obj = { id = function() return sniper end }
+gs.zch.squads[f.squad_id] = gs.zch.squads[f.squad_id] or {}
+zch_ai.raise(sniper_obj, zch_ai.LEVEL_COMBAT, "test")
+assert(f.contact and saves.contact[2] == "elevator")
 
 -- 4. загрузка: исчезнувший участник считается убитым
 local gone
