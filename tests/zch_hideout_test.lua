@@ -6,7 +6,7 @@ local function engine_fmt(fmt, ...) local p, i = { ... }, 0; return (tostring(fm
 local logged = {}
 function printf(fmt, ...) logged[#logged + 1] = engine_fmt(fmt, ...) end
 local function log_has(s) for _, l in ipairs(logged) do if l:find(s, 1, true) then return true end end end
-USE_MARSHAL = true; DEV_DEBUG = true; NO_VERTEX = 4294967295
+USE_MARSHAL = true; DEV_DEBUG = true
 
 local V = {}; V.__index = V
 function vector() return setmetatable({ x = 0, y = 0, z = 0 }, V) end

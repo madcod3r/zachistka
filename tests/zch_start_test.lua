@@ -156,7 +156,6 @@ function time_global() return now end
 local events = {}
 function CreateTimeEvent(ev, id, delay, fn, ...) events[#events + 1] = { fn = fn, args = { ... } } end
 local function run_events() local e = events; events = {}; for _, x in ipairs(e) do x.fn(unpack(x.args)) end end
-NO_VERTEX = 4294967295
 
 load_mod("zch_main")
 -- Soulslike включён -> режим не включается

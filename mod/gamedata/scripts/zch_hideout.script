@@ -20,6 +20,7 @@ local WORKBENCH_RADIUS = 7
 local WORKBENCH_DA = 20       -- верстак в стольких градусах от техника
 local MAX_DY = 2
 local SNAP = 1.5
+local NO_VERTEX = 4294967295   -- level.vertex_id вне сетки (своя константа: глобальной в движке нет)
 
 local next_check = 0
 
