@@ -17,3 +17,9 @@ story_id = zch_hideout_trader
 [zch_workbench_table]:physic_object
 visual      = dynamics\Decor\metal_table1.ogf
 fixed_bones = link1, link2, link3
+
+; Zachistka: repair without junk (step 2.6). GAMMA's sewing kits fix only armor at or above
+; repair_min_condition (simple kit: 85%), but looted armor is 50-95% - the kit was useless. The simple
+; kit (sold by the hideout trader) now works from 40%.
+![sewing_kit_b]
+repair_min_condition = 0.40

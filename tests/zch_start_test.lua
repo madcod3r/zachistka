@@ -239,7 +239,7 @@ assert(zch_main.state().start_pending == nil)
 -- очищено всё, кроме keep: КПК и нож остались, болты удалены
 table.sort(released)
 assert(table.concat(released, ",") == "2,3,5,6", table.concat(released, ","))
-assert(table.concat(created, ",") == "wpn_pm,ammo_9x18_fmj,ammo_9x18_fmj,ammo_9x18_fmj,bandage,bandage,bandage,novice_outfit,tch_helmet", table.concat(created, ","))
+assert(table.concat(created, ",") == "wpn_pm,ammo_9x18_fmj,ammo_9x18_fmj,ammo_9x18_fmj,bandage,bandage,bandage,novice_outfit,helm_rp_bala", table.concat(created, ","))
 assert(money == 1500, money)
 run_events(); assert(equipped and equipped[1] == 501 and #equipped == 9 + #inv, "kit first, then kept items")
 assert(log_has("new game start"))

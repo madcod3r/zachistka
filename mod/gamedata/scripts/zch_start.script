@@ -152,7 +152,7 @@ function wrap_change_level()
 			local center = zch_encounters.hideout().center
 			if x and center and pos:distance_to(vector():set(x, y, z)) <= START_MATCH_M then
 				angle = look_angles(pos, center)
-				printf("[zch] new game start: facing the campfire, yaw=%.3f", angle.y)
+				printf("[zch] new game start: facing the campfire, yaw=%s", string.format("%.3f", angle.y))
 			end
 		end
 		return base(pos, lvid, gvid, angle, anim)
