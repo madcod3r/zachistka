@@ -126,6 +126,32 @@ function rollback(why)
 	end
 end
 
+---------------------------------------------------------------- диалог у торговца
+
+local DIALOG_GO_DELAY_SEC = 1   -- переход — когда окно диалога уже закрыто
+
+-- Предусловие пункта «Пора переезжать» (modxml_zch): режим, следующая зона открыта, говорим с торговцем
+-- хайдаута текущей зоны.
+function dialog_open(first_speaker, second_speaker)
+	if not (zch_main.is_active() and is_open() and not is_relocating()) then
+		return false
+	end
+	local h = zch_encounters.hideout()
+	local id = h.trader and get_story_object_id(h.trader)
+	local npc = (first_speaker and first_speaker.id and first_speaker:id() == id) and first_speaker or second_speaker
+	return id ~= nil and npc ~= nil and npc:id() == id
+end
+
+function dialog_go(first_speaker, second_speaker)
+	CreateTimeEvent("zch_relocate", "dialog_go", DIALOG_GO_DELAY_SEC, function()
+		local why = start(false)
+		if why and db.actor then
+			db.actor:give_game_news(text("st_zch_relocate_title"), why, "ui_inGame2_PDA_icon_secret", 0, 8000)
+		end
+		return true
+	end)
+end
+
 ---------------------------------------------------------------- прибытие
 
 local function finish()

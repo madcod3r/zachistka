@@ -454,7 +454,7 @@
 		<text>Зачистка: переезд</text>
 	</string>
 	<string id="st_zch_relocate_opened">
-		<text>Зона зачищена. Открыта зона «%s»: переезд — с карты КПК (синяя стрелка у хайдаута).</text>
+		<text>Зона зачищена. Открыта зона «%s»: переезд — у торговца хайдаута («Пора двигаться дальше») или с карты КПК (синяя стрелка).</text>
 	</string>
 	<string id="st_zch_relocate_hint_fmt">
 		<text>Выход из зоны: %s</text>
@@ -490,16 +490,16 @@
 		<text>Зона</text>
 	</string>
 	<string id="st_zch_dev_jump">
-		<text>Прыжок: %s (комплект тира + переезд)</text>
+		<text>Прыжок</text>
 	</string>
 	<string id="st_zch_dev_reset_zone">
-		<text>Сбросить энкаунтеры зоны</text>
+		<text>Сбросить зону</text>
 	</string>
 	<string id="st_zch_dev_reset">
 		<text>Энкаунтеров сброшено: %d</text>
 	</string>
 	<string id="st_zch_dev_to_hideout">
-		<text>В хайдаут (телепорт)</text>
+		<text>В хайдаут</text>
 	</string>
 	<string id="st_zch_dev_traveling">
 		<text>Телепорт в хайдаут...</text>
@@ -511,10 +511,10 @@
 		<text>Ты уже в этой зоне</text>
 	</string>
 	<string id="st_zch_dev_relocate_test">
-		<text>Тест переезда (как есть)</text>
+		<text>Переезд дальше</text>
 	</string>
 	<string id="st_zch_dev_clear_zone">
-		<text>Зачистить все энкаунтеры зоны</text>
+		<text>Зачистить зону</text>
 	</string>
 	<string id="st_zch_dev_kill_fight">
 		<text>Убить остаток боя</text>
@@ -533,5 +533,62 @@
 	</string>
 	<string id="st_zch_dev_killed">
 		<text>Убито: %d</text>
+	</string>
+	<string id="st_zch_dev_encounter">
+		<text>Энкаунтер</text>
+	</string>
+	<string id="st_zch_dev_hideout">
+		<text>Хайдаут</text>
+	</string>
+	<string id="st_zch_dev_other">
+		<text>Прочее</text>
+	</string>
+	<string id="st_zch_dev_enc_go">
+		<text>К энкаунтеру</text>
+	</string>
+	<string id="st_zch_dev_enc_entry">
+		<text>Высадка здесь</text>
+	</string>
+	<string id="st_zch_dev_enc_back">
+		<text>Возврат здесь</text>
+	</string>
+	<string id="st_zch_dev_portal_here">
+		<text>Портал здесь</text>
+	</string>
+	<string id="st_zch_dev_trader_here">
+		<text>Торговец здесь</text>
+	</string>
+	<string id="st_zch_dev_workbench_here">
+		<text>Верстак: запомнить место</text>
+	</string>
+	<string id="st_zch_dev_pick_zone">
+		<text>Выбери зону в списке</text>
+	</string>
+	<string id="st_zch_dev_pick_enc">
+		<text>Выбери энкаунтер в списке</text>
+	</string>
+	<string id="st_zch_dev_point_saved">
+		<text>Точка записана: работает сразу и добавлена в zch_spots.txt</text>
+	</string>
+	<string id="st_zch_dev_point_failed">
+		<text>Точку записать не вышло, см. zch.log</text>
+	</string>
+	<string id="st_zch_dev_no_workbench">
+		<text>Верстак на этом уровне не стоит (он у тебя в рюкзаке?)</text>
+	</string>
+	<string id="st_zch_dev_not_hideout_level">
+		<text>Ты не на уровне хайдаута этой зоны</text>
+	</string>
+	<string id="st_zch_dlg_relocate_0">
+		<text>Я тут всё зачистил. Пора двигаться дальше.</text>
+	</string>
+	<string id="st_zch_dlg_relocate_1">
+		<text>Раз так — собираемся. Вещи из верстака поедут с нами. Выдвигаемся в следующую зону?</text>
+	</string>
+	<string id="st_zch_dlg_relocate_yes">
+		<text>Едем.</text>
+	</string>
+	<string id="st_zch_dlg_relocate_no">
+		<text>Погоди, ещё не всё.</text>
 	</string>
 </string_table>

@@ -144,6 +144,10 @@ function watch_placement()
 			zch_main.log("workbench: placed by the player at %.2f, %.2f, %.2f, %.3f, %s, %s, %s",
 				location.x, location.y, location.z, yaw_of(rotation),
 				tostring(lvid or db.actor:level_vertex_id()), tostring(gvid or db.actor:game_vertex_id()), level.name())
+			-- место запоминается само (как кнопка F8 «Верстак: запомнить место»): при переезде сюда он встанет тут же
+			pcall(function(p) zch_points.set_hideout("workbench_point", p) end, { x = location.x, y = location.y, z = location.z,
+				yaw = yaw_of(rotation), lvid = lvid or db.actor:level_vertex_id(),
+				gvid = gvid or db.actor:game_vertex_id(), level = level.name() })
 		end
 		return id
 	end

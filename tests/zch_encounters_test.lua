@@ -39,6 +39,8 @@ local function ini_file_real(path)
 		end
 	end
 	f:close()
+	-- как в движке: строки секции отсортированы по ключу (r_line_ex идёт по алфавиту, не по файлу)
+	for _, lines in pairs(t) do table.sort(lines, function(a, b) return a[1] < b[1] end) end
 	return ini_from(t)
 end
 local fake = {}
@@ -211,6 +213,16 @@ for _, enc in ipairs(E.list()) do
 end
 assert(asq == 6 and alr == 2, "6 squads + 2 lairs, got " .. asq .. "+" .. alr)
 for _, e in ipairs(E.errors()) do assert(not e:find("agr_"), e) end
+assert(E.hideout().trader_point == "auto", "agroprom trader stands by the campfire")
+-- точки из меню F8 (zch_points, в сейве) важнее конфига: хайдаут и энкаунтер
+local P1 = { x = 1, y = 2, z = 3, level = "l03_agroprom" }
+gs.zch.points = { hideout = { agroprom = { portal = P1, trader_point = P1 } }, enc = { agr_nii = { entry = P1, back = P1 } } }
+E.reset_cache()
+assert(E.hideout().portal == P1 and E.hideout().trader_point == P1 and E.hideout_of("agroprom").portal == P1)
+assert(E.hideout_of("garbage").portal.level == "l02_garbage", "other zones keep their config")
+assert(#E.get("agr_nii").entries == 1 and E.get("agr_nii").entries[1] == P1 and E.get("agr_nii").back == P1)
+assert(#E.get("agr_hill").entries == 0, "auto entries untouched")
+gs.zch.points = nil; E.reset_cache()
 assert(E.undo_zone("garbage") and E.current_zone() == "garbage")
 -- откат сорвавшегося переезда: зона и хайдаут — как были
 assert(E.undo_zone("cordon") and E.current_zone() == "cordon" and gs.zch.hideout.workbench_done and E.get("atp"))

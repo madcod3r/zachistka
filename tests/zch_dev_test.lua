@@ -8,13 +8,28 @@ setfenv(assert(loadfile(SCRIPTS .. "/zch_dev.script")), env)()
 -- у денег в подписи сумма шага, а не «%d»
 assert(env.label("money") == "+5000 RU", env.label("money"))
 assert(env.label("clear_zone") == "st_zch_dev_clear_zone", "other labels as is")
--- кнопки: прыжок в каждую зону из zones.ltx, затем остальные действия
-env.zch_encounters = { zones = function() return { { name = "cordon" }, { name = "agroprom" } } end }
+-- списки окна: зоны по порядку zones.ltx с названиями, энкаунтеры текущей зоны со звёздами
+env.zch_encounters = { zones = function() return { { name = "cordon" }, { name = "agroprom" } } end,
+	list = function() return { { group = "agr_nii", smart = "agr_smart_terrain_1_6", difficulty = 5 } } end,
+	get = function(g) return g == "agr_nii" and {} or nil end }
 env.zch_relocate = { zone_title = function(z) return z == "agroprom" and "Agroprom" or z end }
-local acts = env.actions()
-assert(acts[1] == "zone:cordon" and acts[2] == "zone:agroprom" and acts[3] == "relocate_test", table.concat(acts, ","))
-assert(acts[#acts] == "money" and #acts == 2 + #env.TAIL_ACTIONS)
-assert(env.label("zone:agroprom") == "Jump: Agroprom", env.label("zone:agroprom"))
+local zc = env.zone_choices()
+assert(#zc == 2 and zc[2][1] == "agroprom" and zc[2][2] == "Agroprom")
+local ec = env.encounter_choices()
+assert(ec[1][1] == "agr_nii" and ec[1][2] == "st_agr_smart_terrain_1_6_name (5*)", ec[1][2])
+-- действие получает выбранное в списке; без выбора — подсказка, неизвестное — не роняет
+local saved_point
+env.zch_fight = { current = function() return nil end }
+env.zch_travel = { is_busy = function() return false end, capture_actor_point = function() return { x = 1 } end }
+env.zch_relocate.is_relocating = function() return false end
+env.zch_points = { set_encounter = function(g, k, p) saved_point = { g, k, p }; return true end }
+env.zch_main = { log = function() end, state = function() return {} end }
+assert(env.act("enc_entry", nil) == "st_zch_dev_pick_enc")
+assert(env.act("enc_back", "agr_nii") == "st_zch_dev_point_saved" and saved_point[2] == "back" and saved_point[3].x == 1)
+assert(env.act("jump", nil) == "st_zch_dev_pick_zone")
+assert(env.act("nope") == "unknown action nope")
+env.zch_fight.current = function() return {} end
+assert(env.act("enc_entry", "agr_nii") == "st_zch_key_fight", "no points during a fight")
 -- комплект «Прыжка» надевается после переезда, один раз
 local state, events, equipped = { dev_equip = { 11, 12 } }, {}, nil
 env.zch_main = { state = function() return state end, log = function() end }

@@ -1,6 +1,9 @@
 ; Zachistka (zch): zones of the run in order (stage 4). The run starts in the first one; the next one opens
 ; when every encounter of the current zone is cleared (step 4.2). Value - the zone's encounter file.
 [zones]
+; order - the run goes through the zones in this order (the engine returns section lines sorted by name,
+; so the order is never taken from the lines themselves).
+order   = cordon, garbage, agroprom
 cordon  = zch\encounters_escape.ltx
 garbage = zch\encounters_garbage.ltx
 agroprom = zch\encounters_agroprom.ltx

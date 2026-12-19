@@ -1,22 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Zachistka (zch): test shortcuts menu (F8, zch_dev_ui). The row is a template: the script makes one row per
-     action and moves it down. Coordinates are 1024x768. -->
+<!-- Zachistka (zch): test shortcuts menu (F8, zch_dev_ui). Elements are templates: the script places them
+     (zones and encounters drop-down lists, buttons in groups). Coordinates are 1024x768. -->
 <zch_dev>
-	<background x="312" y="164" width="400" height="400" stretch="1">
+	<background x="252" y="84" width="520" height="560" stretch="1">
 		<texture>ui_inGame2_message_box</texture>
 	</background>
-	<title x="332" y="180" width="360" height="24">
+	<title x="272" y="96" width="480" height="22">
 		<text font="letterica18" r="240" g="220" b="160" align="c">st_zch_dev_title</text>
 	</title>
-	<row x="342" y="216" width="340" height="28" check_mode="0">
+	<caption x="0" y="0" width="480" height="18">
+		<text font="letterica16" r="200" g="190" b="150" align="l">st_zch_dev_zone</text>
+	</caption>
+	<combo x="0" y="0" width="300" height="21" list_length="10">
+		<list_font r="220" g="220" b="220" font="letterica16"/>
+		<text_color>
+			<e r="220" g="220" b="220"/>
+			<d r="70" g="70" b="70"/>
+		</text_color>
+	</combo>
+	<btn x="0" y="0" width="150" height="22" check_mode="0">
 		<text font="letterica16" align="c"/>
 		<texture>ui_button_ordinary</texture>
-	</row>
-	<info x="342" y="392" width="340" height="110" complex_mode="1">
+	</btn>
+	<info x="0" y="0" width="480" height="64" complex_mode="1">
 		<text font="letterica16" r="220" g="220" b="220">st_zch_dev_hint</text>
 	</info>
-	<btn_close x="412" y="516" width="200" height="28" check_mode="0">
-		<text font="letterica18">st_zch_ui_close</text>
+	<btn_close x="0" y="0" width="160" height="24" check_mode="0">
+		<text font="letterica16">st_zch_ui_close</text>
 		<texture>ui_button_ordinary</texture>
 	</btn_close>
 </zch_dev>

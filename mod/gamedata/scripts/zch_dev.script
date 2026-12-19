@@ -1,16 +1,20 @@
 --[[
 	Зачистка (zch) — меню тестовых шорткатов (F8), действия. Окно — zch_dev_ui (грузится при первом
 	открытии: модули с UI-классами при старте игры не загружаем, это роняло загрузку сейва).
+	Всё — из окна, без консоли (автор 2026-12-19: «команды вручную не хочу вводить»).
 
-	Действия (идея автора 2026-12-19 — тестировать зоны и переезд, не зачищая всё по порядку):
-	  zone:<имя>    — «Прыжок» в любую зону из zones.ltx: комплект тира этой зоны ([dev] kit_t<тир>), все
-	                  энкаунтеры зон до неё зачищены, переезд сразу туда (по одной кнопке на зону);
-	  relocate_test — переезд на следующую зону сейчас, с тем, что есть (без проверки «всё зачищено»);
-	  clear_zone    — все энкаунтеры текущей зоны зачищены (откроется следующая зона);
-	  reset_zone    — все энкаунтеры текущей зоны снова не начаты (пройти заново);
-	  kill_fight    — убить оставшихся врагов идущего боя;
-	  to_hideout    — телепорт в хайдаут текущей зоны (застрял у портала и т.п.; не во время боя);
-	  money         — денег на [dev] money_step.
+	Зона (выпадающий список зон из zones.ltx):
+	  jump          — «Прыжок»: комплект тира зоны ([dev] kit_t<тир>, money_t<тир>; КПК тира надевается),
+	                  энкаунтеры зон до неё зачищены, переезд сразу туда.
+	Энкаунтер (выпадающий список энкаунтеров текущей зоны):
+	  enc_go        — телепорт к его точке высадки (бой не начинается) — посмотреть место;
+	  enc_entry     — высадка здесь (где стоит игрок, куда смотрит);
+	  enc_back      — портал возврата здесь.
+	Хайдаут текущей зоны (точки — zch_points: сразу в силе и в zch_spots.txt для конфига):
+	  portal_here, trader_here — портал / торговец здесь; workbench_here — запомнить, где стоит верстак;
+	  to_hideout    — телепорт в хайдаут (не во время боя).
+	Прочее: relocate_test (переезд на следующую зону как есть), clear_zone, reset_zone (энкаунтеры зоны
+	зачищены / снова не начаты), kill_fight, money ([dev] money_step).
 	Каждое действие возвращает текст для окна.
 ]]
 
@@ -18,23 +22,27 @@ MODE_LTX = "zch\\mode.ltx"
 KEY = DIK_keys and DIK_keys.DIK_F8
 EQUIP_DELAY_SEC = 3   -- после загрузки уровня: предметы игрока успевают выйти в сеть
 
-ZONE_PREFIX = "zone:"
-TAIL_ACTIONS = { "relocate_test", "clear_zone", "reset_zone", "kill_fight", "to_hideout", "money" }
+ZONE_ACTIONS = { "jump" }
+ENC_ACTIONS = { "enc_go", "enc_entry", "enc_back" }
+HIDEOUT_ACTIONS = { "portal_here", "trader_here", "workbench_here", "to_hideout" }
+OTHER_ACTIONS = { "clear_zone", "reset_zone", "relocate_test", "kill_fight", "money" }
 
--- Кнопки окна по порядку: прыжок в каждую зону, затем остальные действия.
-function actions()
-	local list = {}
+-- Варианты выпадающих списков: { {id, текст}, ... }.
+function zone_choices()
+	local out = {}
 	for _, z in ipairs(zch_encounters.zones()) do
-		list[#list + 1] = ZONE_PREFIX .. z.name
+		out[#out + 1] = { z.name, zch_relocate.zone_title(z.name) }
 	end
-	for _, name in ipairs(TAIL_ACTIONS) do
-		list[#list + 1] = name
-	end
-	return list
+	return out
 end
 
-local function zone_of(name)
-	return name:sub(1, #ZONE_PREFIX) == ZONE_PREFIX and name:sub(#ZONE_PREFIX + 1) or nil
+function encounter_choices()
+	local out = {}
+	for _, enc in ipairs(zch_encounters.list()) do
+		local name = game.translate_string("st_" .. enc.smart .. "_name")
+		out[#out + 1] = { enc.group, string.format("%s (%d*)", name, enc.difficulty) }
+	end
+	return out
 end
 
 local function cfg(key)
@@ -89,7 +97,10 @@ local function give_tier_kit(to)
 	return ids, tier
 end
 
-local function jump(to)
+function run.jump(to)
+	if not to then
+		return text("st_zch_dev_pick_zone")
+	end
 	local ok, why = zch_relocate.can_start(true, to)
 	if not ok then
 		return why
@@ -101,6 +112,85 @@ local function jump(to)
 	local n = clear_zones_before(to)
 	zch_main.log("dev: jump to %s, tier %s kit %d items, %d encounters cleared before it", to, tostring(tier), #ids, n)
 	return zch_relocate.start(true, to) or text("st_zch_dev_relocating")
+end
+
+-- Точка игрока для F8: нельзя во время боя и переноса.
+local function here()
+	if zch_fight.current() then
+		return nil, text("st_zch_key_fight")
+	end
+	if zch_travel.is_busy() or zch_relocate.is_relocating() then
+		return nil, text("st_zch_pda_busy")
+	end
+	return zch_travel.capture_actor_point()
+end
+
+local function saved(ok, why)
+	if ok then
+		return text("st_zch_dev_point_saved")
+	end
+	return text(why or "st_zch_dev_point_failed")
+end
+
+local function enc_point(group, kind)
+	if not (group and zch_encounters.get(group)) then
+		return text("st_zch_dev_pick_enc")
+	end
+	local p, why = here()
+	if not p then
+		return why
+	end
+	return saved(zch_points.set_encounter(group, kind, p))
+end
+
+local function hideout_point_here(kind)
+	local p, why = here()
+	if not p then
+		return why
+	end
+	return saved(zch_points.set_hideout(kind, p))
+end
+
+function run.enc_go(group)
+	local enc = group and zch_encounters.get(group)
+	if not enc then
+		return text("st_zch_dev_pick_enc")
+	end
+	local p, why = here()
+	if not p then
+		return why
+	end
+	zch_encounters.ensure_entries(enc)
+	local target = enc.entries[1] or zch_travel.smart_point(enc.smart)
+	if not target then
+		return text("st_zch_dev_point_failed")
+	end
+	zch_travel.travel(target)
+	return text("st_zch_dev_traveling")
+end
+
+function run.enc_entry(group)
+	return enc_point(group, "entry")
+end
+
+function run.enc_back(group)
+	return enc_point(group, "back")
+end
+
+function run.portal_here()
+	return hideout_point_here("portal")
+end
+
+function run.trader_here()
+	return hideout_point_here("trader_point")
+end
+
+function run.workbench_here()
+	local p = zch_points.workbench_position()
+	if not p then
+		return text("st_zch_dev_no_workbench")
+	end
+	return saved(zch_points.set_hideout("workbench_point", p))
 end
 
 function run.relocate_test()
@@ -156,10 +246,6 @@ end
 
 -- Подпись кнопки действия: у денег в ней сумма шага (та же строка, что и в ответе).
 function label(name)
-	local zone = zone_of(name)
-	if zone then
-		return string.format(text("st_zch_dev_jump"), zch_relocate.zone_title(zone))
-	end
 	local s = text("st_zch_dev_" .. name)
 	if name == "money" then
 		return string.format(s, tonumber(cfg("money_step")) or 0)
@@ -167,19 +253,19 @@ function label(name)
 	return s
 end
 
--- Выполнить действие; ошибки не роняют игру. Возвращает текст и закрыть ли окно.
-function act(name)
-	local zone = zone_of(name)
-	local fn = zone and function() return jump(zone) end or run[name]
+-- Выполнить действие (arg — выбранная зона или энкаунтер); ошибки не роняют игру.
+-- Возвращает текст и закрыть ли окно.
+function act(name, arg)
+	local fn = run[name]
 	if not fn then
 		return "unknown action " .. tostring(name), false
 	end
-	local ok, res = pcall(fn)
+	local ok, res = pcall(fn, arg)
 	if not ok then
 		zch_main.log("! dev: %s: %s", name, tostring(res))
 		return tostring(res), false
 	end
-	zch_main.log("dev: %s -> %s", name, tostring(res))
+	zch_main.log("dev: %s(%s) -> %s", name, tostring(arg), tostring(res))
 	local closes = res == text("st_zch_dev_relocating") or res == text("st_zch_dev_traveling")
 	return res, closes
 end

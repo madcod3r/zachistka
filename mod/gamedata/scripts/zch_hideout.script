@@ -20,6 +20,9 @@ local MAX_DY = 2
 local SNAP = 1.5
 local NO_VERTEX = 4294967295   -- level.vertex_id вне сетки (своя константа: глобальной в движке нет)
 
+local TRADER_RADIUS = 2.5        -- trader_point = auto: столько от центра хайдаута
+local TRADER_ANGLES = { 0, 180, 60, 300 }
+local TRADER_HOLD_DIST = 2       -- м: дальше от своей точки — торговец возвращается на неё
 local next_check = 0
 
 local function hs()
@@ -135,6 +138,53 @@ local function npc_on_before_hit(npc, shit, bone_id, flags)
 	flags.ret_value = false
 end
 
+-- Точка торговца ([hideout] trader_point, точка из F8 или «auto» — у центра хайдаута, один раз в сейв)
+-- или nil: без неё торговец живёт работой смарта (Кордон, Свалка).
+function trader_point()
+	local h = zch_encounters.hideout()
+	local tp = h.trader_point
+	if type(tp) == "table" then
+		return tp
+	end
+	if tp ~= zch_encounters.AUTO_ENTRIES then
+		return nil
+	end
+	local st = hs()
+	if st.trader_point then
+		return st.trader_point
+	end
+	local smart = h.smart and SIMBOARD.smarts_by_names[h.smart]
+	local c = smart and zch_portal.hideout_center(h, smart)
+	if not c then
+		return nil
+	end
+	st.trader_point = first_point(c, smart.m_game_vertex_id, TRADER_RADIUS, TRADER_ANGLES, {})
+	if st.trader_point then
+		zch_main.log("hideout: trader point picked: %s", zch_travel.format_point(st.trader_point))
+	end
+	return st.trader_point
+end
+
+-- Держать торговца на его точке (прогон Агропрома 2026-12-19: «барыга ходит куда угодно»). Работа
+-- у него — remark (стоит, где стоит); отошёл дальше TRADER_HOLD_DIST и не говорит с игроком — назад.
+local function hold_trader()
+	local h = zch_encounters.hideout()
+	local npc = h.trader and get_story_object(h.trader)
+	if not (npc and npc:alive()) then
+		return
+	end
+	local p = trader_point()
+	if not (p and p.level == level.name()) then
+		return
+	end
+	local want = vector():set(p.x, p.y, p.z)
+	if npc:position():distance_to(want) <= TRADER_HOLD_DIST or (npc.is_talking and npc:is_talking()) then
+		return
+	end
+	npc:set_npc_position(want)
+	zch_main.log("[dbg] hideout: trader back to his point")
+end
+
 ---------------------------------------------------------------- цикл
 
 -- Всё на месте?
@@ -169,7 +219,14 @@ local function actor_on_update()
 		return
 	end
 	next_check = now + CHECK_PERIOD_MS
-	if not zch_main.is_active() or is_ready() or zch_travel.is_busy() then
+	if not zch_main.is_active() or zch_travel.is_busy() then
+		return
+	end
+	local ok, err = pcall(hold_trader)
+	if not ok then
+		zch_main.log("! hideout: hold trader: %s", tostring(err))
+	end
+	if is_ready() then
 		return
 	end
 	if setup() then

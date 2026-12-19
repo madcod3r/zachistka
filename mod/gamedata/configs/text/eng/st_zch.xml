@@ -454,7 +454,7 @@
 		<text>Zachistka: relocation</text>
 	</string>
 	<string id="st_zch_relocate_opened">
-		<text>The zone is cleared. %s is open: move there from the PDA map (blue arrow at the hideout).</text>
+		<text>Zone cleared. Zone "%s" is open: move with the hideout trader ("Time to move on") or from the PDA map (blue arrow).</text>
 	</string>
 	<string id="st_zch_relocate_hint_fmt">
 		<text>Zone exit: %s</text>
@@ -490,16 +490,16 @@
 		<text>Zone</text>
 	</string>
 	<string id="st_zch_dev_jump">
-		<text>Jump: %s (tier kit + move)</text>
+		<text>Jump</text>
 	</string>
 	<string id="st_zch_dev_reset_zone">
-		<text>Reset zone encounters</text>
+		<text>Reset the zone</text>
 	</string>
 	<string id="st_zch_dev_reset">
 		<text>Encounters reset: %d</text>
 	</string>
 	<string id="st_zch_dev_to_hideout">
-		<text>To the hideout (teleport)</text>
+		<text>To the hideout</text>
 	</string>
 	<string id="st_zch_dev_traveling">
 		<text>Teleporting to the hideout...</text>
@@ -511,13 +511,13 @@
 		<text>You are in this zone already</text>
 	</string>
 	<string id="st_zch_dev_relocate_test">
-		<text>Relocation test (as is)</text>
+		<text>Move to next zone</text>
 	</string>
 	<string id="st_zch_dev_clear_zone">
-		<text>Clear every encounter of the zone</text>
+		<text>Clear the zone</text>
 	</string>
 	<string id="st_zch_dev_kill_fight">
-		<text>Kill the rest of the fight</text>
+		<text>Kill the fight</text>
 	</string>
 	<string id="st_zch_dev_money">
 		<text>+%d RU</text>
@@ -533,5 +533,62 @@
 	</string>
 	<string id="st_zch_dev_killed">
 		<text>Killed: %d</text>
+	</string>
+	<string id="st_zch_dev_encounter">
+		<text>Encounter</text>
+	</string>
+	<string id="st_zch_dev_hideout">
+		<text>Hideout</text>
+	</string>
+	<string id="st_zch_dev_other">
+		<text>Other</text>
+	</string>
+	<string id="st_zch_dev_enc_go">
+		<text>Go to encounter</text>
+	</string>
+	<string id="st_zch_dev_enc_entry">
+		<text>Landing here</text>
+	</string>
+	<string id="st_zch_dev_enc_back">
+		<text>Return here</text>
+	</string>
+	<string id="st_zch_dev_portal_here">
+		<text>Portal here</text>
+	</string>
+	<string id="st_zch_dev_trader_here">
+		<text>Trader here</text>
+	</string>
+	<string id="st_zch_dev_workbench_here">
+		<text>Workbench: remember spot</text>
+	</string>
+	<string id="st_zch_dev_pick_zone">
+		<text>Pick a zone in the list</text>
+	</string>
+	<string id="st_zch_dev_pick_enc">
+		<text>Pick an encounter in the list</text>
+	</string>
+	<string id="st_zch_dev_point_saved">
+		<text>Point saved: works now and added to zch_spots.txt</text>
+	</string>
+	<string id="st_zch_dev_point_failed">
+		<text>Could not save the point, see zch.log</text>
+	</string>
+	<string id="st_zch_dev_no_workbench">
+		<text>No workbench on this level (is it in your backpack?)</text>
+	</string>
+	<string id="st_zch_dev_not_hideout_level">
+		<text>You are not on this zone's hideout level</text>
+	</string>
+	<string id="st_zch_dlg_relocate_0">
+		<text>I've cleared everything here. Time to move on.</text>
+	</string>
+	<string id="st_zch_dlg_relocate_1">
+		<text>Then let's pack up. The things in the workbench come along. Move to the next zone?</text>
+	</string>
+	<string id="st_zch_dlg_relocate_yes">
+		<text>Let's go.</text>
+	</string>
+	<string id="st_zch_dlg_relocate_no">
+		<text>Wait, not yet.</text>
 	</string>
 </string_table>

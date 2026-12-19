@@ -3,15 +3,23 @@
 
 	Отдельный модуль без on_game_start: грузится только при первом открытии окна. Модули с UI-классами
 	нельзя загружать при старте игры — это роняло загрузку сейва (2026-12-18).
+
+	Раскладка (автор 2026-12-19: «кнопки перекрывают текст», «переезд через дропдаун», «чтобы всё
+	влезло»): группы сверху вниз — Зона (список + «Прыжок»), Энкаунтер (список + 3 кнопки), Хайдаут,
+	Прочее (кнопки в колонки); под ними текст ответа и «Закрыть». Окно собирается при каждом открытии:
+	список энкаунтеров — текущей зоны.
 ]]
 
 local XML_FILE = "zch_dev.xml"
-local ROW_STEP = 34
-local INFO_GAP = 8        -- от последней кнопки до текста
-local INFO_HEIGHT = 110
-local CLOSE_GAP = 14      -- от текста до «Закрыть»
-local BOTTOM_PAD = 20     -- от «Закрыть» до края фона
+local LEFT = 272              -- левый край содержимого
+local WIDTH = 480             -- ширина содержимого
+local GAP = 6                 -- между кнопками в ряду
+local ROW = 26                -- шаг рядов кнопок
+local CAPTION_H = 20
+local GROUP_GAP = 8
+local COMBO_W = 300
 local SCREEN_H = 768
+local BOTTOM_PAD = 14
 
 GUI = nil
 
@@ -24,51 +32,131 @@ end
 function UIDev:__finalize()
 end
 
+local function text(id)
+	return game.translate_string(id)
+end
+
+function UIDev:Caption(id, y)
+	local c = self.xml:InitStatic("caption", self)
+	c:SetWndPos(vector2():set(LEFT, y))
+	c:TextControl():SetText(text(id))
+	return y + CAPTION_H
+end
+
+-- Ряд кнопок одинаковой ширины от x на всю оставшуюся ширину; arg — функция, дающая аргумент действия.
+function UIDev:Buttons(names, y, x, arg)
+	x = x or LEFT
+	local cols = #names
+	local w = math.floor((LEFT + WIDTH - x - GAP * (cols - 1)) / cols)
+	for i, name in ipairs(names) do
+		local btn = self.xml:Init3tButton("btn", self)
+		btn:SetWndPos(vector2():set(x + (i - 1) * (w + GAP), y))
+		btn:SetWndSize(vector2():set(w, btn:GetHeight()))
+		btn:TextControl():SetText(zch_dev.label(name))
+		local id = "act_" .. name
+		self:Register(btn, id)
+		self:AddCallback(id, ui_events.BUTTON_CLICKED, function() self:Act(name, arg and arg()) end, self)
+	end
+	return y + ROW
+end
+
+-- Кнопки в cols колонок.
+function UIDev:Grid(names, y, cols)
+	for i = 1, #names, cols do
+		local row = {}
+		for k = i, math.min(i + cols - 1, #names) do
+			row[#row + 1] = names[k]
+		end
+		y = self:Buttons(row, y)
+	end
+	return y
+end
+
+function UIDev:Combo(choices, y, select_id)
+	local combo = self.xml:InitComboBox("combo", self)
+	combo:SetWndPos(vector2():set(LEFT, y))
+	combo:SetAutoDelete(true)
+	local current = 0
+	for i, c in ipairs(choices) do
+		combo:AddItem(c[2], i - 1)
+		if c[1] == select_id then
+			current = i - 1
+		end
+	end
+	if #choices > 0 then
+		combo:SetText(choices[current + 1][2])
+		combo:enable_id(current)
+	end
+	return combo
+end
+
+-- id выбранного варианта списка или nil.
+local function selected(combo, choices)
+	if not combo or #choices == 0 then
+		return nil
+	end
+	local i = combo:CurrentID()
+	local text_now = combo:GetText()
+	for _, c in ipairs(choices) do   -- по тексту надёжнее: CurrentID после SetText может не обновиться
+		if c[2] == text_now then
+			return c[1]
+		end
+	end
+	return choices[(i or 0) + 1] and choices[(i or 0) + 1][1]
+end
+
 function UIDev:InitControls()
 	self:SetWndRect(Frect():set(0, 0, 1024, 768))
 	local xml = CScriptXmlInit()
 	xml:ParseFile(XML_FILE)
-	-- Кнопок столько, сколько действий (по прыжку на каждую зону): фон, текст и «Закрыть» сдвигаются
-	-- под них, окно — по центру экрана по высоте.
-	local names = zch_dev.actions()
+	self.xml = xml
 	local bg = xml:InitStatic("background", self)
 	local title = xml:InitStatic("title", self)
+	local top = bg:GetWndPos().y
+	local y = title:GetWndPos().y + title:GetHeight() + GROUP_GAP
+
+	-- зона: список + «Прыжок»
+	self.zones = zch_dev.zone_choices()
+	y = self:Caption("st_zch_dev_zone", y)
+	self.zone_combo = self:Combo(self.zones, y, zch_encounters.current_zone())
+	y = self:Buttons(zch_dev.ZONE_ACTIONS, y, LEFT + COMBO_W + GAP,
+		function() return selected(self.zone_combo, self.zones) end) + GROUP_GAP
+
+	-- энкаунтер текущей зоны: список и кнопки под ним
+	self.encs = zch_dev.encounter_choices()
+	y = self:Caption("st_zch_dev_encounter", y)
+	self.enc_combo = self:Combo(self.encs, y)
+	y = y + ROW
+	y = self:Buttons(zch_dev.ENC_ACTIONS, y, nil, function() return selected(self.enc_combo, self.encs) end) + GROUP_GAP
+
+	y = self:Caption("st_zch_dev_hideout", y)
+	y = self:Grid(zch_dev.HIDEOUT_ACTIONS, y, 2) + GROUP_GAP
+	y = self:Caption("st_zch_dev_other", y)
+	y = self:Grid(zch_dev.OTHER_ACTIONS, y, 3) + GROUP_GAP
+
 	self.info = xml:InitStatic("info", self)
+	self.info:SetWndPos(vector2():set(LEFT, y))
+	y = y + self.info:GetHeight() + GROUP_GAP
 	local close = xml:Init3tButton("btn_close", self)
-	local bg_pos, title_pos = bg:GetWndPos(), title:GetWndPos()
-	local rows = {}
-	for i, name in ipairs(names) do
-		rows[i] = xml:Init3tButton("row", self)
-	end
-	local row_y0 = rows[1] and rows[1]:GetWndPos().y or title_pos.y + 36
-	local info_y = row_y0 - bg_pos.y + #names * ROW_STEP + INFO_GAP
-	local close_y = info_y + INFO_HEIGHT + CLOSE_GAP
-	local height = close_y + close:GetHeight() + BOTTOM_PAD
-	local top = math.max(0, (SCREEN_H - height) / 2)
-	bg:SetWndPos(vector2():set(bg_pos.x, top))
-	bg:SetWndSize(vector2():set(bg:GetWidth(), height))
-	title:SetWndPos(vector2():set(title_pos.x, top + title_pos.y - bg_pos.y))
-	self.info:SetWndPos(vector2():set(self.info:GetWndPos().x, top + info_y))
-	close:SetWndPos(vector2():set(close:GetWndPos().x, top + close_y))
-	for i, name in ipairs(names) do
-		local btn = rows[i]
-		btn:SetWndPos(vector2():set(btn:GetWndPos().x, top + row_y0 - bg_pos.y + (i - 1) * ROW_STEP))
-		btn:TextControl():SetText(zch_dev.label(name))
-		self:Register(btn, "act_" .. i)
-		self:AddCallback("act_" .. i, ui_events.BUTTON_CLICKED, function() self:Act(name) end, self)
-	end
+	close:SetWndPos(vector2():set(LEFT + (WIDTH - close:GetWidth()) / 2, y))
+	y = y + close:GetHeight() + BOTTOM_PAD
 	self:Register(close, "btn_close")
 	self:AddCallback("btn_close", ui_events.BUTTON_CLICKED, self.Close, self)
+	-- фон — под всё содержимое; если не влезает по высоте — окно выше
+	bg:SetWndSize(vector2():set(bg:GetWidth(), y - top))
+	if y > SCREEN_H then
+		zch_main.log("! dev: F8 window is %d px high, does not fit", y - top)
+	end
 end
 
 function UIDev:SetInfo(message)
-	self.info:TextControl():SetText(string.format("%s\\n%s: %s, %s %s", message or game.translate_string("st_zch_dev_hint"),
-		game.translate_string("st_zch_dev_zone"), zch_relocate.zone_title(zch_encounters.current_zone()),
+	self.info:TextControl():SetText(string.format("%s\\n%s: %s, %s %s", message or text("st_zch_dev_hint"),
+		text("st_zch_dev_zone"), zch_relocate.zone_title(zch_encounters.current_zone()),
 		db.actor:money(), "RU"))
 end
 
-function UIDev:Act(name)
-	local message, closes = zch_dev.act(name)
+function UIDev:Act(name, arg)
+	local message, closes = zch_dev.act(name, arg)
 	if closes then
 		self:Close()
 		return
@@ -91,12 +179,12 @@ function UIDev:OnKeyboard(dik, keyboard_action)
 	return res
 end
 
+-- Окно собирается заново при каждом открытии: зона и её энкаунтеры могли смениться.
 function open()
-	if not GUI then
-		GUI = UIDev()
+	if GUI and GUI:IsShown() then
+		return
 	end
+	GUI = UIDev()
 	GUI:SetInfo()
-	if not GUI:IsShown() then
-		GUI:ShowDialog(true)
-	end
+	GUI:ShowDialog(true)
 end

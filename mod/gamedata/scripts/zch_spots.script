@@ -20,6 +20,7 @@ KINDS = {
 	portal = "where the outgoing portal opens in the hideout",
 	box = "personal stash box in the hideout",
 	workbench = "where the portable workbench stands in the hideout",
+	trader = "where the hideout trader stands",
 }
 
 local function path()

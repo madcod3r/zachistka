@@ -1,0 +1,83 @@
+--[[
+	Зачистка (zch) — точки, которые автор ставит из меню F8 (просьба автора 2026-12-19: «команды вручную не
+	хочу вводить»). Точка берётся там, где стоит игрок (куда смотрит — yaw), и:
+	  • сразу работает: пишется в сейв (state().points), zch_encounters отдаёт её вместо точки конфига;
+	  • дописывается строкой в appdata/logs/zch_spots.txt (zch_spots) — оттуда её переносят в
+	    zch\encounters_*.ltx, после чего запись в сейве можно не трогать.
+	Хайдаут: portal (портал и прибытие при переезде), trader_point (торговец стоит тут), workbench_point
+	(где верстак стоит сейчас — переставляет его сам игрок, HF «Забрать»). Энкаунтер: entry (высадка),
+	back (портал возврата).
+]]
+
+HIDEOUT_KINDS = { portal = "portal", trader_point = "trader", workbench_point = "workbench" }
+ENC_KINDS = { entry = "entry", back = "back" }
+
+local function points()
+	local st = zch_main.state()
+	st.points = st.points or {}
+	st.points.hideout = st.points.hideout or {}
+	st.points.enc = st.points.enc or {}
+	return st.points
+end
+
+local function record(group, kind, p)
+	local ok, key = pcall(zch_spots.add, group, kind, "f8", p)
+	if not ok or not key then
+		zch_main.log("! points: %s.%s not written to zch_spots.txt: %s", group, kind, tostring(key))
+	end
+end
+
+-- Точка хайдаута текущей зоны. -> true или nil и причина (для окна).
+function set_hideout(kind, p)
+	if not HIDEOUT_KINDS[kind] then
+		return nil, "unknown kind " .. tostring(kind)
+	end
+	if not p then
+		return nil, "no point"
+	end
+	local zone = zch_encounters.current_zone()
+	local h = zch_encounters.hideout()
+	local smart = h.smart and SIMBOARD.smarts_by_names[h.smart]
+	local lvl = smart and alife():level_name(game_graph():vertex(smart.m_game_vertex_id):level_id())
+	if lvl ~= p.level then
+		return nil, "st_zch_dev_not_hideout_level"
+	end
+	local per_zone = points().hideout[zone] or {}
+	per_zone[kind] = p
+	points().hideout[zone] = per_zone
+	if kind == "portal" then
+		zch_main.state().hideout_portal = nil   -- автоточка больше не нужна
+	end
+	record(zone .. "_hideout", HIDEOUT_KINDS[kind], p)
+	zch_main.log("points: %s hideout %s := %s", zone, kind, zch_travel.format_point(p))
+	return true
+end
+
+-- Точка энкаунтера текущей зоны. -> true или nil и причина.
+function set_encounter(group, kind, p)
+	if not ENC_KINDS[kind] then
+		return nil, "unknown kind " .. tostring(kind)
+	end
+	local enc = zch_encounters.get(group)
+	if not enc then
+		return nil, "unknown encounter " .. tostring(group)
+	end
+	local per_enc = points().enc[group] or {}
+	per_enc[kind] = p
+	points().enc[group] = per_enc
+	zch_encounters.reset_cache()   -- список энкаунтеров перечитается с новой точкой
+	record(group, ENC_KINDS[kind], p)
+	zch_main.log("points: %s %s := %s", group, kind, zch_travel.format_point(p))
+	return true
+end
+
+-- Где стоит верстак хайдаута на этом уровне (серверный объект) или nil — его нет / игрок несёт его.
+function workbench_position()
+	local section = zch_encounters.hideout().workbench
+	local se = section and zch_workbench.find_placed(section).here[1]
+	if not se then
+		return nil
+	end
+	return { x = se.position.x, y = se.position.y, z = se.position.z, yaw = 0, lvid = se.m_level_vertex_id,
+		gvid = se.m_game_vertex_id, level = level.name() }
+end

@@ -21,6 +21,7 @@ KEEP = {
 	dm_init_mechanic = true,    -- техник (в GAMMA объясняет верстак)
 	dm_init_medic = true,       -- медик
 	actor_break_dialog = true,  -- служебный выход из диалога
+	zch_relocate_dialog = true, -- «Пора переезжать» у торговца хайдаута (zch_relocate)
 }
 local PRECONDITION = "<precondition>zch_safety.dialog_allowed</precondition>"
 
@@ -45,8 +46,33 @@ INSERTS = {
 		</supplies>
 		<critical_wound_weights>55,30,15</critical_wound_weights>
 		<actor_dialog>dm_init_trader</actor_dialog>
+		<actor_dialog>zch_relocate_dialog</actor_dialog>
 		<actor_dialog>actor_break_dialog</actor_dialog>
 	</specific_character>]],
+	-- Переезд у торговца (просьба автора 2026-12-19: через КПК неочевидно). Виден, когда следующая зона
+	-- открыта (zch_relocate.dialog_open); ответ «Едем» запускает переезд после закрытия диалога.
+	[ [[gameplay\dialogs.xml]] ] = [[
+	<dialog id="zch_relocate_dialog">
+		<precondition>zch_relocate.dialog_open</precondition>
+		<phrase_list>
+			<phrase id="0">
+				<text>st_zch_dlg_relocate_0</text>
+				<next>1</next>
+			</phrase>
+			<phrase id="1">
+				<text>st_zch_dlg_relocate_1</text>
+				<next>2</next>
+				<next>3</next>
+			</phrase>
+			<phrase id="2">
+				<text>st_zch_dlg_relocate_yes</text>
+				<action>zch_relocate.dialog_go</action>
+			</phrase>
+			<phrase id="3">
+				<text>st_zch_dlg_relocate_no</text>
+			</phrase>
+		</phrase_list>
+	</dialog>]],
 	[ [[gameplay\npc_profile_mlr.xml]] ] = [[
 	<character id="zch_hideout_trader">
 		<class>zch_hideout_trader</class>
@@ -132,7 +158,7 @@ function on_xml_read()
 		local insert = INSERTS[xml_file_name]
 		if insert then
 			xml_obj:insertFromXMLString(insert)
-			printf("[zch] %s: %s profile added", xml_file_name, TRADER_ID)
+			printf("[zch] %s: zch insert added", xml_file_name)
 		end
 		if xml_file_name:sub(1, #GAMEPLAY_PREFIX) == GAMEPLAY_PREFIX then
 			local n = patch_dialogs(xml_obj)
