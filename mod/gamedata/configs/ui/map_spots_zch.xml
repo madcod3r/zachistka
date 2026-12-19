@@ -182,3 +182,13 @@
 <zch_enc_lair_cleared_5_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
 	<texture>ui_zch_enc_lair_cleared_5</texture>
 </zch_enc_lair_cleared_5_spot>
+<zch_lair_stash_location hint="st_zch_lair_stash_hint">
+	<level_map spot="zch_lair_stash_spot"/>
+	<mini_map spot="zch_lair_stash_spot_mini"/>
+</zch_lair_stash_location>
+<zch_lair_stash_spot width="16" height="16" stretch="1" alignment="c" location_level="10">
+	<texture>ui_inGame2_PDA_icon_secret</texture>
+</zch_lair_stash_spot>
+<zch_lair_stash_spot_mini width="10" height="10" stretch="1" alignment="c">
+	<texture>ui_inGame2_PDA_icon_secret</texture>
+</zch_lair_stash_spot_mini>

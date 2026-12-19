@@ -2,12 +2,14 @@
 	Зачистка (zch) — логова мутантов (этап 3; решения автора 2026-12-19).
 
 	Энкаунтер type = monsters (zch\encounters_*.ltx): волны wave_N «секция:число, ...». Первая волна
-	сидит в логове (смарт энкаунтера); когда от текущей волны живых осталось wave_next_at или меньше,
-	из леса (wave_spawn_radius м от логова, с дальней от игрока стороны) прибегает следующая. Зачищено,
+	сидит в логове (смарт энкаунтера); когда от текущей волны живых осталось wave_next_at или меньше
+	(0 — сразу после последнего), из леса (wave_spawn_radius м от логова, с дальней от игрока стороны)
+	прибегает следующая; на экране «Идёт волна N из M!» с первой волны. Зачищено,
 	когда убита последняя волна. Число мутантов — с множителем MCM enemy_mult (как отряд людей).
 	Стволов и брони нет: после зачистки в центре логова — рюкзак погибшего сталкера (zch_lair_stash):
 	предметы и с шансом ствол тира зоны + 1; деньги — при первом открытии рюкзака. Части мутантов не
-	нужны (без мусора). Настройки — zch\lair.ltx.
+	нужны (без мусора). На рюкзаке — простая метка карты (без стрелки), снимается при открытии.
+	Настройки — zch\lair.ltx.
 
 	Охота и бегство (проверка автора 2026-12-19: 3 собаки последней волны так и не пришли, логово не
 	закрылось): после контакта и для волн 2+ отряд получает цель «игрок» (scripted_target = "actor").
@@ -24,6 +26,7 @@
 LAIR_LTX = "zch\\lair.ltx"
 SQUAD_SECTION = "zch_enc_monster_squad"
 STASH_SECTION = "zch_lair_stash"
+STASH_SPOT = "zch_lair_stash_location"   -- простая метка без стрелки (map_spots_zch.xml)
 local ROLE = "monster"
 local NEWS_ICON = "ui_inGame2_Mutanti"
 local MSG_SHOW_MS = 8000
@@ -63,8 +66,8 @@ function config()
 		return tonumber(f:r_string_ex(sec, key)) or def
 	end
 	cfg = {
-		wave_next_at = num("lair", "wave_next_at", 1),
-		wave_spawn_radius = num("lair", "wave_spawn_radius", 80),
+		wave_next_at = num("lair", "wave_next_at", 0),
+		wave_spawn_radius = num("lair", "wave_spawn_radius", 45),
 		escape_dist = num("lair", "escape_dist", 150),
 		escape_actor_dist = num("lair", "escape_actor_dist", 60),
 		escape_sec = num("lair", "escape_sec", 30),
@@ -162,7 +165,7 @@ local function spawn_wave(f, enc, k)
 	end
 	f.wave = k
 	zch_main.log("lair %s: wave %d/%d, %d monsters", enc.group, k, #f.waves, n)
-	if k > 1 and db.actor then
+	if db.actor then   -- «Волна N из M» с первой (решение автора 2026-12-19)
 		local text = string.format(game.translate_string("st_zch_lair_wave"), k, #f.waves)
 		actor_menu.set_msg(1, text, 5)
 	end
@@ -348,6 +351,7 @@ local function place_stash(group)
 		alife_create_item(plan.gun, se, { cond = 0.9 })
 	end
 	st().lair_stash = { id = id, money = plan.money, group = group }
+	level.map_add_object_spot_ser(id, STASH_SPOT, game.translate_string("st_zch_lair_stash_hint"))
 	zch_main.log("lair %s: stash %s (%d items, gun %s, %d RU on open)", group, id, #plan.items,
 		tostring(plan.gun), plan.money)
 	if db.actor then
@@ -365,6 +369,9 @@ function pay_stash(box_id)
 	end
 	local money = s.money
 	s.money = 0
+	if level.map_has_object_spot(box_id, STASH_SPOT) ~= 0 then
+		level.map_remove_object_spot(box_id, STASH_SPOT)
+	end
 	db.actor:give_money(money)
 	zch_main.log("lair %s: stash opened, +%d RU", tostring(s.group), money)
 	db.actor:give_game_news(game.translate_string("st_zch_lair_title"),

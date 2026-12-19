@@ -384,4 +384,7 @@
 	<string id="st_zch_map_cancel_note">
 		<text>The portal is waiting at the campfire</text>
 	</string>
+	<string id="st_zch_lair_stash_hint">
+		<text>Dead stalker's backpack</text>
+	</string>
 </string_table>

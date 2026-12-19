@@ -180,7 +180,14 @@ def write_spots(path):
                   '<zch_enc_%s_spot width="%d" height="%d" stretch="1" alignment="c" location_level="10">'
                   % (name, SPOT_SIZE, SPOT_SIZE),
                   '\t<texture>ui_zch_enc_%s</texture>' % name, '</zch_enc_%s_spot>' % name]
-    lines.append('')
+    # Lair stash backpack (zch_lair): a plain spot on the PDA map and the minimap, no pointer arrow.
+    lines += ['<zch_lair_stash_location hint="st_zch_lair_stash_hint">',
+              '\t<level_map spot="zch_lair_stash_spot"/>', '\t<mini_map spot="zch_lair_stash_spot_mini"/>',
+              '</zch_lair_stash_location>',
+              '<zch_lair_stash_spot width="16" height="16" stretch="1" alignment="c" location_level="10">',
+              '\t<texture>ui_inGame2_PDA_icon_secret</texture>', '</zch_lair_stash_spot>',
+              '<zch_lair_stash_spot_mini width="10" height="10" stretch="1" alignment="c">',
+              '\t<texture>ui_inGame2_PDA_icon_secret</texture>', '</zch_lair_stash_spot_mini>', '']
     open(path, "w", encoding="utf-8", newline="\n").write("\n".join(lines))
 
 

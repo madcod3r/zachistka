@@ -59,7 +59,11 @@ function RegisterScriptCallback(n, fn) registered[n] = fn end
 local created_box
 zch_stash = { create_box = function(p, sec) created_box = { p = p, sec = sec }; objects[500] = { id = 500 }; return 500 end }
 local online = {}
-level = { vertex_position = function() return vec(0, 0, 0) end, object_by_id = function(id) return online[id] end }
+local map_spots = {}
+level = { vertex_position = function() return vec(0, 0, 0) end, object_by_id = function(id) return online[id] end,
+	map_add_object_spot_ser = function(id, t) map_spots[id .. ":" .. t] = true end,
+	map_has_object_spot = function(id, t) return map_spots[id .. ":" .. t] and 1 or 0 end,
+	map_remove_object_spot = function(id, t) map_spots[id .. ":" .. t] = nil end }
 local released, saved_vars = {}, {}
 function alife_release(se) released[#released + 1] = se.id end
 function se_save_var(id, name, key, v) saved_vars[id] = key .. "=" .. tostring(v) end
@@ -76,6 +80,7 @@ assert(L.parse_items("medkit:2, toolkit_p")[2].count == 1)
 -- 2. первая волна в логове, следующая — когда живых в волне <= 1, с дальней от игрока стороны
 local f = { group = "lair_dogs", squad_id = 1, npcs = {} }
 assert(L.start_fight(f, enc) == 2 and f.wave == 1 and spawned[1].lvid == 10, "wave 1 at the smart")
+assert(msgs[#msgs] == "st_zch_lair_wave", "wave 1 announced too")
 local ids = {}
 for id, rec in pairs(f.npcs) do ids[#ids + 1] = id; assert(rec.role == "monster" and rec.wave == 1) end
 table.sort(ids)
@@ -104,10 +109,12 @@ cleared_fn("lair_dogs")
 assert(created_box.sec == "zch_lair_stash" and created_box.p.lvid == 10)
 assert(table.concat(box_items, ",") == "medkit,medkit,toolkit_p,wpn_ak74u", table.concat(box_items, ","))
 assert(state.lair_stash.id == 500 and news[#news] == "st_zch_lair_stash")
+assert(map_spots["500:zch_lair_stash_location"], "stash marked on the map")
 registered.physic_object_on_use_callback({ id = function() return 999 end })
 assert(money == 0, "other box - nothing")
 registered.physic_object_on_use_callback({ id = function() return 500 end })
 assert(money == 3000 and news[#news] == "st_zch_lair_money")
+assert(not map_spots["500:zch_lair_stash_location"], "mark removed when opened")
 registered.actor_on_item_take_from_box({ id = function() return 500 end })
 assert(money == 3000, "paid once")
 -- не логово — рюкзака нет

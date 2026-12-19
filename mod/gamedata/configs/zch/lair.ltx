@@ -2,8 +2,9 @@
 ; type = monsters in zch\encounters_*.ltx (waves wave_N).
 
 [lair]
-wave_next_at      = 1       ; the next wave comes when this many of the current wave are alive (or fewer)
-wave_spawn_radius = 80      ; m from the lair: the next wave runs in from the side away from the player
+wave_next_at      = 0       ; the next wave comes when this many of the current wave are alive (or fewer);
+                            ; 0 - right after the last one dies (author 2026-12-19: no waiting)
+wave_spawn_radius = 45      ; m from the lair: the next wave runs in from the side away from the player
 ; After contact (and from wave 2) the pack hunts the player. A mutant farther than escape_dist from the
 ; lair AND farther than escape_actor_dist from the player for escape_sec in a row has fled: it is removed
 ; and counted, so the lair can be cleared.
