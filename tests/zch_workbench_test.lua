@@ -4,7 +4,8 @@ local V = {}; V.__index = V
 function vector() return setmetatable({ x = 0, y = 0, z = 0 }, V) end
 function V:set(x, y, z) self.x, self.y, self.z = x, y, z; return self end
 local logs = {}
-zch_main = { log = function(f, ...) logs[#logs + 1] = string.format(f, ...) end }
+local mstate = {}
+zch_main = { log = function(f, ...) logs[#logs + 1] = string.format(f, ...) end, state = function() return mstate end }
 zch_travel = { format_point = function(p) return p.x .. "," .. p.z end }
 ini_sys = { r_string_ex = function(_, s, k) return s == "placeable_workshop" and k == "item_section" and "workshop_item" or nil end }
 local carried
@@ -14,11 +15,16 @@ alife_storage_manager = { get_state = function() return gs end }
 -- сервер: объекты с уровнем по game vertex (1 — Свалка, 2 — Кордон)
 local objects, teleported = {}, {}
 local function obj(id, sec, gv, parent) objects[id] = { id = id, sec = sec, m_game_vertex_id = gv, parent_id = parent or 65535,
-	section_name = function(self) return self.sec end } end
+	section_name = function(self) return self.sec end,
+	can_switch_online = function() return true end, can_switch_offline = function() return true end,
+	switch_offline = function(self) self.online = false end } end
+local switch = {}
 function alife() return {
 	object = function(_, id) return objects[id] end,
 	level_name = function(_, lid) return lid == 1 and "l02_garbage" or "l01_escape" end,
 	teleport_object = function(_, id, gvid, lvid, pos) teleported[id] = pos end,
+	set_switch_online = function(_, id, v) switch[id] = switch[id] or {}; switch[id].on = v end,
+	set_switch_offline = function(_, id, v) switch[id] = switch[id] or {}; switch[id].off = v end,
 } end
 function game_graph() return { vertex = function(_, gv) return { level_id = function() return gv end } end } end
 function alife_object(id) return objects[id] end
@@ -48,4 +54,23 @@ assert(W.ensure(P) == "moved" and teleported[12].x == 10 and teleported[13].y ==
 objects[12] = nil; assert(W.ensure(nil) == nil)
 -- без Hideout Furniture — без вылета
 placeable_furniture = nil; assert(W.ensure(P) == nil)
+-- точка из конфига: верстак, что уже стоит на уровне (в сети), ставится в неё один раз
+teleported = {}
+local F = { x = 50, y = 2, z = 60, yaw = 0, lvid = 7, gvid = 1, level = "l02_garbage" }
+obj(20, "placeable_workshop", 1); objects[20].online = true
+assert(W.ensure(P, nil, F) == "pending" and objects[20].online == false and switch[20].on == false, "forced offline first")
+assert(W.ensure(P, nil, F) == "placed" and teleported[20].x == 50 and switch[20].on == true, "moved, flags back")
+assert(mstate.workbench_at.l02_garbage == W.point_key(F) and W.is_placed())
+teleported = {}; assert(W.ensure(P, nil, F) == "here" and next(teleported) == nil, "player's place is kept afterwards")
+objects[20] = nil
+W.forget_placed(); assert(not W.is_placed())
+-- место, куда поставил игрок, пишется в лог в формате точки
+placeable_furniture = { create_object = function() return 901 end }
+db.actor.level_vertex_id = function() return 11 end
+db.actor.game_vertex_id = function() return 12 end
+assert(W.watch_placement() and not W.watch_placement(), "patched once")
+placeable_furniture.create_object("placeable_workshop", vector():set(1.5, 2, 3), vector():set(0, 0.5, 0))
+assert(logs[#logs]:find("placed by the player at 1.50, 2.00, 3.00, 0.500, 11, 12, l02_garbage", 1, true), logs[#logs])
+assert(mstate.workbench_at.l02_garbage == "player", "the player's placement is final")
+local n = #logs; placeable_furniture.create_object("placeable_chair", vector():set(1, 1, 1)); assert(#logs == n, "other furniture is not logged")
 print("ALL OK")

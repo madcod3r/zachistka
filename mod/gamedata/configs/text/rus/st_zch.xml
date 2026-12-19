@@ -433,10 +433,10 @@
 		<text>ѕереехать: %s</text>
 	</string>
 	<string id="st_zch_relocate_note">
-		<text>ящик и станок поедут с тобой</text>
+		<text>¬ерстак с вещами поедет с тобой</text>
 	</string>
 	<string id="st_zch_relocate_done">
-		<text>«она Ђ%sї. ящик и станок уже в новом хайдауте.</text>
+		<text>«она Ђ%sї. ¬ерстак с вещами уже в новом хайдауте.</text>
 	</string>
 	<string id="st_zch_relocate_last">
 		<text>Ёто последн€€ зона</text>

@@ -3,6 +3,7 @@
 	Furniture GAMMA (`placeable_workshop`, предмет `workshop_item`). Внутри — мастерская GAMMA (ремонт,
 	апгрейды). Игрок может его «Забрать» (в рюкзак) и поставить куда угодно — это делает сам HF.
 
+	Вещи игрок хранит в нём же (скрытый ящик HF): своего ящика у режима нет (решение автора 2026-12-19).
 	Режим: в хайдауте новой зоны верстак есть всегда.
 	  - верстак у игрока в рюкзаке или уже стоит на этом уровне — ничего не делаем;
 	  - стоит на другом уровне (прошлая зона) — переносим к хайдауту целиком (он вне сети), вместе с его
@@ -14,6 +15,7 @@
 SECTION = "placeable_workshop"
 MAX_OBJECT_ID = 65534
 NO_PARENT = 65535
+local creating = false   -- свой create_object: не писать его как «поставил игрок»
 STASH_DEPTH = 50     -- HF кладёт скрытый ящик верстака на 50 м ниже него (ui_furniture_workshop.CreateStash)
 
 local function level_of(se)
@@ -62,14 +64,78 @@ local function create(section, p)
 		zch_main.log("! workbench: Hideout Furniture not loaded, no %s", section)
 		return nil
 	end
-	local id = placeable_furniture.create_object(section, vector():set(p.x, p.y, p.z),
+	creating = true
+	local ok, id = pcall(placeable_furniture.create_object, section, vector():set(p.x, p.y, p.z),
 		vector():set(0, p.yaw or 0, 0), p.lvid, p.gvid)
+	creating = false
+	if not ok then
+		zch_main.log("! workbench: %s not created: %s", section, tostring(id))
+		return nil
+	end
 	zch_main.log("workbench: %s created at %s", tostring(id), zch_travel.format_point(p))
 	return id
 end
 
--- Верстак в хайдауте текущей зоны. p — точка для нового / перенесённого. Возвращает, что сделано.
-function ensure(p, section)
+-- Перенос по уровню: объект в сети переносить нельзя (шаг 0.8) — сначала выгнать из сети, на следующей
+-- проверке перенести и вернуть прежние флаги. true — перенесён.
+local function move_here(se, p)
+	local st = zch_main.state()
+	local sim = alife()
+	if se.online then
+		if not st.workbench_switch then
+			st.workbench_switch = { online = se:can_switch_online(), offline = se:can_switch_offline() }
+		end
+		sim:set_switch_online(se.id, false)
+		sim:set_switch_offline(se.id, true)
+		se:switch_offline()
+		return false
+	end
+	sim:teleport_object(se.id, p.gvid, p.lvid, vector():set(p.x, p.y, p.z))
+	local flags = st.workbench_switch or {}
+	sim:set_switch_online(se.id, flags.online ~= false)
+	sim:set_switch_offline(se.id, flags.offline ~= false)
+	st.workbench_switch = nil
+	zch_main.log("workbench: %s put at %s", se.id, zch_travel.format_point(p))
+	return true
+end
+
+-- Ключ точки из конфига (для лога).
+function point_key(p)
+	return p and string.format("%s %.2f %.2f %.2f", tostring(p.level), p.x, p.y, p.z) or nil
+end
+
+-- Место верстака на уровне уже решено: режим поставил его в точку конфига или игрок поставил сам.
+-- Дальше режим его не двигает. zch_main.state().workbench_at = { [уровень] = ключ точки | "player" }.
+local function placed_map()
+	local st = zch_main.state()
+	if type(st.workbench_at) ~= "table" then
+		st.workbench_at = {}
+	end
+	return st.workbench_at
+end
+
+function is_placed(lvl)
+	return placed_map()[lvl or level.name()] ~= nil
+end
+
+-- Больше не пытаться (верстак не создать): чтобы хайдаут не перебирал объекты каждые 2 с.
+function give_up()
+	placed_map()[level.name()] = "none"
+end
+
+function forget_placed(lvl)
+	placed_map()[lvl or level.name()] = nil
+end
+
+local function mark(fixed, who)
+	if fixed or who then
+		placed_map()[level.name()] = who or point_key(fixed)
+	end
+end
+
+-- Верстак в хайдауте текущей зоны. p — точка у центра хайдаута; fixed — точка из конфига
+-- (workbench_point), если задана. Возвращает, что сделано; "pending" — повторить на следующей проверке.
+function ensure(p, section, fixed)
 	section = section or SECTION
 	local item = item_section(section)
 	if item and db.actor:object(item) then
@@ -78,18 +144,71 @@ function ensure(p, section)
 	end
 	local found = find_placed(section)
 	if #found.here > 0 then
+		if fixed and not is_placed() then
+			if not move_here(found.here[1], fixed) then
+				return "pending"
+			end
+			mark(fixed)
+			return "placed"
+		end
 		return "here"
 	end
-	if not p then
+	local target = fixed or p
+	if not target then
 		zch_main.log("! workbench: no place for it")
 		return nil
 	end
 	if #found.elsewhere > 0 then
 		for i, se in ipairs(found.elsewhere) do
 			-- несколько — рядом друг с другом, а не в одной точке
-			move(se, i == 1 and p or { x = p.x + i, y = p.y, z = p.z, lvid = p.lvid, gvid = p.gvid })
+			move(se, i == 1 and target or { x = target.x + i, y = target.y, z = target.z, lvid = target.lvid, gvid = target.gvid })
 		end
+		mark(fixed)
 		return "moved"
 	end
-	return create(section, p) and "created" or nil
+	local id = create(section, target)
+	mark(id and fixed)
+	return id and "created" or nil
+end
+
+---------------------------------------------------------------- куда игрок поставил верстак
+
+-- HF не сообщает, куда игрок поставил мебель. Пишем в zch.log в формате точки конфига: чтобы сделать
+-- место местом по умолчанию, строку переносят в [hideout] workbench_point.
+local function yaw_of(rotation)
+	if not rotation then
+		return 0
+	end
+	if rotation.w and rotation.to_euler_angles then
+		return rotation:to_euler_angles().y
+	end
+	return rotation.y or 0
+end
+
+function watch_placement()
+	local pf = placeable_furniture
+	if not (pf and pf.create_object) or pf.zch_watched then
+		return false
+	end
+	local orig = pf.create_object
+	pf.create_object = function(section, location, rotation, lvid, gvid, ...)
+		local id = orig(section, location, rotation, lvid, gvid, ...)
+		if id and section == SECTION and not creating and location then
+			zch_main.log("workbench: placed by the player at %.2f, %.2f, %.2f, %.3f, %s, %s, %s",
+				location.x, location.y, location.z, yaw_of(rotation),
+				tostring(lvid or db.actor:level_vertex_id()), tostring(gvid or db.actor:game_vertex_id()), level.name())
+			mark(nil, "player")
+		end
+		return id
+	end
+	pf.zch_watched = true
+	return true
+end
+
+local function actor_on_first_update()
+	watch_placement()
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_first_update", actor_on_first_update)
 end

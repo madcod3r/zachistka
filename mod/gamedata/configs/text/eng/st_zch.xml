@@ -433,10 +433,10 @@
 		<text>Move to %s</text>
 	</string>
 	<string id="st_zch_relocate_note">
-		<text>The stash and the workbench come with you</text>
+		<text>The workbench and your things in it come with you</text>
 	</string>
 	<string id="st_zch_relocate_done">
-		<text>Welcome to %s. The stash and the workbench are at the new hideout.</text>
+		<text>Welcome to %s. The workbench with your things is at the new hideout.</text>
 	</string>
 	<string id="st_zch_relocate_last">
 		<text>This is the last zone</text>

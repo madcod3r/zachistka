@@ -33,10 +33,11 @@ function zone_title(zone)
 	return text("st_zch_zone_" .. tostring(zone))
 end
 
--- Объект, на котором стоит метка выхода: первый ящик хайдаута текущей зоны.
+-- Объект, на котором стоит метка выхода: торговец хайдаута текущей зоны (2026-12-19: ящика режима
+-- больше нет, а верстак игрок может унести в рюкзаке; торговец всегда на месте).
 function exit_object()
-	local boxes = (st().hideout or {}).boxes
-	return boxes and boxes[1] or nil
+	local h = zch_encounters.hideout()
+	return h and h.trader and get_story_object_id(h.trader) or nil
 end
 
 function is_exit(id)
@@ -165,7 +166,7 @@ end
 
 ---------------------------------------------------------------- открытие зоны
 
--- Метка выхода на ящике хайдаута и новость — один раз на зону.
+-- Метка выхода на торговце хайдаута и новость — один раз на зону.
 local function check_open()
 	local id = exit_object()
 	if not id or not is_open() then

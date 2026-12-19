@@ -553,6 +553,7 @@ function subcommands.hideout(args)
 	if args[1] == "workbench" then
 		local st = zch_main.state().hideout or {}
 		st.workbench_done, st.workbench = nil, nil
+		zch_workbench.forget_placed()   -- снова поставить в точку из конфига ([hideout] workbench_point)
 		args[1] = "setup"
 	elseif args[1] == "trader" then
 		local st = zch_main.state().hideout or {}

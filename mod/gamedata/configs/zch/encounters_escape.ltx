@@ -34,8 +34,11 @@ portal = -213.29, -19.93, -139.75, -4.619, 40345, 454, l01_escape ; chosen by th
 ; Hideout around the campfire (zch_hideout), placed once per run, south of the fire
 ; (the portal is picked from the north side): personal stashes + the zone workbench. No mechanic:
 ; upgrades and repairs are done at the workbench (GAMMA), the zone trader is the only NPC kept.
-boxes     = 1                                              ; one big personal stash (zch_stash_box, no weight limit; author 2026-12-19)
-workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench): put by the trader, the player moves it
+boxes     = 0                  ; no personal stash box of the mode (author 2026-12-19): things are kept in the workbench
+workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench): its storage keeps the things, travels along with it, the player moves it
+; workbench_point - where the workbench stands by default "x, y, z, yaw, lvid, gvid, level" ("zch spot hideout workbench");
+; not set: 3 m from the hideout center. The player can move it himself afterwards.
+; workbench_point =
 
 [encounters]
 atp

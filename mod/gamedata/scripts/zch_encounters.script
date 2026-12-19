@@ -405,6 +405,7 @@ function hideout_from(f)
 		portal = parse_point(f:r_string_ex("hideout", "portal")),
 		trader = f:r_string_ex("hideout", "trader"), trader_squad = f:r_string_ex("hideout", "trader_squad"),
 		workbench = f:r_string_ex("hideout", "workbench"),
+		workbench_point = parse_point(f:r_string_ex("hideout", "workbench_point")),
 		boxes = tonumber(f:r_string_ex("hideout", "boxes")) or 0 }
 end
 

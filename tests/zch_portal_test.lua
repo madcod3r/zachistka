@@ -151,7 +151,7 @@ hp, herr = zch_portal.hideout_point(); assert(hp == nil and herr:find("come to t
 -- два костра деревни; Фанат у костра (20, 0) -> центр там; пока Фанат не в сети — центра нет
 db.campfire_table_by_smart_names.esc_smart_terrain_2_12 = { [1] = fire_at(-5, 0), [2] = fire_at(20, 0) }
 local h = zch_encounters.hideout()
-assert(h.center and h.center.x == -206.6 and h.trader == "zch_hideout_trader" and h.trader_squad == "zch_hideout_trader_squad" and h.boxes == 1)
+assert(h.center and h.center.x == -206.6 and h.trader == "zch_hideout_trader" and h.trader_squad == "zch_hideout_trader_squad" and h.boxes == 0)
 -- центр — костёр, ближайший к точке center из конфига (без NPC); костров в сети нет — nil
 local saved_fires = db.campfire_table_by_smart_names
 db.campfire_table_by_smart_names = {}

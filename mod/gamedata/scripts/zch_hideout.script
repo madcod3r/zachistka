@@ -87,6 +87,26 @@ local function bring_incoming(c, gvid, boxes, used)
 	hs().incoming = #left > 0 and left or nil
 end
 
+-- Ящики режима из сейвов до 2026-12-19 (теперь вещи хранятся в верстаке): пустой — убрать; с вещами —
+-- оставить, пока игрок его не опустошит (вещи не пересоздаются: запись предметов ломает игру).
+local function drop_empty_boxes()
+	local boxes = hs().boxes
+	if not boxes or #boxes == 0 then
+		return
+	end
+	local left = {}
+	for _, id in ipairs(boxes) do
+		local obj = level.object_by_id(id)
+		if obj and obj:is_inv_box_empty() then
+			alife_release_id(id)
+			zch_main.log("hideout: empty stash box %s removed", id)
+		elseif alife_object(id) then
+			left[#left + 1] = id
+		end
+	end
+	hs().boxes = #left > 0 and left or nil
+end
+
 local function place_boxes(h, c, gvid)
 	local want = math.floor(h.boxes or 0)
 	local boxes = hs().boxes or {}
@@ -133,11 +153,19 @@ end
 -- зоны или ничего, если игрок носит его с собой / уже поставил на этом уровне.
 local function place_workbench(h, c, gvid)
 	local st = hs()
-	if st.workbench then
+	local fixed = h.workbench_point and h.workbench_point.level == level.name() and h.workbench_point or nil
+	if st.workbench and not (fixed and not zch_workbench.is_placed()) then
 		return
 	end
-	local p = first_point(c, gvid, WORKBENCH_RADIUS, WORKBENCH_ANGLES, {})
-	st.workbench = zch_workbench.ensure(p, h.workbench) or "none"
+	local p = not fixed and first_point(c, gvid, WORKBENCH_RADIUS, WORKBENCH_ANGLES, {}) or nil
+	local res = zch_workbench.ensure(p, h.workbench, fixed)
+	if res == "pending" then
+		return
+	end
+	if not res and fixed then
+		zch_workbench.give_up()
+	end
+	st.workbench = res or "none"
 	st.workbench_done = true
 end
 
@@ -196,6 +224,12 @@ end
 function is_ready()
 	local st = hs()
 	-- st.workbench: сейвы до переносного верстака (тиски) его не имеют — хайдаут доделается сам
+	-- точка верстака из конфига ещё не применена на этом уровне (в том числе в сейвах до неё)
+	local h = zch_encounters.hideout()
+	local fixed = h and h.workbench_point
+	if fixed and fixed.level == level.name() and not zch_workbench.is_placed() then
+		return false
+	end
 	return st.boxes_done and st.workbench_done and st.workbench and st.trader_done
 end
 
@@ -228,7 +262,11 @@ local function actor_on_update()
 		return
 	end
 	next_check = now + CHECK_PERIOD_MS
-	if not zch_main.is_active() or is_ready() or zch_travel.is_busy() then
+	if not zch_main.is_active() or zch_travel.is_busy() then
+		return
+	end
+	drop_empty_boxes()
+	if is_ready() then
 		return
 	end
 	if setup() then

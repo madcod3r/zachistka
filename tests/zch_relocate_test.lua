@@ -16,7 +16,9 @@ zch_encounters = {
 	set_zone = function(z) zone = z; state.hideout = { incoming = state.hideout.boxes } end,
 	undo_zone = function(z) zone = z; undone = z; return true end,
 	forget_past_boxes = function(z) forgotten = z end,
+	hideout = function() return { trader = "zch_hideout_trader" } end,
 }
+function get_story_object_id(sid) return sid == "zch_hideout_trader" and 500 or nil end
 zch_fight = { current = function() return fight end }
 zch_task = { current = function() return task end }
 zch_travel = { is_busy = function() return busy end,
@@ -48,7 +50,7 @@ local R = zch_relocate
 -- 1. зона не зачищена: метки нет, переезд закрыт (кроме отладки)
 tick(); assert(spots["500" .. R.SPOT] == nil and #news == 0)
 assert(R.start() == "st_zch_relocate_locked")
--- 2. всё зачищено: метка на ящике хайдаута и новость — один раз
+-- 2. всё зачищено: метка на торговце хайдаута и новость — один раз
 cleared = true
 tick(); assert(spots["500" .. R.SPOT] and #news == 1 and news[1] == "st_zch_relocate_opened")
 assert(R.is_exit(500) and not R.is_exit(501))
