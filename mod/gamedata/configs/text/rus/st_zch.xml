@@ -351,6 +351,9 @@
 	<string id="st_zch_lair_wave">
 		<text>Идёт волна %d из %d!</text>
 	</string>
+	<string id="st_zch_commander_body">
+		<text>Командир энкаунтера</text>
+	</string>
 	<string id="st_zch_lair_stash">
 		<text>В центре логова остался рюкзак погибшего сталкера.</text>
 	</string>

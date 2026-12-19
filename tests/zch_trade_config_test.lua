@@ -29,7 +29,7 @@ assert(sell, "no [zch_sell] in the trade config")
 
 -- открывать нужно то, что пресеты GAMMA закрывают: обвесы, ремнаборы, наборы для апгрейдов
 local function needs_opening(sec)
-	return sec:match("^toolkit_") or sec:match("^sewing_kit") or sec:match("^upgr_") or sec == "kobra"
+	return sec:match("^toolkit_") or sec:match("^sewing_kit") or sec:match("^upgr_") or sec:match("^device_") or sec == "kobra"
 		or sec == "okp" or sec == "eot"
 end
 
@@ -52,5 +52,6 @@ for name, keys in pairs(eco) do
 	end
 end
 assert(#kits == 18, "6 upgrade kit types x 3 levels, got " .. #kits)
-assert(checked >= 18 + 6, "checked " .. checked)
+assert(checked >= 18 + 6 + 1, "checked " .. checked)
+assert(eco.stock_t2.device_pda_2 and not eco.stock_t1.device_pda_2, "PDA 2.0 (body marks) from the second zone")
 print("ALL OK")

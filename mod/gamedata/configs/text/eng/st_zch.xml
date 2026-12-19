@@ -351,6 +351,9 @@
 	<string id="st_zch_lair_wave">
 		<text>Wave %d of %d is coming!</text>
 	</string>
+	<string id="st_zch_commander_body">
+		<text>Encounter commander</text>
+	</string>
 	<string id="st_zch_lair_stash">
 		<text>A dead stalker's backpack is left in the lair centre.</text>
 	</string>

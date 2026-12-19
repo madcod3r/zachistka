@@ -1,0 +1,31 @@
+-- zch_bodies: череп на трупе командира, когда КПК показывает убитых. Запуск: lua5.1 tests/zch_bodies_test.lua
+local SCRIPTS = (arg and arg[0]:match("^(.*)/tests/") or ".") .. "/mod/gamedata/scripts"
+local state, spots, logs = {}, {}, {}
+local records = { [10] = { role = "commander" }, [11] = { role = "assault" } }
+local shows = false
+zch_main = { state = function() return state end, log = function(f, ...) logs[#logs + 1] = string.format(f, ...) end,
+	is_active = function() return true end }
+zch_fight = { npc_record = function(id) return records[id] end }
+item_milpda = { actor_can_see_killspots = function() return shows end }
+game = { translate_string = function(id) return id end }
+level = {
+	map_has_object_spot = function(id, s) return spots[id .. s] and 1 or 0 end,
+	map_add_object_spot_ser = function(id, s, hint) spots[id .. s] = hint end,
+	map_remove_object_spot = function(id, s) spots[id .. s] = nil end }
+local env = setmetatable({}, { __index = _G })
+setfenv(assert(loadfile(SCRIPTS .. "/zch_bodies.script")), env)()
+local B, SKUL = env, env.SPOT
+-- КПК 1.0 (убитых не показывает) — без метки
+assert(B.on_npc_death(10) == false and not spots["10" .. SKUL], "no PDA 2.0 - no skull")
+shows = true
+-- не командир — без черепа (крест ставит сам Kill Tracker)
+assert(B.on_npc_death(11) == false and not spots["11" .. SKUL])
+-- командир — череп с подписью; обыскан — снят
+assert(B.on_npc_death(10) == true and spots["10" .. SKUL] == "st_zch_commander_body")
+assert(B.on_body_used(10) == true and not spots["10" .. SKUL] and not state.commander_bodies[10])
+assert(B.on_body_used(10) == false, "already removed")
+-- чужой (не из боя) — ничего
+assert(B.on_npc_death(99) == false)
+-- без Milspec PDA (мод выключен) — без метки, без ошибок
+item_milpda = nil; assert(B.pda_shows_kills() == false)
+print("ALL OK")

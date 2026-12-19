@@ -1,0 +1,66 @@
+--[[
+	Зачистка (zch) — метки трупов врагов (шаг 4.4a, решение автора 2026-12-19).
+
+	Сами метки убитых ставит GAMMA: Milspec PDA (Kill Tracker) — белый крест на трупе, если у надетого
+	КПК есть функция «показывать убитых» (КПК 2.0 и выше; стартовый 1.0 — нет). КПК 2.0 продаёт
+	торговец хайдаута со второй зоны (configs\zch\economy.ltx [stock_t2]), на Кордоне меток нет.
+	Здесь — только своё: труп командира энкаунтера (самый «сочный» лут) получает череп поверх креста,
+	когда КПК показывает убитых. Череп снимается, когда труп обыскан.
+]]
+
+SPOT = "deadbody_location_skul"   -- стиль Milspec PDA (configs\ui\map_spots_milpda.xml)
+
+-- Видит ли КПК игрока метки убитых (как решает сам Kill Tracker).
+function pda_shows_kills()
+	local mp = item_milpda
+	return mp and mp.actor_can_see_killspots and mp.actor_can_see_killspots() and true or false
+end
+
+local function st()
+	local s = zch_main.state()
+	s.commander_bodies = s.commander_bodies or {}
+	return s.commander_bodies
+end
+
+-- Убит участник боя: командиру — череп (если КПК показывает убитых). true, если метка поставлена.
+function on_npc_death(id)
+	local rec = zch_fight.npc_record(id)
+	if not (rec and rec.role == "commander") or not pda_shows_kills() then
+		return false
+	end
+	if level.map_has_object_spot(id, SPOT) == 0 then
+		level.map_add_object_spot_ser(id, SPOT, game.translate_string("st_zch_commander_body"))
+	end
+	st()[id] = true
+	zch_main.log("bodies: commander %s marked", id)
+	return true
+end
+
+-- Труп обыскан: снять череп.
+function on_body_used(id)
+	if not st()[id] then
+		return false
+	end
+	st()[id] = nil
+	if level.map_has_object_spot(id, SPOT) ~= 0 then
+		level.map_remove_object_spot(id, SPOT)
+	end
+	return true
+end
+
+local function npc_on_death_callback(victim)
+	if victim and zch_main.is_active() then
+		on_npc_death(victim:id())
+	end
+end
+
+local function npc_on_use(npc)
+	if npc and not npc:alive() then
+		on_body_used(npc:id())
+	end
+end
+
+function on_game_start()
+	RegisterScriptCallback("npc_on_death_callback", npc_on_death_callback)
+	RegisterScriptCallback("npc_on_use", npc_on_use)
+end
