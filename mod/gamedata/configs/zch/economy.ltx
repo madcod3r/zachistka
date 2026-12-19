@@ -5,6 +5,8 @@
 ;
 ; [stock_t<N>] - consumables from zone tier N on: section = count. Tiers add up: T2 zone sells
 ;                stock_t1 + stock_t2 (a key in a higher tier overrides the count).
+; [addons]     - attachments for every gun that can drop in the zone (tiers 1..zone tier and the lair
+;                backpack gun, zone tier + 1): scopes, silencers, grenade launchers; count of each
 ; [ammo]       - ammo for every weapon of tiers 1..zone tier (configs\zch\tiers.ltx):
 ;                main  - boxes of the weapon's first (basic) ammo type
 ;                other - boxes of each other ammo type of the weapon (AP, hollow point, slug ...)
@@ -25,9 +27,6 @@ grenade_rgd5   = 3
 grenade_f1     = 2
 ; simple attachments (SPEC 3.14, technician T1): red dot sights. They are also opened for sale in
 ; items\trade\trade_zch_hideout.ltx ([zch_sell]) - add a new one in both files.
-kobra          = 1
-okp            = 1
-eot            = 1
 ; repair the GAMMA way (author's decision 2026-12-18): a kit per weapon type, it carries the spare
 ; parts - no disassembly, no workbench needed for weapons; no multitool for sale.
 ; Expensive on purpose - farm a bit first. Also opened for sale in [zch_sell] of the trade config.
@@ -84,6 +83,9 @@ upgr_o_3_utility  = 2
 
 [stock_t4]
 device_pda_milspec = 1   ; Milspec PDA, 200000 in GAMMA
+
+[addons]
+count = 1
 
 [ammo]
 main  = 5

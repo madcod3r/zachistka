@@ -12,7 +12,7 @@ local function sections(path)
 			cur = name
 			out[cur] = out[cur] or {}
 		elseif cur then
-			local k, v = line:match("^%s*([%w_%.]+)%s*=%s*(.-)%s*$")
+			local k, v = line:match("^%s*([%w_%.%-]+)%s*=%s*(.-)%s*$")
 			if k then out[cur][k] = v end
 		end
 	end
@@ -29,8 +29,7 @@ assert(sell, "no [zch_sell] in the trade config")
 
 -- открывать нужно то, что пресеты GAMMA закрывают: обвесы, ремнаборы, наборы для апгрейдов
 local function needs_opening(sec)
-	return sec:match("^toolkit_") or sec:match("^sewing_kit") or sec:match("^upgr_") or sec:match("^device_") or sec == "kobra"
-		or sec == "okp" or sec == "eot"
+	return sec:match("^toolkit_") or sec:match("^sewing_kit") or sec:match("^upgr_") or sec:match("^device_")
 end
 
 local checked, kits = 0, {}
@@ -52,7 +51,15 @@ for name, keys in pairs(eco) do
 	end
 end
 assert(#kits == 18, "6 upgrade kit types x 3 levels, got " .. #kits)
-assert(checked >= 18 + 6 + 3, "checked " .. checked)
+assert(checked >= 18 + 6, "checked " .. checked)
+-- обвесы: открыты все из пресета w_addons GAMMA (решение автора 2026-12-19), ассортимент — по стволам зоны
+local opened = 0
+for _, k in ipairs({ "kobra", "okp", "eot", "1p29", "wpn_sil_tgp-a", "wpn_addon_grenade_launcher" }) do
+	assert(sell[k] == "1, 1", k .. " must be opened in [zch_sell]")
+end
+for _ in pairs(sell) do opened = opened + 1 end
+assert(opened >= 174, "all GAMMA attachments opened, got " .. opened)
+assert(eco.addons and tonumber(eco.addons.count) >= 1, "[addons] count in economy.ltx")
 assert(eco.stock_t2.device_pda_2 and not eco.stock_t1.device_pda_2, "PDA 2.0 (body marks) from the second zone")
 assert(eco.stock_t3.device_pda_3 and eco.stock_t4.device_pda_milspec, "PDA 3.1 from T3, Milspec from T4")
 print("ALL OK")

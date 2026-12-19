@@ -7,6 +7,10 @@
 	  - Ассортимент — configs\zch\economy.ltx: расходники по тиру зоны (stock_t1..stock_tN складываются)
 	    и патроны ко всем стволам тиров 1..тир зоны из tiers.ltx (основной тип — ammo.main коробок,
 	    остальные — ammo.other; испорченные — ammo.skip).
+	  - Обвесы (решение автора 2026-12-19: «все обвесы для всех стволов, что могут выпасть в зоне») —
+	    прицелы (scopes), глушители (silencer_name) и подствольники (grenade_launcher_name), которые
+	    ставятся на стволы тиров 1..тир зоны и на ствол рюкзака логова (тир зоны + 1, классы
+	    zch_lair gun_classes), по [addons] count штук. Только открытые для продажи в [zch_sell].
 	  - Пополнение — после каждой зачистки энкаунтера, когда торговец снова в сети (решение автора
 	    2026-12-19), и по колбэку GAMMA trader_on_restock (раз в игровые сутки).
 	  - При пополнении запас доводится до
@@ -30,6 +34,10 @@
 ]]
 
 ECONOMY_LTX = "zch\\economy.ltx"
+TRADE_LTX = "items\\trade\\trade_zch_hideout.ltx"
+SELL_SECTION = "zch_sell"
+ADDON_PERMANENT = 1   -- scope_status: встроен (не продаём)
+ADDON_ATTACHABLE = 2
 
 local RESTOCK_DELAY_S = 0.5
 local SLOT_COUNT = 13
@@ -90,6 +98,7 @@ local function read_config()
 	cfg.ammo_main = tonumber(f:r_string_ex("ammo", "main")) or 0
 	cfg.ammo_other = tonumber(f:r_string_ex("ammo", "other")) or 0
 	cfg.ammo_skip = split(f:r_string_ex("ammo", "skip"))
+	cfg.addon_count = tonumber(f:r_string_ex("addons", "count")) or 1
 	cfg.price_weapon = tonumber((f:r_string_ex("prices", "weapon"))) or 1
 	cfg.price_armor = tonumber((f:r_string_ex("prices", "armor"))) or 1
 	return cfg
@@ -146,6 +155,62 @@ function ammo_stock(tier)
 	return out
 end
 
+-- Обвесы, которые ставятся на ствол: { секция, ... } (прицелы, глушитель, подствольник).
+function weapon_addons(wpn)
+	local out = {}
+	if ini_sys:r_float_ex(wpn, "scope_status") ~= ADDON_PERMANENT then
+		for _, sc in ipairs(split(ini_sys:r_string_ex(wpn, "scopes"))) do
+			out[#out + 1] = sc
+		end
+	end
+	if ini_sys:r_float_ex(wpn, "silencer_status") == ADDON_ATTACHABLE then
+		out[#out + 1] = ini_sys:r_string_ex(wpn, "silencer_name")
+	end
+	if ini_sys:r_float_ex(wpn, "grenade_launcher_status") == ADDON_ATTACHABLE then
+		out[#out + 1] = ini_sys:r_string_ex(wpn, "grenade_launcher_name")
+	end
+	return out
+end
+
+-- Стволы, которые могут выпасть в зоне тира tier: тиры 1..tier и ствол рюкзака логова (tier + 1).
+function zone_weapons(tier)
+	local out = {}
+	for n = 1, tier do
+		for class in pairs(zch_tiers.WEAPON_CLASSES) do
+			for _, wpn in ipairs(zch_tiers.weapons(n, class)) do
+				out[#out + 1] = wpn
+			end
+		end
+	end
+	for _, class in ipairs(zch_lair.config().gun_classes) do
+		for _, wpn in ipairs(zch_tiers.weapons(tier + 1, class)) do
+			out[#out + 1] = wpn
+		end
+	end
+	return out
+end
+
+local sell_ini = nil
+local function sold_by_us(sec)
+	sell_ini = sell_ini or ini_file(TRADE_LTX)
+	local v = sell_ini:r_string_ex(SELL_SECTION, sec)
+	return v ~= nil and v ~= ""
+end
+
+-- Обвесы к стволам зоны: { [секция] = число }.
+function addon_stock(tier)
+	local count = config().addon_count
+	local out = {}
+	for _, wpn in ipairs(zone_weapons(tier)) do
+		for _, sec in ipairs(weapon_addons(wpn)) do
+			if sec and not out[sec] and ini_sys:section_exist(sec) and sold_by_us(sec) then
+				out[sec] = count
+			end
+		end
+	end
+	return out
+end
+
 -- Полный ассортимент тира зоны: расходники stock_t1..stock_t<tier> + патроны.
 function stock(tier)
 	local cfg = config()
@@ -156,6 +221,9 @@ function stock(tier)
 		end
 	end
 	for sec, count in pairs(ammo_stock(tier)) do
+		out[sec] = math.max(out[sec] or 0, count)
+	end
+	for sec, count in pairs(addon_stock(tier)) do
 		out[sec] = math.max(out[sec] or 0, count)
 	end
 	for sec, count in pairs(out) do

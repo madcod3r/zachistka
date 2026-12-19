@@ -9,8 +9,14 @@ local ltx = {
 	stock_t2 = { { "medkit", "5" }, { "medkit_army", "2" }, { "bandage", "0" } },
 	ammo = { { "main", "5" }, { "other", "2" }, { "skip", "_bad, _verybad" } },
 	prices = { { "weapon", "0.5" }, { "armor", "0.25" } },
+	addons = { { "count", "1" } },
 }
+-- [zch_sell] торговца: открытые для продажи обвесы
+local sell = { kobra = "1, 1", pso1 = "1, 1", ["wpn_sil_tgp-a"] = "1, 1", wpn_addon_gl = "1, 1", wpn_sil_svd = "1, 1" }
 function ini_file(path)
+	if path == "items\\trade\\trade_zch_hideout.ltx" then
+		return { r_string_ex = function(_, sec, k) return sec == "zch_sell" and sell[k] or nil end }
+	end
 	assert(path == "zch\\economy.ltx")
 	return {
 		section_exist = function(_, s) return ltx[s] ~= nil end,
@@ -25,11 +31,28 @@ local ammo_class = {
 	wpn_ak74 = "ammo_5.45x39_fmj, ammo_5.45x39_ap, ammo_missing",
 	wpn_kiparis = "ammo_9x18_pmm, ammo_9x18_fmj",   -- другой порядок: основной у ПМ всё равно 5
 }
+-- обвесы: у АК прицелы (один не продаётся), глушитель, подствольник; у ПМ прицел встроен
+local wpn_keys = {
+	wpn_ak74 = { scopes = "kobra, pso1, ots2_upgr_kit", silencer_name = "wpn_sil_tgp-a", grenade_launcher_name = "wpn_addon_gl" },
+	wpn_pm = { scopes = "kobra" },
+	wpn_svd = { silencer_name = "wpn_sil_svd" },
+}
+local wpn_status = {
+	wpn_ak74 = { scope_status = 0, silencer_status = 2, grenade_launcher_status = 2 },
+	wpn_pm = { scope_status = 1, silencer_status = 0 },
+	wpn_svd = { silencer_status = 2 },
+}
 ini_sys = {
 	section_exist = function(_, s) return s ~= "no_such_item" and s ~= "ammo_missing" end,
-	r_string_ex = function(_, s, k) assert(k == "ammo_class"); return ammo_class[s] end,
+	r_string_ex = function(_, s, k)
+		if k == "ammo_class" then return ammo_class[s] end
+		return (wpn_keys[s] or {})[k]
+	end,
+	r_float_ex = function(_, s, k) return (wpn_status[s] or {})[k] end,
 }
-local weapons = { [1] = { pistol = { "wpn_pm" }, shotgun = { "wpn_toz" }, smg = { "wpn_kiparis" } }, [2] = { rifle = { "wpn_ak74" } } }
+local weapons = { [1] = { pistol = { "wpn_pm" }, shotgun = { "wpn_toz" }, smg = { "wpn_kiparis" } }, [2] = { rifle = { "wpn_ak74" } },
+	[3] = { sniper = { "wpn_svd" } } }
+zch_lair = { config = function() return { gun_classes = { "rifle" } } end }
 zch_tiers = { WEAPON_CLASSES = { pistol = true, smg = true, shotgun = true, rifle = true, mg = true, sniper = true },
 	weapons = function(n, class) return (weapons[n] or {})[class] or {} end }
 local mstate = {}
@@ -55,6 +78,16 @@ local s2 = E.stock(2)
 assert(s2.medkit == 5 and s2.medkit_army == 2 and s2.grenade_f1 == 2 and s2.bandage == nil)
 assert(s2["ammo_5.45x39_fmj"] == 5 and s2["ammo_5.45x39_ap"] == 2 and s2.ammo_9x18_fmj == 5)
 assert(not s2.ammo_missing, "ammo absent in the game skipped")
+
+-- 2a. обвесы ко всем стволам зоны (решение автора 2026-12-19): тиры 1..тир и ствол рюкзака логова (тир + 1,
+-- классы gun_classes); встроенный прицел не продаётся, неоткрытое для продажи — тоже
+assert(#E.weapon_addons("wpn_pm") == 0, "PM scope is built in")
+assert(s1["wpn_sil_tgp-a"] == 1 and s1.pso1 == 1 and s1.wpn_addon_gl == 1 and s1.kobra == 1,
+	"T1: the lair gun of T2 (AK) brings its attachments")
+assert(s2.kobra == 1 and s2.pso1 == 1 and s2["wpn_sil_tgp-a"] == 1 and s2.wpn_addon_gl == 1)
+assert(not s2.ots2_upgr_kit, "not an attachment")
+assert(not s2.wpn_sil_svd, "T3 sniper is not a lair class (rifle)")
+assert(E.stock(3).wpn_sil_svd == 1)
 
 -- 3. план пополнения: довести до нормы, лишнее и чужое убрать, снаряжение торговца не трогать
 local want = { bandage = 3, medkit = 1 }
