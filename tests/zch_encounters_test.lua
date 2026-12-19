@@ -57,7 +57,8 @@ local ITEMS = { dog_weak = true, dog_normal = true, pseudodog_weak = true, flesh
 	burer_normal = true, bloodsucker_black_weak = true, bloodsucker_black_normal = true,
 	bloodsucker_black_strong = true,   -- Бар
 	m_poltergeist_normal_tele = true, m_poltergeist_normal_flame = true, m_poltergeist_normal_black = true,
-	fracture_weak = true, fracture_normal = true, fracture_strong = true }   -- Дикая территория
+	fracture_weak = true, fracture_normal = true, fracture_strong = true,   -- Дикая территория
+	psysucker_weak = true, psysucker_normal = true, psysucker_strong = true }   -- Янтарь
 for _, s in ipairs({ "wpn_pm", "wpn_pb", "wpn_aps", "wpn_bm16", "wpn_toz34_obrez", "wpn_mp5", "wpn_ak74u",
 	"wpn_bizon", "wpn_kiparis", "wpn_mp133", "wpn_mosin", "wpn_sks", "wpn_akm", "wpn_ak74", "wpn_rpk74",
 	"bandit_novice_outfit", "trenchcoat_outfit", "army_outfit", "military_outfit", "specops_outfit" }) do
@@ -83,7 +84,9 @@ for _, n in ipairs({ "esc_smart_terrain_7_11", "esc_smart_terrain_5_9", "esc_sma
 	"bar_visitors", "bar_zastava", "bar_zastava_2", "bar_dolg_bunker", "bar_dolg_general", "bar_zastava_dogs_lair",
 	"bar_zastava_dogs_lair_2",
 	"ros_smart_stalker1", "ros_smart_killers1", "ros_smart_monster5", "ros_smart_monster4", "ros_smart_stalker_killers1",
-	"ros_smart_poltergeist2", "ros_smart_snork1" }) do
+	"ros_smart_poltergeist2", "ros_smart_snork1",
+	"yan_smart_terrain_6_4", "yan_smart_terrain_3_6", "yan_smart_terrain_6_2", "yan_smart_terrain_4_4", "yan_smart_terrain_4_5",
+	"yan_smart_terrain_3_4", "yan_smart_terrain_2_5", "yan_smart_terrain_zombi_spawn", "yan_smart_terrain_5_3" }) do
 	smarts[n] = { id = 1, position = vector():set(0, 0, 0) }
 end
 SIMBOARD = { smarts_by_names = smarts }
@@ -196,7 +199,7 @@ assert(E.roll("never_seen") == 0)
 E.ZONES_LTX = REAL_ZONES; E.ENCOUNTERS_LTX = "zch\\encounters_escape.ltx"; E.reset_cache()
 local zs = E.zones()
 assert(#zs >= 4 and zs[1].name == "cordon" and zs[2].name == "garbage" and zs[3].name == "agroprom"
-	and zs[4].name == "darkvalley" and zs[5].name == "bar" and zs[6].name == "rostok" and #zs == 6, "zones in order")
+	and zs[4].name == "darkvalley" and zs[5].name == "bar" and zs[6].name == "rostok" and zs[7].name == "yantar" and #zs == 7, "zones in order")
 assert(E.current_zone() == "cordon" and E.next_zone() == "garbage" and E.zone_tier() == 1)
 assert(E.get("atp") and not E.get("gar_flea"), "cordon data first")
 gs.zch.hideout = { workbench_done = true }; gs.zch.hideout_portal = { x = 1 }
@@ -271,7 +274,7 @@ assert(E.zone_tier_of("rostok") == 3)
 local rh = E.hideout_of("rostok")
 assert(rh.smart == "ros_smart_stalker1" and rh.anchor == "smart" and rh.trader == "zch_hideout_trader_ros"
 	and rh.trader_squad == "zch_hideout_trader_ros_squad")
-assert(E.set_zone("rostok") and E.zone_name() == "rostok" and E.next_zone() == nil)
+assert(E.set_zone("rostok") and E.zone_name() == "rostok" and E.next_zone() == "yantar")
 local rsq, rlr = 0, 0
 for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^ros_"), "rostok groups are prefixed: " .. enc.group)
@@ -279,6 +282,20 @@ for _, enc in ipairs(E.list()) do
 end
 assert(rsq == 4 and rlr == 2, "4 squads + 2 lairs, got " .. rsq .. "+" .. rlr)
 for _, e in ipairs(E.errors()) do assert(not e:find("ros_"), e) end
+-- зона 7 (этап 5): Янтарь — T3 (командиры с T4), хайдаут у костра Лагеря учёных, наёмники и Монолит
+assert(E.zone_tier_of("yantar") == 3)
+local yh = E.hideout_of("yantar")
+assert(yh.smart == "yan_smart_terrain_6_4" and yh.anchor == nil and yh.trader == "zch_hideout_trader_yan"
+	and yh.trader_squad == "zch_hideout_trader_yan_squad")
+assert(E.set_zone("yantar") and E.zone_name() == "yantar" and E.next_zone() == nil)
+local ysq, ylr = 0, 0
+for _, enc in ipairs(E.list()) do
+	assert(enc.group:find("^yan_"), "yantar groups are prefixed: " .. enc.group)
+	if E.is_lair(enc) then ylr = ylr + 1 else ysq = ysq + 1; assert(enc.faction == "killer" or enc.faction == "monolith") end
+end
+assert(ysq == 6 and ylr == 2, "6 squads + 2 lairs, got " .. ysq .. "+" .. ylr)
+for _, e in ipairs(E.errors()) do assert(not e:find("yan_"), e) end
+assert(E.undo_zone("rostok") and E.current_zone() == "rostok")
 assert(E.undo_zone("bar") and E.current_zone() == "bar")
 assert(E.undo_zone("darkvalley") and E.current_zone() == "darkvalley")
 assert(E.undo_zone("agroprom") and E.current_zone() == "agroprom")

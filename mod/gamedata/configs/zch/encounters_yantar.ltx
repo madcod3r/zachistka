@@ -1,0 +1,146 @@
+; Zachistka (zch): Yantar encounters (stage 5, zone 7; author decisions 2026-12-19): hideout at the
+; scientists' camp, 6 squads (mercenaries after artefacts 3-4 stars, Monolith holds the factory 3-5 stars,
+; the factory checkpoint is the final fight) + 2 mutant lairs (zombies with two controllers at the pipe exit,
+; bloodsuckers and psysuckers on the swamp island). Keys - see encounters_escape.ltx.
+; Tier: SPEC 3.2 gives Yantar T3-T4. The zone is tier 3 (outfits, trader stock), commanders and machine
+; gunners (tier_bonus) and the lair backpack carry T4 guns.
+; Landing points: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
+; Group names start with yan_: encounter statuses of all zones share one table in the save.
+
+[zone]
+name = yantar
+tier = 3
+
+[hideout]
+smart  = yan_smart_terrain_6_4      ; Scientists' camp
+; hideout center = the camp campfire nearest to the smart centre (no center/anchor key): start spot,
+; workbench and trader around it; the portal - under the open sky 10-25 m away (zch_portal).
+trader = zch_hideout_trader_yan     ; story_id of the Yantar trader (mod_system_zch.ltx)
+trader_squad = zch_hideout_trader_yan_squad
+workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
+trader_point = auto                ; the trader stands here (zch_hideout keeps him); auto - 2.5 m from the campfire
+; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
+
+[encounters]
+yan_lowland
+yan_swamp_camp
+yan_hilltop
+yan_transformer
+yan_hangar
+yan_factory
+yan_lair_zombies
+yan_lair_psysuckers
+
+[yan_lowland]
+smart      = yan_smart_terrain_3_6          ; Artefact lowland
+difficulty = 3
+radius     = 60
+faction    = killer
+descr      = st_zch_enc_yan_lowland_descr
+entries    = auto
+npc_1      = assault, experienced
+npc_2      = assault, experienced
+npc_3      = assault, experienced
+npc_4      = shotgun, experienced
+npc_5      = sniper, experienced
+npc_6      = commander, professional
+
+[yan_swamp_camp]
+smart      = yan_smart_terrain_6_2          ; Camp beyond the swamp
+difficulty = 3
+radius     = 60
+faction    = killer
+descr      = st_zch_enc_yan_swamp_camp_descr
+entries    = auto
+npc_1      = assault, professional
+npc_2      = assault, experienced
+npc_3      = assault, experienced
+npc_4      = shotgun, professional
+npc_5      = mg, experienced
+npc_6      = commander, professional
+
+[yan_hilltop]
+smart      = yan_smart_terrain_4_4          ; Hilltop
+difficulty = 4
+radius     = 70
+faction    = killer
+descr      = st_zch_enc_yan_hilltop_descr
+entries    = auto
+npc_1      = assault, professional
+npc_2      = assault, professional
+npc_3      = assault, professional
+npc_4      = assault, experienced
+npc_5      = sniper, professional
+npc_6      = sniper, experienced
+npc_7      = mg, professional
+npc_8      = commander, veteran
+
+[yan_transformer]
+smart      = yan_smart_terrain_4_5          ; Transformer booth
+difficulty = 3
+radius     = 60
+faction    = monolith
+descr      = st_zch_enc_yan_transformer_descr
+entries    = auto
+npc_1      = assault, professional
+npc_2      = assault, experienced
+npc_3      = assault, experienced
+npc_4      = shotgun, experienced
+npc_5      = mg, experienced
+npc_6      = commander, professional
+
+[yan_hangar]
+smart      = yan_smart_terrain_3_4          ; Hangar
+difficulty = 4
+radius     = 70
+faction    = monolith
+descr      = st_zch_enc_yan_hangar_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, professional
+npc_3      = assault, professional
+npc_4      = assault, professional
+npc_5      = shotgun, professional
+npc_6      = sniper, professional
+npc_7      = mg, professional
+npc_8      = commander, veteran
+
+[yan_factory]
+smart      = yan_smart_terrain_2_5          ; Factory checkpoint
+difficulty = 5
+radius     = 90
+faction    = monolith
+descr      = st_zch_enc_yan_factory_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, veteran
+npc_4      = assault, professional
+npc_5      = assault, professional
+npc_6      = assault, professional
+npc_7      = shotgun, veteran
+npc_8      = mg, veteran
+npc_9      = sniper, veteran
+npc_10     = commander, master
+
+[yan_lair_zombies]
+smart      = yan_smart_terrain_zombi_spawn  ; Pipe exit
+difficulty = 4
+radius     = 70
+type       = monsters
+descr      = st_zch_enc_yan_lair_zombies_descr
+entries    = auto
+wave_1     = zombie_normal:5
+wave_2     = zombie_normal:3, zombie_strong:2
+wave_3     = zombie_strong:2, m_controller_normal:2
+
+[yan_lair_psysuckers]
+smart      = yan_smart_terrain_5_3          ; Island on the swamp
+difficulty = 4
+radius     = 70
+type       = monsters
+descr      = st_zch_enc_yan_lair_psysuckers_descr
+entries    = auto
+wave_1     = bloodsucker_normal:2, psysucker_weak:1
+wave_2     = psysucker_normal:3
+wave_3     = psysucker_normal:1, psysucker_strong:2

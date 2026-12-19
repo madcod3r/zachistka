@@ -519,6 +519,33 @@
 	<string id="st_zch_zone_rostok">
 		<text>Wild Territory</text>
 	</string>
+	<string id="st_zch_enc_yan_lowland_descr">
+		<text>Mercenaries collect artefacts in the lowland. A sniper covers the collectors, all of them experienced.</text>
+	</string>
+	<string id="st_zch_enc_yan_swamp_camp_descr">
+		<text>Mercenaries with a machine gun hold the camp beyond the swamp. The approach through the water is wide open.</text>
+	</string>
+	<string id="st_zch_enc_yan_hilltop_descr">
+		<text>Professional mercenaries hold the hilltop: two snipers, a machine gun and a veteran commander.</text>
+	</string>
+	<string id="st_zch_enc_yan_transformer_descr">
+		<text>The transformer booth is Monolith's forward post. The fanatics never retreat.</text>
+	</string>
+	<string id="st_zch_enc_yan_hangar_descr">
+		<text>A Monolith squad holds the factory hangar: a veteran, a sniper and a machine gun. A fight among the workshops.</text>
+	</string>
+	<string id="st_zch_enc_yan_factory_descr">
+		<text>The Yantar factory checkpoint is Monolith's stronghold. Veterans, a sniper, a machine gun and a master commander. The main fight of the zone.</text>
+	</string>
+	<string id="st_zch_enc_yan_lair_zombies_descr">
+		<text>Zombies crawl out of the pipe, wave after wave. Two controllers drive them - they come last.</text>
+	</string>
+	<string id="st_zch_enc_yan_lair_psysuckers_descr">
+		<text>Bloodsuckers and psysuckers hunt on the island in the swamp. Psysuckers strike the mind and send phantoms.</text>
+	</string>
+	<string id="st_zch_zone_yantar">
+		<text>Yantar</text>
+	</string>
 	<string id="st_zch_relocate_title">
 		<text>Zachistka: relocation</text>
 	</string>

@@ -519,6 +519,33 @@
 	<string id="st_zch_zone_rostok">
 		<text>Дикая территория</text>
 	</string>
+	<string id="st_zch_enc_yan_lowland_descr">
+		<text>Наёмники собирают артефакты в низине. Снайпер прикрывает сборщиков, все опытные.</text>
+	</string>
+	<string id="st_zch_enc_yan_swamp_camp_descr">
+		<text>На стоянке за болотом засели наёмники с пулемётом. Подход через воду — как на ладони.</text>
+	</string>
+	<string id="st_zch_enc_yan_hilltop_descr">
+		<text>Вершину холма держат наёмники-профессионалы: два снайпера, пулемёт и ветеран-командир.</text>
+	</string>
+	<string id="st_zch_enc_yan_transformer_descr">
+		<text>У трансформаторной будки — передовой пост Монолита. Фанатики не отступают.</text>
+	</string>
+	<string id="st_zch_enc_yan_hangar_descr">
+		<text>В ангаре завода стоит отряд Монолита: ветеран, снайпер и пулемёт. Бой среди цехов.</text>
+	</string>
+	<string id="st_zch_enc_yan_factory_descr">
+		<text>Проходная завода «Янтарь» — оплот Монолита. Ветераны, снайпер, пулемёт и мастер-командир. Главный бой зоны.</text>
+	</string>
+	<string id="st_zch_enc_yan_lair_zombies_descr">
+		<text>Из трубы лезут зомби, волна за волной. Ими управляют два контролёра — они придут последними.</text>
+	</string>
+	<string id="st_zch_enc_yan_lair_psysuckers_descr">
+		<text>На острове посреди болота охотятся кровососы и психососы. Психососы бьют по разуму и наводят фантомов.</text>
+	</string>
+	<string id="st_zch_zone_yantar">
+		<text>Янтарь</text>
+	</string>
 	<string id="st_zch_relocate_title">
 		<text>Зачистка: переезд</text>
 	</string>
