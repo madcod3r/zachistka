@@ -627,6 +627,33 @@
 	<string id="st_zch_zone_radar">
 		<text>Radar</text>
 	</string>
+	<string id="st_zch_enc_pri_grocery_descr">
+		<text>The Sin holds the grocery: fanatics in heavy armor, a machine gun and an expert commander.</text>
+	</string>
+	<string id="st_zch_enc_pri_port_descr">
+		<text>A Sin squad holds the river port: veterans, a sniper, a machine gun. Positions by the water.</text>
+	</string>
+	<string id="st_zch_enc_pri_dorm_descr">
+		<text>The Sin took the dormitory. A fight through floors and corridors - shotguns and a machine gun.</text>
+	</string>
+	<string id="st_zch_enc_pri_school_descr">
+		<text>Monolith holds the school with two snipers in the windows. An expert commander.</text>
+	</string>
+	<string id="st_zch_enc_pri_kbo_descr">
+		<text>KBO Yubileyny is a Monolith stronghold on the way to the centre. Veterans, a machine gun, a sniper and a master commander.</text>
+	</string>
+	<string id="st_zch_enc_pri_cinema_descr">
+		<text>The Prometheus cinema is Monolith's last stronghold. Twelve fighters, two masters, two machine guns and a legendary commander. The main fight of the zone.</text>
+	</string>
+	<string id="st_zch_enc_pri_lair_chimeras_descr">
+		<text>The hospital is a chimera lair. Narrow corridors, chimeras leap from the dark. The last wave brings three strong ones.</text>
+	</string>
+	<string id="st_zch_enc_pri_lair_poltergeists_descr">
+		<text>Poltergeists in the kindergarten: they hurl furniture and set things on fire. The last wave brings black and fire ones.</text>
+	</string>
+	<string id="st_zch_zone_pripyat">
+		<text>Pripyat</text>
+	</string>
 	<string id="st_zch_relocate_title">
 		<text>Zachistka: relocation</text>
 	</string>

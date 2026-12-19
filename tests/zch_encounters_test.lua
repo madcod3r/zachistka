@@ -94,7 +94,9 @@ for _, n in ipairs({ "esc_smart_terrain_7_11", "esc_smart_terrain_5_9", "esc_sma
 	"red_smart_terrain_3_2", "red_smart_terrain_3_1", "red_smart_terrain_4_2", "red_smart_terrain_6_6", "red_smart_terrain_5_5",
 	"red_bridge_bandit_smart_skirmish", "red_smart_terrain_bridge", "red_smart_terrain_4_5", "red_smart_terrain_monsters_3",
 	"rad_valley", "rad_entrance", "rad_prip_road", "rad_freedom_vs_duty", "rad_antenna_patrol", "rad_antenna_camper",
-	"rad_antenna_monolith", "rad_zombied1", "rad_rusty_forest_center" }) do
+	"rad_antenna_monolith", "rad_zombied1", "rad_rusty_forest_center",
+	"pri_a16", "pri_a21_smart_terrain", "pri_b36_smart_terrain", "pri_b35_mercs", "pri_b301", "pri_b306", "pri_sim_1",
+	"pri_a17", "pri_a25_smart_terrain" }) do
 	smarts[n] = { id = 1, position = vector():set(0, 0, 0) }
 end
 SIMBOARD = { smarts_by_names = smarts }
@@ -207,11 +209,11 @@ assert(E.roll("never_seen") == 0)
 E.ZONES_LTX = REAL_ZONES; E.ENCOUNTERS_LTX = "zch\\encounters_escape.ltx"; E.reset_cache()
 local zs = E.zones()
 assert(#zs >= 4 and zs[1].name == "cordon" and zs[2].name == "garbage" and zs[3].name == "agroprom"
-	and zs[4].name == "darkvalley" and zs[5].name == "bar" and zs[6].name == "rostok" and zs[7].name == "yantar" and zs[8].name == "military" and zs[9].name == "red_forest" and zs[10].name == "radar" and #zs == 10, "zones in order")
+	and zs[4].name == "darkvalley" and zs[5].name == "bar" and zs[6].name == "rostok" and zs[7].name == "yantar" and zs[8].name == "military" and zs[9].name == "red_forest" and zs[10].name == "radar" and zs[11].name == "pripyat" and #zs == 11, "zones in order")
 assert(E.current_zone() == "cordon" and E.next_zone() == "garbage" and E.zone_tier() == 1)
 assert(E.get("atp") and not E.get("gar_flea"), "cordon data first")
 gs.zch.hideout = { workbench_done = true }; gs.zch.hideout_portal = { x = 1 }
-local ok2, err2 = E.set_zone("pripyat"); assert(not ok2 and err2 == "unknown zone")
+local ok2, err2 = E.set_zone("no_such_zone"); assert(not ok2 and err2 == "unknown zone")
 assert(E.set_zone("garbage") and gs.zch.zone == "garbage" and log_has("zone: cordon -> garbage"))
 assert(gs.zch.hideout == nil and gs.zch.hideout_portal == nil, "new zone - new hideout")
 assert(gs.zch.past_hideouts.cordon.hideout.workbench_done, "cordon hideout archived")
@@ -228,10 +230,10 @@ for _, e in ipairs(E.errors()) do assert(not e:find("gar_"), e) end
 assert(not E.get("atp"), "cordon encounters are not in the garbage zone")
 assert(E.set_zone("garbage"), "same zone - nothing to do")
 -- зона 3 (этап 5): Агропром — T2, хайдаут у костра Завода, военные и бандиты, снорки и кровососы
-assert(E.zone_tier_of("agroprom") == 2 and E.zone_tier_of("pripyat") == nil)
+assert(E.zone_tier_of("agroprom") == 2 and E.zone_tier_of("no_such_zone") == nil)
 local ag = E.groups_of("agroprom")
 assert(#ag == 8 and ag[1] == "agr_boulder", "agroprom groups by [encounters]")
-assert(#E.groups_of("pripyat") == 0)
+assert(#E.groups_of("no_such_zone") == 0)
 local ah = E.hideout_of("agroprom")
 assert(ah.smart == "agr_smart_terrain_4_4" and ah.trader == "zch_hideout_trader_agr" and ah.anchor == nil and ah.center == nil)
 -- статус энкаунтера другой зоны: set_status его не знает, write_status пишет
@@ -334,7 +336,7 @@ assert(E.zone_tier_of("radar") == 5)
 local rh = E.hideout_of("radar")
 assert(rh.smart == "rad_valley" and rh.anchor == "smart" and rh.trader == "zch_hideout_trader_rad"
 	and rh.trader_squad == "zch_hideout_trader_rad_squad")
-assert(E.set_zone("radar") and E.zone_name() == "radar" and E.zone_tier() == 5 and E.next_zone() == nil)
+assert(E.set_zone("radar") and E.zone_name() == "radar" and E.zone_tier() == 5 and E.next_zone() == "pripyat")
 local rds, rdl = 0, 0
 for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^rad_"), "radar groups are prefixed: " .. enc.group)
@@ -342,6 +344,20 @@ for _, enc in ipairs(E.list()) do
 end
 assert(rds == 6 and rdl == 2, "6 squads + 2 lairs, got " .. rds .. "+" .. rdl)
 for _, e in ipairs(E.errors()) do assert(not e:find("rad_"), e) end
+-- зона 11 (этап 5, последняя): Припять — T5, хайдаут у костра Прачечной, Грех и Монолит
+assert(E.zone_tier_of("pripyat") == 5)
+local ph = E.hideout_of("pripyat")
+assert(ph.smart == "pri_a16" and ph.anchor == nil and ph.trader == "zch_hideout_trader_pri"
+	and ph.trader_squad == "zch_hideout_trader_pri_squad")
+assert(E.set_zone("pripyat") and E.zone_name() == "pripyat" and E.zone_tier() == 5 and E.next_zone() == nil)
+local pps, ppl = 0, 0
+for _, enc in ipairs(E.list()) do
+	assert(enc.group:find("^pri_"), "pripyat groups are prefixed: " .. enc.group)
+	if E.is_lair(enc) then ppl = ppl + 1 else pps = pps + 1; assert(enc.faction == "greh" or enc.faction == "monolith") end
+end
+assert(pps == 6 and ppl == 2, "6 squads + 2 lairs, got " .. pps .. "+" .. ppl)
+for _, e in ipairs(E.errors()) do assert(not e:find("pri_"), e) end
+assert(E.undo_zone("radar") and E.current_zone() == "radar")
 assert(E.undo_zone("red_forest") and E.current_zone() == "red_forest")
 assert(E.undo_zone("military") and E.current_zone() == "military")
 assert(E.undo_zone("yantar") and E.current_zone() == "yantar")

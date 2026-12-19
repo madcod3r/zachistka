@@ -1,0 +1,152 @@
+; Zachistka (zch): Pripyat encounters (stage 5, zone 11 - the last one; author decisions 2026-12-20): hideout
+; at the laundry, 6 squads (the Sin in the grocery and the outskirts 4 stars; Monolith in the centre 4-5
+; stars, the Prometheus cinema is the final fight) + 2 mutant lairs (chimeras in the hospital, poltergeists
+; in the kindergarten). Keys - see encounters_escape.ltx. Zone tier 5: commanders and MGs carry T5 guns.
+; The end of the run after Pripyat is stage 6.
+; Landing points: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
+; Group names start with pri_: encounter statuses of all zones share one table in the save.
+
+[zone]
+name = pripyat
+tier = 5
+
+[hideout]
+smart  = pri_a16                    ; Laundry
+; hideout center = the campfire nearest to the smart centre (no center/anchor key): start spot, workbench and
+; trader around it; the portal - under the open sky 10-25 m away (zch_portal).
+trader = zch_hideout_trader_pri     ; story_id of the Pripyat trader (mod_system_zch.ltx)
+trader_squad = zch_hideout_trader_pri_squad
+workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
+trader_point = auto                ; the trader stands here (zch_hideout keeps him); auto - 2.5 m from the campfire
+; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
+
+[encounters]
+pri_grocery
+pri_port
+pri_dorm
+pri_school
+pri_kbo
+pri_cinema
+pri_lair_chimeras
+pri_lair_poltergeists
+
+[pri_grocery]
+smart      = pri_a21_smart_terrain          ; Grocery
+difficulty = 4
+radius     = 60
+faction    = greh
+descr      = st_zch_enc_pri_grocery_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, professional
+npc_4      = shotgun, veteran
+npc_5      = sniper, professional
+npc_6      = mg, professional
+npc_7      = commander, expert
+
+[pri_port]
+smart      = pri_b36_smart_terrain          ; River port
+difficulty = 4
+radius     = 70
+faction    = greh
+descr      = st_zch_enc_pri_port_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, veteran
+npc_4      = assault, professional
+npc_5      = shotgun, veteran
+npc_6      = sniper, veteran
+npc_7      = mg, veteran
+npc_8      = commander, expert
+
+[pri_dorm]
+smart      = pri_b35_mercs                  ; Dormitory
+difficulty = 4
+radius     = 60
+faction    = greh
+descr      = st_zch_enc_pri_dorm_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, professional
+npc_4      = shotgun, veteran
+npc_5      = shotgun, professional
+npc_6      = mg, veteran
+npc_7      = commander, expert
+
+[pri_school]
+smart      = pri_b301                       ; School
+difficulty = 4
+radius     = 70
+faction    = monolith
+descr      = st_zch_enc_pri_school_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, veteran
+npc_4      = assault, professional
+npc_5      = sniper, veteran
+npc_6      = sniper, veteran
+npc_7      = mg, veteran
+npc_8      = commander, expert
+
+[pri_kbo]
+smart      = pri_b306                       ; KBO "Yubileyny"
+difficulty = 5
+radius     = 80
+faction    = monolith
+descr      = st_zch_enc_pri_kbo_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, veteran
+npc_4      = assault, veteran
+npc_5      = assault, professional
+npc_6      = shotgun, veteran
+npc_7      = sniper, veteran
+npc_8      = mg, veteran
+npc_9      = commander, master
+
+[pri_cinema]
+smart      = pri_sim_1                      ; Prometheus cinema
+difficulty = 5
+radius     = 100
+faction    = monolith
+descr      = st_zch_enc_pri_cinema_descr
+entries    = auto
+npc_1      = assault, master
+npc_2      = assault, master
+npc_3      = assault, veteran
+npc_4      = assault, veteran
+npc_5      = assault, veteran
+npc_6      = assault, veteran
+npc_7      = shotgun, veteran
+npc_8      = shotgun, veteran
+npc_9      = mg, veteran
+npc_10     = mg, veteran
+npc_11     = sniper, veteran
+npc_12     = commander, legend
+
+[pri_lair_chimeras]
+smart      = pri_a17                        ; Hospital
+difficulty = 5
+radius     = 80
+type       = monsters
+descr      = st_zch_enc_pri_lair_chimeras_descr
+entries    = auto
+wave_1     = chimera_normal:2
+wave_2     = chimera_strong:2
+wave_3     = chimera_strong:3
+
+[pri_lair_poltergeists]
+smart      = pri_a25_smart_terrain          ; Kindergarten
+difficulty = 4
+radius     = 70
+type       = monsters
+descr      = st_zch_enc_pri_lair_poltergeists_descr
+entries    = auto
+wave_1     = m_poltergeist_normal_tele:3
+wave_2     = m_poltergeist_normal_tele:2, m_poltergeist_normal_flame:2
+wave_3     = m_poltergeist_normal_black:2, m_poltergeist_normal_flame:2
