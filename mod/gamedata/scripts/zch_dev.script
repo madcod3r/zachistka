@@ -92,13 +92,22 @@ function act(name)
 end
 
 local function on_key_press(dik)
-	if dik ~= KEY or not zch_main.is_active() then
+	if dik ~= (DIK_keys and DIK_keys.DIK_F8) then
+		return
+	end
+	if not zch_main.is_active() then
+		zch_main.log("dev: F8 ignored - the mode is off in this game")
 		return
 	end
 	if not (db.actor and db.actor:alive()) then
 		return
 	end
-	zch_dev_ui.open()
+	zch_main.log("dev: F8 - opening the test menu")
+	local ok, err = pcall(function() zch_dev_ui.open() end)
+	if not ok then
+		zch_main.log("! dev: menu failed: %s", tostring(err))
+		actor_menu.set_msg(1, "zch dev menu: " .. tostring(err), 8)
+	end
 end
 
 function on_game_start()

@@ -455,7 +455,10 @@ end
 
 function subcommands.ui()
 	CreateTimeEvent("zch_debug", "open_ui", 0, function()
-		zch_ui.open()
+		local ok, err = pcall(function() zch_ui.open() end)
+		if not ok then
+			zch_main.log("! ui: window failed: %s", tostring(err))
+		end
 		return true
 	end)
 	return "zch ui := close this menu, the window opens"
