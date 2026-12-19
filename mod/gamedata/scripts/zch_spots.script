@@ -155,6 +155,37 @@ local ENTRIES_PER_ENCOUNTER = 3
 local EYE_HEIGHT = 1.6
 local TARGET_HEIGHT = 1.2
 local NO_VERTEX = 4294967295
+local LEVEL_CHANGER_MIN_DIST = 60     -- м: у перехода на другой уровень — край карты с невидимой стеной
+                                      -- (прогон 2026-12-19, логово кабанов: к порталу не пройти)
+local MAX_OBJECT_ID = 65534
+
+-- Позиции переходов на другие уровни (текущий уровень), один раз за сессию на уровень.
+local changers_cache = {}
+local function level_changers()
+	local lvl = level.name()
+	if changers_cache[lvl] then
+		return changers_cache[lvl]
+	end
+	local out, sim, gg = {}, alife(), game_graph()
+	for id = 1, MAX_OBJECT_ID do
+		local se = sim:object(id)
+		if se and (se:clsid() == clsid.level_changer_s or se:clsid() == clsid.level_changer)
+			and sim:level_name(gg:vertex(se.m_game_vertex_id):level_id()) == lvl then
+			out[#out + 1] = se.position
+		end
+	end
+	changers_cache[lvl] = out
+	return out
+end
+
+function near_level_changer(p, changers)
+	for _, lc in ipairs(changers) do
+		if p:distance_to(lc) < LEVEL_CHANGER_MIN_DIST then
+			return true
+		end
+	end
+	return false
+end
 
 -- Закрыта ли точка от центра смарта статической геометрией (стены, рельеф).
 local function covered(from, to)
@@ -181,6 +212,8 @@ end
 -- Кандидаты вокруг центра: { pos, lvid, angle, radius, covered, score }.
 function candidates(center)
 	local out = {}
+	local ok, changers = pcall(level_changers)
+	changers = ok and changers or {}
 	for _, r in ipairs(RADII) do
 		for k = 0, DIRECTIONS - 1 do
 			local ang = 360 * k / DIRECTIONS
@@ -190,7 +223,8 @@ function candidates(center)
 			if lvid and lvid < NO_VERTEX then
 				local p = level.vertex_position(lvid)
 				local snap = math.sqrt((p.x - want.x) ^ 2 + (p.z - want.z) ^ 2)
-				if snap <= MAX_SNAP_DIST and math.abs(p.y - center.y) <= MAX_HEIGHT_DIFF then
+				if snap <= MAX_SNAP_DIST and math.abs(p.y - center.y) <= MAX_HEIGHT_DIFF
+					and not near_level_changer(p, changers) then
 					local c = covered(p, center)
 					out[#out + 1] = { pos = p, lvid = lvid, angle = ang, radius = r, covered = c,
 						score = (c and 100 or 0) - math.abs(r - PREFERRED_RADIUS) / 10 }
@@ -232,7 +266,7 @@ end
 
 -- Точки высадки вокруг смарта (entries = auto, zch_encounters.ensure_entries): как auto_entries, но без
 -- записи в файл. Только для смарта текущего уровня. -> {{ x, y, z, yaw, lvid, gvid, level }}
-function auto_points(smart_name)
+function auto_points(smart_name, nearest)
 	local smart = SIMBOARD.smarts_by_names[smart_name]
 	if not smart then
 		return {}
@@ -244,7 +278,15 @@ function auto_points(smart_name)
 	end
 	local center = smart.position
 	local out = {}
-	for _, c in ipairs(pick_spread(candidates(center), ENTRIES_PER_ENCOUNTER)) do
+	local list = candidates(center)
+	if nearest then   -- логово: ближнее кольцо (бой у логова, к порталу недалеко)
+		table.sort(list, function(a, b)
+			if a.radius ~= b.radius then return a.radius < b.radius end
+			if a.score ~= b.score then return a.score > b.score end
+			return a.angle < b.angle
+		end)
+	end
+	for _, c in ipairs(pick_spread(list, ENTRIES_PER_ENCOUNTER)) do
 		out[#out + 1] = { x = c.pos.x, y = c.pos.y, z = c.pos.z, yaw = yaw_towards(c.pos, center),
 			lvid = c.lvid, gvid = smart.m_game_vertex_id, level = current }
 	end

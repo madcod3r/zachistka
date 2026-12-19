@@ -243,7 +243,7 @@ function skip_waves(f)
 	return true
 end
 
--- Мутанты в сети «знают», где игрок (как xr_effects.make_actor_visible_to_squad): бегут прямо к нему,
+-- Мутанты в сети «знают», где игрок, и не паникуют (как xr_effects.make_actor_visible_to_squad): бегут прямо к нему,
 -- а не бродят за целью отряда (прогон 2026-12-19: вторая волна шла почти минуту). -> скольким показан
 function reveal_actor(f)
 	local n = 0
@@ -251,6 +251,9 @@ function reveal_actor(f)
 		local obj = rec.alive and level.object_by_id(id)
 		if obj and obj:alive() then
 			obj:make_object_visible_somewhen(db.actor)
+			if obj.set_custom_panic_threshold then   -- без паники: плоти не убегают (прогон 2026-12-19)
+				obj:set_custom_panic_threshold(0)
+			end
 			n = n + 1
 		end
 	end

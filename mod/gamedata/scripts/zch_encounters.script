@@ -490,7 +490,7 @@ function ensure_entries(enc)
 	if not enc.auto_entries then
 		return false
 	end
-	local ok, points = pcall(zch_spots.auto_points, enc.smart)
+	local ok, points = pcall(zch_spots.auto_points, enc.smart, is_lair(enc))
 	if not ok then
 		zch_main.log("! encounters: %s auto entries: %s", enc.group, tostring(points))
 		return false
