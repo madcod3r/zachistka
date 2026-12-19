@@ -192,3 +192,13 @@
 <zch_lair_stash_spot_mini width="10" height="10" stretch="1" alignment="c">
 	<texture>ui_inGame2_PDA_icon_secret</texture>
 </zch_lair_stash_spot_mini>
+<zch_relocate_location hint="st_zch_relocate_hint">
+	<level_map spot="zch_relocate_spot"/>
+	<mini_map spot="zch_relocate_spot_mini"/>
+</zch_relocate_location>
+<zch_relocate_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_relocate</texture>
+</zch_relocate_spot>
+<zch_relocate_spot_mini width="14" height="14" stretch="1" alignment="c">
+	<texture>ui_zch_relocate</texture>
+</zch_relocate_spot_mini>

@@ -1,0 +1,79 @@
+--[[
+	Зачистка (zch) — окно тестовых шорткатов (F8), действия — zch_dev.
+
+	Отдельный модуль без on_game_start: грузится только при первом открытии окна. Модули с UI-классами
+	нельзя загружать при старте игры — это роняло загрузку сейва (2026-12-18).
+]]
+
+local XML_FILE = "zch_dev.xml"
+local ROW_STEP = 34
+
+GUI = nil
+
+class "UIDev" (CUIScriptWnd)
+
+function UIDev:__init() super()
+	self:InitControls()
+end
+
+function UIDev:__finalize()
+end
+
+function UIDev:InitControls()
+	self:SetWndRect(Frect():set(0, 0, 1024, 768))
+	local xml = CScriptXmlInit()
+	xml:ParseFile(XML_FILE)
+	xml:InitStatic("background", self)
+	xml:InitStatic("title", self)
+	self.info = xml:InitStatic("info", self)
+	for i, name in ipairs(zch_dev.ACTIONS) do
+		local btn = xml:Init3tButton("row", self)
+		local pos = btn:GetWndPos()
+		btn:SetWndPos(vector2():set(pos.x, pos.y + (i - 1) * ROW_STEP))
+		btn:TextControl():SetText(game.translate_string("st_zch_dev_" .. name))
+		self:Register(btn, "act_" .. name)
+		self:AddCallback("act_" .. name, ui_events.BUTTON_CLICKED, function() self:Act(name) end, self)
+	end
+	self:Register(xml:Init3tButton("btn_close", self), "btn_close")
+	self:AddCallback("btn_close", ui_events.BUTTON_CLICKED, self.Close, self)
+end
+
+function UIDev:SetInfo(message)
+	self.info:TextControl():SetText(string.format("%s\\n%s: %s, %s %s", message or game.translate_string("st_zch_dev_hint"),
+		game.translate_string("st_zch_dev_zone"), zch_relocate.zone_title(zch_encounters.current_zone()),
+		db.actor:money(), "RU"))
+end
+
+function UIDev:Act(name)
+	local message, closes = zch_dev.act(name)
+	if closes then
+		self:Close()
+		return
+	end
+	self:SetInfo(message)
+end
+
+function UIDev:Close()
+	if self:IsShown() then
+		self:HideDialog()
+	end
+end
+
+function UIDev:OnKeyboard(dik, keyboard_action)
+	local res = CUIScriptWnd.OnKeyboard(self, dik, keyboard_action)
+	if res == false and keyboard_action == ui_events.WINDOW_KEY_PRESSED
+		and (dik == DIK_keys.DIK_ESCAPE or dik == zch_dev.KEY) then
+		self:Close()
+	end
+	return res
+end
+
+function open()
+	if not GUI then
+		GUI = UIDev()
+	end
+	GUI:SetInfo()
+	if not GUI:IsShown() then
+		GUI:ShowDialog(true)
+	end
+end

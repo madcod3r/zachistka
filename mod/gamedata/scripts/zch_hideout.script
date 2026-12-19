@@ -64,13 +64,41 @@ end
 
 ---------------------------------------------------------------- ящики
 
+-- Ящики прошлой зоны (переезд, шаг 4.3): перенести к костру нового хайдаута. Они на другом уровне,
+-- то есть вне сети, поэтому переносятся сразу. Пропавшие (удалены) — пропускаются.
+local function bring_incoming(c, gvid, boxes, used)
+	local incoming = hs().incoming
+	if not incoming then
+		return
+	end
+	local left = {}
+	for _, id in ipairs(incoming) do
+		if zch_stash.is_box(id) then
+			local p = first_point(c, gvid, BOX_RADIUS, BOX_ANGLES, used)
+			local res = p and zch_stash.move(id, p)
+			zch_main.log("hideout: box %s from the last zone: %s", id, tostring(res or "no place"))
+			if res == "moved" or res == "queued" then
+				boxes[#boxes + 1] = id
+			else
+				left[#left + 1] = id     -- не перенесён: попробовать снова на следующей проверке
+			end
+		end
+	end
+	hs().incoming = #left > 0 and left or nil
+end
+
 local function place_boxes(h, c, gvid)
 	local want = math.floor(h.boxes or 0)
 	local boxes = hs().boxes or {}
+	local used = {}
+	bring_incoming(c, gvid, boxes, used)
+	hs().boxes = boxes
+	if hs().incoming then
+		return false
+	end
 	if #boxes >= want then
 		return true
 	end
-	local used = {}
 	for i = #boxes + 1, want do
 		local p = first_point(c, gvid, BOX_RADIUS, BOX_ANGLES, used)
 		local id = p and zch_stash.create_box(p, BOX_SECTION)

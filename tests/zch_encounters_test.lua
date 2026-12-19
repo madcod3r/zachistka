@@ -187,4 +187,11 @@ assert(squads == 6 and lairs == 2, "6 squads + 2 lairs, got " .. squads .. "+" .
 for _, e in ipairs(E.errors()) do assert(not e:find("gar_"), e) end
 assert(not E.get("atp"), "cordon encounters are not in the garbage zone")
 assert(E.set_zone("garbage"), "same zone - nothing to do")
+-- откат сорвавшегося переезда: зона и хайдаут — как были
+assert(E.undo_zone("cordon") and E.current_zone() == "cordon" and gs.zch.hideout.boxes_done and E.get("atp"))
+assert(not E.undo_zone("cordon"), "nothing archived any more")
+-- переезд с ящиками: id едут в incoming новой зоны, после прибытия архив их не числит
+gs.zch.hideout = { boxes = { 7, 8 } }
+assert(E.set_zone("garbage") and gs.zch.hideout.incoming[1] == 7 and gs.zch.hideout.incoming[2] == 8)
+E.forget_past_boxes("cordon"); assert(gs.zch.past_hideouts.cordon.hideout.boxes == nil)
 print("ALL OK")

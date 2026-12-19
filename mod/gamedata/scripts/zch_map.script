@@ -193,6 +193,7 @@ end
 -- Энкаунтер текущего меню: движок зовёт обёртку для каждой метки под курсором, последний id в pda —
 -- не обязательно наш (костёр рядом), поэтому клик берёт энкаунтер отсюда.
 local menu_enc, menu_time = nil, -1
+local menu_exit = false           -- меню открыто на метке выхода из зоны (zch_relocate)
 
 -- Меню-пустышка: пункты других модов уходят в никуда (любой метод — пустая функция).
 local NOOP = function() end
@@ -202,14 +203,28 @@ EMPTY_MENU = setmetatable({}, { __index = function() return NOOP end })
 function fill_menu(property_ui, id)
 	local now = time_global()
 	if now - menu_time > MENU_SESSION_MS then
-		menu_enc = nil
+		menu_enc, menu_exit = nil, false
 	end
 	menu_time = now
-	menu_enc = encounter_at(id) or menu_enc
+	-- метка выхода из зоны (шаг 4.2) липкая, как menu_enc: движок зовёт обёртку и для соседних меток
+	-- (костёр в 4 м от ящика), пустое меню после RemoveAll роняет игру
+	if zch_relocate.is_exit(id) then
+		menu_enc, menu_exit = nil, true
+	elseif encounter_at(id) then
+		menu_enc, menu_exit = encounter_at(id), false
+	end
 	pcall(property_ui.RemoveAll, property_ui)
-	if menu_enc then
+	if menu_exit then
+		-- переезд + пояснение (всегда две строки, см. add_items)
+		property_ui:AddItem(relocate_label())
+		property_ui:AddItem(text("st_zch_relocate_note"))
+	elseif menu_enc then
 		add_items(property_ui, menu_enc)
 	end
+end
+
+function relocate_label()
+	return string.format(text("st_zch_relocate_go"), zch_relocate.zone_title(zch_encounters.next_zone()))
 end
 
 -- Меню правого клика: в режиме — только наш пункт, вне режима — оригинал (рассылка всем модам).
@@ -230,6 +245,17 @@ local function patch_menu()
 end
 
 local function on_property_clicked(property_ui, id, level_name, prop)
+	if zch_main.is_active() and menu_exit and prop == relocate_label() then
+		menu_exit = false
+		local err = zch_relocate.start()
+		if err then
+			zch_main.log("! map: relocate: %s", err)
+			actor_menu.set_msg(1, err, MSG_SEC)
+			return
+		end
+		zch_ui.close_pda()
+		return
+	end
 	local enc = zch_main.is_active() and (encounter_at(id) or menu_enc)
 	if not enc then
 		return

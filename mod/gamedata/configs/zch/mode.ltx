@@ -19,3 +19,10 @@ keep  = device_pda, device_torch, wpn_knife, itm_backpack
 ; Portal effect (particles.xr). Vanilla anomaly2\teleport_idle is barely visible in GAMMA (air distortion only).
 ; Try others in game: "zch portal fx 1|2|3" (anomaly_teleport, anomaly_spatial_bubble_idle, teleport_idle).
 particles = anomaly2\anomaly_teleport
+
+[dev]
+; Test shortcuts menu (F8, zch_dev): "Garbage test" gives this kit on top of the inventory (not a balance
+; number of the mode, only for testing the second zone without clearing the whole Cordon).
+garbage_kit   = wpn_ak74, ammo_5.45x39_fmj:6, medkit:5, bandage:5, stalker_outfit, helm_hardhat, toolkit_p:2, sewing_kit_b:2
+garbage_money = 10000
+money_step    = 10000   ; "+money" button

@@ -411,4 +411,76 @@
 	<string id="st_zch_enc_gar_lair_boars_descr">
 		<text>Boars and fleshes graze in the Wolf's corner. The last wave brings the biggest boars of the Garbage.</text>
 	</string>
+	<string id="st_zch_zone_cordon">
+		<text>Cordon</text>
+	</string>
+	<string id="st_zch_zone_garbage">
+		<text>Garbage</text>
+	</string>
+	<string id="st_zch_relocate_title">
+		<text>Zachistka: relocation</text>
+	</string>
+	<string id="st_zch_relocate_opened">
+		<text>The zone is cleared. %s is open: move there from the PDA map (blue arrow at the hideout).</text>
+	</string>
+	<string id="st_zch_relocate_hint_fmt">
+		<text>Zone exit: %s</text>
+	</string>
+	<string id="st_zch_relocate_go">
+		<text>Move to %s</text>
+	</string>
+	<string id="st_zch_relocate_note">
+		<text>The stash and the workbench come with you</text>
+	</string>
+	<string id="st_zch_relocate_done">
+		<text>Welcome to %s. The stash and the workbench are at the new hideout.</text>
+	</string>
+	<string id="st_zch_relocate_last">
+		<text>This is the last zone</text>
+	</string>
+	<string id="st_zch_relocate_locked">
+		<text>Clear every encounter of the zone first</text>
+	</string>
+	<string id="st_zch_relocate_portal">
+		<text>Cancel the open portal first</text>
+	</string>
+	<string id="st_zch_relocate_failed">
+		<text>Relocation failed, see the log</text>
+	</string>
+	<string id="st_zch_dev_title">
+		<text>Zachistka: test shortcuts</text>
+	</string>
+	<string id="st_zch_dev_hint">
+		<text>Test actions. Not for a real run.</text>
+	</string>
+	<string id="st_zch_dev_zone">
+		<text>Zone</text>
+	</string>
+	<string id="st_zch_dev_garbage_test">
+		<text>Garbage test (T2 kit + move)</text>
+	</string>
+	<string id="st_zch_dev_relocate_test">
+		<text>Relocation test (as is)</text>
+	</string>
+	<string id="st_zch_dev_clear_zone">
+		<text>Clear every encounter of the zone</text>
+	</string>
+	<string id="st_zch_dev_kill_fight">
+		<text>Kill the rest of the fight</text>
+	</string>
+	<string id="st_zch_dev_money">
+		<text>+%d RU</text>
+	</string>
+	<string id="st_zch_dev_relocating">
+		<text>Relocating...</text>
+	</string>
+	<string id="st_zch_dev_cleared">
+		<text>Encounters cleared: %d</text>
+	</string>
+	<string id="st_zch_dev_no_fight">
+		<text>No fight now</text>
+	</string>
+	<string id="st_zch_dev_killed">
+		<text>Killed: %d</text>
+	</string>
 </string_table>

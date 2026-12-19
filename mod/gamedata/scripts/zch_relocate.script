@@ -1,0 +1,218 @@
+--[[
+	Зачистка (zch) — открытие следующей зоны и переезд (этап 4, шаги 4.2 и 4.3).
+
+	Когда все энкаунтеры зоны зачищены, на ящике хайдаута появляется метка выхода из зоны (синяя
+	стрелка, zch_relocate_location) и новость «Открыта зона ...». Правый клик по метке на карте КПК —
+	«Переехать: <зона>» (zch_map). Переезд:
+	  1. зона становится текущей (zch_encounters.set_zone): хайдаут прошлой зоны — в архив, его ящики
+	     помечаются для переноса;
+	  2. переход на уровень новой зоны к смарту её хайдаута (zch_travel.change_level);
+	  3. там zch_hideout обустраивает хайдаут: ящики прошлой зоны и станок переносятся к костру (они
+	     на другом уровне, то есть вне сети — переносятся сразу, со всем содержимым), торговец зоны
+	     появляется на своём месте;
+	  4. когда хайдаут готов — игрок переносится к порталу хайдаута, новость и автосейв.
+	Пока идёт бой, открыт портал на энкаунтер или идёт перенос — переезд недоступен.
+	Отладка: start(true) — без проверки «всё зачищено» (меню F8 «Тест переезда», zch relocate force).
+]]
+
+SPOT = "zch_relocate_location"     -- метка выхода из зоны (map_spots_zch.xml)
+local CHECK_MS = 1000
+local ARRIVE_TIMEOUT_SEC = 120      -- столько ждать готовности хайдаута после перехода
+local STUCK_SEC = 25                -- переход не начался (zch_travel снимает блок через 15 с) — откат
+
+local function st()
+	return zch_main.state()
+end
+
+local function text(id)
+	return game.translate_string(id)
+end
+
+-- Название зоны для игрока: st_zch_zone_<имя>.
+function zone_title(zone)
+	return text("st_zch_zone_" .. tostring(zone))
+end
+
+-- Объект, на котором стоит метка выхода: первый ящик хайдаута текущей зоны.
+function exit_object()
+	local boxes = (st().hideout or {}).boxes
+	return boxes and boxes[1] or nil
+end
+
+function is_exit(id)
+	return id ~= nil and id == exit_object() and level.map_has_object_spot(id, SPOT) ~= 0
+end
+
+function is_open()
+	return zch_encounters.next_zone() ~= nil and zch_encounters.all_cleared()
+end
+
+function is_relocating()
+	return st().relocating ~= nil
+end
+
+-- Можно ли переезжать сейчас. Возвращает true или nil и текст для игрока.
+function can_start(force)
+	if not zch_encounters.next_zone() then
+		return nil, text("st_zch_relocate_last")
+	end
+	if not force and not zch_encounters.all_cleared() then
+		return nil, text("st_zch_relocate_locked")
+	end
+	if zch_fight.current() then
+		return nil, text("st_zch_key_fight")
+	end
+	if zch_travel.is_busy() or is_relocating() then
+		return nil, text("st_zch_pda_busy")
+	end
+	local task = zch_task.current()
+	if task and task.stage == "portal" then
+		return nil, text("st_zch_relocate_portal")
+	end
+	return true
+end
+
+local function remove_exit_spot()
+	local id = exit_object()
+	if id and level.map_has_object_spot(id, SPOT) ~= 0 then
+		level.map_remove_object_spot(id, SPOT)
+	end
+end
+
+-- Начать переезд. Возвращает nil или текст ошибки для игрока.
+function start(force)
+	local ok, why = can_start(force)
+	if not ok then
+		return why
+	end
+	local from, to = zch_encounters.current_zone(), zch_encounters.next_zone()
+	local h = zch_encounters.hideout_of(to)
+	local target = h and h.smart and zch_travel.smart_point(h.smart)
+	if not target then
+		zch_main.log("! relocate: hideout smart of %s not found", tostring(to))
+		return text("st_zch_relocate_failed")
+	end
+	remove_exit_spot()
+	-- состояние до перехода: после ChangeLevel скрипты перезагружаются
+	st().relocating = { from = from, to = to, level = target.level, started = time_global() }
+	zch_encounters.set_zone(to)
+	zch_main.log("relocate: %s -> %s (%s)%s", from, to, target.level, force and ", forced" or "")
+	if not zch_travel.change_level(target) then
+		rollback("change_level refused")
+		return text("st_zch_relocate_failed")
+	end
+	return nil
+end
+
+-- Переезд сорвался: зона обратно, хайдаут из архива, флаг снят (метка выхода вернётся сама).
+function rollback(why)
+	local r = st().relocating
+	st().relocating = nil
+	zch_main.log("! relocate: rolled back (%s)", tostring(why))
+	if r and r.from then
+		zch_encounters.undo_zone(r.from)
+	end
+	if db.actor then
+		db.actor:give_game_news(text("st_zch_relocate_title"), text("st_zch_relocate_failed"),
+			"ui_inGame2_PDA_icon_secret", 0, 8000)
+	end
+end
+
+---------------------------------------------------------------- прибытие
+
+local function finish()
+	local r = st().relocating
+	st().relocating = nil
+	zch_main.log("relocate: arrived in %s", tostring(r and r.to))
+	if r and r.from then
+		zch_encounters.forget_past_boxes(r.from)
+	end
+	db.actor:give_game_news(text("st_zch_relocate_title"),
+		string.format(text("st_zch_relocate_done"), zone_title(r and r.to)), "ui_inGame2_PDA_icon_secret", 0, 8000)
+	zch_saves.autosave("relocate")
+end
+
+-- После перехода: ждать, пока хайдаут готов, затем перенести игрока к порталу хайдаута.
+local function check_arrival()
+	local r = st().relocating
+	if not r or zch_travel.is_busy() then
+		return
+	end
+	if level.name() ~= r.level then
+		-- переход так и не случился (ошибка при сохранении и т.п.): не залипать — откат
+		r.stuck = (r.stuck or 0) + 1
+		if r.stuck >= STUCK_SEC then
+			rollback("level change did not happen")
+		end
+		return
+	end
+	r.waited = (r.waited or 0) + 1
+	if not zch_hideout.is_ready() then
+		if r.waited >= ARRIVE_TIMEOUT_SEC then
+			zch_main.log("! relocate: hideout not ready after %d s, finishing anyway", ARRIVE_TIMEOUT_SEC)
+			finish()
+		end
+		return
+	end
+	local p = zch_portal.hideout_point()
+	if p then
+		zch_travel.travel(p, finish)
+	else
+		finish()
+	end
+end
+
+---------------------------------------------------------------- открытие зоны
+
+-- Метка выхода на ящике хайдаута и новость — один раз на зону.
+local function check_open()
+	local id = exit_object()
+	if not id or not is_open() then
+		return
+	end
+	if level.map_has_object_spot(id, SPOT) == 0 then
+		local to = zch_encounters.next_zone()
+		level.map_add_object_spot_ser(id, SPOT, string.format(text("st_zch_relocate_hint_fmt"), zone_title(to)))
+	end
+	local zone = zch_encounters.current_zone()
+	local seen = st().zones_opened or {}
+	if not seen[zone] then
+		seen[zone] = true
+		st().zones_opened = seen
+		local to = zch_encounters.next_zone()
+		zch_main.log("relocate: zone %s cleared, %s opened", zone, tostring(to))
+		db.actor:give_game_news(text("st_zch_relocate_title"),
+			string.format(text("st_zch_relocate_opened"), zone_title(to)), "ui_inGame2_PDA_icon_secret", 0, 10000)
+	end
+end
+
+local next_check = 0
+local function actor_on_update()
+	local now = time_global()
+	if now < next_check then
+		return
+	end
+	next_check = now + CHECK_MS
+	if not zch_main.is_active() then
+		return
+	end
+	local ok, err = pcall(function()
+		if is_relocating() then
+			check_arrival()
+		else
+			check_open()
+		end
+	end)
+	if not ok then
+		zch_main.log("! relocate: %s", tostring(err))
+	end
+end
+
+local function on_game_load()
+	next_check = 0
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("on_game_load", on_game_load)
+end

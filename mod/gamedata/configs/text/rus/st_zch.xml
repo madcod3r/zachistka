@@ -411,4 +411,76 @@
 	<string id="st_zch_enc_gar_lair_boars_descr">
 		<text>В Волчьем куте пасутся кабаны и плоти. Последняя волна — самые крупные кабаны Свалки.</text>
 	</string>
+	<string id="st_zch_zone_cordon">
+		<text>Кордон</text>
+	</string>
+	<string id="st_zch_zone_garbage">
+		<text>Свалка</text>
+	</string>
+	<string id="st_zch_relocate_title">
+		<text>Зачистка: переезд</text>
+	</string>
+	<string id="st_zch_relocate_opened">
+		<text>Зона зачищена. Открыта зона «%s»: переезд — с карты КПК (синяя стрелка у хайдаута).</text>
+	</string>
+	<string id="st_zch_relocate_hint_fmt">
+		<text>Выход из зоны: %s</text>
+	</string>
+	<string id="st_zch_relocate_go">
+		<text>Переехать: %s</text>
+	</string>
+	<string id="st_zch_relocate_note">
+		<text>Ящик и станок поедут с тобой</text>
+	</string>
+	<string id="st_zch_relocate_done">
+		<text>Зона «%s». Ящик и станок уже в новом хайдауте.</text>
+	</string>
+	<string id="st_zch_relocate_last">
+		<text>Это последняя зона</text>
+	</string>
+	<string id="st_zch_relocate_locked">
+		<text>Сначала зачисти все энкаунтеры зоны</text>
+	</string>
+	<string id="st_zch_relocate_portal">
+		<text>Сначала отмени открытый портал</text>
+	</string>
+	<string id="st_zch_relocate_failed">
+		<text>Переезд не удался, подробности в логе</text>
+	</string>
+	<string id="st_zch_dev_title">
+		<text>Зачистка: тестовые шорткаты</text>
+	</string>
+	<string id="st_zch_dev_hint">
+		<text>Действия для тестов. Не для настоящего забега.</text>
+	</string>
+	<string id="st_zch_dev_zone">
+		<text>Зона</text>
+	</string>
+	<string id="st_zch_dev_garbage_test">
+		<text>Тест Свалки (комплект T2 + переезд)</text>
+	</string>
+	<string id="st_zch_dev_relocate_test">
+		<text>Тест переезда (как есть)</text>
+	</string>
+	<string id="st_zch_dev_clear_zone">
+		<text>Зачистить все энкаунтеры зоны</text>
+	</string>
+	<string id="st_zch_dev_kill_fight">
+		<text>Убить остаток боя</text>
+	</string>
+	<string id="st_zch_dev_money">
+		<text>+%d RU</text>
+	</string>
+	<string id="st_zch_dev_relocating">
+		<text>Переезд...</text>
+	</string>
+	<string id="st_zch_dev_cleared">
+		<text>Зачищено энкаунтеров: %d</text>
+	</string>
+	<string id="st_zch_dev_no_fight">
+		<text>Боя сейчас нет</text>
+	</string>
+	<string id="st_zch_dev_killed">
+		<text>Убито: %d</text>
+	</string>
 </string_table>

@@ -123,7 +123,7 @@ db.campfire_table_by_smart_names = fires
 -- первый проход: 3 синих ящика на юге в 4 м от огня; верстак в сети — ждём
 tick()
 local st = zch_main.state().hideout
-assert(#st.boxes == 3 and st.boxes_done, "3 boxes")
+assert(#st.boxes == 1 and st.boxes_done, "one big box")
 for _, id in ipairs(st.boxes) do
 	local o = objects[id]
 	assert(o.sec == "zch_stash_box", "blue box section")
@@ -166,4 +166,17 @@ assert(ok == false and power == 0, "trader ignores hits")
 ok, power = hit("stalker_1")
 assert(ok == true and power == 1, "other NPCs take hits")
 assert(grok_bo.invincible_npcs_sections.zch_hideout_trader, "trader is invincible for GBO ballistics")
+
+-- переезд (шаг 4.3): ящик прошлой зоны переносится к костру нового хайдаута вместо нового ящика
+local moved_boxes = {}
+function TeleportObject(id, pos) moved_boxes[id] = pos end
+local old_box = st.boxes[1]
+zch_main.state().hideout = { incoming = { old_box, 4242 } }
+local before = next_id
+tick()
+local nh = zch_main.state().hideout
+assert(nh.boxes[1] == old_box and #nh.boxes == 1 and nh.incoming == nil, "the old stash is the new hideout's stash")
+assert(moved_boxes[old_box] and math.abs(moved_boxes[old_box]:distance_to(fire_pos) - 4) < 0.01, "moved next to the fire")
+assert(not moved_boxes[4242], "a removed box is skipped")
+for id = before + 1, next_id do assert(objects[id].sec ~= "zch_stash_box", "no new box created") end
 print("ALL OK")

@@ -30,9 +30,11 @@ zch_encounters = {
 	status = function(g) return statuses[g] or "not_cleared" end,
 	title = function(e) return "T_" .. e.group end,
 	is_lair = function(e) return e.lair == true end,
+	next_zone = function() return "garbage" end,
 }
 local task, fight = nil, nil
 zch_task = { current = function() return task end }
+zch_relocate = { is_exit = function(id) return id == 900 end, start = function() relocate_started = true end, zone_title = function(z) return "Z:" .. tostring(z) end }
 zch_fight = { current = function() return fight end }
 local picked = {}
 zch_challenges = {
@@ -151,4 +153,17 @@ assert(not closed and msg == "st_zch_key_fight" and logged[#logged]:find("st_zch
 now = 9000; items = {}
 pda.property_box_add_properties(box, 998, "l01_escape", "")
 assert(#items == 0, "new menu over a campfire only - nothing")
+
+-- 6. метка выхода из зоны (zch_relocate, шаг 4.2): «Переехать» + пояснение, клик — переезд
+now = 20000; items = {}; closed = false
+pda.property_box_add_properties(box, 900, "l01_escape", "")
+assert(#items == 2 and items[1] == "st_zch_relocate_go" and items[2] == "st_zch_relocate_note", "exit menu: 2 lines")
+pda.property_box_add_properties(box, 998, "l01_escape", "")
+assert(#items == 2 and items[1] == "st_zch_relocate_go", "campfire next to the stash - exit menu stays (never empty)")
+callbacks.map_spot_menu_property_clicked(box, 900, "l01_escape", items[1])
+assert(relocate_started and closed, "click - relocation starts, the PDA closes")
+relocate_started = false; now = 40000; items = {}
+pda.property_box_add_properties(box, 101, "l01_escape", "")
+callbacks.map_spot_menu_property_clicked(box, 101, "l01_escape", "st_zch_relocate_go")
+assert(not relocate_started, "encounter menu - no relocation")
 print("ALL OK")

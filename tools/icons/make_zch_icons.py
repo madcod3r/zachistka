@@ -108,6 +108,20 @@ def spot_icon(state, kind):
     return img
 
 
+RELOCATE_FILL = (40, 120, 230, 255)
+
+
+def relocate_icon():
+    """Zone exit at the hideout (step 4.2): blue rounded square with a white arrow to the right."""
+    img = Image.new("RGBA", (S(ICON), S(ICON)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([S(4), S(4), S(36), S(36)], S(6), fill=OUTLINE)
+    d.rounded_rectangle([S(7), S(7), S(33), S(33)], S(4), fill=RELOCATE_FILL)
+    d.polygon([(S(10), S(16.5)), (S(20), S(16.5)), (S(20), S(11)), (S(30), S(20)), (S(20), S(29)),
+               (S(20), S(23.5)), (S(10), S(23.5))], fill=WHITE, outline=OUTLINE, width=SS)
+    return img
+
+
 STARS = 5
 ICON_CELL = 48
 ICON_TOP = 64                     # first spot row; rows: squad states, then lair states (STATES order)
@@ -164,8 +178,13 @@ def write_texture_ids(path):
         lines.append('\t\t<texture id="ui_zch_enc_%s" x="%d" y="%d" width="%d" height="%d" />'
                      % (spot_name(state, kind, stars), (stars - 1) * ICON_CELL, spot_row(state, kind),
                         ICON_CELL, ICON_CELL))
+    lines.append('\t\t<texture id="ui_zch_relocate" x="0" y="%d" width="%d" height="%d" />'
+                 % (RELOCATE_TOP, ICON_CELL, ICON_CELL))
     lines += ['\t</file>', '</w>', '']
     open(path, "w", encoding="utf-8", newline="\n").write("\n".join(lines))
+
+
+RELOCATE_TOP = ICON_TOP + len(KINDS) * len(STATES) * ICON_CELL
 
 
 def write_spots(path):
@@ -187,7 +206,16 @@ def write_spots(path):
               '<zch_lair_stash_spot width="16" height="16" stretch="1" alignment="c" location_level="10">',
               '\t<texture>ui_inGame2_PDA_icon_secret</texture>', '</zch_lair_stash_spot>',
               '<zch_lair_stash_spot_mini width="10" height="10" stretch="1" alignment="c">',
-              '\t<texture>ui_inGame2_PDA_icon_secret</texture>', '</zch_lair_stash_spot_mini>', '']
+              '\t<texture>ui_inGame2_PDA_icon_secret</texture>', '</zch_lair_stash_spot_mini>']
+    # Zone exit at the hideout (zch_relocate, step 4.2): right click - move to the next zone.
+    lines += ['<zch_relocate_location hint="st_zch_relocate_hint">',
+              '\t<level_map spot="zch_relocate_spot"/>', '\t<mini_map spot="zch_relocate_spot_mini"/>',
+              '</zch_relocate_location>',
+              '<zch_relocate_spot width="%d" height="%d" stretch="1" alignment="c" location_level="10">'
+              % (SPOT_SIZE, SPOT_SIZE),
+              '\t<texture>ui_zch_relocate</texture>', '</zch_relocate_spot>',
+              '<zch_relocate_spot_mini width="14" height="14" stretch="1" alignment="c">',
+              '\t<texture>ui_zch_relocate</texture>', '</zch_relocate_spot_mini>', '']
     open(path, "w", encoding="utf-8", newline="\n").write("\n".join(lines))
 
 
@@ -201,6 +229,7 @@ def main(src, gamedata):
     tex.paste(cell, (0, 0))
     for kind, state, stars in cells():
         tex.alpha_composite(spot_with_stars(state, kind, stars), ((stars - 1) * ICON_CELL, spot_row(state, kind)))
+    tex.alpha_composite(relocate_icon().resize((ICON_CELL, ICON_CELL), Image.LANCZOS), (0, RELOCATE_TOP))
     tex.save(gamedata + "/textures/ui/ui_zch_icons.dds", format="DDS")
     write_texture_ids(gamedata + "/configs/ui/textures_descr/ui_zch.xml")
     write_spots(gamedata + "/configs/ui/map_spots_zch.xml")

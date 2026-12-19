@@ -1,0 +1,106 @@
+--[[
+	Зачистка (zch) — меню тестовых шорткатов (F8), действия. Окно — zch_dev_ui (грузится при первом
+	открытии: модули с UI-классами при старте игры не загружаем, это роняло загрузку сейва).
+
+	Действия (идея автора 2026-12-19 — тестировать Свалку и переезд, не зачищая весь Кордон):
+	  garbage_test  — комплект T2 из [dev] mode.ltx, все энкаунтеры зоны зачищены, переезд на следующую зону;
+	  relocate_test — переезд на следующую зону сейчас, с тем, что есть (без проверки «всё зачищено»);
+	  clear_zone    — все энкаунтеры текущей зоны зачищены (откроется следующая зона);
+	  kill_fight    — убить оставшихся врагов идущего боя;
+	  money         — денег на [dev] money_step.
+	Каждое действие возвращает текст для окна.
+]]
+
+MODE_LTX = "zch\\mode.ltx"
+KEY = DIK_keys and DIK_keys.DIK_F8
+
+ACTIONS = { "garbage_test", "relocate_test", "clear_zone", "kill_fight", "money" }
+
+local function cfg(key)
+	return ini_file(MODE_LTX):r_string_ex("dev", key)
+end
+
+local function text(id)
+	return game.translate_string(id)
+end
+
+-- Все энкаунтеры текущей зоны — зачищены. Возвращает число изменённых.
+function clear_zone()
+	local n = 0
+	for _, enc in ipairs(zch_encounters.list()) do
+		if zch_encounters.status(enc.group) ~= zch_encounters.STATUS_CLEARED then
+			zch_encounters.set_status(enc.group, zch_encounters.STATUS_CLEARED)
+			n = n + 1
+		end
+	end
+	if zch_map and zch_map.refresh then
+		zch_map.refresh()
+	end
+	zch_main.log("dev: zone %s cleared by hand (%d encounters)", zch_encounters.current_zone(), n)
+	return n
+end
+
+local run = {}
+
+function run.garbage_test()
+	local ok, why = zch_relocate.can_start(true)
+	if not ok then
+		return why
+	end
+	local ids = zch_test.give_kit(zch_test.parse_kit(cfg("garbage_kit")))
+	db.actor:give_money(tonumber(cfg("garbage_money")) or 0)
+	clear_zone()
+	zch_main.log("dev: garbage test kit, %d items", #ids)
+	return zch_relocate.start(true) or text("st_zch_dev_relocating")
+end
+
+function run.relocate_test()
+	return zch_relocate.start(true) or text("st_zch_dev_relocating")
+end
+
+function run.clear_zone()
+	return string.format(text("st_zch_dev_cleared"), clear_zone())
+end
+
+function run.kill_fight()
+	if not zch_fight.current() then
+		return text("st_zch_dev_no_fight")
+	end
+	return string.format(text("st_zch_dev_killed"), zch_fight.kill_all("dev") or 0)
+end
+
+function run.money()
+	local step = tonumber(cfg("money_step")) or 0
+	db.actor:give_money(step)
+	return string.format(text("st_zch_dev_money"), step)
+end
+
+-- Выполнить действие; ошибки не роняют игру. Возвращает текст и закрыть ли окно.
+function act(name)
+	local fn = run[name]
+	if not fn then
+		return "unknown action " .. tostring(name), false
+	end
+	local ok, res = pcall(fn)
+	if not ok then
+		zch_main.log("! dev: %s: %s", name, tostring(res))
+		return tostring(res), false
+	end
+	zch_main.log("dev: %s -> %s", name, tostring(res))
+	local closes = (name == "garbage_test" or name == "relocate_test") and res == text("st_zch_dev_relocating")
+	return res, closes
+end
+
+local function on_key_press(dik)
+	if dik ~= KEY or not zch_main.is_active() then
+		return
+	end
+	if not (db.actor and db.actor:alive()) then
+		return
+	end
+	zch_dev_ui.open()
+end
+
+function on_game_start()
+	RegisterScriptCallback("on_key_press", on_key_press)
+end

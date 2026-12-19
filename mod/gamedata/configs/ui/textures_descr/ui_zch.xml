@@ -32,5 +32,6 @@
 		<texture id="ui_zch_enc_lair_cleared_3" x="96" y="304" width="48" height="48" />
 		<texture id="ui_zch_enc_lair_cleared_4" x="144" y="304" width="48" height="48" />
 		<texture id="ui_zch_enc_lair_cleared_5" x="192" y="304" width="48" height="48" />
+		<texture id="ui_zch_relocate" x="0" y="352" width="48" height="48" />
 	</file>
 </w>

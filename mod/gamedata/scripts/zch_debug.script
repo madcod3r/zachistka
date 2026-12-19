@@ -34,6 +34,7 @@
 	  zch spot list [группа] | undo — показать точки / убрать последнюю
 	  zch spot auto       — подобрать точки высадки энкаунтеров текущего уровня (docs/escape_smarts.md)
 	  zch spot go ключ    — перейти в записанную точку (например atp.entry.1)
+	  zch relocate [force] — переезд на следующую зону (force — без проверки «всё зачищено»; меню F8 — то же)
 	  zch zone [имя]      — зоны забега (configs\zch\zones.ltx) и текущая / сделать текущей (без переезда, отладка этапа 4)
 	  zch enc             — энкаунтеры зоны: сложность, фракция, состав, статус; ошибки конфига (подробно в логе)
 	  zch enc группа [статус] — один энкаунтер подробно / сменить статус (not_cleared active cleared)
@@ -90,6 +91,11 @@ local function smart_title(name)
 	local id = "st_" .. name .. "_name"
 	local text = game.translate_string(id)
 	return (text and text ~= id) and text or "-"
+end
+
+function subcommands.relocate(args)
+	local err = zch_relocate.start(args[1] == "force")
+	return "zch relocate := " .. (err or "started")
 end
 
 -- Зоны забега и текущая; с именем — сделать её текущей (только данные: хайдаут прошлой зоны в архив,
