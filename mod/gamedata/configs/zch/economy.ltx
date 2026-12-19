@@ -21,6 +21,7 @@
 
 [stock_t1]
 bandage        = 8
+jgut           = 3   ; tourniquet: stops bleeding better than a bandage (author 2026-12-19: "none for sale")
 medkit         = 4
 analgetic      = 3
 stimpack       = 2
@@ -28,6 +29,9 @@ salicidic_acid = 2
 antirad        = 2
 grenade_rgd5   = 3
 grenade_f1     = 2
+; backpacks by tier (author 2026-12-19: on T2-T3 the starting one, +21 kg, is too small). GAMMA's presets don't
+; list them - opened in items\trade\trade_zch_hideout.ltx ([zch_sell]). Carry weight: +28 / +34 / +41 / +47 kg.
+equ_small_pack = 1   ; 4500
 ; simple attachments (SPEC 3.14, technician T1): red dot sights. They are also opened for sale in
 ; items\trade\trade_zch_hideout.ltx ([zch_sell]) - add a new one in both files.
 ; repair the GAMMA way (author's decision 2026-12-18): a kit per weapon type, it carries the spare
@@ -60,6 +64,9 @@ stimpack_army  = 1
 morphine       = 2
 drug_coagulant = 2
 grenade_f1     = 3
+jgut           = 5
+equ_small_military_pack = 1   ; 7500
+equ_military_pack       = 1   ; 15000
 toolkit_r7     = 1   ; kit D, advanced: SVT-40, MP5SD parts (75000 in GAMMA)
 ; PDA 2.0 (step 4.4a, author 2026-12-19): with it GAMMA's Milspec PDA / Kill Tracker shows the bodies of the
 ; killed on the map and minimap (a skull on the encounter commander - zch_bodies). The starting PDA 1.0
@@ -75,6 +82,7 @@ upgr_o_2_magical  = 2
 upgr_o_2_utility  = 2
 
 [stock_t3]
+equ_tourist_pack = 1   ; 20000, +47 kg
 device_pda_3   = 1   ; PDA 3.1, 50000 in GAMMA
 ; upgrade kits, level 3 (tree columns 5-6)
 upgr_w_3_internal = 2

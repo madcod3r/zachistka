@@ -30,6 +30,7 @@ assert(sell, "no [zch_sell] in the trade config")
 -- открывать нужно то, что пресеты GAMMA закрывают: обвесы, ремнаборы, наборы для апгрейдов
 local function needs_opening(sec)
 	return sec:match("^toolkit_") or sec:match("^sewing_kit") or sec:match("^upgr_") or sec:match("^device_")
+		or sec:match("^equ_")   -- рюкзаки GAMMA (в пресетах их нет)
 end
 
 local checked, kits = 0, {}
@@ -62,4 +63,8 @@ assert(opened >= 174, "all GAMMA attachments opened, got " .. opened)
 assert(eco.addons and tonumber(eco.addons.count) >= 1, "[addons] count in economy.ltx")
 assert(eco.stock_t2.device_pda_2 and not eco.stock_t1.device_pda_2, "PDA 2.0 (body marks) from the second zone")
 assert(eco.stock_t3.device_pda_3 and eco.stock_t4.device_pda_milspec, "PDA 3.1 from T3, Milspec from T4")
+-- автор 2026-12-19: жгуты (лучше бинтов) с T1; рюкзаки по тирам, на T2-T3 со стартовым (+21 кг) тяжело
+assert(eco.stock_t1.jgut, "tourniquets from T1")
+assert(eco.stock_t1.equ_small_pack and eco.stock_t2.equ_small_military_pack and eco.stock_t2.equ_military_pack
+	and eco.stock_t3.equ_tourist_pack, "backpacks by tier")
 print("ALL OK")
