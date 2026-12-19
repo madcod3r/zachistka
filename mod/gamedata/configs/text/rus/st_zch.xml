@@ -450,6 +450,33 @@
 	<string id="st_zch_zone_agroprom">
 		<text>Агропром</text>
 	</string>
+	<string id="st_zch_enc_val_shabby_descr">
+		<text>Бандиты на Чахлой стоянке: пара костров и разбитые машины. Мелкая банда с дробовиками.</text>
+	</string>
+	<string id="st_zch_enc_val_wagon_descr">
+		<text>У старого вагончика засели бандиты: снайпер на крыше, главарь прячется внутри.</text>
+	</string>
+	<string id="st_zch_enc_val_north_descr">
+		<text>Северные баррикады у дороги к базе бандитов. Пулемётчик держит проход, с ними опытный главарь.</text>
+	</string>
+	<string id="st_zch_enc_val_field_descr">
+		<text>Наёмники разбили полевой лагерь посреди долины. Слаженная группа со снайпером, все опытные.</text>
+	</string>
+	<string id="st_zch_enc_val_outpost_descr">
+		<text>Крайний блокпост держат наёмники-профессионалы: снайпер, пулемёт и ветеран-командир.</text>
+	</string>
+	<string id="st_zch_enc_val_base_descr">
+		<text>База бандитов на Северной фабрике: цеха, ангар и бар Султана. Ветераны, снайпер и пулемёт. Главный бой зоны.</text>
+	</string>
+	<string id="st_zch_enc_val_lair_pseudodogs_descr">
+		<text>В лагере под оврагом устроили логово псевдособаки. На последней волне приходит пси-собака со своими фантомами.</text>
+	</string>
+	<string id="st_zch_enc_val_lair_zombies_descr">
+		<text>Из завода над X18 лезут зомби, волна за волной. Ими управляет контролёр — он придёт последним.</text>
+	</string>
+	<string id="st_zch_zone_darkvalley">
+		<text>Тёмная долина</text>
+	</string>
 	<string id="st_zch_relocate_title">
 		<text>Зачистка: переезд</text>
 	</string>

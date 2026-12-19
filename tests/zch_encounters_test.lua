@@ -51,7 +51,9 @@ local ITEMS = { dog_weak = true, dog_normal = true, pseudodog_weak = true, flesh
 	dog_strong = true, flesh_strong = true, pseudodog_normal = true,   -- Свалка (этап 4)
 	flesh_normal = true, boar_normal = true, boar_strong = true,
 	snork_weak = true, snork_normal = true, snork_strong = true, bloodsucker_weak = true, bloodsucker_normal = true,
-	bloodsucker_strong = true }
+	bloodsucker_strong = true,
+	pseudodog_strong = true, psy_dog = true, zombie_weak = true, zombie_normal = true, zombie_strong = true,
+	m_controller_normal = true }   -- Тёмная долина (этап 5)
 for _, s in ipairs({ "wpn_pm", "wpn_pb", "wpn_aps", "wpn_bm16", "wpn_toz34_obrez", "wpn_mp5", "wpn_ak74u",
 	"wpn_bizon", "wpn_kiparis", "wpn_mp133", "wpn_mosin", "wpn_sks", "wpn_akm", "wpn_ak74", "wpn_rpk74",
 	"bandit_novice_outfit", "trenchcoat_outfit", "army_outfit", "military_outfit", "specops_outfit" }) do
@@ -70,7 +72,10 @@ for _, n in ipairs({ "esc_smart_terrain_7_11", "esc_smart_terrain_5_9", "esc_sma
 	"gar_smart_terrain_1_5", "gar_smart_terrain_2_4", "gar_smart_terrain_4_5", "gar_smart_terrain_6_3", "gar_smart_terrain_7_4",
 	"gar_smart_terrain_5_2", "gar_smart_terrain_3_7", "gar_smart_terrain_8_5",
 	"agr_smart_terrain_2_2", "agr_smart_terrain_5_3", "agr_smart_terrain_7_5", "agr_smart_terrain_4_6",
-	"agr_smart_terrain_5_7", "agr_smart_terrain_1_6", "agr_smart_terrain_6_4", "agr_smart_terrain_1_2" }) do
+	"agr_smart_terrain_5_7", "agr_smart_terrain_1_6", "agr_smart_terrain_6_4", "agr_smart_terrain_1_2",
+	"val_smart_terrain_4_0", "val_smart_terrain_6_4", "val_smart_terrain_9_6", "val_smart_terrain_8_6",
+	"val_smart_terrain_5_8", "val_smart_terrain_5_7", "val_smart_terrain_7_4", "val_smart_terrain_6_5",
+	"val_smart_terrain_1_2" }) do
 	smarts[n] = { id = 1, position = vector():set(0, 0, 0) }
 end
 SIMBOARD = { smarts_by_names = smarts }
@@ -182,7 +187,8 @@ assert(E.roll("never_seen") == 0)
 -- 5. зоны забега (этап 4): порядок из zones.ltx, текущая в сейве, Свалка — T2, хайдаут у Депо
 E.ZONES_LTX = REAL_ZONES; E.ENCOUNTERS_LTX = "zch\\encounters_escape.ltx"; E.reset_cache()
 local zs = E.zones()
-assert(#zs == 3 and zs[1].name == "cordon" and zs[2].name == "garbage" and zs[3].name == "agroprom", "zones in order")
+assert(#zs == 4 and zs[1].name == "cordon" and zs[2].name == "garbage" and zs[3].name == "agroprom"
+	and zs[4].name == "darkvalley", "zones in order")
 assert(E.current_zone() == "cordon" and E.next_zone() == "garbage" and E.zone_tier() == 1)
 assert(E.get("atp") and not E.get("gar_flea"), "cordon data first")
 gs.zch.hideout = { workbench_done = true }; gs.zch.hideout_portal = { x = 1 }
@@ -213,7 +219,7 @@ assert(ah.smart == "agr_smart_terrain_4_4" and ah.trader == "zch_hideout_trader_
 assert(not E.set_status("agr_nii", "cleared") and E.write_status("agr_nii", "cleared") and E.status("agr_nii") == "cleared")
 assert(not E.write_status("agr_nii", "bogus"))
 E.write_status("agr_nii", "not_cleared")
-assert(E.set_zone("agroprom") and E.zone_name() == "agroprom" and E.next_zone() == nil)
+assert(E.set_zone("agroprom") and E.zone_name() == "agroprom" and E.next_zone() == "darkvalley")
 local asq, alr = 0, 0
 for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^agr_"), "agroprom groups are prefixed: " .. enc.group)
@@ -222,6 +228,24 @@ end
 assert(asq == 6 and alr == 2, "6 squads + 2 lairs, got " .. asq .. "+" .. alr)
 for _, e in ipairs(E.errors()) do assert(not e:find("agr_"), e) end
 assert(E.hideout().trader_point == "auto", "agroprom trader stands by the campfire")
+-- зона 4 (этап 5): Тёмная долина — T2 (командиры с T3), хайдаут на Стоянке на ферме, бандиты и наёмники,
+-- псевдособаки и зомби с контролёром; последняя зона забега пока
+assert(E.zone_tier_of("darkvalley") == 2)
+local vh = E.hideout_of("darkvalley")
+assert(vh.smart == "val_smart_terrain_4_0" and vh.trader == "zch_hideout_trader_val"
+	and vh.trader_squad == "zch_hideout_trader_val_squad" and vh.trader_point == "auto" and vh.anchor == nil)
+local vg = E.groups_of("darkvalley")
+assert(#vg == 8 and vg[1] == "val_base", "darkvalley groups by [encounters] (sorted, as the engine)")
+assert(E.set_zone("darkvalley") and E.zone_name() == "darkvalley" and E.next_zone() == nil)
+local vsq, vlr, top = 0, 0, 0
+for _, enc in ipairs(E.list()) do
+	assert(enc.group:find("^val_"), "darkvalley groups are prefixed: " .. enc.group)
+	if E.is_lair(enc) then vlr = vlr + 1 else vsq = vsq + 1; assert(enc.faction == "bandit" or enc.faction == "killer") end
+	top = math.max(top, enc.difficulty or 0)
+end
+assert(vsq == 6 and vlr == 2 and top == 5, "6 squads + 2 lairs, up to 5 stars, got " .. vsq .. "+" .. vlr)
+for _, e in ipairs(E.errors()) do assert(not e:find("val_"), e) end
+assert(E.undo_zone("agroprom") and E.current_zone() == "agroprom")
 -- точки из меню F8 (zch_points, в сейве) важнее конфига: хайдаут и энкаунтер
 local P1 = { x = 1, y = 2, z = 3, level = "l03_agroprom" }
 gs.zch.points = { hideout = { agroprom = { portal = P1, trader_point = P1 } }, enc = { agr_nii = { entry = P1, back = P1 } } }

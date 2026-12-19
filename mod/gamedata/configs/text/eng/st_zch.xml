@@ -450,6 +450,33 @@
 	<string id="st_zch_zone_agroprom">
 		<text>Agroprom</text>
 	</string>
+	<string id="st_zch_enc_val_shabby_descr">
+		<text>Bandits at the Shabby camp: a couple of campfires and wrecked cars. A small gang with shotguns.</text>
+	</string>
+	<string id="st_zch_enc_val_wagon_descr">
+		<text>Bandits holed up at the old trailer: a sniper on the roof, the boss hides inside.</text>
+	</string>
+	<string id="st_zch_enc_val_north_descr">
+		<text>The northern barricades on the road to the bandit base. A machine gunner holds the pass, a seasoned boss leads them.</text>
+	</string>
+	<string id="st_zch_enc_val_field_descr">
+		<text>Mercenaries set up a field camp in the middle of the valley. A tight group with a sniper, all of them experienced.</text>
+	</string>
+	<string id="st_zch_enc_val_outpost_descr">
+		<text>Professional mercenaries hold the last checkpoint: a sniper, a machine gun and a veteran commander.</text>
+	</string>
+	<string id="st_zch_enc_val_base_descr">
+		<text>The bandit base at the Northern factory: workshops, the hangar and Sultan's bar. Veterans, a sniper and a machine gun. The main fight of the zone.</text>
+	</string>
+	<string id="st_zch_enc_val_lair_pseudodogs_descr">
+		<text>Pseudodogs made their den in the camp under the ravine. The last wave brings a psy-dog with its phantoms.</text>
+	</string>
+	<string id="st_zch_enc_val_lair_zombies_descr">
+		<text>Zombies crawl out of the factory over X18, wave after wave. A controller drives them - he comes last.</text>
+	</string>
+	<string id="st_zch_zone_darkvalley">
+		<text>Dark Valley</text>
+	</string>
 	<string id="st_zch_relocate_title">
 		<text>Zachistka: relocation</text>
 	</string>

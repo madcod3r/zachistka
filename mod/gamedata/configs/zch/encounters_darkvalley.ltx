@@ -1,0 +1,142 @@
+; Zachistka (zch): Dark Valley encounters (stage 5, zone 4; author decisions 2026-12-19): hideout at the
+; farm camp, 6 squads (bandits 2-3 stars, mercenaries 3-4 stars, the bandit base is the final fight)
+; + 2 mutant lairs (pseudodogs in the ravine camp, zombies and a controller at the factory over X18).
+; Keys - see encounters_escape.ltx.
+; Tier: SPEC 3.2 gives Dark Valley T2-T3. The zone is tier 2 (outfits, trader stock), commanders and
+; machine gunners (tier_bonus) and the lair backpack carry T3 guns (configs\zch\tiers.ltx [tier_3]).
+; Landing points: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
+; Group names start with val_: encounter statuses of all zones share one table in the save.
+
+[zone]
+name = darkvalley
+tier = 2
+
+[hideout]
+smart  = val_smart_terrain_4_0      ; Farm camp
+; hideout center = the camp campfire nearest to the smart centre (no center/anchor key): start spot,
+; workbench and trader around it; the portal - under the open sky 10-25 m away (zch_portal).
+trader = zch_hideout_trader_val     ; story_id of the Dark Valley trader (mod_system_zch.ltx)
+trader_squad = zch_hideout_trader_val_squad
+workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
+trader_point = auto                ; the trader stands here (zch_hideout keeps him); auto - 2.5 m from the campfire
+; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
+
+[encounters]
+val_shabby
+val_wagon
+val_north
+val_field
+val_outpost
+val_base
+val_lair_pseudodogs
+val_lair_zombies
+
+[val_shabby]
+smart      = val_smart_terrain_6_4          ; Shabby camp
+difficulty = 2
+radius     = 60
+faction    = bandit
+descr      = st_zch_enc_val_shabby_descr
+entries    = auto
+npc_1      = assault, experienced
+npc_2      = assault, trainee
+npc_3      = assault, trainee
+npc_4      = shotgun, trainee
+npc_5      = shotgun, novice
+
+[val_wagon]
+smart      = val_smart_terrain_9_6          ; Old trailer
+difficulty = 2
+radius     = 60
+faction    = bandit
+descr      = st_zch_enc_val_wagon_descr
+entries    = auto
+npc_1      = sniper, experienced
+npc_2      = assault, experienced
+npc_3      = assault, trainee
+npc_4      = shotgun, trainee
+npc_5      = commander, experienced
+
+[val_north]
+smart      = val_smart_terrain_8_6          ; Northern barricades
+difficulty = 3
+radius     = 60
+faction    = bandit
+descr      = st_zch_enc_val_north_descr
+entries    = auto
+npc_1      = assault, experienced
+npc_2      = assault, experienced
+npc_3      = assault, trainee
+npc_4      = shotgun, experienced
+npc_5      = mg, experienced
+npc_6      = commander, professional
+
+[val_field]
+smart      = val_smart_terrain_5_8          ; Field camp
+difficulty = 3
+radius     = 60
+faction    = killer
+descr      = st_zch_enc_val_field_descr
+entries    = auto
+npc_1      = assault, experienced
+npc_2      = assault, experienced
+npc_3      = assault, experienced
+npc_4      = sniper, experienced
+npc_5      = shotgun, experienced
+npc_6      = commander, professional
+
+[val_outpost]
+smart      = val_smart_terrain_5_7          ; Last checkpoint
+difficulty = 4
+radius     = 70
+faction    = killer
+descr      = st_zch_enc_val_outpost_descr
+entries    = auto
+npc_1      = assault, professional
+npc_2      = assault, professional
+npc_3      = assault, experienced
+npc_4      = assault, experienced
+npc_5      = sniper, professional
+npc_6      = shotgun, professional
+npc_7      = mg, experienced
+npc_8      = commander, veteran
+
+[val_base]
+smart      = val_smart_terrain_7_4          ; Northern factory (bandit base)
+difficulty = 5
+radius     = 100
+faction    = bandit
+descr      = st_zch_enc_val_base_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, professional
+npc_3      = assault, professional
+npc_4      = assault, professional
+npc_5      = assault, experienced
+npc_6      = assault, experienced
+npc_7      = shotgun, professional
+npc_8      = mg, professional
+npc_9      = sniper, veteran
+npc_10     = commander, expert
+
+[val_lair_pseudodogs]
+smart      = val_smart_terrain_6_5          ; Camp under the ravine
+difficulty = 3
+radius     = 70
+type       = monsters
+descr      = st_zch_enc_val_lair_pseudodogs_descr
+entries    = auto
+wave_1     = pseudodog_weak:3
+wave_2     = pseudodog_normal:3
+wave_3     = pseudodog_normal:2, psy_dog:1
+
+[val_lair_zombies]
+smart      = val_smart_terrain_1_2          ; Factory over X18
+difficulty = 4
+radius     = 70
+type       = monsters
+descr      = st_zch_enc_val_lair_zombies_descr
+entries    = auto
+wave_1     = zombie_weak:4
+wave_2     = zombie_normal:4
+wave_3     = zombie_strong:2, m_controller_normal:1

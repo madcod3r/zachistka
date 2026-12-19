@@ -50,16 +50,21 @@ local function load()
 	return env
 end
 
--- 1. Реальный конфиг: T1 и T2, без ошибок, советские винтовки только с T2.
+-- 1. Реальный конфиг: T1-T3, без ошибок, советские винтовки только с T2, западные и 9x39 — с T3.
 local tiers = load()
 local order = tiers.tiers()
-assert(#order == 2 and order[1] == 1 and order[2] == 2, "tiers 1-2 in config")
+assert(#order == 3 and order[1] == 1 and order[2] == 2 and order[3] == 3, "tiers 1-3 in config")
 assert(#tiers.errors() == 0, "real config has no errors: " .. table.concat(tiers.errors(), "; "))
 assert(#tiers.weapons(1, "pistol") >= 5 and tiers.weapons(1, "pistol")[1] == "wpn_pm")
 assert(#tiers.weapons(1, "rifle") == 0, "no assault rifles in T1")
 assert(#tiers.weapons(2, "rifle") >= 5)
 for _, w in ipairs(tiers.weapons(2, "rifle")) do assert(w:match("^wpn_ak"), "T2 rifles are AK family: " .. w) end
-assert(#tiers.weapons(3, "rifle") == 0 and #tiers.helmets(3) == 0, "missing tier -> empty")
+local t3 = {}
+for _, w in ipairs(tiers.weapons(3, "rifle")) do t3[w] = true end
+assert(t3.wpn_m4a1_siber and t3.wpn_val and not t3.wpn_ak74, "T3 rifles: western and 9x39, no T2 AKs")
+assert(#tiers.weapons(3, "sniper") >= 3 and #tiers.weapons(3, "mg") >= 2 and #tiers.helmets(3) >= 3)
+assert(#tiers.outfits(3, "bandit") > #tiers.outfits(3, "nobody"), "T3 bandits have own outfits")
+assert(#tiers.weapons(4, "rifle") == 0 and #tiers.helmets(4) == 0, "missing tier -> empty")
 -- броня: своя фракция + общая
 local bandit = tiers.outfits(1, "bandit")
 local has_own, has_any = false, false
