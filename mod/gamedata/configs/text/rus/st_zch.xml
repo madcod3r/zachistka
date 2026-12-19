@@ -417,11 +417,38 @@
 	<string id="st_zch_enc_gar_lair_boars_descr">
 		<text>В Волчьем куте пасутся кабаны и плоти. Последняя волна — самые крупные кабаны Свалки.</text>
 	</string>
+	<string id="st_zch_enc_agr_boulder_descr">
+		<text>Бандиты встали лагерем у большого валуна. Мелкая банда с дробовиками, но в лесу легко попасть под огонь с двух сторон.</text>
+	</string>
+	<string id="st_zch_enc_agr_wagon_descr">
+		<text>Баррикады у старого вагона держат бандиты: снайпер на насыпи, главарь прячется за вагоном.</text>
+	</string>
+	<string id="st_zch_enc_agr_hill_descr">
+		<text>Стоянка на холме у дороги на Свалку. Бандиты видят все подходы, с ними опытный главарь.</text>
+	</string>
+	<string id="st_zch_enc_agr_road_descr">
+		<text>Военный блокпост на дороге: бетонные блоки, пулемётчик и офицер. Открытое место, подходить с умом.</text>
+	</string>
+	<string id="st_zch_enc_agr_underground_descr">
+		<text>Военные охраняют спуск в подземелье Агропрома. Профессионалы со снайпером и пулемётом.</text>
+	</string>
+	<string id="st_zch_enc_agr_nii_descr">
+		<text>НИИ «Агропром» — база военных: стены, вышки, корпуса института. Ветераны, два снайпера и пулемёт. Главный бой зоны.</text>
+	</string>
+	<string id="st_zch_enc_agr_lair_snorks_descr">
+		<text>В тупике тоннеля устроили логово снорки. Прыгают из темноты и идут волнами.</text>
+	</string>
+	<string id="st_zch_enc_agr_lair_bloodsuckers_descr">
+		<text>На болоте у старого лагеря охотятся кровососы. Невидимы, пока не ударят. Последняя волна — самый матёрый.</text>
+	</string>
 	<string id="st_zch_zone_cordon">
 		<text>Кордон</text>
 	</string>
 	<string id="st_zch_zone_garbage">
 		<text>Свалка</text>
+	</string>
+	<string id="st_zch_zone_agroprom">
+		<text>Агропром</text>
 	</string>
 	<string id="st_zch_relocate_title">
 		<text>Зачистка: переезд</text>
@@ -462,8 +489,26 @@
 	<string id="st_zch_dev_zone">
 		<text>Зона</text>
 	</string>
-	<string id="st_zch_dev_garbage_test">
-		<text>Тест Свалки (комплект T2 + переезд)</text>
+	<string id="st_zch_dev_jump">
+		<text>Прыжок: %s (комплект тира + переезд)</text>
+	</string>
+	<string id="st_zch_dev_reset_zone">
+		<text>Сбросить энкаунтеры зоны</text>
+	</string>
+	<string id="st_zch_dev_reset">
+		<text>Энкаунтеров сброшено: %d</text>
+	</string>
+	<string id="st_zch_dev_to_hideout">
+		<text>В хайдаут (телепорт)</text>
+	</string>
+	<string id="st_zch_dev_traveling">
+		<text>Телепорт в хайдаут...</text>
+	</string>
+	<string id="st_zch_dev_no_hideout">
+		<text>Точка хайдаута не найдена</text>
+	</string>
+	<string id="st_zch_dev_same_zone">
+		<text>Ты уже в этой зоне</text>
 	</string>
 	<string id="st_zch_dev_relocate_test">
 		<text>Тест переезда (как есть)</text>

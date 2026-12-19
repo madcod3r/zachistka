@@ -12,7 +12,8 @@
 	     появляется на своём месте;
 	  4. когда хайдаут готов — игрок переносится к порталу хайдаута, новость и автосейв.
 	Пока идёт бой, открыт портал на энкаунтер или идёт перенос — переезд недоступен.
-	Отладка: start(true) — без проверки «всё зачищено» (меню F8 «Тест переезда», zch relocate force).
+	Отладка: start(true) — без проверки «всё зачищено» (меню F8 «Тест переезда», zch relocate force);
+	start(true, зона) — сразу в любую зону (меню F8 «Прыжок»).
 ]]
 
 SPOT = "zch_relocate_location"     -- метка выхода из зоны (map_spots_zch.xml)
@@ -53,9 +54,14 @@ function is_relocating()
 end
 
 -- Можно ли переезжать сейчас. Возвращает true или nil и текст для игрока.
-function can_start(force)
-	if not zch_encounters.next_zone() then
+-- to — зона назначения (меню F8 «Прыжок»); по умолчанию следующая по zones.ltx.
+function can_start(force, to)
+	to = to or zch_encounters.next_zone()
+	if not to then
 		return nil, text("st_zch_relocate_last")
+	end
+	if to == zch_encounters.current_zone() then
+		return nil, text("st_zch_dev_same_zone")
 	end
 	if not force and not zch_encounters.all_cleared() then
 		return nil, text("st_zch_relocate_locked")
@@ -81,12 +87,13 @@ local function remove_exit_spot()
 end
 
 -- Начать переезд. Возвращает nil или текст ошибки для игрока.
-function start(force)
-	local ok, why = can_start(force)
+function start(force, to)
+	local ok, why = can_start(force, to)
 	if not ok then
 		return why
 	end
-	local from, to = zch_encounters.current_zone(), zch_encounters.next_zone()
+	local from = zch_encounters.current_zone()
+	to = to or zch_encounters.next_zone()
 	local h = zch_encounters.hideout_of(to)
 	local target = h and h.smart and zch_travel.smart_point(h.smart)
 	if not target then

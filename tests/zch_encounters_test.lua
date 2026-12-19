@@ -47,7 +47,9 @@ function ini_file(path) return fake[path] or ini_file_real(path) end
 -- секции предметов, которые есть в сборке (проверено по конфигам GAMMA, шаг 1.5)
 local ITEMS = { dog_weak = true, dog_normal = true, pseudodog_weak = true, flesh_weak = true,
 	dog_strong = true, flesh_strong = true, pseudodog_normal = true,   -- Свалка (этап 4)
-	flesh_normal = true, boar_normal = true, boar_strong = true }
+	flesh_normal = true, boar_normal = true, boar_strong = true,
+	snork_weak = true, snork_normal = true, snork_strong = true, bloodsucker_weak = true, bloodsucker_normal = true,
+	bloodsucker_strong = true }
 for _, s in ipairs({ "wpn_pm", "wpn_pb", "wpn_aps", "wpn_bm16", "wpn_toz34_obrez", "wpn_mp5", "wpn_ak74u",
 	"wpn_bizon", "wpn_kiparis", "wpn_mp133", "wpn_mosin", "wpn_sks", "wpn_akm", "wpn_ak74", "wpn_rpk74",
 	"bandit_novice_outfit", "trenchcoat_outfit", "army_outfit", "military_outfit", "specops_outfit" }) do
@@ -64,7 +66,9 @@ local smarts = {}
 for _, n in ipairs({ "esc_smart_terrain_7_11", "esc_smart_terrain_5_9", "esc_smart_terrain_6_8",
 	"esc_smart_terrain_6_6", "esc_smart_terrain_3_16", "esc_smart_terrain_5_2", "esc_smart_terrain_5_7", "esc_smart_terrain_8_10", "esc_smart_terrain_3_7",
 	"gar_smart_terrain_1_5", "gar_smart_terrain_2_4", "gar_smart_terrain_4_5", "gar_smart_terrain_6_3", "gar_smart_terrain_7_4",
-	"gar_smart_terrain_5_2", "gar_smart_terrain_3_7", "gar_smart_terrain_8_5" }) do
+	"gar_smart_terrain_5_2", "gar_smart_terrain_3_7", "gar_smart_terrain_8_5",
+	"agr_smart_terrain_2_2", "agr_smart_terrain_5_3", "agr_smart_terrain_7_5", "agr_smart_terrain_4_6",
+	"agr_smart_terrain_5_7", "agr_smart_terrain_1_6", "agr_smart_terrain_6_4", "agr_smart_terrain_1_2" }) do
 	smarts[n] = { id = 1, position = vector():set(0, 0, 0) }
 end
 SIMBOARD = { smarts_by_names = smarts }
@@ -168,7 +172,7 @@ assert(E.roll("never_seen") == 0)
 -- 5. зоны забега (этап 4): порядок из zones.ltx, текущая в сейве, Свалка — T2, хайдаут у Депо
 E.ZONES_LTX = REAL_ZONES; E.ENCOUNTERS_LTX = "zch\\encounters_escape.ltx"; E.reset_cache()
 local zs = E.zones()
-assert(#zs == 2 and zs[1].name == "cordon" and zs[2].name == "garbage", "zones in order")
+assert(#zs == 3 and zs[1].name == "cordon" and zs[2].name == "garbage" and zs[3].name == "agroprom", "zones in order")
 assert(E.current_zone() == "cordon" and E.next_zone() == "garbage" and E.zone_tier() == 1)
 assert(E.get("atp") and not E.get("gar_flea"), "cordon data first")
 gs.zch.hideout = { workbench_done = true }; gs.zch.hideout_portal = { x = 1 }
@@ -176,7 +180,7 @@ local ok2, err2 = E.set_zone("pripyat"); assert(not ok2 and err2 == "unknown zon
 assert(E.set_zone("garbage") and gs.zch.zone == "garbage" and log_has("zone: cordon -> garbage"))
 assert(gs.zch.hideout == nil and gs.zch.hideout_portal == nil, "new zone - new hideout")
 assert(gs.zch.past_hideouts.cordon.hideout.workbench_done, "cordon hideout archived")
-assert(E.zone_name() == "garbage" and E.zone_tier() == 2 and E.next_zone() == nil)
+assert(E.zone_name() == "garbage" and E.zone_tier() == 2 and E.next_zone() == "agroprom")
 assert(E.hideout().smart == "gar_smart_terrain_3_5" and E.hideout().trader == "zch_hideout_trader_gar")
 assert(E.hideout().anchor == "gar_smart_cover_mlr_trader_angar" and E.hideout().center == nil, "garbage hideout - by the trader")
 local squads, lairs = 0, 0
@@ -188,6 +192,26 @@ assert(squads == 6 and lairs == 2, "6 squads + 2 lairs, got " .. squads .. "+" .
 for _, e in ipairs(E.errors()) do assert(not e:find("gar_"), e) end
 assert(not E.get("atp"), "cordon encounters are not in the garbage zone")
 assert(E.set_zone("garbage"), "same zone - nothing to do")
+-- зона 3 (этап 5): Агропром — T2, хайдаут у костра Завода, военные и бандиты, снорки и кровососы
+assert(E.zone_tier_of("agroprom") == 2 and E.zone_tier_of("pripyat") == nil)
+local ag = E.groups_of("agroprom")
+assert(#ag == 8 and ag[1] == "agr_boulder", "agroprom groups by [encounters]")
+assert(#E.groups_of("pripyat") == 0)
+local ah = E.hideout_of("agroprom")
+assert(ah.smart == "agr_smart_terrain_4_4" and ah.trader == "zch_hideout_trader_agr" and ah.anchor == nil and ah.center == nil)
+-- статус энкаунтера другой зоны: set_status его не знает, write_status пишет
+assert(not E.set_status("agr_nii", "cleared") and E.write_status("agr_nii", "cleared") and E.status("agr_nii") == "cleared")
+assert(not E.write_status("agr_nii", "bogus"))
+E.write_status("agr_nii", "not_cleared")
+assert(E.set_zone("agroprom") and E.zone_name() == "agroprom" and E.next_zone() == nil)
+local asq, alr = 0, 0
+for _, enc in ipairs(E.list()) do
+	assert(enc.group:find("^agr_"), "agroprom groups are prefixed: " .. enc.group)
+	if E.is_lair(enc) then alr = alr + 1 else asq = asq + 1; assert(enc.faction == "bandit" or enc.faction == "army") end
+end
+assert(asq == 6 and alr == 2, "6 squads + 2 lairs, got " .. asq .. "+" .. alr)
+for _, e in ipairs(E.errors()) do assert(not e:find("agr_"), e) end
+assert(E.undo_zone("garbage") and E.current_zone() == "garbage")
 -- откат сорвавшегося переезда: зона и хайдаут — как были
 assert(E.undo_zone("cordon") and E.current_zone() == "cordon" and gs.zch.hideout.workbench_done and E.get("atp"))
 assert(not E.undo_zone("cordon"), "nothing archived any more")

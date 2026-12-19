@@ -7,6 +7,11 @@
 
 local XML_FILE = "zch_dev.xml"
 local ROW_STEP = 34
+local INFO_GAP = 8        -- от последней кнопки до текста
+local INFO_HEIGHT = 110
+local CLOSE_GAP = 14      -- от текста до «Закрыть»
+local BOTTOM_PAD = 20     -- от «Закрыть» до края фона
+local SCREEN_H = 768
 
 GUI = nil
 
@@ -23,18 +28,36 @@ function UIDev:InitControls()
 	self:SetWndRect(Frect():set(0, 0, 1024, 768))
 	local xml = CScriptXmlInit()
 	xml:ParseFile(XML_FILE)
-	xml:InitStatic("background", self)
-	xml:InitStatic("title", self)
+	-- Кнопок столько, сколько действий (по прыжку на каждую зону): фон, текст и «Закрыть» сдвигаются
+	-- под них, окно — по центру экрана по высоте.
+	local names = zch_dev.actions()
+	local bg = xml:InitStatic("background", self)
+	local title = xml:InitStatic("title", self)
 	self.info = xml:InitStatic("info", self)
-	for i, name in ipairs(zch_dev.ACTIONS) do
-		local btn = xml:Init3tButton("row", self)
-		local pos = btn:GetWndPos()
-		btn:SetWndPos(vector2():set(pos.x, pos.y + (i - 1) * ROW_STEP))
-		btn:TextControl():SetText(zch_dev.label(name))
-		self:Register(btn, "act_" .. name)
-		self:AddCallback("act_" .. name, ui_events.BUTTON_CLICKED, function() self:Act(name) end, self)
+	local close = xml:Init3tButton("btn_close", self)
+	local bg_pos, title_pos = bg:GetWndPos(), title:GetWndPos()
+	local rows = {}
+	for i, name in ipairs(names) do
+		rows[i] = xml:Init3tButton("row", self)
 	end
-	self:Register(xml:Init3tButton("btn_close", self), "btn_close")
+	local row_y0 = rows[1] and rows[1]:GetWndPos().y or title_pos.y + 36
+	local info_y = row_y0 - bg_pos.y + #names * ROW_STEP + INFO_GAP
+	local close_y = info_y + INFO_HEIGHT + CLOSE_GAP
+	local height = close_y + close:GetHeight() + BOTTOM_PAD
+	local top = math.max(0, (SCREEN_H - height) / 2)
+	bg:SetWndPos(vector2():set(bg_pos.x, top))
+	bg:SetWndSize(vector2():set(bg:GetWidth(), height))
+	title:SetWndPos(vector2():set(title_pos.x, top + title_pos.y - bg_pos.y))
+	self.info:SetWndPos(vector2():set(self.info:GetWndPos().x, top + info_y))
+	close:SetWndPos(vector2():set(close:GetWndPos().x, top + close_y))
+	for i, name in ipairs(names) do
+		local btn = rows[i]
+		btn:SetWndPos(vector2():set(btn:GetWndPos().x, top + row_y0 - bg_pos.y + (i - 1) * ROW_STEP))
+		btn:TextControl():SetText(zch_dev.label(name))
+		self:Register(btn, "act_" .. i)
+		self:AddCallback("act_" .. i, ui_events.BUTTON_CLICKED, function() self:Act(name) end, self)
+	end
+	self:Register(close, "btn_close")
 	self:AddCallback("btn_close", ui_events.BUTTON_CLICKED, self.Close, self)
 end
 

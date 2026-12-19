@@ -2,11 +2,14 @@
 	Зачистка (zch) — меню тестовых шорткатов (F8), действия. Окно — zch_dev_ui (грузится при первом
 	открытии: модули с UI-классами при старте игры не загружаем, это роняло загрузку сейва).
 
-	Действия (идея автора 2026-12-19 — тестировать Свалку и переезд, не зачищая весь Кордон):
-	  garbage_test  — комплект T2 из [dev] mode.ltx, все энкаунтеры зоны зачищены, переезд на следующую зону;
+	Действия (идея автора 2026-12-19 — тестировать зоны и переезд, не зачищая всё по порядку):
+	  zone:<имя>    — «Прыжок» в любую зону из zones.ltx: комплект тира этой зоны ([dev] kit_t<тир>), все
+	                  энкаунтеры зон до неё зачищены, переезд сразу туда (по одной кнопке на зону);
 	  relocate_test — переезд на следующую зону сейчас, с тем, что есть (без проверки «всё зачищено»);
 	  clear_zone    — все энкаунтеры текущей зоны зачищены (откроется следующая зона);
+	  reset_zone    — все энкаунтеры текущей зоны снова не начаты (пройти заново);
 	  kill_fight    — убить оставшихся врагов идущего боя;
+	  to_hideout    — телепорт в хайдаут текущей зоны (застрял у портала и т.п.; не во время боя);
 	  money         — денег на [dev] money_step.
 	Каждое действие возвращает текст для окна.
 ]]
@@ -15,7 +18,24 @@ MODE_LTX = "zch\\mode.ltx"
 KEY = DIK_keys and DIK_keys.DIK_F8
 EQUIP_DELAY_SEC = 3   -- после загрузки уровня: предметы игрока успевают выйти в сеть
 
-ACTIONS = { "garbage_test", "relocate_test", "clear_zone", "kill_fight", "money" }
+ZONE_PREFIX = "zone:"
+TAIL_ACTIONS = { "relocate_test", "clear_zone", "reset_zone", "kill_fight", "to_hideout", "money" }
+
+-- Кнопки окна по порядку: прыжок в каждую зону, затем остальные действия.
+function actions()
+	local list = {}
+	for _, z in ipairs(zch_encounters.zones()) do
+		list[#list + 1] = ZONE_PREFIX .. z.name
+	end
+	for _, name in ipairs(TAIL_ACTIONS) do
+		list[#list + 1] = name
+	end
+	return list
+end
+
+local function zone_of(name)
+	return name:sub(1, #ZONE_PREFIX) == ZONE_PREFIX and name:sub(#ZONE_PREFIX + 1) or nil
+end
 
 local function cfg(key)
 	return ini_file(MODE_LTX):r_string_ex("dev", key)
@@ -43,19 +63,44 @@ end
 
 local run = {}
 
-function run.garbage_test()
-	local ok, why = zch_relocate.can_start(true)
+-- Все энкаунтеры зон до зоны to (по порядку zones.ltx) — зачищены: как если бы забег дошёл до неё.
+local function clear_zones_before(to)
+	local n = 0
+	for _, z in ipairs(zch_encounters.zones()) do
+		if z.name == to then
+			break
+		end
+		for _, group in ipairs(zch_encounters.groups_of(z.name)) do
+			if zch_encounters.status(group) ~= zch_encounters.STATUS_CLEARED then
+				zch_encounters.write_status(group, zch_encounters.STATUS_CLEARED)
+				n = n + 1
+			end
+		end
+	end
+	return n
+end
+
+-- Комплект тира зоны: [dev] kit_t<тир> и money_t<тир>; нет ключа — без комплекта.
+local function give_tier_kit(to)
+	local tier = zch_encounters.zone_tier_of(to)
+	local kit = tier and cfg("kit_t" .. tier)
+	local ids = kit and zch_test.give_kit(zch_test.parse_kit(kit)) or {}
+	db.actor:give_money(tonumber(tier and cfg("money_t" .. tier)) or 0)
+	return ids, tier
+end
+
+local function jump(to)
+	local ok, why = zch_relocate.can_start(true, to)
 	if not ok then
 		return why
 	end
-	local ids = zch_test.give_kit(zch_test.parse_kit(cfg("garbage_kit")))
-	-- надеть после переезда: сразу нельзя, переход на Свалку идёт тут же (прогон 2026-12-19: броня и
-	-- шлем T2 оставались в рюкзаке)
-	zch_main.state().dev_equip = ids
-	db.actor:give_money(tonumber(cfg("garbage_money")) or 0)
-	clear_zone()
-	zch_main.log("dev: garbage test kit, %d items", #ids)
-	return zch_relocate.start(true) or text("st_zch_dev_relocating")
+	local ids, tier = give_tier_kit(to)
+	-- надеть после переезда: сразу нельзя, переход идёт тут же (прогон 2026-12-19: броня и шлем
+	-- оставались в рюкзаке)
+	zch_main.state().dev_equip = #ids > 0 and ids or nil
+	local n = clear_zones_before(to)
+	zch_main.log("dev: jump to %s, tier %s kit %d items, %d encounters cleared before it", to, tostring(tier), #ids, n)
+	return zch_relocate.start(true, to) or text("st_zch_dev_relocating")
 end
 
 function run.relocate_test()
@@ -64,6 +109,36 @@ end
 
 function run.clear_zone()
 	return string.format(text("st_zch_dev_cleared"), clear_zone())
+end
+
+function run.reset_zone()
+	local n = 0
+	for _, enc in ipairs(zch_encounters.list()) do
+		if zch_encounters.status(enc.group) ~= zch_encounters.STATUS_NOT_CLEARED then
+			zch_encounters.set_status(enc.group, zch_encounters.STATUS_NOT_CLEARED)
+			n = n + 1
+		end
+	end
+	if zch_map and zch_map.refresh then
+		zch_map.refresh()
+	end
+	zch_main.log("dev: zone %s reset by hand (%d encounters)", zch_encounters.current_zone(), n)
+	return string.format(text("st_zch_dev_reset"), n)
+end
+
+function run.to_hideout()
+	if zch_fight.current() then
+		return text("st_zch_key_fight")
+	end
+	if zch_travel.is_busy() or zch_relocate.is_relocating() then
+		return text("st_zch_pda_busy")
+	end
+	local p = zch_portal.hideout_point() or zch_start.spawn_point()
+	if not p then
+		return text("st_zch_dev_no_hideout")
+	end
+	zch_travel.travel(p)
+	return text("st_zch_dev_traveling")
 end
 
 function run.kill_fight()
@@ -81,6 +156,10 @@ end
 
 -- Подпись кнопки действия: у денег в ней сумма шага (та же строка, что и в ответе).
 function label(name)
+	local zone = zone_of(name)
+	if zone then
+		return string.format(text("st_zch_dev_jump"), zch_relocate.zone_title(zone))
+	end
 	local s = text("st_zch_dev_" .. name)
 	if name == "money" then
 		return string.format(s, tonumber(cfg("money_step")) or 0)
@@ -90,7 +169,8 @@ end
 
 -- Выполнить действие; ошибки не роняют игру. Возвращает текст и закрыть ли окно.
 function act(name)
-	local fn = run[name]
+	local zone = zone_of(name)
+	local fn = zone and function() return jump(zone) end or run[name]
 	if not fn then
 		return "unknown action " .. tostring(name), false
 	end
@@ -100,7 +180,7 @@ function act(name)
 		return tostring(res), false
 	end
 	zch_main.log("dev: %s -> %s", name, tostring(res))
-	local closes = (name == "garbage_test" or name == "relocate_test") and res == text("st_zch_dev_relocating")
+	local closes = res == text("st_zch_dev_relocating") or res == text("st_zch_dev_traveling")
 	return res, closes
 end
 
@@ -132,7 +212,7 @@ local function on_key_press(dik)
 	open_menu()
 end
 
--- Комплект «Теста Свалки» после загрузки нового уровня: надеть (броня, шлем, ствол — в слоты).
+-- Комплект «Прыжка» после загрузки нового уровня: надеть (броня, шлем, ствол — в слоты).
 function equip_pending()
 	local st = zch_main.state()
 	local ids = st.dev_equip
@@ -142,7 +222,7 @@ function equip_pending()
 	st.dev_equip = nil
 	CreateTimeEvent("zch_dev", "equip", EQUIP_DELAY_SEC, function()
 		zch_test.equip(ids)
-		zch_main.log("dev: garbage test kit equipped (%d items)", #ids)
+		zch_main.log("dev: jump kit equipped (%d items)", #ids)
 		return true
 	end)
 end

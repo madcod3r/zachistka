@@ -1,0 +1,139 @@
+; Zachistka (zch): Agroprom encounters (stage 5, zone 3; author decisions 2026-12-19): hideout at the
+; Agroprom factory campfire, 6 squads (bandits 2-3 stars, military 3-5 stars, the NII is the final fight)
+; + 2 mutant lairs (snorks in the tunnel dead end, bloodsuckers in the swamp). Keys - see encounters_escape.ltx.
+; Landing points: auto at the first portal (zch_spots); fix bad ones later with "zch spot auto".
+; Group names start with agr_: encounter statuses of all zones share one table in the save.
+
+[zone]
+name = agroprom
+tier = 2
+
+[hideout]
+smart  = agr_smart_terrain_4_4      ; Agroprom factory
+; hideout center = the factory campfire nearest to the smart centre (no center/anchor key): start spot,
+; workbench and trader around it; the portal - under the open sky 10-25 m away (zch_portal).
+trader = zch_hideout_trader_agr     ; story_id of the Agroprom trader (mod_system_zch.ltx)
+trader_squad = zch_hideout_trader_agr_squad
+workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
+; portal / workbench_point - not set yet: picked automatically; the author fixes them in game with
+; "zch spot hideout portal" / "zch spot hideout workbench".
+
+[encounters]
+agr_boulder
+agr_wagon
+agr_hill
+agr_road
+agr_underground
+agr_nii
+agr_lair_snorks
+agr_lair_bloodsuckers
+
+[agr_boulder]
+smart      = agr_smart_terrain_2_2          ; Camp by the boulder
+difficulty = 2
+radius     = 60
+faction    = bandit
+descr      = st_zch_enc_agr_boulder_descr
+entries    = auto
+npc_1      = assault, experienced
+npc_2      = assault, trainee
+npc_3      = assault, trainee
+npc_4      = shotgun, trainee
+npc_5      = shotgun, novice
+
+[agr_wagon]
+smart      = agr_smart_terrain_5_3          ; Barricades by the wagon
+difficulty = 2
+radius     = 60
+faction    = bandit
+descr      = st_zch_enc_agr_wagon_descr
+entries    = auto
+npc_1      = sniper, experienced
+npc_2      = assault, experienced
+npc_3      = assault, trainee
+npc_4      = shotgun, trainee
+npc_5      = commander, experienced
+
+[agr_hill]
+smart      = agr_smart_terrain_7_5          ; Camp on the hill
+difficulty = 3
+radius     = 60
+faction    = bandit
+descr      = st_zch_enc_agr_hill_descr
+entries    = auto
+npc_1      = assault, experienced
+npc_2      = assault, experienced
+npc_3      = assault, trainee
+npc_4      = shotgun, experienced
+npc_5      = sniper, experienced
+npc_6      = commander, professional
+
+[agr_road]
+smart      = agr_smart_terrain_4_6          ; Checkpoint on the road
+difficulty = 3
+radius     = 60
+faction    = army
+descr      = st_zch_enc_agr_road_descr
+entries    = auto
+npc_1      = assault, experienced
+npc_2      = assault, experienced
+npc_3      = assault, trainee
+npc_4      = assault, trainee
+npc_5      = mg, experienced
+npc_6      = commander, professional
+
+[agr_underground]
+smart      = agr_smart_terrain_5_7          ; Checkpoint at the underground entrance
+difficulty = 4
+radius     = 70
+faction    = army
+descr      = st_zch_enc_agr_underground_descr
+entries    = auto
+npc_1      = assault, professional
+npc_2      = assault, professional
+npc_3      = assault, experienced
+npc_4      = assault, experienced
+npc_5      = sniper, professional
+npc_6      = shotgun, experienced
+npc_7      = mg, experienced
+npc_8      = commander, veteran
+
+[agr_nii]
+smart      = agr_smart_terrain_1_6          ; Agroprom Research Institute (military base)
+difficulty = 5
+radius     = 90
+faction    = army
+descr      = st_zch_enc_agr_nii_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, professional
+npc_3      = assault, professional
+npc_4      = assault, professional
+npc_5      = assault, experienced
+npc_6      = assault, experienced
+npc_7      = mg, professional
+npc_8      = sniper, veteran
+npc_9      = sniper, professional
+npc_10     = commander, expert
+
+[agr_lair_snorks]
+smart      = agr_smart_terrain_6_4          ; Tunnel dead end
+difficulty = 3
+radius     = 70
+type       = monsters
+descr      = st_zch_enc_agr_lair_snorks_descr
+entries    = auto
+wave_1     = snork_weak:3
+wave_2     = snork_normal:3
+wave_3     = snork_normal:2, snork_strong:1
+
+[agr_lair_bloodsuckers]
+smart      = agr_smart_terrain_1_2          ; Swamp camp
+difficulty = 4
+radius     = 70
+type       = monsters
+descr      = st_zch_enc_agr_lair_bloodsuckers_descr
+entries    = auto
+wave_1     = bloodsucker_weak:2
+wave_2     = bloodsucker_normal:2
+wave_3     = bloodsucker_normal:1, bloodsucker_strong:1

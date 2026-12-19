@@ -417,11 +417,38 @@
 	<string id="st_zch_enc_gar_lair_boars_descr">
 		<text>Boars and fleshes graze in the Wolf's corner. The last wave brings the biggest boars of the Garbage.</text>
 	</string>
+	<string id="st_zch_enc_agr_boulder_descr">
+		<text>Bandits made camp by the big boulder. A small gang with shotguns, but in the woods it is easy to get caught in a crossfire.</text>
+	</string>
+	<string id="st_zch_enc_agr_wagon_descr">
+		<text>Bandits hold the barricades by the old wagon: a sniper on the embankment, the boss hides behind the wagon.</text>
+	</string>
+	<string id="st_zch_enc_agr_hill_descr">
+		<text>A camp on the hill by the road to the Garbage. The bandits see every approach, a seasoned boss leads them.</text>
+	</string>
+	<string id="st_zch_enc_agr_road_descr">
+		<text>A military checkpoint on the road: concrete blocks, a machine gunner and an officer. Open ground - approach with care.</text>
+	</string>
+	<string id="st_zch_enc_agr_underground_descr">
+		<text>The military guard the way down into the Agroprom underground. Professionals with a sniper and a machine gun.</text>
+	</string>
+	<string id="st_zch_enc_agr_nii_descr">
+		<text>The Agroprom Research Institute is a military base: walls, towers, institute buildings. Veterans, two snipers and a machine gun. The main fight of the zone.</text>
+	</string>
+	<string id="st_zch_enc_agr_lair_snorks_descr">
+		<text>Snorks made their den in the tunnel dead end. They leap out of the dark and come in waves.</text>
+	</string>
+	<string id="st_zch_enc_agr_lair_bloodsuckers_descr">
+		<text>Bloodsuckers hunt in the swamp by the old camp. Invisible until they strike. The last wave brings the oldest one.</text>
+	</string>
 	<string id="st_zch_zone_cordon">
 		<text>Cordon</text>
 	</string>
 	<string id="st_zch_zone_garbage">
 		<text>Garbage</text>
+	</string>
+	<string id="st_zch_zone_agroprom">
+		<text>Agroprom</text>
 	</string>
 	<string id="st_zch_relocate_title">
 		<text>Zachistka: relocation</text>
@@ -462,8 +489,26 @@
 	<string id="st_zch_dev_zone">
 		<text>Zone</text>
 	</string>
-	<string id="st_zch_dev_garbage_test">
-		<text>Garbage test (T2 kit + move)</text>
+	<string id="st_zch_dev_jump">
+		<text>Jump: %s (tier kit + move)</text>
+	</string>
+	<string id="st_zch_dev_reset_zone">
+		<text>Reset zone encounters</text>
+	</string>
+	<string id="st_zch_dev_reset">
+		<text>Encounters reset: %d</text>
+	</string>
+	<string id="st_zch_dev_to_hideout">
+		<text>To the hideout (teleport)</text>
+	</string>
+	<string id="st_zch_dev_traveling">
+		<text>Teleporting to the hideout...</text>
+	</string>
+	<string id="st_zch_dev_no_hideout">
+		<text>Hideout point not found</text>
+	</string>
+	<string id="st_zch_dev_same_zone">
+		<text>You are in this zone already</text>
 	</string>
 	<string id="st_zch_dev_relocate_test">
 		<text>Relocation test (as is)</text>
