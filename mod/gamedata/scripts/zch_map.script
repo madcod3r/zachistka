@@ -2,7 +2,7 @@
 	Зачистка (zch) — энкаунтеры на карте КПК (этап 3; решение автора 2026-12-18).
 
 	На смарте каждого энкаунтера зоны — метка-ромб (решение автора 2026-12-19): красный «!» — не
-	зачищен, оранжевая мишень — идёт бой (вошёл в портал, не зачищен), зелёная галочка — зачищен; в
+	зачищен, оранжевая мишень — начат (портал на него открыт или идёт бой; решение автора 2026-12-19), зелёная галочка — зачищен; в
 	подсказке название, звёзды сложности и статус. Под курсором значок ярче с белой каймой: движок
 	подсветки при наведении не умеет, поэтому пока КПК открыт, каждый кадр спрашиваем у статика метки
 	(level.map_get_spot_static) IsCursorOverWindow и меняем текстуру на *_hover. Правый клик по метке -> «Начать зачистку» открывает портал в
@@ -57,6 +57,20 @@ function hint(enc)
 	return zch_encounters.label(enc)
 end
 
+-- Состояние значка: «начат» — уже при открытом портале на этот энкаунтер (задание zch_task), не только в
+-- бою (статус active).
+function display_state(enc)
+	local state = zch_encounters.status(enc.group)
+	if not STATE_PREFIX[state] then
+		state = zch_encounters.STATUS_NOT_CLEARED
+	end
+	local task = zch_task and zch_task.current()
+	if state == zch_encounters.STATUS_NOT_CLEARED and task and task.group == enc.group then
+		return "active"
+	end
+	return state
+end
+
 -- Метки на карте: id смарта -> { stars, state, hover } (для подсветки под курсором).
 shown = {}
 
@@ -75,8 +89,7 @@ function refresh()
 					remove_spot(id, spot_type(stars, state))
 				end
 			end
-			local state = zch_encounters.status(enc.group)
-			state = STATE_PREFIX[state] and state or zch_encounters.STATUS_NOT_CLEARED
+			local state = display_state(enc)
 			level.map_add_object_spot_ser(id, spot_type(enc.difficulty, state), hint(enc))
 			shown[id] = { stars = enc.difficulty, state = state, hover = false }
 			n = n + 1

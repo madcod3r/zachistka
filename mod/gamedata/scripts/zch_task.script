@@ -29,6 +29,13 @@ local function task_alive()
 	return manager().task_info[TASK_ID] ~= nil
 end
 
+-- Значки карты: энкаунтер с открытым порталом — «начат» (zch_map.display_state).
+function refresh_map()
+	if zch_map and zch_map.refresh then
+		pcall(zch_map.refresh)
+	end
+end
+
 -- Выдать задание (или переключить его на другой энкаунтер).
 function give(group)
 	st().task = { group = group, stage = "portal" }
@@ -36,6 +43,7 @@ function give(group)
 		manager():give_task(TASK_ID)
 	end
 	zch_main.log("task: clear %s (stage portal)", group)
+	refresh_map()
 end
 
 function set_stage(stage)
@@ -60,6 +68,7 @@ function finish(result)
 	end
 	zch_main.log("task: %s %s", t and t.group or "-", result)
 	st().task = nil
+	refresh_map()
 	return true
 end
 

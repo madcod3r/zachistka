@@ -67,6 +67,16 @@ statuses.farm = "cleared"; assert(M.refresh() == 2)
 assert(spots[102]["zch_enc_cleared_1_location"] and not spots[102]["zch_enc_1_location"], "recolored, old removed")
 statuses.farm = "active"; M.refresh()
 assert(spots[102]["zch_enc_active_1_location"] and not spots[102]["zch_enc_cleared_1_location"], "active - orange")
+-- портал открыт (задание) — уже оранжевый; зачищенный остаётся зелёным
+statuses.farm = nil
+zch_task = { current = function() return { group = "farm" } end }
+M.refresh()
+assert(spots[102]["zch_enc_active_1_location"], "portal open - orange")
+zch_task = { current = function() return { group = "atp" } end }
+M.refresh()
+assert(spots[101]["zch_enc_cleared_2_location"] and spots[102]["zch_enc_1_location"], "cleared stays green, other red")
+zch_task = nil
+statuses.farm = "active"; M.refresh()
 
 -- подсветка под курсором: только при открытом КПК, текстура меняется один раз на смену состояния
 local statics, over, inits, pda_shown = {}, {}, {}, false
