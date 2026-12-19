@@ -159,6 +159,17 @@ assert(zch_portal.hideout_center(h, SIMBOARD.smarts_by_names.esc_smart_terrain_2
 db.campfire_table_by_smart_names = saved_fires
 h.center = { x = 22, y = 0, z = 1 }
 assert(zch_portal.hideout_center(h, SIMBOARD.smarts_by_names.esc_smart_terrain_2_12).x == 20, "fire nearest to the point")
+-- якорь вместо костра (Свалка: место торговца): объект all.spawn по имени, ищется один раз, в сейв
+local searched = 0
+zch_hideout = { find_id_by_name = function(name) searched = searched + 1; return name == "cover_x" and 77 or nil end }
+local real_alife = alife
+alife = function() local a = real_alife(); a.object = function(_, id) return id == 77 and { position = vector():set(3, 1, 4) } or nil end; return a end
+local ha = { anchor = "cover_x" }
+local c1 = zch_portal.hideout_center(ha, nil)
+assert(c1 and c1.x == 3 and c1.z == 4 and zch_main.state().anchors.cover_x.y == 1, "anchor position")
+assert(zch_portal.hideout_center(ha, nil).x == 3 and searched == 1, "anchor cached in the save")
+assert(zch_portal.hideout_center({ anchor = "nope" }, nil) == nil, "missing anchor - nil")
+alife, zch_hideout = real_alife, nil
 snap_to = vector():set(-5, 0, 0.5)
 hp, herr = zch_portal.hideout_point(); assert(hp == nil and herr:find("open%-sky place"), herr)
 snap_to = nil

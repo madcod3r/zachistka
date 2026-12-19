@@ -146,8 +146,31 @@ end
 
 -- Центр хайдаута — костёр смарта хайдаута, ближайший к точке center из конфига (костёр, где был
 -- Фанат: NPC в режиме убираются, поэтому точка, а не NPC); без center — к центру смарта. Костры
--- известны движку, только пока они в сети (игрок рядом); иначе nil.
+-- известны движку, только пока они в сети (игрок рядом); иначе nil. С anchor — точка якоря.
+-- Якорь (anchor) вместо костра: позиция объекта all.spawn по имени (например, смарт-кавер торговца),
+-- ищется перебором один раз и запоминается в сейве; есть с любого расстояния, на уровне хайдаута.
+local function anchor_position(name)
+	local st = zch_main.state()
+	st.anchors = st.anchors or {}
+	local a = st.anchors[name]
+	if not a then
+		local id = zch_hideout.find_id_by_name(name)
+		local se = id and alife():object(id)
+		if not se then
+			zch_main.log("! hideout anchor not found: %s", name)
+			return nil
+		end
+		a = { x = se.position.x, y = se.position.y, z = se.position.z }
+		st.anchors[name] = a
+		zch_main.log("hideout anchor %s at %.2f, %.2f, %.2f", name, a.x, a.y, a.z)
+	end
+	return vector():set(a.x, a.y, a.z)
+end
+
 function hideout_center(h, smart)
+	if h.anchor then
+		return anchor_position(h.anchor)
+	end
 	local base = h.center and vector():set(h.center.x, h.center.y, h.center.z) or smart.position
 	local best, best_d = nil, nil
 	for _, binder in pairs(db.campfire_table_by_smart_names[h.smart] or {}) do

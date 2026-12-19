@@ -75,6 +75,15 @@ function run.money()
 	return string.format(text("st_zch_dev_money"), step)
 end
 
+-- Подпись кнопки действия: у денег в ней сумма шага (та же строка, что и в ответе).
+function label(name)
+	local s = text("st_zch_dev_" .. name)
+	if name == "money" then
+		return string.format(s, tonumber(cfg("money_step")) or 0)
+	end
+	return s
+end
+
 -- Выполнить действие; ошибки не роняют игру. Возвращает текст и закрыть ли окно.
 function act(name)
 	local fn = run[name]

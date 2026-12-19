@@ -178,6 +178,7 @@ assert(gs.zch.hideout == nil and gs.zch.hideout_portal == nil, "new zone - new h
 assert(gs.zch.past_hideouts.cordon.hideout.boxes_done, "cordon hideout archived")
 assert(E.zone_name() == "garbage" and E.zone_tier() == 2 and E.next_zone() == nil)
 assert(E.hideout().smart == "gar_smart_terrain_3_5" and E.hideout().trader == "zch_hideout_trader_gar")
+assert(E.hideout().anchor == "gar_smart_cover_mlr_trader_angar" and E.hideout().center == nil, "garbage hideout - by the trader")
 local squads, lairs = 0, 0
 for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^gar_"), "garbage groups are prefixed: " .. enc.group)
