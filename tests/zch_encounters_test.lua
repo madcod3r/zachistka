@@ -89,7 +89,9 @@ for _, n in ipairs({ "esc_smart_terrain_7_11", "esc_smart_terrain_5_9", "esc_sma
 	"yan_smart_terrain_6_4", "yan_smart_terrain_3_6", "yan_smart_terrain_6_2", "yan_smart_terrain_4_4", "yan_smart_terrain_4_5",
 	"yan_smart_terrain_3_4", "yan_smart_terrain_2_5", "yan_smart_terrain_zombi_spawn", "yan_smart_terrain_5_3",
 	"mil_smart_terrain_4_5", "mil_smart_terrain_7_12", "mil_smart_terrain_4_8", "mil_smart_terrain_7_7", "mil_smart_terrain_2_4",
-	"mil_smart_terrain_2_2", "mil_smart_terrain_3_8", "mil_smart_terrain_2_10", "mil_smart_terrain_2_6" }) do
+	"mil_smart_terrain_2_2", "mil_smart_terrain_3_8", "mil_smart_terrain_2_10", "mil_smart_terrain_2_6",
+	"red_smart_terrain_3_2", "red_smart_terrain_3_1", "red_smart_terrain_4_2", "red_smart_terrain_6_6", "red_smart_terrain_5_5",
+	"red_bridge_bandit_smart_skirmish", "red_smart_terrain_bridge", "red_smart_terrain_4_5", "red_smart_terrain_monsters_3" }) do
 	smarts[n] = { id = 1, position = vector():set(0, 0, 0) }
 end
 SIMBOARD = { smarts_by_names = smarts }
@@ -202,7 +204,7 @@ assert(E.roll("never_seen") == 0)
 E.ZONES_LTX = REAL_ZONES; E.ENCOUNTERS_LTX = "zch\\encounters_escape.ltx"; E.reset_cache()
 local zs = E.zones()
 assert(#zs >= 4 and zs[1].name == "cordon" and zs[2].name == "garbage" and zs[3].name == "agroprom"
-	and zs[4].name == "darkvalley" and zs[5].name == "bar" and zs[6].name == "rostok" and zs[7].name == "yantar" and zs[8].name == "military" and #zs == 8, "zones in order")
+	and zs[4].name == "darkvalley" and zs[5].name == "bar" and zs[6].name == "rostok" and zs[7].name == "yantar" and zs[8].name == "military" and zs[9].name == "red_forest" and #zs == 9, "zones in order")
 assert(E.current_zone() == "cordon" and E.next_zone() == "garbage" and E.zone_tier() == 1)
 assert(E.get("atp") and not E.get("gar_flea"), "cordon data first")
 gs.zch.hideout = { workbench_done = true }; gs.zch.hideout_portal = { x = 1 }
@@ -303,7 +305,7 @@ assert(E.zone_tier_of("military") == 4)
 local mh = E.hideout_of("military")
 assert(mh.smart == "mil_smart_terrain_4_5" and mh.anchor == "smart" and mh.trader == "zch_hideout_trader_mil"
 	and mh.trader_squad == "zch_hideout_trader_mil_squad")
-assert(E.set_zone("military") and E.zone_name() == "military" and E.zone_tier() == 4 and E.next_zone() == nil)
+assert(E.set_zone("military") and E.zone_name() == "military" and E.zone_tier() == 4 and E.next_zone() == "red_forest")
 local msq, mlr = 0, 0
 for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^mil_"), "military groups are prefixed: " .. enc.group)
@@ -311,6 +313,20 @@ for _, enc in ipairs(E.list()) do
 end
 assert(msq == 6 and mlr == 2, "6 squads + 2 lairs, got " .. msq .. "+" .. mlr)
 for _, e in ipairs(E.errors()) do assert(not e:find("mil_"), e) end
+-- зона 9 (этап 5): Рыжий лес — T4, хайдаут у костра Казарм в шахте, военные и Монолит
+assert(E.zone_tier_of("red_forest") == 4)
+local rfh = E.hideout_of("red_forest")
+assert(rfh.smart == "red_smart_terrain_3_2" and rfh.anchor == nil and rfh.trader == "zch_hideout_trader_red"
+	and rfh.trader_squad == "zch_hideout_trader_red_squad")
+assert(E.set_zone("red_forest") and E.zone_name() == "red_forest" and E.next_zone() == nil)
+local rfs, rfl = 0, 0
+for _, enc in ipairs(E.list()) do
+	assert(enc.group:find("^red_"), "red forest groups are prefixed: " .. enc.group)
+	if E.is_lair(enc) then rfl = rfl + 1 else rfs = rfs + 1; assert(enc.faction == "army" or enc.faction == "monolith") end
+end
+assert(rfs == 6 and rfl == 2, "6 squads + 2 lairs, got " .. rfs .. "+" .. rfl)
+for _, e in ipairs(E.errors()) do assert(not e:find("red_"), e) end
+assert(E.undo_zone("military") and E.current_zone() == "military")
 assert(E.undo_zone("yantar") and E.current_zone() == "yantar")
 assert(E.undo_zone("rostok") and E.current_zone() == "rostok")
 assert(E.undo_zone("bar") and E.current_zone() == "bar")

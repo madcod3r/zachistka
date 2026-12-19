@@ -573,6 +573,33 @@
 	<string id="st_zch_zone_military">
 		<text>Армейские склады</text>
 	</string>
+	<string id="st_zch_enc_red_road_descr">
+		<text>Военные встали лагерем у дороги через Рыжий лес: пулемётчик и ветеран-командир.</text>
+	</string>
+	<string id="st_zch_enc_red_headframe_descr">
+		<text>У шахтного копра — лагерь военных со снайпером. Профессионалы, прикрывают друг друга.</text>
+	</string>
+	<string id="st_zch_enc_red_dark_yar_descr">
+		<text>В Тёмном яру засел ударный отряд военных: ветераны, снайпер, пулемёт и эксперт-командир.</text>
+	</string>
+	<string id="st_zch_enc_red_lodge_descr">
+		<text>Монолит занял сталкерскую лёжку в чаще. Фанатики стреляют из-за деревьев.</text>
+	</string>
+	<string id="st_zch_enc_red_tunnel_descr">
+		<text>Тоннель в Лиманск держит Монолит: ветераны, пулемёт и эксперт-командир. Бой в тесноте.</text>
+	</string>
+	<string id="st_zch_enc_red_bridge_descr">
+		<text>Мост в Лиманск — оплот Монолита. Ветераны на мосту и под ним, снайпер, пулемёт и мастер-командир. Главный бой зоны.</text>
+	</string>
+	<string id="st_zch_enc_red_lair_psydogs_descr">
+		<text>В Ведьмином круге стая псевдособак. Пси-собаки наводят фантомов — бей настоящую.</text>
+	</string>
+	<string id="st_zch_enc_red_lair_controllers_descr">
+		<text>Лесное логово: зомби и контролёры, на последней волне — химера. Держись подальше от взгляда контролёра.</text>
+	</string>
+	<string id="st_zch_zone_red_forest">
+		<text>Рыжий лес</text>
+	</string>
 	<string id="st_zch_relocate_title">
 		<text>Зачистка: переезд</text>
 	</string>

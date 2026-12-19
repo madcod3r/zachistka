@@ -1,0 +1,148 @@
+; Zachistka (zch): Red Forest encounters (stage 5, zone 9; author decisions 2026-12-19): hideout at the mine
+; barracks, 6 squads (the military push towards Limansk 3-4 stars, Monolith holds the way to Limansk 4-5
+; stars, the bridge is the final fight) + 2 mutant lairs (pseudodogs and psy-dogs in the Witch circle,
+; zombies, controllers and a chimera in the forest lair). Keys - see encounters_escape.ltx.
+; Zone tier 4: commanders and MGs carry T5 guns.
+; Landing points: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
+; Group names start with red_: encounter statuses of all zones share one table in the save.
+
+[zone]
+name = red_forest
+tier = 4
+
+[hideout]
+smart  = red_smart_terrain_3_2      ; Mine barracks
+; hideout center = the campfire nearest to the smart centre (no center/anchor key): start spot, workbench and
+; trader around it; the portal - under the open sky 10-25 m away (zch_portal). If the mine has no sky
+; around the campfire, set the portal from the F8 menu.
+trader = zch_hideout_trader_red     ; story_id of the Red Forest trader (mod_system_zch.ltx)
+trader_squad = zch_hideout_trader_red_squad
+workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
+trader_point = auto                ; the trader stands here (zch_hideout keeps him); auto - 2.5 m from the campfire
+; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
+
+[encounters]
+red_road
+red_headframe
+red_dark_yar
+red_lodge
+red_tunnel
+red_bridge
+red_lair_psydogs
+red_lair_controllers
+
+[red_road]
+smart      = red_smart_terrain_3_1          ; Camp by the road
+difficulty = 3
+radius     = 60
+faction    = army
+descr      = st_zch_enc_red_road_descr
+entries    = auto
+npc_1      = assault, professional
+npc_2      = assault, professional
+npc_3      = assault, experienced
+npc_4      = shotgun, professional
+npc_5      = mg, experienced
+npc_6      = commander, veteran
+
+[red_headframe]
+smart      = red_smart_terrain_4_2          ; Camp by the headframe
+difficulty = 3
+radius     = 60
+faction    = army
+descr      = st_zch_enc_red_headframe_descr
+entries    = auto
+npc_1      = assault, professional
+npc_2      = assault, professional
+npc_3      = assault, professional
+npc_4      = sniper, professional
+npc_5      = shotgun, experienced
+npc_6      = commander, veteran
+
+[red_dark_yar]
+smart      = red_smart_terrain_6_6          ; Dark ravine
+difficulty = 4
+radius     = 70
+faction    = army
+descr      = st_zch_enc_red_dark_yar_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, professional
+npc_4      = assault, professional
+npc_5      = shotgun, professional
+npc_6      = sniper, veteran
+npc_7      = mg, professional
+npc_8      = commander, expert
+
+[red_lodge]
+smart      = red_smart_terrain_5_5          ; Stalker lodge
+difficulty = 4
+radius     = 70
+faction    = monolith
+descr      = st_zch_enc_red_lodge_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, professional
+npc_3      = assault, professional
+npc_4      = assault, professional
+npc_5      = shotgun, veteran
+npc_6      = sniper, professional
+npc_7      = mg, professional
+npc_8      = commander, veteran
+
+[red_tunnel]
+smart      = red_bridge_bandit_smart_skirmish   ; Tunnel to Limansk
+difficulty = 4
+radius     = 70
+faction    = monolith
+descr      = st_zch_enc_red_tunnel_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, professional
+npc_4      = assault, professional
+npc_5      = shotgun, veteran
+npc_6      = mg, veteran
+npc_7      = sniper, professional
+npc_8      = commander, expert
+
+[red_bridge]
+smart      = red_smart_terrain_bridge       ; Bridge to Limansk
+difficulty = 5
+radius     = 90
+faction    = monolith
+descr      = st_zch_enc_red_bridge_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, veteran
+npc_4      = assault, veteran
+npc_5      = assault, professional
+npc_6      = assault, professional
+npc_7      = shotgun, veteran
+npc_8      = mg, veteran
+npc_9      = sniper, veteran
+npc_10     = commander, master
+
+[red_lair_psydogs]
+smart      = red_smart_terrain_4_5          ; Witch circle
+difficulty = 4
+radius     = 70
+type       = monsters
+descr      = st_zch_enc_red_lair_psydogs_descr
+entries    = auto
+wave_1     = pseudodog_normal:4
+wave_2     = pseudodog_strong:2, psy_dog:1
+wave_3     = pseudodog_strong:2, psy_dog:2
+
+[red_lair_controllers]
+smart      = red_smart_terrain_monsters_3   ; Forest lair
+difficulty = 5
+radius     = 80
+type       = monsters
+descr      = st_zch_enc_red_lair_controllers_descr
+entries    = auto
+wave_1     = zombie_strong:4, m_controller_normal:1
+wave_2     = zombie_strong:3, m_controller_normal:2
+wave_3     = m_controller_normal:1, chimera_strong:1

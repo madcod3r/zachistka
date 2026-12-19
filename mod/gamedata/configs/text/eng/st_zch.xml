@@ -573,6 +573,33 @@
 	<string id="st_zch_zone_military">
 		<text>Military Warehouses</text>
 	</string>
+	<string id="st_zch_enc_red_road_descr">
+		<text>The military camped by the road through the Red Forest: a machine gunner and a veteran commander.</text>
+	</string>
+	<string id="st_zch_enc_red_headframe_descr">
+		<text>A military camp with a sniper by the mine headframe. Professionals who cover each other.</text>
+	</string>
+	<string id="st_zch_enc_red_dark_yar_descr">
+		<text>A military strike team holds the Dark ravine: veterans, a sniper, a machine gun and an expert commander.</text>
+	</string>
+	<string id="st_zch_enc_red_lodge_descr">
+		<text>Monolith took the stalker lodge in the thicket. The fanatics shoot from behind the trees.</text>
+	</string>
+	<string id="st_zch_enc_red_tunnel_descr">
+		<text>Monolith holds the tunnel to Limansk: veterans, a machine gun and an expert commander. A close-quarters fight.</text>
+	</string>
+	<string id="st_zch_enc_red_bridge_descr">
+		<text>The bridge to Limansk is Monolith's stronghold. Veterans on the bridge and under it, a sniper, a machine gun and a master commander. The main fight of the zone.</text>
+	</string>
+	<string id="st_zch_enc_red_lair_psydogs_descr">
+		<text>A pack of pseudodogs in the Witch circle. Psy-dogs send phantoms - hit the real one.</text>
+	</string>
+	<string id="st_zch_enc_red_lair_controllers_descr">
+		<text>The forest lair: zombies and controllers, a chimera in the last wave. Stay out of the controller's sight.</text>
+	</string>
+	<string id="st_zch_zone_red_forest">
+		<text>Red Forest</text>
+	</string>
 	<string id="st_zch_relocate_title">
 		<text>Zachistka: relocation</text>
 	</string>
