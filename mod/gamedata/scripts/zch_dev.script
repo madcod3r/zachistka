@@ -8,8 +8,9 @@
 	                  энкаунтеры зон до неё зачищены, переезд сразу туда.
 	Энкаунтер (выпадающий список энкаунтеров текущей зоны):
 	  enc_go        — телепорт к его точке высадки (бой не начинается) — посмотреть место;
-	  enc_entry     — высадка здесь (где стоит игрок, куда смотрит);
-	  enc_back      — портал возврата здесь.
+	  enc_entry     — высадка здесь (где стоит игрок, куда смотрит; ставится как есть, не подтягивается);
+	  enc_back      — портал возврата здесь (открытый — переезжает сразу).
+	  Обе — и во время боя этого энкаунтера (в списке он выбран сам).
 	Хайдаут текущей зоны (точки — zch_points: сразу в силе и в zch_spots.txt для конфига):
 	  portal_here, trader_here, workbench_here — портал / торговец / верстак здесь (верстак переставляется с вещами);
 	  to_hideout    — телепорт в хайдаут (не во время боя).
@@ -34,6 +35,12 @@ function zone_choices()
 		out[#out + 1] = { z.name, zch_relocate.zone_title(z.name) }
 	end
 	return out
+end
+
+-- Энкаунтер идущего боя (его выбрать в списке по умолчанию) или nil.
+function fight_group()
+	local f = zch_fight.current()
+	return f and f.group or nil
 end
 
 function encounter_choices()
@@ -114,9 +121,11 @@ function run.jump(to)
 	return zch_relocate.start(true, to) or text("st_zch_dev_relocating")
 end
 
--- Точка игрока для F8: нельзя во время боя и переноса.
-local function here()
-	if zch_fight.current() then
+-- Точка игрока для F8: нельзя во время переноса; во время боя — только точки энкаунтера этого боя
+-- (просьба автора 2026-12-19: ставить высадку и возврат прямо на месте).
+local function here(fight_group)
+	local f = zch_fight.current()
+	if f and f.group ~= fight_group then
 		return nil, text("st_zch_key_fight")
 	end
 	if zch_travel.is_busy() or zch_relocate.is_relocating() then
@@ -136,7 +145,7 @@ local function enc_point(group, kind)
 	if not (group and zch_encounters.get(group)) then
 		return text("st_zch_dev_pick_enc")
 	end
-	local p, why = here()
+	local p, why = here(group)
 	if not p then
 		return why
 	end

@@ -28,8 +28,13 @@ assert(env.act("enc_entry", nil) == "st_zch_dev_pick_enc")
 assert(env.act("enc_back", "agr_nii") == "st_zch_dev_point_saved" and saved_point[2] == "back" and saved_point[3].x == 1)
 assert(env.act("jump", nil) == "st_zch_dev_pick_zone")
 assert(env.act("nope") == "unknown action nope")
-env.zch_fight.current = function() return {} end
-assert(env.act("enc_entry", "agr_nii") == "st_zch_key_fight", "no points during a fight")
+env.zch_fight.current = function() return { group = "atp" } end
+assert(env.act("enc_entry", "agr_nii") == "st_zch_key_fight", "no points of another encounter during a fight")
+assert(env.act("portal_here") == "st_zch_key_fight", "no hideout points during a fight")
+env.zch_fight.current = function() return { group = "agr_nii" } end
+assert(env.fight_group() == "agr_nii", "the fight's encounter is preselected")
+assert(env.act("enc_entry", "agr_nii") == "st_zch_dev_point_saved" and saved_point[2] == "entry",
+	"points of the current fight's encounter - allowed")
 -- комплект «Прыжка» надевается после переезда, один раз
 local state, events, equipped = { dev_equip = { 11, 12 } }, {}, nil
 env.zch_main = { state = function() return state end, log = function() end }

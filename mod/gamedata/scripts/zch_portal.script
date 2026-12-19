@@ -236,7 +236,8 @@ end
 -- Точка высадки: entry из конфига; если она дальше LANDING_MAX от смарта — вершина сетки на том же
 -- направлении ближе (сначала с видом на центр, иначе первая найденная). Только на текущем уровне.
 function landing_point(entry, smart)
-	if not (entry and smart) or (entry.level and entry.level ~= level.name()) then
+	-- exact: точку поставил автор из F8 (zch_points) — как есть, не подтягивать
+	if not (entry and smart) or entry.exact or (entry.level and entry.level ~= level.name()) then
 		return entry
 	end
 	local c = smart.position

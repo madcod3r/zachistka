@@ -125,7 +125,7 @@ function UIDev:InitControls()
 	-- энкаунтер текущей зоны: список и кнопки под ним
 	self.encs = zch_dev.encounter_choices()
 	y = self:Caption("st_zch_dev_encounter", y)
-	self.enc_combo = self:Combo(self.encs, y)
+	self.enc_combo = self:Combo(self.encs, y, zch_dev.fight_group())   -- в бою — его энкаунтер
 	y = y + ROW
 	y = self:Buttons(zch_dev.ENC_ACTIONS, y, nil, function() return selected(self.enc_combo, self.encs) end) + GROUP_GAP
 

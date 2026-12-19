@@ -6,7 +6,7 @@
 	    zch\encounters_*.ltx, после чего запись в сейве можно не трогать.
 	Хайдаут: portal (портал и прибытие при переезде), trader_point (торговец стоит тут), workbench_point
 	(верстак переставляется туда; поставленный игроком через HF запоминается сам). Энкаунтер: entry (высадка),
-	back (портал возврата).
+	back (портал возврата); ставятся и во время боя этого энкаунтера, открытый портал возврата переезжает.
 ]]
 
 HIDEOUT_KINDS = { portal = "portal", trader_point = "trader", workbench_point = "workbench" }
@@ -62,11 +62,25 @@ function set_encounter(group, kind, p)
 	if not enc then
 		return nil, "unknown encounter " .. tostring(group)
 	end
+	p.exact = true   -- высадка не подтягивается ближе к смарту (zch_portal.landing_point)
 	local per_enc = points().enc[group] or {}
 	per_enc[kind] = p
 	points().enc[group] = per_enc
 	zch_encounters.reset_cache()   -- список энкаунтеров перечитается с новой точкой
 	record(group, ENC_KINDS[kind], p)
 	zch_main.log("points: %s %s := %s", group, kind, zch_travel.format_point(p))
+	move_open_back(group, kind, p)
+	return true
+end
+
+-- Портал возврата этого энкаунтера уже открыт (бой зачищен) — переносится в новую точку сразу.
+function move_open_back(group, kind, p)
+	local f = zch_fight.current()
+	local portal = zch_portal.current()
+	if kind ~= "back" or not (f and f.group == group and portal and portal.kind == "back") then
+		return false
+	end
+	zch_portal.open(p, portal.target, "back")
+	zch_main.log("points: open return portal of %s moved", group)
 	return true
 end
