@@ -99,6 +99,7 @@ pda_shown = false
 active = false; assert(M.refresh() == 0, "mode off: no spots")
 
 -- 2. правый клик: пункт только у меток энкаунтеров и только в режиме
+statuses.atp = nil
 local items = {}
 local box = { AddItem = function(_, t) items[#items + 1] = t end, AddWhatever = function() end,
 	RemoveAll = function() items = {} end }
@@ -115,6 +116,12 @@ assert(#items == 4 and items[1] == "st_zch_map_land" and items[2] == H .. "st_zc
 items[#items + 1] = "campfire header"
 pda.property_box_add_properties(box, 998, "l01_escape", "")
 assert(#items == 4 and items[1] == "st_zch_map_land" and remembered == 998, "ours kept after a campfire")
+-- зачищенный: только серое «Уже зачищен», ни старта, ни челленджей (проходится один раз)
+statuses.farm = "cleared"; now = 2000
+pda.property_box_add_properties(box, 102, "l01_escape", "")
+assert(#items == 1 and items[1] == H .. "st_zch_enc_done", items[1])
+statuses.farm = "active"
+now = 3000; pda.property_box_add_properties(box, 101, "l01_escape", "")   -- меню снова над АТП
 
 -- 3. клик: портал на первую точку (энкаунтер меню, хотя последний id — костёр), КПК закрыт
 local chosen, closed, msg

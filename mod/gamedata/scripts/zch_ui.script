@@ -79,6 +79,10 @@ function try_choose(group, index)
 	if not group then
 		return "nothing selected"
 	end
+	-- энкаунтер проходится один раз (решение автора 2026-12-19: без перезаселения и фарма)
+	if zch_encounters.status(group) == zch_encounters.STATUS_CLEARED then
+		return game.translate_string("st_zch_enc_done")
+	end
 	return choose(group, index)
 end
 

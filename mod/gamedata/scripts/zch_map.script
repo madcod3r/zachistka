@@ -16,7 +16,8 @@
 	Под ним — челленджи этого энкаунтера (решение автора 2026-12-19, вместо вкладки «Зачистка»):
 	подзаголовок и строки «[x] В голову +1600» другим цветом; клик отмечает/снимает челлендж
 	(zch_challenges.toggle, до двух), меню закрывается — открыть снова, чтобы увидеть отметку.
-	Звёзды сложности нарисованы под значком (zch_enc_[active_|cleared_]<звёзды>_location).
+	Зачищенный энкаунтер проходится один раз (решение автора 2026-12-19): в меню только серое «Уже
+	зачищен». Звёзды сложности нарисованы под значком (zch_enc_[active_|cleared_]<звёзды>_location).
 	Типы меток — configs\ui\map_spots_zch.xml (DXML-include, modxml_zch). Метки обновляются после
 	загрузки и при смене статуса энкаунтера (zch_encounters.set_status -> refresh).
 ]]
@@ -147,7 +148,9 @@ function fill_menu(property_ui, id)
 	menu_time = now
 	menu_enc = encounter_at(id) or menu_enc
 	pcall(property_ui.RemoveAll, property_ui)
-	if menu_enc then
+	if menu_enc and zch_encounters.status(menu_enc.group) == zch_encounters.STATUS_CLEARED then
+		property_ui:AddItem(HEADER_COLOR .. game.translate_string("st_zch_enc_done"))   -- один раз: ни старта, ни челленджей
+	elseif menu_enc then
 		property_ui:AddItem(land_label())
 		property_ui:AddItem(challenge_header())
 		for _, item in ipairs(challenge_items(menu_enc)) do

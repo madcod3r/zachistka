@@ -360,4 +360,7 @@
 	<string id="st_zch_lair_preview">
 		<text>Mutant lair: 2-3 waves, no guns or armour.\nAfter the last wave - a dead stalker's backpack: money, medicine, a repair kit, maybe a better gun.</text>
 	</string>
+	<string id="st_zch_enc_done">
+		<text>Already cleared</text>
+	</string>
 </string_table>
