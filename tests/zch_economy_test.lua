@@ -79,14 +79,14 @@ assert(s2.medkit == 5 and s2.medkit_army == 2 and s2.grenade_f1 == 2 and s2.band
 assert(s2["ammo_5.45x39_fmj"] == 5 and s2["ammo_5.45x39_ap"] == 2 and s2.ammo_9x18_fmj == 5)
 assert(not s2.ammo_missing, "ammo absent in the game skipped")
 
--- 2a. обвесы ко всем стволам зоны (решение автора 2026-12-19): тиры 1..тир и ствол рюкзака логова (тир + 1,
--- классы gun_classes); встроенный прицел не продаётся, неоткрытое для продажи — тоже
+-- 2a. обвесы к стволам тиров 1..тир зоны (решения автора 2026-12-19); стволы следующего тира (командир,
+-- рюкзак логова) обвесов не дают; встроенный прицел не продаётся, неоткрытое для продажи — тоже
 assert(#E.weapon_addons("wpn_pm") == 0, "PM scope is built in")
-assert(s1["wpn_sil_tgp-a"] == 1 and s1.pso1 == 1 and s1.wpn_addon_gl == 1 and s1.kobra == 1,
-	"T1: the lair gun of T2 (AK) brings its attachments")
-assert(s2.kobra == 1 and s2.pso1 == 1 and s2["wpn_sil_tgp-a"] == 1 and s2.wpn_addon_gl == 1)
+assert(not s1["wpn_sil_tgp-a"] and not s1.pso1 and not s1.wpn_addon_gl,
+	"T1: no attachments of the T2 lair gun (AK)")
+assert(s2.kobra == 1 and s2.pso1 == 1 and s2["wpn_sil_tgp-a"] == 1 and s2.wpn_addon_gl == 1, "T2: AK attachments")
 assert(not s2.ots2_upgr_kit, "not an attachment")
-assert(not s2.wpn_sil_svd, "T3 sniper is not a lair class (rifle)")
+assert(not s2.wpn_sil_svd, "T3 sniper - only from T3")
 assert(E.stock(3).wpn_sil_svd == 1)
 
 -- 3. план пополнения: довести до нормы, лишнее и чужое убрать, снаряжение торговца не трогать

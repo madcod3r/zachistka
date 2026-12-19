@@ -5,8 +5,8 @@
 ;
 ; [stock_t<N>] - consumables from zone tier N on: section = count. Tiers add up: T2 zone sells
 ;                stock_t1 + stock_t2 (a key in a higher tier overrides the count).
-; [addons]     - attachments for every gun that can drop in the zone (tiers 1..zone tier and the lair
-;                backpack gun, zone tier + 1): scopes, silencers, grenade launchers; count of each
+; [addons]     - attachments for the guns of tiers 1..zone tier: scopes, silencers, grenade launchers;
+;                count of each. Next-tier guns (commanders, the lair backpack) get theirs in the next zone
 ; [ammo]       - ammo for every weapon of tiers 1..zone tier (configs\zch\tiers.ltx):
 ;                main  - boxes of the weapon's first (basic) ammo type
 ;                other - boxes of each other ammo type of the weapon (AP, hollow point, slug ...)
