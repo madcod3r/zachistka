@@ -29,7 +29,7 @@ db = { actor = { position = function() return vec(100, 0, 0) end, give_money = f
 	give_game_news = function(_, t, text) news[#news + 1] = text end } }
 zch_spots = { candidates = function() return {
 	{ pos = vec(80, 0, 0), lvid = 1, radius = 80 }, { pos = vec(-80, 0, 0), lvid = 2, radius = 80 },
-	{ pos = vec(-30, 0, 0), lvid = 3, radius = 30 } } end }
+	{ pos = vec(-30, 0, 0), lvid = 3, radius = 30 }, { pos = vec(55, 0, 0), lvid = 4, radius = 55 } } end }
 local next_id, objects, spawned = 100, {}, {}
 local squad = { add_squad_member = function(_, sec, pos, lvid, gvid)
 	next_id = next_id + 1; objects[next_id] = { id = next_id }
@@ -93,7 +93,7 @@ assert(L.after_death(f) == true and not f.wave_due, "2 alive - waves left, none 
 f.npcs[ids[1]].alive = false
 assert(L.after_death(f) == true and f.wave_due and f.wave == 1, "1 alive - wave 2 due, not spawned yet")
 assert(L.spawn_due() == true and f.wave == 2 and not f.wave_due)
-assert(spawned[3].sec == "dog_normal" and spawned[3].lvid == 2, "far side from the actor (x=100)")
+assert(spawned[3].sec == "dog_normal" and spawned[3].lvid == 4, "~40 m from the actor (x=100), not closer than 30")
 -- волна не создалась (отряда нет) — повтор, бой не зачищается
 f.npcs[ids[2]].alive = false
 for id, rec in pairs(f.npcs) do if rec.wave == 2 then rec.alive = false end end
@@ -139,6 +139,14 @@ h.contact = true
 assert(L.hunt(h) == true and sq.scripted_target == "actor")
 h.contact, sq.scripted_target, h.wave = nil, nil, 2
 assert(L.hunt(h) == true and sq.scripted_target == "actor", "wave 2 hunts without contact")
+-- мутантам в сети показан игрок (бегут к нему, а не бродят)
+local seen = {}
+h.npcs = { [41] = { alive = true }, [42] = { alive = true }, [43] = { alive = false } }
+online[41] = { alive = function() return true end, make_object_visible_somewhen = function(_, who) seen[#seen + 1] = who end }
+online[43] = online[41]
+assert(L.reveal_actor(h) == 1 and seen[1] == db.actor, "only alive online members")
+seen = {}; L.hunt(h); assert(#seen == 1, "hunt reveals the actor")
+online[41], online[43] = nil, nil
 
 -- 5. сбежавшие: далеко от логова (>150) и от игрока (>60) 30 с подряд -> удалён и засчитан
 ltx.lair.escape_dist, ltx.lair.escape_actor_dist, ltx.lair.escape_sec = "150", "60", "30"

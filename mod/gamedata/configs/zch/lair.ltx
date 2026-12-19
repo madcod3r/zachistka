@@ -4,7 +4,9 @@
 [lair]
 wave_next_at      = 0       ; the next wave comes when this many of the current wave are alive (or fewer);
                             ; 0 - right after the last one dies (author 2026-12-19: no waiting)
-wave_spawn_radius = 45      ; m from the lair: the next wave runs in from the side away from the player
+wave_actor_dist   = 40      ; m: the next wave appears this far from the player (a point around the lair),
+wave_actor_min    = 30      ; but never closer (author 2026-12-19: waves took 30-50 s to arrive)
+wave_spawn_radius = 45      ; m from the lair: used only when there is no player position
 ; After contact (and from wave 2) the pack hunts the player. A mutant farther than escape_dist from the
 ; lair AND farther than escape_actor_dist from the player for escape_sec in a row has fled: it is removed
 ; and counted, so the lair can be cleared.

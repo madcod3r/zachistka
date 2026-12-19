@@ -68,6 +68,8 @@ function config()
 	cfg = {
 		wave_next_at = num("lair", "wave_next_at", 0),
 		wave_spawn_radius = num("lair", "wave_spawn_radius", 45),
+		wave_actor_dist = num("lair", "wave_actor_dist", 40),
+		wave_actor_min = num("lair", "wave_actor_min", 30),
 		escape_dist = num("lair", "escape_dist", 150),
 		escape_actor_dist = num("lair", "escape_actor_dist", 60),
 		escape_sec = num("lair", "escape_sec", 30),
@@ -108,26 +110,25 @@ local function lair_candidates(smart_name, center)
 	return candidates_cache[smart_name]
 end
 
--- Точка появления волны: вершина сетки на радиусе, ближайшем к wave_spawn_radius, дальняя от игрока;
--- иначе центр логова.
+-- Точка появления волны (прогон 2026-12-19: волна с дальней стороны логова шла 30-50 с): вершина сетки
+-- вокруг логова, расстояние до игрока которой ближе всего к wave_actor_dist (не ближе wave_actor_min).
+-- Без игрока — радиус, ближайший к wave_spawn_radius. Иначе центр логова.
 function wave_point(smart, smart_name)
 	local center = smart.position
-	local want = config().wave_spawn_radius
+	local c = config()
 	local list = lair_candidates(smart_name or tostring(smart.id), center)
-	local best_r = nil
-	for _, c in ipairs(list) do
-		if not best_r or math.abs(c.radius - want) < math.abs(best_r - want) then
-			best_r = c.radius
-		end
-	end
 	local actor = db.actor and db.actor:position()
-	local best, best_d = nil, -1
-	for _, c in ipairs(list) do
-		if c.radius == best_r then
-			local d = actor and c.pos:distance_to(actor) or c.radius
-			if d > best_d then
-				best, best_d = c, d
-			end
+	local best, best_err = nil, nil
+	for _, p in ipairs(list) do
+		local d = actor and p.pos:distance_to(actor)
+		local err
+		if not d then
+			err = math.abs(p.radius - c.wave_spawn_radius)
+		elseif d >= c.wave_actor_min then
+			err = math.abs(d - c.wave_actor_dist)
+		end
+		if err and (not best_err or err < best_err) then
+			best, best_err = p, err
 		end
 	end
 	if best then
@@ -181,7 +182,9 @@ local function spawn_wave(f, enc, k)
 		end
 	end
 	f.wave = k
-	zch_main.log("lair %s: wave %d/%d, %d monsters", enc.group, k, #f.waves, n)
+	local dist = db.actor and pos.distance_to and pos:distance_to(db.actor:position())
+	zch_main.log("lair %s: wave %d/%d, %d monsters, %s m from the actor", enc.group, k, #f.waves, n,
+		dist and string.format("%.0f", dist) or "?")
 	return n
 end
 
@@ -240,6 +243,20 @@ function skip_waves(f)
 	return true
 end
 
+-- Мутанты в сети «знают», где игрок (как xr_effects.make_actor_visible_to_squad): бегут прямо к нему,
+-- а не бродят за целью отряда (прогон 2026-12-19: вторая волна шла почти минуту). -> скольким показан
+function reveal_actor(f)
+	local n = 0
+	for id, rec in pairs(f.npcs) do
+		local obj = rec.alive and level.object_by_id(id)
+		if obj and obj:alive() then
+			obj:make_object_visible_somewhen(db.actor)
+			n = n + 1
+		end
+	end
+	return n
+end
+
 -- Отряд логова охотится на игрока: после контакта и со второй волны. -> true, если цель выставлена
 function hunt(f)
 	if not (f and f.lair and not f.cleared and (f.contact or (f.wave or 0) > 1)) then
@@ -253,6 +270,7 @@ function hunt(f)
 		squad.scripted_target = "actor"
 		zch_main.log("lair %s: pack hunts the actor", f.group)
 	end
+	reveal_actor(f)
 	return true
 end
 
