@@ -283,7 +283,7 @@ assert(zch("task complete"):find("done") and forced.zch_clear_task == "complete"
 assert(zch_task.current() == nil and zch("task fail"):find("no task"))
 
 -- после загрузки эффекты запускаются заново
-zch("portal farm 3")
+zch("portal farm 1")
 local plays = 0; for _, l in ipairs(fx_log) do if l:find("^play") then plays = plays + 1 end end
 fire("on_game_load"); actor_pos = vector():set(50, 0, 50); now = 0; fire("actor_on_update")
 local plays2 = 0; for _, l in ipairs(fx_log) do if l:find("^play") then plays2 = plays2 + 1 end end

@@ -96,6 +96,11 @@ for _, enc in ipairs(E.list()) do
 		assert(#enc.npcs == want_npcs[enc.group] and #enc.entries >= 1, enc.group)
 	end
 end
+-- ферма: точка портала автора (F8) — высадка и возврат в одном месте, exact (не подтягивается к смарту)
+local farm = E.get("farm")
+assert(#farm.entries == 1 and farm.entries[1].exact and farm.back and farm.back.exact
+	and farm.back.x == farm.entries[1].x, "farm: author's portal point")
+assert(not E.get("atp").entries[1].exact, "auto points are not exact")
 -- логова мутантов (этап 3): волны, состав, точки auto
 local dogs = E.get("lair_dogs")
 assert(dogs.type == "monsters" and dogs.difficulty == 2 and dogs.faction == nil)

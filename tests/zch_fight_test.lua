@@ -284,7 +284,7 @@ f = zch_fight.current()
 assert(f and f.group == "farm" and f.landing == LANDING and zch_encounters.status("farm") == "active")
 -- зачистка: портал возврата в точке высадки
 for id in pairs(f.npcs) do objects[id].alive_flag = false; fire("npc_on_death_callback", { id = function() return id end }, nil) end
-assert(opened.at == LANDING and opened.kind == "back")
+assert(opened.at == zch_encounters.get("farm").back and opened.kind == "back", "back point of the encounter wins")
 
 -- MCM «зачистить сейчас»: онлайн — kill (смерть через колбэк), офлайн — сразу отметка
 task = nil

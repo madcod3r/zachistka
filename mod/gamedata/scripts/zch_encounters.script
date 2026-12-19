@@ -325,6 +325,15 @@ local function read_encounter(f, group, err)
 	if back and not enc.back then
 		err(group, "back ignored: bad point")
 	end
+	-- exact = true: точки выбрал автор в игре (F8) — высадка как есть, не подтягивать к смарту
+	if f:r_string_ex(group, "exact") == "true" then
+		for _, e in ipairs(enc.entries) do
+			e.exact = true
+		end
+		if enc.back then
+			enc.back.exact = true
+		end
+	end
 	if enc.type == TYPE_MONSTERS then
 		read_waves(f, enc, err)
 		if #enc.waves == 0 then
