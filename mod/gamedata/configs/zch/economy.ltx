@@ -31,8 +31,12 @@ eot            = 1
 ; repair the GAMMA way (author's decision 2026-12-18): a kit per weapon type, it carries the spare
 ; parts - no disassembly, no workbench needed for weapons; no multitool for sale.
 ; Expensive on purpose - farm a bit first. Also opened for sale in [zch_sell] of the trade config.
-toolkit_p       = 3   ; weapon repair kit type A: pistols, SMG (10660, 3 uses; has the spare parts)
-toolkit_s       = 2   ; type B: shotguns (20660, 3 uses)
+; GAMMA repairs weapon parts, each part has its own kit class (prt_w_* repair_type barrel_a..d). By the
+; tiers.ltx weapons (checked 2026-12-19): pistols - A; shotguns - B (some + C); SMG - A + C; AK, RPK - C;
+; snipers - B + C; SVT-40, MP5SD - + D. So T1 already needs A, B and C, T2 adds D.
+toolkit_p       = 3   ; kit A, pistol (10660, 3 uses; has the spare parts)
+toolkit_s       = 2   ; kit B, historic weapons: shotguns, old rifles (20660, 3 uses)
+toolkit_r5      = 2   ; kit C, army rifles: AK, SMG and sniper parts (25420)
 sewing_kit_b    = 3   ; simple sewing kit: armor, balaclavas (4360, 4 uses; from 40% - mod_system_zch.ltx)
 
 [stock_t2]
@@ -42,6 +46,7 @@ stimpack_army  = 1
 morphine       = 2
 drug_coagulant = 2
 grenade_f1     = 3
+toolkit_r7     = 1   ; kit D, advanced: SVT-40, MP5SD parts (75000 in GAMMA)
 
 [ammo]
 main  = 5
