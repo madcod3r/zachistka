@@ -43,6 +43,9 @@ local function load_mod(name)
 end
 local zone = "cordon"
 zch_encounters = { zone_name = function() return zone end }
+local fight, task = nil, nil
+zch_fight = { current = function() return fight end }
+zch_task = { current = function() return task end }
 load_mod("zch_main"); load_mod("zch_saves")
 
 -- режим выключен: ничего не блокируется, чужие сейвы не трогаем, автосейва нет
@@ -50,12 +53,17 @@ local f = { ret = false }; callbacks.on_before_save_input(f, 2, "save"); assert(
 exec_console_cmd("save player - quicksave_1"); run_events(); assert(#deleted == 0)
 assert(zch_saves.autosave("x") == nil)
 
--- режим включён
+-- режим включён: во время энкаунтера (бой / задание с порталом) ручной сейв запрещён
 zch_main.enable("test")
 local run = zch_main.state().run_id
+fight = {}
 callbacks.on_before_save_input(f, 2, "save")
-assert(f.ret == true and msgs[1] == "st_zch_save_blocked", "manual save blocked")
-assert(console[#console] == "main_menu off")
+assert(f.ret == true and msgs[1] == "st_zch_save_blocked", "manual save blocked in a fight")
+assert(console[#console] == "main_menu off" and next(events) == nil)
+fight, task = nil, { stage = "portal" }
+f.ret = false; callbacks.on_before_save_input(f, 2, "save")
+assert(f.ret == true and msgs[2] == "st_zch_save_blocked" and next(events) == nil, "blocked with an open portal")
+task = nil
 
 -- автосейв: один слот забега, номер растёт, свой сейв не удаляется
 assert(zch_saves.autosave("portal") == 1)
@@ -110,6 +118,13 @@ assert(#deleted == n_deleted + 1, "same name: nothing deleted")
 zch_main.state().save_slot = nil
 zch_saves.autosave("legacy"); run_events()
 assert(deleted[#deleted] == "zachistka - " .. run, "legacy hash file deleted")
+
+-- вне энкаунтера: ручной сейв идёт в слот забега, как автосейв (игровой отменён)
+local seq = zch_main.state().save_seq
+f.ret = false; callbacks.on_before_save_input(f, 1, "save")
+assert(f.ret == true and console[#console] == "main_menu off", "game save replaced")
+run_events()
+assert(zch_main.state().save_seq == seq + 1 and console[#console] == "save zachistka - run 1 - garbage" and msgs[#msgs] == "st_zch_save_done", "manual save into the run slot")
 
 -- следующий забег (новая игра): следующий номер, старый счётчик в профиле
 zone = "cordon"

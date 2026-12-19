@@ -49,9 +49,16 @@ obj(11, "placeable_workshop", 2, 77); assert(W.ensure(P) == "created" and #creat
 -- стоит на прошлом уровне — переносится вместе со скрытым ящиком (на 50 м ниже)
 obj(12, "placeable_workshop", 2); obj(13, "workshop_stash", 2)
 gs.workshop_stashes = { [12] = 13 }
-assert(W.ensure(P) == "moved" and teleported[12].x == 10 and teleported[13].y == 1 - 50 and #created == 2)
+local released = {}
+function alife_release(se) released[se.id] = true; objects[se.id] = nil end
+hf_obj_manager = { delete_data = function(id) released["hf" .. id] = true end }
+-- мебель HF переносом не двигается (кости модели в мировых координатах): старый удаляется, новый
+-- ставится в точку, хранилище переходит к новому и переносится под него
+assert(W.ensure(P) == "moved" and released[12] and released.hf12 and #created == 3 and created[3].pos.x == 10)
+assert(teleported[12] == nil and teleported[13].y == 1 - 50, "stash moved under the new workbench")
+assert(gs.workshop_stashes[900] == 13 and gs.workshop_stashes[12] == nil, "stash belongs to the new workbench")
 -- без точки — ничего не ломается
-objects[12] = nil; assert(W.ensure(nil) == nil)
+assert(W.ensure(nil) == nil)
 -- без Hideout Furniture — без вылета
 placeable_furniture = nil; assert(W.ensure(P) == nil)
 -- место, куда поставил игрок, пишется в лог в формате точки

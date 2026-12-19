@@ -63,10 +63,30 @@ local function rotate_if_big(path)
 	end
 	local size = f:seek("end")
 	f:close()
-	if size and size > LOG_FILE_MAX_BYTES then
-		local prev = log_path(LOG_FILE_PREV)
-		os.remove(prev)
-		os.rename(path, prev)
+	if not (size and size > LOG_FILE_MAX_BYTES) then
+		return
+	end
+	local prev = log_path(LOG_FILE_PREV)
+	pcall(os.remove, prev)
+	local ok, renamed = pcall(os.rename, path, prev)
+	if ok and renamed then
+		return
+	end
+	-- переименовать не вышло (2026-12-19: лог застрял на 2 МБ, запись в файл отключилась на всю
+	-- сессию) — скопировать в zch.prev.log и начать заново
+	local src = io.open(path, "rb")
+	local data = src and src:read("*a")
+	if src then
+		src:close()
+	end
+	local dst = data and io.open(prev, "wb")
+	if dst then
+		dst:write(data)
+		dst:close()
+	end
+	local fresh = io.open(path, "w")
+	if fresh then
+		fresh:close()
 	end
 end
 

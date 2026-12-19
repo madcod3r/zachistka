@@ -49,16 +49,6 @@ local function stash_of(id)
 	return m.workshop_stashes and m.workshop_stashes[id]
 end
 
-local function move(se, p)
-	local sim = alife()
-	sim:teleport_object(se.id, p.gvid, p.lvid, vector():set(p.x, p.y, p.z))
-	local stash = stash_of(se.id)
-	if stash and alife_object(stash) then
-		sim:teleport_object(stash, p.gvid, p.lvid, vector():set(p.x, p.y - STASH_DEPTH, p.z))
-	end
-	zch_main.log("workbench: %s moved to %s (stash %s)", se.id, zch_travel.format_point(p), tostring(stash))
-end
-
 local function create(section, p)
 	if not (placeable_furniture and placeable_furniture.create_object) then
 		zch_main.log("! workbench: Hideout Furniture not loaded, no %s", section)
@@ -73,6 +63,32 @@ local function create(section, p)
 		return nil
 	end
 	zch_main.log("workbench: %s created at %s", tostring(id), zch_travel.format_point(p))
+	return id
+end
+
+-- Перенос из прошлой зоны. teleport_object для мебели HF не годится (проверка 2026-12-19): движок
+-- хранит положение костей физической модели в мировых координатах и на новом уровне ставит верстак
+-- по ним, то есть за пределами карты. Поэтому старый верстак удаляется (он вне сети), на точке ставится
+-- новый, и ему передаётся хранилище старого — ящик без физики, его можно переносить.
+local function move(se, p)
+	local old, section = se.id, se:section_name()
+	local m = alife_storage_manager.get_state()
+	local stash = stash_of(old)
+	alife_release(se)
+	if hf_obj_manager and hf_obj_manager.delete_data then
+		pcall(hf_obj_manager.delete_data, old)
+	end
+	if m.workshop_stashes then
+		m.workshop_stashes[old] = nil
+	end
+	local id = create(section, p)
+	if id and stash and alife_object(stash) then
+		m.workshop_stashes = m.workshop_stashes or {}
+		m.workshop_stashes[id] = stash
+		alife():teleport_object(stash, p.gvid, p.lvid, vector():set(p.x, p.y - STASH_DEPTH, p.z))
+	end
+	zch_main.log("workbench: %s from the last zone -> %s at %s (stash %s)", old, tostring(id),
+		zch_travel.format_point(p), tostring(stash))
 	return id
 end
 

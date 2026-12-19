@@ -1,7 +1,8 @@
 --[[
 	Зачистка (zch) — сохранения (шаг 1.2, SPEC §3.8, §3.10).
 
-	• Ручные сохранения запрещены: F5, «Сохранить» в меню, F6 в меню (on_before_save_input).
+	• Ручное сохранение (F5, «Сохранить» в меню) вне энкаунтера пишется в слот забега, как автосейв
+	  (решение автора 2026-12-19); во время энкаунтера (бой или задание с порталом) — запрещено.
 	• Один слот: автосейв режима всегда пишется в один файл забега «zachistka - run N - <зона>», новый
 	  затирает старый. Зона — [zone] name в конфиге зоны (латиницей); при смене зоны (или имени после
 	  обновления мода) прежний файл забега после записи удаляется — имя прежнего хранится в
@@ -165,14 +166,32 @@ end
 -- Колбэки
 -------------------------------------------------------------------------------
 
+-- Идёт энкаунтер: бой или взятое задание (портал открыт, высадка, возврат).
+function in_encounter()
+	return zch_fight.current() ~= nil or zch_task.current() ~= nil
+end
+
+local MANUAL_SAVE_DELAY_SEC = 0.1   -- сначала закрыть меню, потом сохранить (скриншот без меню)
+
 local function on_before_save_input(flags, typ, text)
 	if not zch_main.is_active() then
 		return
 	end
+	-- игровое сохранение отменяем всегда: имя файла выбирает режим (один слот забега), а чужие
+	-- сохранения он удаляет
 	flags.ret = true
-	actor_menu.set_msg(1, game.translate_string("st_zch_save_blocked"), BLOCK_MSG_SEC)
 	exec_console_cmd("main_menu off")
-	zch_main.dbg("manual save blocked (type %s)", tostring(typ))
+	if in_encounter() then
+		actor_menu.set_msg(1, game.translate_string("st_zch_save_blocked"), BLOCK_MSG_SEC)
+		zch_main.dbg("manual save blocked (type %s): encounter", tostring(typ))
+		return
+	end
+	CreateTimeEvent("zch_saves", "manual", MANUAL_SAVE_DELAY_SEC, function()
+		if autosave("manual") then
+			actor_menu.set_msg(1, game.translate_string("st_zch_save_done"), BLOCK_MSG_SEC)
+		end
+		return true
+	end)
 end
 
 local function on_console_execute(name, ...)
