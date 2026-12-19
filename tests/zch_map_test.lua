@@ -107,13 +107,13 @@ assert(#items == 4 and items[1] == "st_zch_map_land" and remembered == 998, "our
 -- состояния: зачищен / идёт бой / портал открыт
 statuses.farm = "cleared"; now = 2000
 pda.property_box_add_properties(box, 102, "l01_escape", "")
-assert(#items == 1 and items[1] == "st_zch_enc_done", items[1])
+assert(#items == 2 and items[1] == "st_zch_enc_done" and items[2] == "st_zch_map_done_note", items[1])
 statuses.farm = nil; fight = { group = "farm" }; now = 2500
 pda.property_box_add_properties(box, 102, "l01_escape", "")
-assert(#items == 1 and items[1] == "st_zch_map_in_fight")
+assert(#items == 2 and items[1] == "st_zch_map_in_fight")
 fight = nil; task = { group = "farm", stage = "portal" }; now = 2800
 pda.property_box_add_properties(box, 102, "l01_escape", "")
-assert(#items == 1 and items[1] == "st_zch_map_cancel", "portal open - cancel only")
+assert(#items == 2 and items[1] == "st_zch_map_cancel", "portal open - cancel + note (never one item)")
 task = { group = "farm", stage = "fight" }; now = 2900
 pda.property_box_add_properties(box, 102, "l01_escape", "")
 assert(items[1] == "st_zch_map_land", "task not at portal stage - start")

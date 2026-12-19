@@ -375,4 +375,13 @@
 	<string id="st_zch_map_challenges">
 		<text>--- Challenges (up to 2) ---</text>
 	</string>
+	<string id="st_zch_map_done_note">
+		<text>Each encounter is cleared only once</text>
+	</string>
+	<string id="st_zch_map_fight_note">
+		<text>Finish the fight to get back</text>
+	</string>
+	<string id="st_zch_map_cancel_note">
+		<text>The portal is waiting at the campfire</text>
+	</string>
 </string_table>

@@ -375,4 +375,13 @@
 	<string id="st_zch_map_challenges">
 		<text>--- Челленджи (до 2) ---</text>
 	</string>
+	<string id="st_zch_map_done_note">
+		<text>Энкаунтер проходится один раз</text>
+	</string>
+	<string id="st_zch_map_fight_note">
+		<text>Закончи бой, чтобы вернуться</text>
+	</string>
+	<string id="st_zch_map_cancel_note">
+		<text>Портал ждёт у костра</text>
+	</string>
 </string_table>
