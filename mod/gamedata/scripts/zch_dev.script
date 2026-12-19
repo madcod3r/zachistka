@@ -13,6 +13,7 @@
 
 MODE_LTX = "zch\\mode.ltx"
 KEY = DIK_keys and DIK_keys.DIK_F8
+EQUIP_DELAY_SEC = 3   -- после загрузки уровня: предметы игрока успевают выйти в сеть
 
 ACTIONS = { "garbage_test", "relocate_test", "clear_zone", "kill_fight", "money" }
 
@@ -48,6 +49,9 @@ function run.garbage_test()
 		return why
 	end
 	local ids = zch_test.give_kit(zch_test.parse_kit(cfg("garbage_kit")))
+	-- надеть после переезда: сразу нельзя, переход на Свалку идёт тут же (прогон 2026-12-19: броня и
+	-- шлем T2 оставались в рюкзаке)
+	zch_main.state().dev_equip = ids
 	db.actor:give_money(tonumber(cfg("garbage_money")) or 0)
 	clear_zone()
 	zch_main.log("dev: garbage test kit, %d items", #ids)
@@ -128,6 +132,28 @@ local function on_key_press(dik)
 	open_menu()
 end
 
+-- Комплект «Теста Свалки» после загрузки нового уровня: надеть (броня, шлем, ствол — в слоты).
+function equip_pending()
+	local st = zch_main.state()
+	local ids = st.dev_equip
+	if not ids then
+		return
+	end
+	st.dev_equip = nil
+	CreateTimeEvent("zch_dev", "equip", EQUIP_DELAY_SEC, function()
+		zch_test.equip(ids)
+		zch_main.log("dev: garbage test kit equipped (%d items)", #ids)
+		return true
+	end)
+end
+
+local function actor_on_first_update()
+	if zch_main.is_active() then
+		equip_pending()
+	end
+end
+
 function on_game_start()
 	RegisterScriptCallback("on_key_press", on_key_press)
+	RegisterScriptCallback("actor_on_first_update", actor_on_first_update)
 end

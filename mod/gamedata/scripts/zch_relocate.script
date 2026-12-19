@@ -132,7 +132,7 @@ local function finish()
 	zch_saves.autosave("relocate")
 end
 
--- После перехода: ждать, пока хайдаут готов, затем перенести игрока к центру хайдаута (торговец).
+-- После перехода: ждать, пока хайдаут готов, затем перенести игрока к порталу хайдаута.
 local function check_arrival()
 	local r = st().relocating
 	if not r or zch_travel.is_busy() then
@@ -154,8 +154,8 @@ local function check_arrival()
 		end
 		return
 	end
-	-- к торговцу/костру хайдаута лицом к нему (как старт игры); не нашлось места — к порталу
-	local p = zch_start.spawn_point() or zch_portal.hideout_point()
+	-- к порталу хайдаута (Свалка: точка автора в конфиге, решение 2026-12-19); нет его — к торговцу
+	local p = zch_portal.hideout_point() or zch_start.spawn_point()
 	if p then
 		zch_travel.travel(p, finish)
 	else

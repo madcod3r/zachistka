@@ -24,8 +24,9 @@ zch_travel = { is_busy = function() return busy end,
 	change_level = function(t) changed = t; return true end,
 	travel = function(p, done) travelled = p; done() end }
 zch_hideout = { is_ready = function() return ready end }
-zch_portal = { hideout_point = function() return { x = 9, level = "l02_garbage" } end }
-local spawn_spot = { x = 5, level = "l02_garbage" }   -- место у торговца; nil - нет места -> портал
+local portal_spot = { x = 9, level = "l02_garbage" }   -- портал хайдаута; nil - нет -> к торговцу
+zch_portal = { hideout_point = function() return portal_spot end }
+local spawn_spot = { x = 5, level = "l02_garbage" }
 zch_start = { spawn_point = function() return spawn_spot end }
 zch_saves = { autosave = function(r) saves[#saves + 1] = r end }
 local spots = {}
@@ -61,11 +62,11 @@ assert(R.start() == nil and zone == "garbage" and changed.level == "l02_garbage"
 assert(state.relocating.to == "garbage" and spots["500" .. R.SPOT] == nil and log_has("relocate: cordon -> garbage"))
 assert(state.hideout.incoming[1] == 500, "the stash goes along")
 assert(R.start() == "st_zch_relocate_last", "garbage is the last zone")
--- 5. после перехода: ждём хайдаут, затем к торговцу, новость и автосейв
+-- 5. после перехода: ждём хайдаут, затем к порталу, новость и автосейв
 level_now = "l02_garbage"
 tick(); assert(state.relocating and not travelled, "hideout not ready - wait")
 ready = true
-tick(); assert(travelled.x == 5 and state.relocating == nil and saves[1] == "relocate", "arrive by the trader")
+tick(); assert(travelled.x == 9 and state.relocating == nil and saves[1] == "relocate", "arrive at the hideout portal")
 assert(news[#news] == "st_zch_relocate_done" and log_has("relocate: arrived in garbage") and forgotten == "cordon")
 -- 6. отладка: start(true) без «всё зачищено»
 zone, cleared, state.hideout = "cordon", false, { boxes = { 600 } }
@@ -80,10 +81,10 @@ tick(); assert(state.relocating == nil and undone == "cordon" and news[#news] ==
 zch_travel.change_level = function() return false end
 undone = nil
 assert(R.start(true) == "st_zch_relocate_failed" and state.relocating == nil and undone == "cordon")
--- 9. у торговца нет места — прибытие к порталу хайдаута
+-- 9. места портала нет — прибытие к торговцу
 zch_travel.change_level = function(t) changed = t; return true end
-zone, state.hideout, spawn_spot, travelled = "cordon", { boxes = { 700 } }, nil, nil
+zone, state.hideout, portal_spot, travelled = "cordon", { boxes = { 700 } }, nil, nil
 assert(R.start(true) == nil)
 level_now = "l02_garbage"
-tick(); assert(travelled and travelled.x == 9 and state.relocating == nil, "fallback to the portal")
+tick(); assert(travelled and travelled.x == 5 and state.relocating == nil, "fallback to the trader")
 print("ALL OK")
