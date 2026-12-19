@@ -13,8 +13,8 @@
 	закрылось): после контакта и для волн 2+ отряд получает цель «игрок» (scripted_target = "actor").
 	Мутант дальше escape_dist от логова и дальше escape_actor_dist от игрока escape_sec секунд подряд
 	считается сбежавшим: удаляется и засчитывается (zch_fight.mark_escaped) — логово закрывается.
-	Разделка туш ножом (ui_mutant_loot GAMMA) в режиме выключена: мёртвый мутант сразу помечен
-	«looted» — меню разделки не открывается (без мусора, решение автора 2026-12-19).
+	Разделка туш ножом (ui_mutant_loot GAMMA) в режиме выключена для всех мутантов: мёртвый мутант
+	сразу помечен «looted» — меню разделки не открывается (без мусора, решение автора 2026-12-19).
 
 	zch_fight: start -> start_fight (первая волна), mark_dead -> after_death (назначить следующую волну;
 	пока волны остались, бой не зачищается). Волна появляется из actor_on_update (не из колбэка смерти
@@ -392,9 +392,8 @@ local function on_cleared(group)
 	end
 end
 
--- Разделка ножом выключена: мутант логова при смерти помечен «looted» (ui_mutant_loot это проверяет).
--- Зовёт zch_fight.mark_dead по записи боя: у мёртвого мутанта отряда уже нет (проверка автора
--- 2026-12-19 — по отряду не срабатывало).
+-- Разделка ножом выключена для любого мутанта, пока режим включён (решение автора 2026-12-19: вне
+-- энкаунтеров мутанты режиму не нужны): мёртвый помечен «looted», ui_mutant_loot это проверяет.
 function forbid_butcher(id)
 	local se = alife_object(id)
 	if se then
@@ -402,8 +401,15 @@ function forbid_butcher(id)
 	end
 end
 
+local function on_monster_death(victim)
+	if victim and zch_main.is_active() then
+		forbid_butcher(victim:id())
+	end
+end
+
 function on_game_start()
 	zch_fight.on_cleared(on_cleared)
+	RegisterScriptCallback("monster_on_death_callback", on_monster_death)
 	RegisterScriptCallback("physic_object_on_use_callback", on_use)
 	RegisterScriptCallback("actor_on_item_take_from_box", on_take_from_box)
 	RegisterScriptCallback("actor_on_update", actor_on_update)

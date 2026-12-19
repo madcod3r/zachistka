@@ -149,6 +149,9 @@ assert(L.check_escaped(e, 999999) == 0, "before contact - nobody escapes")
 
 -- 6. разделка ножом выключена: мёртвый мутант помечен looted
 objects[300] = { id = 300, name = function() return "dog300" end }
-L.forbid_butcher(300); L.forbid_butcher(9999)
-assert(saved_vars[300] == "looted=true" and saved_vars[9999] == nil)
+objects[301] = { id = 301, name = function() return "boar301" end }
+registered.monster_on_death_callback({ id = function() return 300 end })
+registered.monster_on_death_callback({ id = function() return 301 end })   -- любой мутант, не только логова
+L.forbid_butcher(9999)
+assert(saved_vars[300] == "looted=true" and saved_vars[301] == "looted=true" and saved_vars[9999] == nil)
 print("ALL OK")
