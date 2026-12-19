@@ -1,7 +1,15 @@
 <w>
 	<!-- Zachistka (zch): own UI icons (textures\ui\ui_zch_icons.dds, tools/icons/make_zch_icons.py). -->
 	<file name="ui\ui_zch_icons">
-		<texture id="ui_zch_enc_spot" x="64" y="0" width="32" height="32" />
-		<texture id="ui_zch_enc_cleared_spot" x="96" y="0" width="32" height="32" />
+		<texture id="ui_zch_enc_1" x="0" y="64" width="48" height="48" />
+		<texture id="ui_zch_enc_2" x="48" y="64" width="48" height="48" />
+		<texture id="ui_zch_enc_3" x="96" y="64" width="48" height="48" />
+		<texture id="ui_zch_enc_4" x="144" y="64" width="48" height="48" />
+		<texture id="ui_zch_enc_5" x="192" y="64" width="48" height="48" />
+		<texture id="ui_zch_enc_cleared_1" x="0" y="112" width="48" height="48" />
+		<texture id="ui_zch_enc_cleared_2" x="48" y="112" width="48" height="48" />
+		<texture id="ui_zch_enc_cleared_3" x="96" y="112" width="48" height="48" />
+		<texture id="ui_zch_enc_cleared_4" x="144" y="112" width="48" height="48" />
+		<texture id="ui_zch_enc_cleared_5" x="192" y="112" width="48" height="48" />
 	</file>
 </w>

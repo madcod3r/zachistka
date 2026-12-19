@@ -15,6 +15,23 @@
 
 local wrapper = nil
 
+-- Слот в руках до того, как достали КПК: закрывая 3D КПК (портал с карты / вкладки), возвращаем его,
+-- а не убираем оружие, как activate_slot(0) (решение автора 2026-12-19). 8 — КПК, 14 — КПК NPC.
+local PDA_SLOTS = { [8] = true, [14] = true }
+local NO_SLOT = 0
+local last_slot = NO_SLOT
+
+function weapon_slot()
+	return last_slot
+end
+
+local function track_slot()
+	local slot = db.actor and db.actor:active_slot()
+	if slot and not PDA_SLOTS[slot] then
+		last_slot = slot
+	end
+end
+
 -- Поставить нашу обёртку внешней. -> true, если пришлось ставить
 function ensure_outer()
 	if not (pda and pda.set_active_subdialog) or pda.set_active_subdialog == wrapper then
@@ -39,4 +56,5 @@ function on_game_start()
 	ensure_outer()
 	RegisterScriptCallback("on_game_load", on_load)
 	RegisterScriptCallback("actor_on_first_update", on_load)
+	RegisterScriptCallback("actor_on_update", track_slot)
 end

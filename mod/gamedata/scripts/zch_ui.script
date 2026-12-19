@@ -82,11 +82,11 @@ function try_choose(group, index)
 	return choose(group, index)
 end
 
--- Закрыть КПК (3D КПК — убрать из рук, как actor_effects для клавиши карты).
-local PDA_SLOT_NONE = 0
+-- Закрыть КПК. 3D КПК — вернуть в руки то, что было до него (zch_pda.weapon_slot), а не убирать
+-- оружие, как actor_effects для клавиши карты.
 function close_pda()
 	if get_console_cmd(1, "g_3d_pda") then
-		db.actor:activate_slot(PDA_SLOT_NONE)
+		db.actor:activate_slot(zch_pda.weapon_slot())
 		return
 	end
 	local menu = ActorMenu.get_pda_menu()

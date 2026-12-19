@@ -5,15 +5,25 @@
 	название, звёзды сложности и статус. Правый клик по метке -> «Начать зачистку» открывает портал в
 	хайдауте на первую точку высадки (zch_ui.try_choose: только в режиме, вне боя и переноса) и
 	закрывает КПК. Выбрать другую точку — вкладка «Зачистка».
-	Меню правого клика в режиме — только «Высадиться» (решение автора 2026-12-18): обёртка
-	pda.property_box_add_properties (её зовёт движок) не рассылает map_spot_menu_add_property другим
-	модам — без быстрого перемещения, проводника, маркеров и точек маршрута. Вне режима — как было.
+	Меню правого клика в режиме — только «Начать зачистку» (решения автора 2026-12-18/19): обёртка
+	pda.property_box_add_properties (её зовёт движок для каждой метки под курсором) не рассылает
+	map_spot_menu_add_property другим модам — без быстрого перемещения, проводника, маркеров и точек
+	маршрута — и стирает заголовки меток (подсказки), которые движок добавляет перед вызовом; наш пункт
+	ставится заново, если среди меток под курсором был энкаунтер. Вне режима — как было.
+	Звёзды сложности нарисованы под значком (zch_enc_<звёзды>_location), наводить не нужно.
 	Типы меток — configs\ui\map_spots_zch.xml (DXML-include, modxml_zch). Метки обновляются после
 	загрузки и при смене статуса энкаунтера (zch_encounters.set_status -> refresh).
 ]]
 
-SPOT = "zch_enc_location"
-SPOT_CLEARED = "zch_enc_cleared_location"
+MAX_STARS = 5
+local MENU_SESSION_MS = 200   -- вызовы для меток под курсором идут подряд в одном кадре
+
+-- Тип метки: красная / зелёная со звёздами сложности.
+function spot_type(stars, cleared)
+	stars = math.max(1, math.min(MAX_STARS, math.floor(tonumber(stars) or 1)))
+	return string.format("zch_enc_%s%d_location", cleared and "cleared_" or "", stars)
+end
+
 local FIRST_ENTRY = 1
 local MSG_SEC = 5
 
@@ -37,10 +47,12 @@ function refresh()
 	for _, enc in ipairs(zch_encounters.list()) do
 		local id = zch_encounters.smart_id(enc)
 		if id then
-			remove_spot(id, SPOT)
-			remove_spot(id, SPOT_CLEARED)
+			for stars = 1, MAX_STARS do
+				remove_spot(id, spot_type(stars, false))
+				remove_spot(id, spot_type(stars, true))
+			end
 			local cleared = zch_encounters.status(enc.group) == zch_encounters.STATUS_CLEARED
-			level.map_add_object_spot_ser(id, cleared and SPOT_CLEARED or SPOT, hint(enc))
+			level.map_add_object_spot_ser(id, spot_type(enc.difficulty, cleared), hint(enc))
 			n = n + 1
 		end
 	end
@@ -57,21 +69,32 @@ function encounter_at(id)
 	return nil
 end
 
--- Пункт меню — без названия энкаунтера (оно в заголовке меню).
-local function land_label(enc)
+-- Пункт меню — без названия энкаунтера.
+local function land_label()
 	return game.translate_string("st_zch_map_land")
 end
 
-local function on_add_property(property_ui, id, level_name, hint_text)
-	local enc = zch_main.is_active() and encounter_at(id)
-	if enc then
-		property_ui:AddItem(land_label(enc))
-	end
-end
+-- Энкаунтер текущего меню: движок зовёт обёртку для каждой метки под курсором, последний id в pda —
+-- не обязательно наш (костёр рядом), поэтому клик берёт энкаунтер отсюда.
+local menu_enc, menu_time = nil, -1
 
 -- Меню-пустышка: пункты других модов уходят в никуда (любой метод — пустая функция).
 local NOOP = function() end
 EMPTY_MENU = setmetatable({}, { __index = function() return NOOP end })
+
+-- Метка под курсором в режиме: стереть всё (заголовки движка, чужое), оставить «Начать зачистку».
+function fill_menu(property_ui, id)
+	local now = time_global()
+	if now - menu_time > MENU_SESSION_MS then
+		menu_enc = nil
+	end
+	menu_time = now
+	menu_enc = encounter_at(id) or menu_enc
+	pcall(property_ui.RemoveAll, property_ui)
+	if menu_enc then
+		property_ui:AddItem(land_label())
+	end
+end
 
 -- Меню правого клика: в режиме — только наш пункт, вне режима — оригинал (рассылка всем модам).
 local function patch_menu()
@@ -85,16 +108,17 @@ local function patch_menu()
 		end
 		-- id и уровень для property_box_clicked (он шлёт map_spot_menu_property_clicked)
 		original(EMPTY_MENU, id, level_name, hint_text, ...)
-		on_add_property(property_ui, id, level_name, hint_text)
+		fill_menu(property_ui, id)
 	end
 	pda.zch_menu_patched = true
 end
 
 local function on_property_clicked(property_ui, id, level_name, prop)
-	local enc = zch_main.is_active() and encounter_at(id)
-	if not (enc and prop == land_label(enc)) then
+	local enc = zch_main.is_active() and (encounter_at(id) or menu_enc)
+	if not (enc and prop == land_label()) then
 		return
 	end
+	menu_enc = nil
 	local err = zch_ui.try_choose(enc.group, FIRST_ENTRY)
 	if err then
 		zch_main.log("! map: %s", err)

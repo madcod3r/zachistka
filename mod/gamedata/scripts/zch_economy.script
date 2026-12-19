@@ -7,7 +7,9 @@
 	  - Ассортимент — configs\zch\economy.ltx: расходники по тиру зоны (stock_t1..stock_tN складываются)
 	    и патроны ко всем стволам тиров 1..тир зоны из tiers.ltx (основной тип — ammo.main коробок,
 	    остальные — ammo.other; испорченные — ammo.skip).
-	  - При пополнении (GAMMA: колбэк trader_on_restock, раз в игровые сутки) запас доводится до
+	  - Пополнение — после каждой зачистки энкаунтера, когда торговец снова в сети (решение автора
+	    2026-12-19), и по колбэку GAMMA trader_on_restock (раз в игровые сутки).
+	  - При пополнении запас доводится до
 	    нормы, а всё лишнее из инвентаря торговца (подкинутое модами-инжекторами, проданное игроком)
 	    удаляется; его собственное снаряжение (слоты) не трогаем. Пополнение — с задержкой RESTOCK_DELAY_S,
 	    чтобы инжекторы успели отработать раньше нас.
@@ -410,9 +412,21 @@ local RESTOCK_CHECK_MS = 5000
 local next_restock_check = 0
 local stock_checked = false   -- проверка один раз за загрузку (сбрасывается в on_game_load)
 
+-- Нужно пополнить сейчас: зачищен энкаунтер (решение автора 2026-12-19: ассортимент обновляется после
+-- каждой зачистки, не раз в сутки) или изменился конфиг ассортимента. -> причина или nil
+function restock_reason(st, sig)
+	if st.trade_restock_pending then
+		return "encounter cleared"
+	end
+	if st.trade_stock_sig ~= sig then
+		return "stock config changed"
+	end
+	return nil
+end
+
 local function actor_on_update()
 	local now = time_global()
-	if stock_checked or now < next_restock_check then
+	if now < next_restock_check then
 		return
 	end
 	next_restock_check = now + RESTOCK_CHECK_MS
@@ -420,14 +434,19 @@ local function actor_on_update()
 		return
 	end
 	local st = zch_main.state()
-	if st.trade_stock_sig == stock_signature(stock(zch_encounters.zone_tier())) then
+	if stock_checked and not st.trade_restock_pending then
+		return
+	end
+	local why = restock_reason(st, stock_signature(stock(zch_encounters.zone_tier())))
+	if not why then
 		stock_checked = true
 		return
 	end
-	local npc = trader_object()   -- торговец вне сети — проверим позже
+	local npc = trader_object()   -- торговец вне сети (игрок на энкаунтере) — пополним, когда вернётся
 	if npc and npc:alive() then
-		zch_main.log("trade: stock config changed, restock now")
+		zch_main.log("trade: %s, restock now", why)
 		restock(npc)
+		st.trade_restock_pending = nil
 		stock_checked = true
 	end
 end
@@ -458,6 +477,9 @@ function on_game_start()
 	patch_discounts()
 	RegisterScriptCallback("actor_on_update", actor_on_update)
 	RegisterScriptCallback("on_game_load", on_game_load)
+	zch_fight.on_cleared(function(group)
+		zch_main.state().trade_restock_pending = true
+	end)
 	if trader_autoinject and trader_autoinject.timed_update then
 		RegisterScriptCallback("trader_on_restock", on_restock)
 	else

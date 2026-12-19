@@ -73,6 +73,8 @@ assert(next(full.spawn) == nil and #full.release == 0)
 
 -- 4. колбэк: только наш торговец в режиме, с задержкой; без trader_autoinject — запись в лог
 local events, registered = {}, {}
+local cleared_fns = {}
+zch_fight = { on_cleared = function(fn) cleared_fns[#cleared_fns + 1] = fn end }
 function RegisterScriptCallback(name, fn) registered[name] = fn end
 function CreateTimeEvent(a, b, delay, fn) events[#events + 1] = { delay = delay, fn = fn } end
 E.on_game_start()
@@ -184,5 +186,16 @@ registered.on_game_load()
 released = {}
 registered.actor_on_update()
 assert(log_has("stock config changed") and mstate.trade_stock_sig == E.stock_signature(E.stock(1)))
+
+-- зачистка энкаунтера -> пополнение, когда торговец в сети (решение автора 2026-12-19)
+local sig = E.stock_signature(E.stock(1))
+assert(E.restock_reason({ trade_stock_sig = sig }, sig) == nil)
+assert(E.restock_reason({ trade_stock_sig = sig, trade_restock_pending = true }, sig) == "encounter cleared")
+cleared_fns[#cleared_fns]("atp")
+assert(mstate.trade_restock_pending == true)
+released = {}
+now = (now or 0) + 10000
+registered.actor_on_update()
+assert(log_has("encounter cleared, restock now") and mstate.trade_restock_pending == nil)
 
 print("ALL OK")

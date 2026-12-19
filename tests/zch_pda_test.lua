@@ -70,4 +70,11 @@ assert(pda.set_active_subdialog("eptTaskboard") == "zch-tab", "ours on top again
 assert(P.ensure_outer() == false, "already outer: no extra layer")
 active = false
 assert(pda.set_active_subdialog("eptTaskboard") == "taskboard", "outside the mode: the taskboard")
+-- слот до КПК: 3D КПК (8) не запоминается, закрытие вернёт оружие
+local slot = 2
+db = { actor = { active_slot = function() return slot end } }
+assert(P.weapon_slot() == 0)
+callbacks.actor_on_update(); slot = 8; callbacks.actor_on_update()
+assert(P.weapon_slot() == 2, "pda slot not remembered")
+slot = 3; callbacks.actor_on_update(); assert(P.weapon_slot() == 3)
 print("ALL OK")

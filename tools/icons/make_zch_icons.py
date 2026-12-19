@@ -2,8 +2,9 @@
 
 sewing_kit_b: GAMMA's icon says ">85" (repair threshold), the mode lowers it to 40% (mod_system_zch.ltx),
 so the icon gets ">40".
-Map spots of encounters (configs/ui/map_spots_zch.xml, ids in textures_descr/ui_zch.xml): red target - not
-cleared (x=64), green check - cleared (x=96), 32x32. Run: python3 tools/icons/make_zch_icons.py <ui_tisk_repair.dds> <out.dds>
+Map spots of encounters (configs/ui/map_spots_zch.xml, ids in textures_descr/ui_zch.xml): 48x48 cells, a target
+(red - not cleared) or a check (green - cleared) with difficulty stars under it: row y=64 - not cleared,
+row y=112 - cleared, x = (stars - 1) * 48. Run: python3 tools/icons/make_zch_icons.py <ui_tisk_repair.dds> <out.dds>
 """
 import sys
 from PIL import Image, ImageDraw
@@ -56,16 +57,48 @@ def spot(color, cleared):
     return img.resize((SPOT, SPOT), Image.LANCZOS)
 
 
+STARS = 5
+ICON_CELL = 48
+ICON_ROWS = (64, 112)             # y of the not cleared / cleared rows
+STAR_R = 4.6                      # outer radius of a star, px
+GOLD = (255, 205, 40, 255)
+
+
+def star_points(cx, cy, r):
+    import math
+    pts = []
+    for i in range(10):
+        a = -math.pi / 2 + i * math.pi / 5
+        rr = r if i % 2 == 0 else r * 0.45
+        pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+    return pts
+
+
+def spot_with_stars(color, cleared, stars):
+    n = ICON_CELL * SS
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    icon = spot(color, cleared).resize((34 * SS, 34 * SS), Image.LANCZOS)
+    img.alpha_composite(icon, ((n - icon.width) // 2, 0))
+    d = ImageDraw.Draw(img)
+    step = 9.4 * SS
+    x0 = n / 2 - step * (stars - 1) / 2
+    for i in range(stars):
+        pts = star_points(x0 + i * step, 41 * SS, STAR_R * SS)
+        d.polygon(pts, fill=GOLD, outline=OUTLINE, width=SS)
+    return img.resize((ICON_CELL, ICON_CELL), Image.LANCZOS)
+
+
 def main(src, out):
     atlas = Image.open(src).convert("RGBA")
     x, y = SEWING_B
     cell = atlas.crop((x * CELL, y * CELL, (x + 1) * CELL, (y + 1) * CELL))
     for slot, ch in zip(DIGIT_SLOTS, "40"):
         draw_digit(cell, slot, DIGIT_Y, ch)
-    tex = Image.new("RGBA", (128, 64), (0, 0, 0, 0))
+    tex = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
     tex.paste(cell, (0, 0))
-    tex.alpha_composite(spot(RED, False), (64, 0))
-    tex.alpha_composite(spot(GREEN, True), (96, 0))
+    for row, (color, cleared) in zip(ICON_ROWS, ((RED, False), (GREEN, True))):
+        for stars in range(1, STARS + 1):
+            tex.alpha_composite(spot_with_stars(color, cleared, stars), ((stars - 1) * ICON_CELL, row))
     tex.save(out, format="DDS")
 
 
