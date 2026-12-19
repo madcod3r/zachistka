@@ -216,6 +216,8 @@ function disable(reason)
 	log("mode DISABLED (%s)", reason)
 end
 
+NEW_GAME_LEVEL = "fake_start"   -- уровень, с которого Anomaly начинает новую игру
+
 -- Перенос флага из axr_main.config в сейв (новая игра с галочкой).
 local function consume_config_flag()
 	if not config_flag_set() then
@@ -227,6 +229,13 @@ local function consume_config_flag()
 	end
 	axr_main.config:w_value(CONFIG_SECTION, CONFIG_KEY)
 	axr_main.config:save()
+	-- Флаг ставит меню новой игры, а снимается он только при загрузке. Если новая игра вылетела до
+	-- загрузки, флаг доживает до загрузки обычного сейва и стирал там снаряжение стартовым комплектом
+	-- (2026-12-19). Новая игра всегда грузится через fake_start - только там флаг и действует.
+	if level.name() ~= NEW_GAME_LEVEL then
+		log("! stale new-game flag dropped: loaded a save on %s, not a new game", level.name())
+		return
+	end
 	-- Галочки взаимоисключающие, но флаг Soulslike может остаться в конфиге от прошлой игры.
 	if IsSoulslikeMode and IsSoulslikeMode() then
 		log("! Soulslike mode is active in this game: Zachistka NOT enabled")

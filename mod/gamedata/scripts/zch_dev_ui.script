@@ -62,7 +62,7 @@ end
 function UIDev:OnKeyboard(dik, keyboard_action)
 	local res = CUIScriptWnd.OnKeyboard(self, dik, keyboard_action)
 	if res == false and keyboard_action == ui_events.WINDOW_KEY_PRESSED
-		and (dik == DIK_keys.DIK_ESCAPE or dik == zch_dev.KEY) then
+		and dik == DIK_keys.DIK_ESCAPE then   -- не F8: то же нажатие, что открыло окно, сразу его закрывало
 		self:Close()
 	end
 	return res

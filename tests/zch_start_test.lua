@@ -142,7 +142,8 @@ assert(started_with.faction == "bandit" and started_with.map == "car_park" and s
 ------------------------------------------------------------------ первая загрузка и старт
 local gs = {}
 alife_storage_manager = { get_state = function() return gs end }
-level = { name = function() return "l01_escape" end,
+level_now = "fake_start"   -- новая игра грузится через fake_start
+level = { name = function() return level_now end,
 	vertex_id = function(v) level._last = vector():set(v.x, v.y, v.z); return 777 end,
 	vertex_position = function() return level._last end,
 	object_by_id = function() return nil end }
@@ -176,6 +177,7 @@ assert(zch_main.is_active() and zch_main.state().start_pending == true)
 -- мир для старта
 local smart = { position = vector():set(-194, -20, -147), m_game_vertex_id = 454 }
 SIMBOARD = { smarts_by_names = { esc_smart_terrain_2_12 = smart } }
+level_now = "l01_escape"
 function alife() return { level_name = function() return "l01_escape" end } end
 function game_graph() return { vertex = function() return { level_id = function() return 1 end } end } end
 function get_story_object_id(sid) return sid == "esc_2_12_stalker_fanat" and 900 or nil end

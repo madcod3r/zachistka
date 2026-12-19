@@ -279,5 +279,6 @@ local plays2 = 0; for _, l in ipairs(fx_log) do if l:find("^play") then plays2 =
 assert(plays2 == plays + 1, "fx restarted after load")
 assert(zch("portal info"):find("^zch portal info := out at"))
 assert(zch("portal close"):find("closed") and zch("portal close"):find("no portal"))
-assert(zch("ui"):find("window opens"))
+zch_dev = { open_menu = function() dev_opened = true end }
+assert(zch("ui"):find("test menu opens") and dev_opened)
 print("ALL OK")
