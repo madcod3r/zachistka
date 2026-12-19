@@ -39,6 +39,12 @@ do
 		return env.label(e)
 	end
 end
+local picked = {}
+zch_challenges = {
+	config = function() return { list = { "headshots", "knife" } } end,
+	label = function(id, enc) return (picked[id] and "[x] " or "[ ] ") .. id .. " +" .. enc.difficulty end,
+	toggle = function(id) picked[id] = not picked[id] or nil; return nil end,
+}
 local callbacks = {}
 RegisterScriptCallback = function(n, f) callbacks[n] = f end
 -- pda.script: движок зовёт property_box_add_properties, она запоминает id и рассылает колбэк модам
@@ -71,10 +77,12 @@ now = 1000
 pda.property_box_add_properties(box, 999, "l01_escape", "")
 assert(#items == 0 and remembered == 999, "mode: other spot - header and items removed, id remembered")
 pda.property_box_add_properties(box, 101, "l01_escape", "")
-assert(#items == 1 and items[1] == "st_zch_map_land", "mode: only ours")
+local C, H = M.CHALLENGE_COLOR, M.HEADER_COLOR
+assert(#items == 4 and items[1] == "st_zch_map_land" and items[2] == H .. "st_zch_ui_challenges"
+	and items[3] == C .. "[ ] headshots +2" and items[4] == C .. "[ ] knife +2", "start + challenges in colour")
 items[#items + 1] = "campfire header"
 pda.property_box_add_properties(box, 998, "l01_escape", "")
-assert(#items == 1 and items[1] == "st_zch_map_land" and remembered == 998, "ours kept after a campfire")
+assert(#items == 4 and items[1] == "st_zch_map_land" and remembered == 998, "ours kept after a campfire")
 
 -- 3. клик: портал на первую точку (энкаунтер меню, хотя последний id — костёр), КПК закрыт
 local chosen, closed, msg
@@ -82,6 +90,13 @@ zch_ui = { try_choose = function(g, i) chosen = g .. ":" .. i; return nil end, c
 actor_menu = { set_msg = function(_, t) msg = t end }
 callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", "fast travel")
 assert(chosen == nil)
+-- клик по челленджу: отметка, описание в сообщении, портал не открыт; заголовок — ничего
+callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", M.CHALLENGE_COLOR .. "[ ] headshots +2")
+assert(picked.headshots and msg == "st_zch_ch_headshots_desc" and chosen == nil)
+callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", M.HEADER_COLOR .. "st_zch_ui_challenges")
+assert(chosen == nil)
+callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", M.CHALLENGE_COLOR .. "[x] headshots +2")
+assert(not picked.headshots, "toggled off")
 callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", "st_zch_map_land")
 assert(chosen == "atp:1" and closed and msg == "st_zch_ui_opened")
 closed = nil

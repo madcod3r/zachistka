@@ -39,9 +39,6 @@
 	<string id="ui_mcm_zch_charged_chance_desc">
 		<text>Шанс, что командир энкаунтера несёт заряженный ствол: прицел, апгрейды GAMMA, состояние 95-100%. В превью лута не виден.</text>
 	</string>
-	<string id="st_zch_pda_tab">
-		<text>Зачистка</text>
-	</string>
 	<string id="st_zch_pda_inactive">
 		<text>Режим «Зачистка» в этой игре не включён.</text>
 	</string>

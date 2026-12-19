@@ -7,7 +7,7 @@
 	в обычной игре ничего не меняется (шаг 1.3, проверка: задания у техника и куча лишнего у Сидоровича).
 	Работает по списку разрешённых, поэтому ловит и диалоги, которые другие моды добавят позже.
 
-	Вкладки КПК (этап 3): «Зачистка» вместо «Доски заданий», без Рейтинга, Отношений, Контактов.
+	Вкладки КПК (этап 3): без Доски заданий, Рейтинга, Отношений, Контактов.
 
 	Ещё здесь профиль торговца хайдаута (шаг 1.4): specific_character в character_desc_escape.xml и
 	character в npc_profile_mlr.xml. Секция NPC — zch_hideout_trader (mod_system_zch.ltx), отряд —
@@ -72,61 +72,38 @@ function patch_dialogs(xml_obj)
 	return patched
 end
 
--- Вкладки КПК (этап 3, шаг 0; решение автора 2026-12-18). Вкладка «Зачистка» встаёт на место «Доски
--- заданий» (Taskboard GAMMA) с её id eptTaskboard: клавиша Taskboard (J) открывает вкладку по id, а
--- без кнопки с таким id движок мог бы упасть. В режиме eptTaskboard отдаёт наше окно (zch_pda), вне
--- режима — доску заданий. Рейтинг, Отношения, Контакты убираются (в режиме не нужны; правка XML — для
--- всех игр профиля). Оставшиеся кнопки — подряд с прежним шагом.
+-- Вкладки КПК (этап 3; решения автора 2026-12-18/19). Убираются: Доска заданий (Taskboard GAMMA),
+-- Рейтинг, Отношения, Контакты (правка XML — для всех игр профиля). Своей вкладки нет: энкаунтеры и
+-- челленджи — на карте КПК (zch_map). Клавишу Taskboard (J открывает вкладку eptTaskboard по id, без
+-- кнопки движок мог бы упасть) снимает zch_pda. Оставшиеся кнопки — подряд с прежним шагом.
 PDA_FILES = { [ [[ui\pda_16.xml]] ] = true, [ [[ui\pda.xml]] ] = true }
-PDA_TAB_ID = "eptTaskboard"
-REMOVED_TABS = { eptRanking = true, eptRelations = true, eptContacts = true }
+REMOVED_TABS = { eptTaskboard = true, eptRanking = true, eptRelations = true, eptContacts = true }
 local DEFAULT_TAB_STEP = 68
-local PDA_TAB_BUTTON = [[
-		<button x="0" y="0" width="79" height="27" id="eptTaskboard" zch="1" frame_mode="0">
-			<text align="c" vert_align="c" x="0" y="0" font="letterica16">st_zch_pda_tab</text>
-			<texture>ui_inGame2_pda_button</texture>
-			<text_color>
-				<t r="255" g="220" b="160"/>
-				<d r="255" g="220" b="160"/>
-				<e r="200" g="200" b="200"/>
-				<h r="170" g="170" b="170"/>
-			</text_color>
-		</button>]]
 
 local function attr(xml_obj, el)
 	return xml_obj:getElementAttr(el) or {}
 end
 
--- -> число кнопок после правки или nil (нет <tab> / уже правлено)
+-- -> число кнопок после правки или nil (нет <tab> / убирать нечего)
 function patch_pda_tabs(xml_obj)
-	local tab = xml_obj:query("tab")
-	tab = type(tab) == "table" and tab[1]
-	local buttons = tab and xml_obj:query("tab button")
+	local buttons = xml_obj:query("tab button")
 	if not (buttons and buttons[1]) then
 		return nil
-	end
-	for _, el in ipairs(buttons) do
-		if attr(xml_obj, el).zch then
-			return nil
-		end
 	end
 	local step = buttons[2] and (tonumber(attr(xml_obj, buttons[2]).x) or 0) - (tonumber(attr(xml_obj, buttons[1]).x) or 0)
 	if not step or step <= 0 then
 		step = DEFAULT_TAB_STEP
 	end
-	local pos, kept = 1, 0
+	local removed = 0
 	for _, el in ipairs(buttons) do
-		local id = attr(xml_obj, el).id
-		if id == PDA_TAB_ID then
-			pos = kept
+		if REMOVED_TABS[attr(xml_obj, el).id] then
 			xml_obj:removeElement(el)
-		elseif REMOVED_TABS[id] then
-			xml_obj:removeElement(el)
-		else
-			kept = kept + 1
+			removed = removed + 1
 		end
 	end
-	xml_obj:insertFromXMLString(PDA_TAB_BUTTON, tab, pos)
+	if removed == 0 then
+		return nil
+	end
 	buttons = xml_obj:query("tab button")
 	for i, el in ipairs(buttons) do
 		xml_obj:setElementAttr(el, { x = tostring((i - 1) * step) })

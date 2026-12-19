@@ -10,6 +10,9 @@
 	map_spot_menu_add_property другим модам — без быстрого перемещения, проводника, маркеров и точек
 	маршрута — и стирает заголовки меток (подсказки), которые движок добавляет перед вызовом; наш пункт
 	ставится заново, если среди меток под курсором был энкаунтер. Вне режима — как было.
+	Под ним — челленджи этого энкаунтера (решение автора 2026-12-19, вместо вкладки «Зачистка»):
+	подзаголовок и строки «[x] В голову +1600» другим цветом; клик отмечает/снимает челлендж
+	(zch_challenges.toggle, до двух), меню закрывается — открыть снова, чтобы увидеть отметку.
 	Звёзды сложности нарисованы под значком (zch_enc_<звёзды>_location), наводить не нужно.
 	Типы меток — configs\ui\map_spots_zch.xml (DXML-include, modxml_zch). Метки обновляются после
 	загрузки и при смене статуса энкаунтера (zch_encounters.set_status -> refresh).
@@ -74,6 +77,23 @@ local function land_label()
 	return game.translate_string("st_zch_map_land")
 end
 
+-- Челленджи в меню — другим цветом (цветовой код текста X-Ray %c[a,r,g,b]).
+CHALLENGE_COLOR = "%c[255,140,200,240]"
+HEADER_COLOR = "%c[255,150,150,150]"
+
+local function challenge_header()
+	return HEADER_COLOR .. game.translate_string("st_zch_ui_challenges")
+end
+
+-- Строки челленджей для энкаунтера: { { id, text } } (текст с цветом — по нему узнаётся клик).
+function challenge_items(enc)
+	local out = {}
+	for _, id in ipairs(zch_challenges.config().list) do
+		out[#out + 1] = { id = id, text = CHALLENGE_COLOR .. zch_challenges.label(id, enc) }
+	end
+	return out
+end
+
 -- Энкаунтер текущего меню: движок зовёт обёртку для каждой метки под курсором, последний id в pda —
 -- не обязательно наш (костёр рядом), поэтому клик берёт энкаунтер отсюда.
 local menu_enc, menu_time = nil, -1
@@ -93,6 +113,10 @@ function fill_menu(property_ui, id)
 	pcall(property_ui.RemoveAll, property_ui)
 	if menu_enc then
 		property_ui:AddItem(land_label())
+		property_ui:AddItem(challenge_header())
+		for _, item in ipairs(challenge_items(menu_enc)) do
+			property_ui:AddItem(item.text)
+		end
 	end
 end
 
@@ -115,7 +139,17 @@ end
 
 local function on_property_clicked(property_ui, id, level_name, prop)
 	local enc = zch_main.is_active() and (encounter_at(id) or menu_enc)
-	if not (enc and prop == land_label()) then
+	if not enc then
+		return
+	end
+	for _, item in ipairs(challenge_items(enc)) do
+		if prop == item.text then
+			local why = zch_challenges.toggle(item.id)
+			actor_menu.set_msg(1, game.translate_string(why or ("st_zch_ch_" .. item.id .. "_desc")), MSG_SEC)
+			return
+		end
+	end
+	if prop ~= land_label() then
 		return
 	end
 	menu_enc = nil

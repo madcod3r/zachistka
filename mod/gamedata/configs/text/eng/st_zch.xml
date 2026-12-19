@@ -39,9 +39,6 @@
 	<string id="ui_mcm_zch_charged_chance_desc">
 		<text>Chance that an encounter commander carries a charged gun: a scope, GAMMA upgrades, 95-100% condition. Not shown in the loot preview.</text>
 	</string>
-	<string id="st_zch_pda_tab">
-		<text>Zachistka</text>
-	</string>
 	<string id="st_zch_pda_inactive">
 		<text>The Zachistka mode is not active in this game.</text>
 	</string>

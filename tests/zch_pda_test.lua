@@ -1,4 +1,4 @@
--- Тест вкладки «Зачистка» в КПК (этап 3, шаг 0): DXML-кнопка и обёртка pda.set_active_subdialog.
+-- Тест КПК (этап 3): DXML убирает вкладки, снята клавиша Taskboard, слот до КПК.
 -- Запуск: lua5.1 tests/zch_pda_test.lua
 local SCRIPTS = (arg and arg[0]:match("^(.*)/tests/") or ".") .. "/mod/gamedata/scripts"
 local function load(name)
@@ -34,42 +34,27 @@ end
 local ids = { "eptTasks", "eptTaskboard", "eptRanking", "eptRelations", "eptContacts", "eptEncyclopedia",
 	"eptRadio", "eptLogs" }
 local xml, buttons = fake_xml(ids)
-assert(X.patch_pda_tabs(xml) == 5)
+assert(X.patch_pda_tabs(xml) == 4)
 local got = {}
 for i, b in ipairs(buttons) do got[i] = b.attr.id; assert(tonumber(b.attr.x) == (i - 1) * 68, b.attr.id .. " " .. b.attr.x) end
-assert(table.concat(got, ",") == "eptTasks,eptTaskboard,eptEncyclopedia,eptRadio,eptLogs", table.concat(got, ","))
-assert(buttons[2].attr.zch == "1", "our tab in place of the taskboard, same id (J key)")
-assert(X.patch_pda_tabs(xml) == nil and #buttons == 5, "not patched twice")
+assert(table.concat(got, ",") == "eptTasks,eptEncyclopedia,eptRadio,eptLogs", table.concat(got, ","))
+assert(X.patch_pda_tabs(xml) == nil and #buttons == 4, "not patched twice")
 assert(X.PDA_FILES[ [[ui\pda_16.xml]] ] and X.PDA_FILES[ [[ui\pda.xml]] ])
--- без Taskboard-мода: наша кнопка второй
-local xml2, buttons2 = fake_xml({ "eptTasks", "eptRanking", "eptLogs" })
-assert(X.patch_pda_tabs(xml2) == 3 and buttons2[2].attr.id == "eptTaskboard" and buttons2[3].attr.id == "eptLogs")
+local xml2, buttons2 = fake_xml({ "eptTasks", "eptLogs" })
+assert(X.patch_pda_tabs(xml2) == nil and #buttons2 == 2, "nothing to remove")
 
--- обёртка: в режиме eptTaskboard — окно zch_ui, вне режима и прочие — оригинал; второй on_game_start не оборачивает
-local original_calls = {}
-pda = { set_active_subdialog = function(s) original_calls[#original_calls + 1] = s; return "orig:" .. s end }
-zch_ui = { pda_tab = function() return "zch-tab" end }
-local active = true
-zch_main = { is_active = function() return active end }
-local callbacks = {}
+-- клавиша Taskboard снимается на первом апдейте
+local callbacks, unregistered = {}, {}
 RegisterScriptCallback = function(name, fn) callbacks[name] = fn end
+UnregisterScriptCallback = function(name, fn) unregistered[#unregistered + 1] = { name, fn } end
+zch_main = { dbg = function() end }
 local P = load("zch_pda")
-P.on_game_start(); P.on_game_start()
-assert(pda.set_active_subdialog("eptTaskboard") == "zch-tab" and #original_calls == 0)
-assert(pda.set_active_subdialog("eptTasks") == "orig:eptTasks" and #original_calls == 1)
-active = false
-assert(pda.set_active_subdialog("eptTaskboard") == "orig:eptTaskboard", "outside the mode: the taskboard")
--- Taskboard оборачивает поверх на on_game_load — наша обёртка снова встаёт внешней
-active = true
-local ours = pda.set_active_subdialog
-local inner = ours
-pda.set_active_subdialog = function(section) if section == "eptTaskboard" then return "taskboard" end return inner(section) end
-assert(pda.set_active_subdialog("eptTaskboard") == "taskboard", "the bug: taskboard on top")
+P.on_game_start()
+assert(P.unbind_taskboard_key() == false, "no taskboard module")
+local key_fn = function() end
+ui_pda_taskboard_tab = { on_key_release = key_fn }
 callbacks.actor_on_first_update()
-assert(pda.set_active_subdialog("eptTaskboard") == "zch-tab", "ours on top again")
-assert(P.ensure_outer() == false, "already outer: no extra layer")
-active = false
-assert(pda.set_active_subdialog("eptTaskboard") == "taskboard", "outside the mode: the taskboard")
+assert(#unregistered == 1 and unregistered[1][1] == "on_key_release" and unregistered[1][2] == key_fn)
 -- слот до КПК: 3D КПК (8) не запоминается, закрытие вернёт оружие
 local slot = 2
 db = { actor = { active_slot = function() return slot end } }

@@ -1,23 +1,17 @@
 --[[
-	Зачистка (zch) — вкладка «Зачистка» в КПК (этап 3, шаг 0; решение автора 2026-12-18).
+	Зачистка (zch) — КПК (этап 3; решения автора 2026-12-18/19).
 
-	Кнопку вкладки ставит DXML (modxml_zch.patch_pda_tabs) на место «Доски заданий» с её id eptTaskboard,
-	здесь — обёртка pda.set_active_subdialog: в режиме для eptTaskboard окно «Энкаунтеры» в разметке
-	КПК (zch_ui.pda_tab), вне режима — доска заданий, как было. Класс окна живёт в zch_ui — модуле без
-	on_game_start, он грузится при первом открытии вкладки (UI-классы при старте игры роняли загрузку
-	сейва). Отдельное окно — только отладочная команда `zch ui` (клавиша F8 убрана 2026-12-18).
+	Своей вкладки нет: энкаунтеры, высадка и челленджи — на карте КПК (zch_map). Вкладку «Доска заданий»
+	(Taskboard GAMMA) убирает DXML (modxml_zch.patch_pda_tabs); её клавиша (J по умолчанию,
+	ui_pda_taskboard_tab.on_key_release) открывает вкладку eptTaskboard по id — без кнопки движок мог бы
+	упасть, поэтому колбэк клавиши снимается на первом апдейте (Taskboard подписывает его в своём
+	on_game_start; модуль к этому времени им же загружен — UI-модули на старте игры не трогаем).
 
-	Taskboard GAMMA (z_taskboard_overrides.create_overrides) оборачивает pda.set_active_subdialog на
-	каждом on_game_load — позже нас, и его обёртка забирала eptTaskboard себе (проверка в игре
-	2026-12-18). Поэтому наша обёртка ставится заново поверх, если она не внешняя: на старте, после
-	загрузки и на первом апдейте актёра (после всех on_game_load).
+	Слот в руках до КПК: закрывая 3D КПК после «Начать зачистку», zch_ui.close_pda возвращает его, а не
+	убирает оружие, как activate_slot(0) (решение автора 2026-12-19).
 ]]
 
-local wrapper = nil
-
--- Слот в руках до того, как достали КПК: закрывая 3D КПК (портал с карты / вкладки), возвращаем его,
--- а не убираем оружие, как activate_slot(0) (решение автора 2026-12-19). 8 — КПК, 14 — КПК NPC.
-local PDA_SLOTS = { [8] = true, [14] = true }
+local PDA_SLOTS = { [8] = true, [14] = true }   -- 8 — КПК, 14 — КПК NPC
 local NO_SLOT = 0
 local last_slot = NO_SLOT
 
@@ -32,29 +26,24 @@ local function track_slot()
 	end
 end
 
--- Поставить нашу обёртку внешней. -> true, если пришлось ставить
-function ensure_outer()
-	if not (pda and pda.set_active_subdialog) or pda.set_active_subdialog == wrapper then
+-- Снять клавишу Taskboard (вкладки больше нет). -> true, если снята
+function unbind_taskboard_key()
+	local tab = rawget(_G, "ui_pda_taskboard_tab")
+	if not (type(tab) == "table" and tab.on_key_release) then
 		return false
 	end
-	local inner = pda.set_active_subdialog
-	wrapper = function(section, ...)
-		if section == modxml_zch.PDA_TAB_ID and zch_main.is_active() then
-			return zch_ui.pda_tab()
-		end
-		return inner(section, ...)
+	local ok = pcall(UnregisterScriptCallback, "on_key_release", tab.on_key_release)
+	if ok then
+		zch_main.dbg("pda: taskboard key unbound (no taskboard tab)")
 	end
-	pda.set_active_subdialog = wrapper
-	return true
+	return ok
 end
 
-local function on_load()
-	ensure_outer()
+local function on_first_update()
+	unbind_taskboard_key()
 end
 
 function on_game_start()
-	ensure_outer()
-	RegisterScriptCallback("on_game_load", on_load)
-	RegisterScriptCallback("actor_on_first_update", on_load)
+	RegisterScriptCallback("actor_on_first_update", on_first_update)
 	RegisterScriptCallback("actor_on_update", track_slot)
 end
