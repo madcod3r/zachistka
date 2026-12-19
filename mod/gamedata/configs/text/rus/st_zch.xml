@@ -600,6 +600,33 @@
 	<string id="st_zch_zone_red_forest">
 		<text>Рыжий лес</text>
 	</string>
+	<string id="st_zch_enc_rad_checkpoint_descr">
+		<text>Разрушенный КПП на въезде на Радар держит Монолит: ветераны, пулемёт и эксперт-командир.</text>
+	</string>
+	<string id="st_zch_enc_rad_slabs_descr">
+		<text>На бетонных плитах засел Монолит с двумя снайперами. Открытое место — ищи укрытие.</text>
+	</string>
+	<string id="st_zch_enc_rad_road_descr">
+		<text>Дорогу в Припять перекрыл отряд Монолита: ветераны, пулемёт, снайпер и эксперт-командир.</text>
+	</string>
+	<string id="st_zch_enc_rad_pass_descr">
+		<text>Проход к «Выжигателю мозгов» стережёт элита Монолита. Мастер-командир, бой на подступах.</text>
+	</string>
+	<string id="st_zch_enc_rad_x10_descr">
+		<text>У входа в лабораторию X-10 — монолитовцы с дробовиками и пулемётом. Мастер-командир.</text>
+	</string>
+	<string id="st_zch_enc_rad_scorcher_descr">
+		<text>«Выжигатель мозгов» — сердце Монолита на Радаре. Двенадцать бойцов, два пулемёта, два снайпера и легендарный командир. Главный бой зоны.</text>
+	</string>
+	<string id="st_zch_enc_rad_lair_chimeras_descr">
+		<text>Логово мутантов на Радаре: стая химер. Последняя волна — три сильные. Не стой на открытом.</text>
+	</string>
+	<string id="st_zch_enc_rad_lair_burers_descr">
+		<text>Мёртвый лес: бюреры со снорками и пси-собаками, на последней волне — большой бюрер. Бюрер вырывает оружие и отражает пули — бей, когда он открылся.</text>
+	</string>
+	<string id="st_zch_zone_radar">
+		<text>Радар</text>
+	</string>
 	<string id="st_zch_relocate_title">
 		<text>Зачистка: переезд</text>
 	</string>

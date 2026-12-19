@@ -600,6 +600,33 @@
 	<string id="st_zch_zone_red_forest">
 		<text>Red Forest</text>
 	</string>
+	<string id="st_zch_enc_rad_checkpoint_descr">
+		<text>Monolith holds the ruined checkpoint at the Radar entrance: veterans, a machine gun and an expert commander.</text>
+	</string>
+	<string id="st_zch_enc_rad_slabs_descr">
+		<text>Monolith with two snipers dug in on the concrete slabs. Open ground - find cover.</text>
+	</string>
+	<string id="st_zch_enc_rad_road_descr">
+		<text>A Monolith squad blocks the road to Pripyat: veterans, a machine gun, a sniper and an expert commander.</text>
+	</string>
+	<string id="st_zch_enc_rad_pass_descr">
+		<text>Monolith's elite guards the pass to the Brain Scorcher. A master commander, a fight on the approaches.</text>
+	</string>
+	<string id="st_zch_enc_rad_x10_descr">
+		<text>Monolith fighters with shotguns and a machine gun at the entrance to lab X-10. A master commander.</text>
+	</string>
+	<string id="st_zch_enc_rad_scorcher_descr">
+		<text>The Brain Scorcher is Monolith's heart at the Radar. Twelve fighters, two machine guns, two snipers and a legendary commander. The main fight of the zone.</text>
+	</string>
+	<string id="st_zch_enc_rad_lair_chimeras_descr">
+		<text>The mutant lair at the Radar: a pack of chimeras. The last wave brings three strong ones. Do not stand in the open.</text>
+	</string>
+	<string id="st_zch_enc_rad_lair_burers_descr">
+		<text>The Dead forest: burers with snorks and psy-dogs, a big burer in the last wave. A burer rips weapons away and deflects bullets - hit it when it opens up.</text>
+	</string>
+	<string id="st_zch_zone_radar">
+		<text>Radar</text>
+	</string>
 	<string id="st_zch_relocate_title">
 		<text>Zachistka: relocation</text>
 	</string>

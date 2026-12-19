@@ -13,10 +13,15 @@
 	выключаются зоны, которых ещё нет в списке выключенных (объект после выхода в онлайн — новый,
 	сравнение по объекту). Радиоактивная вода (gameplay_radioactive_water) — другое, не трогаем.
 	Снятая галочка / радиус 0 действуют на зоны, которые выйдут в онлайн позже (или после загрузки).
+
+	• «Выжигатель мозгов» на Радаре выключен в режиме (решение автора 2026-12-20): штатный инфопоршень
+	  bar_deactivate_radar_done, как у Anomaly при старте без сюжета (ui_mm_faction_select). Его ждут
+	  пси-зоны Радара (rad_psy_zone_*) и частицы антенн. Выдаётся один раз, при первом апдейте в режиме.
 ]]
 
 local CHECK_PERIOD_MS = 1000
 local RADIATION_CLASS = "ZS_RADIO"
+PSI_OFF_INFOS = { "bar_deactivate_radar_done" }   -- Brain Scorcher off
 
 local next_check = 0
 local disabled = {}       -- имя зоны -> объект, который выключили
@@ -118,6 +123,18 @@ local function rules_now()
 		points = radius > 0 and protected_points() or {} }
 end
 
+-- Выдаёт недостающие инфопоршни PSI_OFF_INFOS; возвращает, сколько выдано.
+function psi_off()
+	local given = 0
+	for _, info in ipairs(PSI_OFF_INFOS) do
+		if not has_alife_info(info) then
+			give_info(info)
+			given = given + 1
+		end
+	end
+	return given
+end
+
 local function actor_on_update()
 	local now = time_global()
 	if now < next_check then
@@ -126,6 +143,9 @@ local function actor_on_update()
 	next_check = now + CHECK_PERIOD_MS
 	if not zch_main.is_active() then
 		return
+	end
+	if psi_off() > 0 then
+		zch_main.log("hazards: Brain Scorcher off (bar_deactivate_radar_done)")
 	end
 	local n = sweep(db.zone_by_name, rules_now())
 	if n.radiation + n.anomaly > 0 then

@@ -59,7 +59,8 @@ local ITEMS = { dog_weak = true, dog_normal = true, pseudodog_weak = true, flesh
 	m_poltergeist_normal_tele = true, m_poltergeist_normal_flame = true, m_poltergeist_normal_black = true,
 	fracture_weak = true, fracture_normal = true, fracture_strong = true,   -- Дикая территория
 	psysucker_weak = true, psysucker_normal = true, psysucker_strong = true,   -- Янтарь
-	chimera_weak = true, chimera_normal = true, chimera_strong = true }   -- Армейские склады
+	chimera_weak = true, chimera_normal = true, chimera_strong = true,   -- Армейские склады
+	burer_big = true, burer_normal2 = true }   -- Радар
 for _, s in ipairs({ "wpn_pm", "wpn_pb", "wpn_aps", "wpn_bm16", "wpn_toz34_obrez", "wpn_mp5", "wpn_ak74u",
 	"wpn_bizon", "wpn_kiparis", "wpn_mp133", "wpn_mosin", "wpn_sks", "wpn_akm", "wpn_ak74", "wpn_rpk74",
 	"bandit_novice_outfit", "trenchcoat_outfit", "army_outfit", "military_outfit", "specops_outfit" }) do
@@ -91,7 +92,9 @@ for _, n in ipairs({ "esc_smart_terrain_7_11", "esc_smart_terrain_5_9", "esc_sma
 	"mil_smart_terrain_4_5", "mil_smart_terrain_7_12", "mil_smart_terrain_4_8", "mil_smart_terrain_7_7", "mil_smart_terrain_2_4",
 	"mil_smart_terrain_2_2", "mil_smart_terrain_3_8", "mil_smart_terrain_2_10", "mil_smart_terrain_2_6",
 	"red_smart_terrain_3_2", "red_smart_terrain_3_1", "red_smart_terrain_4_2", "red_smart_terrain_6_6", "red_smart_terrain_5_5",
-	"red_bridge_bandit_smart_skirmish", "red_smart_terrain_bridge", "red_smart_terrain_4_5", "red_smart_terrain_monsters_3" }) do
+	"red_bridge_bandit_smart_skirmish", "red_smart_terrain_bridge", "red_smart_terrain_4_5", "red_smart_terrain_monsters_3",
+	"rad_valley", "rad_entrance", "rad_prip_road", "rad_freedom_vs_duty", "rad_antenna_patrol", "rad_antenna_camper",
+	"rad_antenna_monolith", "rad_zombied1", "rad_rusty_forest_center" }) do
 	smarts[n] = { id = 1, position = vector():set(0, 0, 0) }
 end
 SIMBOARD = { smarts_by_names = smarts }
@@ -204,7 +207,7 @@ assert(E.roll("never_seen") == 0)
 E.ZONES_LTX = REAL_ZONES; E.ENCOUNTERS_LTX = "zch\\encounters_escape.ltx"; E.reset_cache()
 local zs = E.zones()
 assert(#zs >= 4 and zs[1].name == "cordon" and zs[2].name == "garbage" and zs[3].name == "agroprom"
-	and zs[4].name == "darkvalley" and zs[5].name == "bar" and zs[6].name == "rostok" and zs[7].name == "yantar" and zs[8].name == "military" and zs[9].name == "red_forest" and #zs == 9, "zones in order")
+	and zs[4].name == "darkvalley" and zs[5].name == "bar" and zs[6].name == "rostok" and zs[7].name == "yantar" and zs[8].name == "military" and zs[9].name == "red_forest" and zs[10].name == "radar" and #zs == 10, "zones in order")
 assert(E.current_zone() == "cordon" and E.next_zone() == "garbage" and E.zone_tier() == 1)
 assert(E.get("atp") and not E.get("gar_flea"), "cordon data first")
 gs.zch.hideout = { workbench_done = true }; gs.zch.hideout_portal = { x = 1 }
@@ -318,7 +321,7 @@ assert(E.zone_tier_of("red_forest") == 4)
 local rfh = E.hideout_of("red_forest")
 assert(rfh.smart == "red_smart_terrain_3_2" and rfh.anchor == nil and rfh.trader == "zch_hideout_trader_red"
 	and rfh.trader_squad == "zch_hideout_trader_red_squad")
-assert(E.set_zone("red_forest") and E.zone_name() == "red_forest" and E.next_zone() == nil)
+assert(E.set_zone("red_forest") and E.zone_name() == "red_forest" and E.next_zone() == "radar")
 local rfs, rfl = 0, 0
 for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^red_"), "red forest groups are prefixed: " .. enc.group)
@@ -326,6 +329,20 @@ for _, enc in ipairs(E.list()) do
 end
 assert(rfs == 6 and rfl == 2, "6 squads + 2 lairs, got " .. rfs .. "+" .. rfl)
 for _, e in ipairs(E.errors()) do assert(not e:find("red_"), e) end
+-- зона 10 (этап 5): Радар — T5, центр хайдаута — смарт Брошенного танка, только Монолит
+assert(E.zone_tier_of("radar") == 5)
+local rh = E.hideout_of("radar")
+assert(rh.smart == "rad_valley" and rh.anchor == "smart" and rh.trader == "zch_hideout_trader_rad"
+	and rh.trader_squad == "zch_hideout_trader_rad_squad")
+assert(E.set_zone("radar") and E.zone_name() == "radar" and E.zone_tier() == 5 and E.next_zone() == nil)
+local rds, rdl = 0, 0
+for _, enc in ipairs(E.list()) do
+	assert(enc.group:find("^rad_"), "radar groups are prefixed: " .. enc.group)
+	if E.is_lair(enc) then rdl = rdl + 1 else rds = rds + 1; assert(enc.faction == "monolith") end
+end
+assert(rds == 6 and rdl == 2, "6 squads + 2 lairs, got " .. rds .. "+" .. rdl)
+for _, e in ipairs(E.errors()) do assert(not e:find("rad_"), e) end
+assert(E.undo_zone("red_forest") and E.current_zone() == "red_forest")
 assert(E.undo_zone("military") and E.current_zone() == "military")
 assert(E.undo_zone("yantar") and E.current_zone() == "yantar")
 assert(E.undo_zone("rostok") and E.current_zone() == "rostok")

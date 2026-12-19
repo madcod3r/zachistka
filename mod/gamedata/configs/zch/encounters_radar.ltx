@@ -1,0 +1,156 @@
+; Zachistka (zch): Radar encounters (stage 5, zone 10; author decisions 2026-12-20): hideout at the
+; "Abandoned tank", 6 Monolith squads (the road to Pripyat, the way to the Brain Scorcher; the Scorcher
+; itself is the final fight) + 2 mutant lairs (chimeras in the mutant lair, burers in the Dead forest).
+; The Brain Scorcher is off in the mode (zch_hazards, bar_deactivate_radar_done). Keys - see
+; encounters_escape.ltx. Zone tier 5: the top tier, commanders and MGs carry T5 guns too.
+; Landing points: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
+; Group names start with rad_: encounter statuses of all zones share one table in the save.
+
+[zone]
+name = radar
+tier = 5
+
+[hideout]
+smart  = rad_valley                 ; Abandoned tank
+; anchor = smart: the hideout center is the smart itself (no campfire jobs at the Radar). Start spot,
+; workbench and trader are around it, the portal - under the open sky 10-25 m away. Move them from F8.
+anchor = smart
+trader = zch_hideout_trader_rad     ; story_id of the Radar trader (mod_system_zch.ltx)
+trader_squad = zch_hideout_trader_rad_squad
+workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
+trader_point = auto                ; the trader stands here (zch_hideout keeps him); auto - 2.5 m from the center
+; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
+
+[encounters]
+rad_checkpoint
+rad_slabs
+rad_road
+rad_pass
+rad_x10
+rad_scorcher
+rad_lair_chimeras
+rad_lair_burers
+
+[rad_checkpoint]
+smart      = rad_entrance                   ; Ruined checkpoint
+difficulty = 4
+radius     = 70
+faction    = monolith
+descr      = st_zch_enc_rad_checkpoint_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, professional
+npc_4      = assault, professional
+npc_5      = shotgun, veteran
+npc_6      = sniper, professional
+npc_7      = mg, professional
+npc_8      = commander, expert
+
+[rad_slabs]
+smart      = rad_prip_road                  ; Concrete slabs
+difficulty = 4
+radius     = 70
+faction    = monolith
+descr      = st_zch_enc_rad_slabs_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, veteran
+npc_4      = assault, professional
+npc_5      = sniper, veteran
+npc_6      = sniper, professional
+npc_7      = mg, veteran
+npc_8      = commander, expert
+
+[rad_road]
+smart      = rad_freedom_vs_duty            ; Road to Pripyat
+difficulty = 4
+radius     = 80
+faction    = monolith
+descr      = st_zch_enc_rad_road_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, veteran
+npc_4      = assault, professional
+npc_5      = shotgun, veteran
+npc_6      = mg, veteran
+npc_7      = sniper, veteran
+npc_8      = commander, expert
+
+[rad_pass]
+smart      = rad_antenna_patrol             ; Pass to the Brain Scorcher
+difficulty = 5
+radius     = 80
+faction    = monolith
+descr      = st_zch_enc_rad_pass_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, veteran
+npc_4      = assault, veteran
+npc_5      = assault, professional
+npc_6      = shotgun, veteran
+npc_7      = sniper, veteran
+npc_8      = mg, veteran
+npc_9      = commander, master
+
+[rad_x10]
+smart      = rad_antenna_camper             ; Entrance to X-10 (X-19)
+difficulty = 5
+radius     = 80
+faction    = monolith
+descr      = st_zch_enc_rad_x10_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, veteran
+npc_4      = assault, veteran
+npc_5      = shotgun, veteran
+npc_6      = shotgun, veteran
+npc_7      = sniper, veteran
+npc_8      = mg, veteran
+npc_9      = commander, master
+
+[rad_scorcher]
+smart      = rad_antenna_monolith           ; Brain Scorcher
+difficulty = 5
+radius     = 100
+faction    = monolith
+descr      = st_zch_enc_rad_scorcher_descr
+entries    = auto
+npc_1      = assault, master
+npc_2      = assault, veteran
+npc_3      = assault, veteran
+npc_4      = assault, veteran
+npc_5      = assault, veteran
+npc_6      = assault, veteran
+npc_7      = shotgun, veteran
+npc_8      = mg, veteran
+npc_9      = mg, veteran
+npc_10     = sniper, veteran
+npc_11     = sniper, veteran
+npc_12     = commander, legend
+
+[rad_lair_chimeras]
+smart      = rad_zombied1                   ; Mutant lair
+difficulty = 5
+radius     = 80
+type       = monsters
+descr      = st_zch_enc_rad_lair_chimeras_descr
+entries    = auto
+wave_1     = chimera_normal:2
+wave_2     = chimera_normal:1, chimera_strong:1
+wave_3     = chimera_strong:3
+
+[rad_lair_burers]
+smart      = rad_rusty_forest_center        ; Dead forest
+difficulty = 4
+radius     = 80
+type       = monsters
+descr      = st_zch_enc_rad_lair_burers_descr
+entries    = auto
+wave_1     = snork_strong:3, burer_normal:1
+wave_2     = psy_dog:2, burer_normal:1
+wave_3     = burer_big:1, burer_normal2:1, psy_dog:1

@@ -11,6 +11,9 @@ local active, mcm = true, { no_radiation = true, anomaly_radius = 15 }
 zch_main = { is_active = function() return active end, dbg = function() end,
 	log = function(fmt, ...) logged[#logged + 1] = string.format(fmt, ...) end }
 zch_mcm = { get = function(k) return mcm[k] end }
+local infos = {}
+function has_alife_info(i) return infos[i] == true end
+function give_info(i) infos[i] = true end
 local callbacks = {}
 function RegisterScriptCallback(name, fn) callbacks[name] = fn end
 local now = 0
@@ -82,11 +85,19 @@ local rad4 = zone("zone_radioactive_weak")
 db = { zone_by_name = { r4 = rad4 } }
 active = false; now = 5000; callbacks.actor_on_update()
 assert(rad4.off == 0, "mode off -> nothing")
+assert(not infos.bar_deactivate_radar_done, "mode off -> Brain Scorcher untouched")
 active = true; now = 6000; callbacks.actor_on_update()
 assert(rad4.off == 1 and logged[#logged]:find("off 1 radiation field", 1, true))
 now = 6500; callbacks.actor_on_update()
 assert(rad4.off == 1, "period not passed / already off")
 callbacks.on_game_load(); now = 6501; callbacks.actor_on_update()
 assert(rad4.off == 2, "after load all again")
+
+-- 5. «Выжигатель мозгов» выключен в режиме: инфопоршень выдан один раз
+assert(infos.bar_deactivate_radar_done, "Brain Scorcher off in the mode")
+local scorched = 0
+for _, l in ipairs(logged) do if l:find("Brain Scorcher off", 1, true) then scorched = scorched + 1 end end
+assert(scorched == 1, "given once, got " .. scorched)
+assert(H.psi_off() == 0, "already off -> nothing to give")
 
 print("ALL OK")
