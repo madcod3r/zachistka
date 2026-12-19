@@ -546,6 +546,33 @@
 	<string id="st_zch_zone_yantar">
 		<text>Янтарь</text>
 	</string>
+	<string id="st_zch_enc_mil_barracks_descr">
+		<text>Свобода держит лагерь между бараками: снайпер на крыше, опытный командир.</text>
+	</string>
+	<string id="st_zch_enc_mil_camp_descr">
+		<text>Лагерь Свободы у дороги: профессионалы с пулемётом и снайпером, ветеран-командир.</text>
+	</string>
+	<string id="st_zch_enc_mil_base_descr">
+		<text>База Свободы на Армейских складах: ангары, вышки и заборы. Ветераны, снайпер, пулемёт и мастер-командир. Главный бой зоны.</text>
+	</string>
+	<string id="st_zch_enc_mil_farm_descr">
+		<text>На дальнем хуторе засел отряд Монолита с пулемётом. Фанатики не отступают.</text>
+	</string>
+	<string id="st_zch_enc_mil_fort_descr">
+		<text>Дальнюю укрепточку держит Монолит: два снайпера, пулемёт и ветеран-командир.</text>
+	</string>
+	<string id="st_zch_enc_mil_barrier_descr">
+		<text>«Барьер» на пути к Радару захватил Монолит. Ветераны в укреплениях, эксперт-командир.</text>
+	</string>
+	<string id="st_zch_enc_mil_lair_bloodsuckers_descr">
+		<text>Деревня кровососов: они прячутся в домах и нападают из невидимости. Последняя волна — тёмные.</text>
+	</string>
+	<string id="st_zch_enc_mil_lair_chimeras_descr">
+		<text>У упавшего вертолёта охотятся химеры. Прыгают на десятки метров, живучие. Последняя волна — две сильные.</text>
+	</string>
+	<string id="st_zch_zone_military">
+		<text>Армейские склады</text>
+	</string>
 	<string id="st_zch_relocate_title">
 		<text>Зачистка: переезд</text>
 	</string>

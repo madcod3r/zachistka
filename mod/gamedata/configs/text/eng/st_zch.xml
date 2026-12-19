@@ -546,6 +546,33 @@
 	<string id="st_zch_zone_yantar">
 		<text>Yantar</text>
 	</string>
+	<string id="st_zch_enc_mil_barracks_descr">
+		<text>Freedom holds the camp between the barracks: a sniper on the roof, a seasoned commander.</text>
+	</string>
+	<string id="st_zch_enc_mil_camp_descr">
+		<text>A Freedom camp by the road: professionals with a machine gun and a sniper, a veteran commander.</text>
+	</string>
+	<string id="st_zch_enc_mil_base_descr">
+		<text>The Freedom base at the Military Warehouses: hangars, towers and fences. Veterans, a sniper, a machine gun and a master commander. The main fight of the zone.</text>
+	</string>
+	<string id="st_zch_enc_mil_farm_descr">
+		<text>A Monolith squad with a machine gun holds the far farmstead. The fanatics never retreat.</text>
+	</string>
+	<string id="st_zch_enc_mil_fort_descr">
+		<text>Monolith holds the far stronghold: two snipers, a machine gun and a veteran commander.</text>
+	</string>
+	<string id="st_zch_enc_mil_barrier_descr">
+		<text>Monolith took the Barrier on the way to the Radar. Veterans behind fortifications, an expert commander.</text>
+	</string>
+	<string id="st_zch_enc_mil_lair_bloodsuckers_descr">
+		<text>The bloodsucker village: they hide in the houses and strike while invisible. The last wave brings the dark ones.</text>
+	</string>
+	<string id="st_zch_enc_mil_lair_chimeras_descr">
+		<text>Chimeras hunt by the fallen helicopter. They leap dozens of metres and are hard to kill. The last wave brings two strong ones.</text>
+	</string>
+	<string id="st_zch_zone_military">
+		<text>Military Warehouses</text>
+	</string>
 	<string id="st_zch_relocate_title">
 		<text>Zachistka: relocation</text>
 	</string>

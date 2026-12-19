@@ -1,0 +1,147 @@
+; Zachistka (zch): Military Warehouses encounters (stage 5, zone 8; author decisions 2026-12-19): hideout at
+; the "Crooked gully" camp, 6 squads (Freedom at its base and around it - the base is the final fight;
+; Monolith at the Barrier and in the north) + 2 mutant lairs (the bloodsucker village, chimeras at the fallen
+; helicopter). Keys - see encounters_escape.ltx. Zone tier 4: commanders and MGs carry T5 guns.
+; Landing points: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
+; Group names start with mil_: encounter statuses of all zones share one table in the save.
+
+[zone]
+name = military
+tier = 4
+
+[hideout]
+smart  = mil_smart_terrain_4_5      ; Crooked gully
+; anchor = smart: the hideout center is the smart itself (no campfire jobs known at this smart). Start spot,
+; workbench and trader are around it, the portal - under the open sky 10-25 m away. Move them from F8.
+anchor = smart
+trader = zch_hideout_trader_mil     ; story_id of the Military Warehouses trader (mod_system_zch.ltx)
+trader_squad = zch_hideout_trader_mil_squad
+workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
+trader_point = auto                ; the trader stands here (zch_hideout keeps him); auto - 2.5 m from the center
+; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
+
+[encounters]
+mil_barracks
+mil_camp
+mil_base
+mil_farm
+mil_fort
+mil_barrier
+mil_lair_bloodsuckers
+mil_lair_chimeras
+
+[mil_barracks]
+smart      = mil_smart_terrain_7_12         ; Camp between the barracks
+difficulty = 3
+radius     = 60
+faction    = freedom
+descr      = st_zch_enc_mil_barracks_descr
+entries    = auto
+npc_1      = assault, professional
+npc_2      = assault, experienced
+npc_3      = assault, experienced
+npc_4      = shotgun, professional
+npc_5      = sniper, experienced
+npc_6      = commander, professional
+
+[mil_camp]
+smart      = mil_smart_terrain_4_8          ; The camp
+difficulty = 4
+radius     = 70
+faction    = freedom
+descr      = st_zch_enc_mil_camp_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, professional
+npc_3      = assault, professional
+npc_4      = assault, professional
+npc_5      = shotgun, professional
+npc_6      = sniper, professional
+npc_7      = mg, professional
+npc_8      = commander, veteran
+
+[mil_base]
+smart      = mil_smart_terrain_7_7          ; Sports ground (Freedom base)
+difficulty = 5
+radius     = 100
+faction    = freedom
+descr      = st_zch_enc_mil_base_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, veteran
+npc_4      = assault, professional
+npc_5      = assault, professional
+npc_6      = assault, professional
+npc_7      = shotgun, veteran
+npc_8      = mg, veteran
+npc_9      = sniper, veteran
+npc_10     = commander, master
+
+[mil_farm]
+smart      = mil_smart_terrain_2_4          ; Far farmstead
+difficulty = 3
+radius     = 60
+faction    = monolith
+descr      = st_zch_enc_mil_farm_descr
+entries    = auto
+npc_1      = assault, professional
+npc_2      = assault, professional
+npc_3      = assault, experienced
+npc_4      = shotgun, professional
+npc_5      = mg, experienced
+npc_6      = commander, professional
+
+[mil_fort]
+smart      = mil_smart_terrain_2_2          ; Far stronghold
+difficulty = 4
+radius     = 70
+faction    = monolith
+descr      = st_zch_enc_mil_fort_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, professional
+npc_3      = assault, professional
+npc_4      = assault, professional
+npc_5      = sniper, veteran
+npc_6      = sniper, professional
+npc_7      = mg, professional
+npc_8      = commander, veteran
+
+[mil_barrier]
+smart      = mil_smart_terrain_3_8          ; The Barrier
+difficulty = 4
+radius     = 80
+faction    = monolith
+descr      = st_zch_enc_mil_barrier_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, professional
+npc_4      = assault, professional
+npc_5      = shotgun, veteran
+npc_6      = sniper, professional
+npc_7      = mg, veteran
+npc_8      = commander, expert
+
+[mil_lair_bloodsuckers]
+smart      = mil_smart_terrain_2_10         ; Bloodsucker village
+difficulty = 4
+radius     = 80
+type       = monsters
+descr      = st_zch_enc_mil_lair_bloodsuckers_descr
+entries    = auto
+wave_1     = bloodsucker_normal:3
+wave_2     = bloodsucker_strong:2, bloodsucker_black_normal:1
+wave_3     = bloodsucker_black_strong:2, bloodsucker_strong:1
+
+[mil_lair_chimeras]
+smart      = mil_smart_terrain_2_6          ; Fallen helicopter
+difficulty = 5
+radius     = 80
+type       = monsters
+descr      = st_zch_enc_mil_lair_chimeras_descr
+entries    = auto
+wave_1     = chimera_weak:1
+wave_2     = chimera_normal:2
+wave_3     = chimera_strong:2
