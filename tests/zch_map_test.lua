@@ -48,6 +48,9 @@ pda = { property_box_add_properties = function(ui, id, lvl, h)
 	remembered = id
 	ui:AddItem("Fast travel"); ui:AddWhatever(1)
 end }
+local pda_shown = false
+ActorMenu = { get_pda_menu = function() return { IsShown = function() return pda_shown end } end }
+db = { actor = { active_slot = function() return 2 end } }
 local M = load("zch_map")
 M.on_game_start(); M.on_game_start()
 
@@ -70,6 +73,15 @@ assert(spots[102]["zch_enc_active_1_location"], "portal open - orange")
 task = { group = "atp", stage = "portal" }; M.refresh()
 assert(spots[101]["zch_enc_cleared_2_location"] and spots[102]["zch_enc_1_location"], "cleared stays green, other red")
 task = nil
+-- КПК открыт: метки не трогаются, обновление после закрытия (вылет движка при удалении метки под меню)
+pda_shown = true
+task = { group = "farm", stage = "portal" }
+assert(M.refresh() == 0 and M.pending and spots[102]["zch_enc_1_location"], "deferred while pda open")
+callbacks.actor_on_update(); assert(M.pending, "still open")
+pda_shown = false; now = now + 1000
+callbacks.actor_on_update()
+assert(not M.pending and spots[102]["zch_enc_active_1_location"], "applied after close")
+task = nil; M.refresh()
 active = false; assert(M.refresh() == 0, "mode off: no spots")
 assert(M.update_hover == nil, "no hover polling")
 

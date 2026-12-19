@@ -392,22 +392,18 @@ local function on_cleared(group)
 	end
 end
 
--- Мутант из отряда логова (а не любой мутант Зоны).
-function is_lair_monster(victim)
-	local squad = victim and get_object_squad(victim)
-	return squad ~= nil and squad:section_name() == SQUAD_SECTION
-end
-
 -- Разделка ножом выключена: мутант логова при смерти помечен «looted» (ui_mutant_loot это проверяет).
-local function on_monster_death(victim)
-	if zch_main.is_active() and is_lair_monster(victim) then
-		se_save_var(victim:id(), victim:name(), "looted", true)
+-- Зовёт zch_fight.mark_dead по записи боя: у мёртвого мутанта отряда уже нет (проверка автора
+-- 2026-12-19 — по отряду не срабатывало).
+function forbid_butcher(id)
+	local se = alife_object(id)
+	if se then
+		se_save_var(id, se:name(), "looted", true)
 	end
 end
 
 function on_game_start()
 	zch_fight.on_cleared(on_cleared)
-	RegisterScriptCallback("monster_on_death_callback", on_monster_death)
 	RegisterScriptCallback("physic_object_on_use_callback", on_use)
 	RegisterScriptCallback("actor_on_item_take_from_box", on_take_from_box)
 	RegisterScriptCallback("actor_on_update", actor_on_update)

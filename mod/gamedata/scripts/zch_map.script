@@ -18,7 +18,8 @@
 	             убран, задание провалено, значок снова красный);
 	  идёт бой — «Зачистка идёт» (без действия); зачищен — «Уже зачищен» (проходится один раз).
 	Цветовые коды %c[...] меню не понимает (проверка автора 2026-12-19) — челленджи отделены текстом.
-	Метки обновляются после загрузки, при смене статуса энкаунтера и задания (zch_task.refresh_map).
+	Метки обновляются после загрузки, при смене статуса энкаунтера и задания (zch_task.refresh_map),
+	только при закрытом КПК (иначе — после закрытия): см. pending.
 ]]
 
 MAX_STARS = 5
@@ -72,11 +73,31 @@ function display_state(enc)
 	return state
 end
 
--- Поставить/обновить метки всех энкаунтеров зоны. -> число меток
+-- КПК открыт: 2D — окно на экране, 3D — КПК в руках (слот 8).
+local PDA_SLOT = 8
+function pda_open()
+	local menu = ActorMenu and ActorMenu.get_pda_menu and ActorMenu.get_pda_menu()
+	if menu and menu:IsShown() then
+		return true
+	end
+	return db.actor ~= nil and db.actor:active_slot() == PDA_SLOT
+end
+
+-- Метки пересоздаются только при закрытом КПК: удаление метки, по которой только что кликнули в меню,
+-- роняет движок на следующем правом клике (CUIWindow::DetachChild, вылет 2026-12-19). При открытом
+-- КПК обновление откладывается до его закрытия (actor_on_update).
+pending = false
+
+-- Поставить/обновить метки всех энкаунтеров зоны. -> число меток (0 — нет или отложено)
 function refresh()
 	if not (level.present() and zch_main.is_active()) then
 		return 0
 	end
+	if pda_open() then
+		pending = true
+		return 0
+	end
+	pending = false
 	local n = 0
 	for _, enc in ipairs(zch_encounters.list()) do
 		local id = zch_encounters.smart_id(enc)
@@ -244,8 +265,24 @@ local function on_first_update()
 	end
 end
 
+local next_check = 0
+local CHECK_MS = 300
+local function on_update()
+	local now = time_global()
+	if not pending or now < next_check then
+		return
+	end
+	next_check = now + CHECK_MS
+	local ok, err = pcall(refresh)
+	if not ok then
+		pending = false
+		zch_main.log("! map: refresh: %s", tostring(err))
+	end
+end
+
 function on_game_start()
 	patch_menu()
 	RegisterScriptCallback("actor_on_first_update", on_first_update)
 	RegisterScriptCallback("map_spot_menu_property_clicked", on_property_clicked)
+	RegisterScriptCallback("actor_on_update", on_update)
 end

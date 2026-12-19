@@ -148,12 +148,7 @@ e.contact = nil
 assert(L.check_escaped(e, 999999) == 0, "before contact - nobody escapes")
 
 -- 6. разделка ножом выключена: мёртвый мутант помечен looted
-local squads_of = { [300] = "zch_enc_monster_squad", [301] = "simulation_dogs" }
-function get_object_squad(o) local sec = squads_of[o:id()]
-	return sec and { section_name = function() return sec end } end
-local function dead(id) return { id = function() return id end, name = function() return "m" .. id end } end
-registered.monster_on_death_callback(dead(300))
-registered.monster_on_death_callback(dead(301))
-registered.monster_on_death_callback(dead(302))
-assert(saved_vars[300] == "looted=true" and saved_vars[301] == nil and saved_vars[302] == nil, "only lair monsters")
+objects[300] = { id = 300, name = function() return "dog300" end }
+L.forbid_butcher(300); L.forbid_butcher(9999)
+assert(saved_vars[300] == "looted=true" and saved_vars[9999] == nil)
 print("ALL OK")

@@ -411,6 +411,9 @@ local function mark_dead(id, by_actor)
 	end
 	rec.alive = false
 	f.pending[id] = nil
+	if rec.role == "monster" then
+		pcall(zch_lair.forbid_butcher, id)
+	end
 	local ok_lair, waves_left = pcall(zch_lair.after_death, f)   -- логово: волна назначена, зачистки ещё нет
 	if not ok_lair then
 		zch_main.log("! fight %s: lair: %s", f.group, tostring(waves_left))
