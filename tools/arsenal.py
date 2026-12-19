@@ -9,7 +9,7 @@
   tools/arsenal.py weapons  > docs/arsenal_weapons.tsv
   tools/arsenal.py outfits  > docs/arsenal_outfits.tsv
   tools/arsenal.py loadouts > docs/arsenal_loadouts.tsv  -- оружие по рангам фракций (мод 437 GAMMA)
-  tools/arsenal.py tiers    -- черновик zch_tiers.ltx T1-T3 (дальше таблица правится руками)
+  tools/arsenal.py tiers    -- черновик zch_tiers.ltx T1-T4 (дальше таблица правится руками)
   tools/arsenal.py check    -- все секции в mod/gamedata/configs/zch/*.ltx (тиры, составы) есть в сборке
   tools/arsenal.py section wpn_ak74     -- все ключи секции после наследования
 """
@@ -225,30 +225,35 @@ def loadouts(system):
 # ---- черновик тиров -------------------------------------------------------------------------------
 MG_PREFIXES = ("wpn_rpk", "wpn_rpd", "wpn_m249", "wpn_pkm", "wpn_pkp", "wpn_hk21", "wpn_m60")
 
-# Потолок цены (cost) по классу оружия для T1, T2, T3; None — класса в тире нет.
+# Потолок цены (cost) по классу оружия для T1..T4; None — класса в тире нет. Дороже T4 — T5 (не выводится).
 WEAPON_BANDS = {
-    "pistol":  (12000, 21000, 30000),
-    "smg":     (21000, 40000, 60000),
-    "shotgun": (15000, 31000, 50000),
-    "rifle":   (None, 31000, 50000),
-    "mg":      (None, 36000, 60000),
-    "sniper":  (22000, 34000, 60000),
+    "pistol":  (12000, 21000, 30000, 60000),
+    "smg":     (21000, 40000, 60000, 80000),
+    "shotgun": (15000, 31000, 50000, 100000),
+    "rifle":   (None, 31000, 50000, 80000),
+    "mg":      (None, 36000, 60000, 70000),
+    "sniper":  (22000, 34000, 60000, 100000),
 }
-TIER_COUNT = 3
+TIER_COUNT = 4
+TOP_ONLY = ("wpn_gauss",)                # только T5, как бы ни стоил
 # Винтовки и пулемёты T2 — только советские калибры (§3.2: западные AR и 9x39 — с T3):
 # дешёвые западные и 9x39 уходят в T3.
 EARLY_RIFLE_AMMO = ("ammo_5.45x39", "ammo_7.62x39")
 EARLY_RIFLE_TIER = 2
 # Уникальные и наградные варианты не раздаются врагам.
 EXCLUDE_MARKS = ("_nimble", "_custom", "_actor", "_isg", "_admin")
-OUTFIT_BANDS = (15000, 62000, 100000)   # o_light (T1) / o_light+o_medium (T2, T3); o_heavy и o_sci — с T4
-HELMET_BANDS = (8000, 20000, 34000)
-HELMET_SKIP = ("helm_exo",)              # шлем экзоскелета — с броней T4+
+OUTFIT_BANDS = (15000, 62000, 100000, 140000)   # o_light (T1) / o_light+o_medium (T2-T4)
+HEAVY_TIER, HEAVY_CAP = 4, 140000        # o_heavy и o_sci — с T4, до этой цены
+EXO_MARKS = ("exo", "nosorog")           # экзоскелеты (и лёгкие «light_*» в o_heavy) — T5
+HELMET_BANDS = (8000, 20000, 30000, 40000)
+HELMET_SKIP = ("helm_exo",)              # шлем экзоскелета — с экзоскелетами, T5
 
 OUTFIT_FACTIONS = (("bandit", "bandit"), ("banditmerc", "bandit"), ("army", "army"), ("military", "army"),
                    ("specops", "army"), ("dolg", "dolg"), ("svoboda", "freedom"), ("trenchcoat_freedom", "freedom"),
                    ("trenchcoat_dolg", "dolg"), ("cs_", "csky"), ("merc", "killer"), ("nbc_merc", "killer"), ("nbc_freedom", "freedom"),
                    ("specops_bandit", "bandit"), ("specops_merc", "killer"),
+                   ("military_merc", "killer"), ("military_monolit", "monolith"), ("military_freedom", "freedom"),
+                   ("military_bandit", "bandit"), ("military_sky", "csky"),
                    ("nbc_dolg", "dolg"), ("isg", "isg"), ("greh", "greh"), ("renegade", "renegade"),
                    ("monolith", "monolith"), ("ecolog", "ecolog"))
 
@@ -266,6 +271,16 @@ def outfit_faction(name):
         if name.startswith(prefix) and len(prefix) > best[1]:
             best = (fac, len(prefix))
     return best[0]
+
+
+def outfit_tier(name, kind, cost):
+    if kind in ("o_heavy", "o_sci"):
+        if any(m in name for m in EXO_MARKS) or (kind == "o_heavy" and name.startswith("light_")):
+            return None
+        return HEAVY_TIER if cost <= HEAVY_CAP else None
+    if kind == "o_light" or (kind == "o_medium" and cost > OUTFIT_BANDS[0]):
+        return tier_of(cost, OUTFIT_BANDS)
+    return None
 
 
 def tier_of(cost, bands):
@@ -296,7 +311,7 @@ def tiers(system):
         k = system.get_all(wpn)
         role = weapon_role(wpn, k.get("kind"))
         cost = num(k.get("cost"))
-        if not role or cost is None or any(m in wpn for m in EXCLUDE_MARKS):
+        if not role or cost is None or any(m in wpn for m in EXCLUDE_MARKS) or wpn in TOP_ONLY:
             continue
         ammo = (k.get("ammo_class") or "").split(",")[0].strip()
         tier = tier_of(cost, WEAPON_BANDS[role])
@@ -318,8 +333,8 @@ def tiers(system):
             tier = None if name.startswith(HELMET_SKIP) else tier_of(cost, HELMET_BANDS)
             if tier:
                 t[tier].setdefault("helmet", []).append((cost, name))
-        elif kind == "o_light" or (kind == "o_medium" and cost > OUTFIT_BANDS[0]):
-            tier = tier_of(cost, OUTFIT_BANDS)
+        else:
+            tier = outfit_tier(name, kind, cost)
             if tier:
                 t[tier].setdefault("outfit_" + outfit_faction(name), []).append((cost, name))
     for tier in range(1, TIER_COUNT + 1):

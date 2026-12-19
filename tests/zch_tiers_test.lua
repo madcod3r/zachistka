@@ -50,10 +50,10 @@ local function load()
 	return env
 end
 
--- 1. Реальный конфиг: T1-T3, без ошибок, советские винтовки только с T2, западные и 9x39 — с T3.
+-- 1. Реальный конфиг: T1-T4, без ошибок, советские винтовки только с T2, западные и 9x39 — с T3.
 local tiers = load()
 local order = tiers.tiers()
-assert(#order == 3 and order[1] == 1 and order[2] == 2 and order[3] == 3, "tiers 1-3 in config")
+assert(#order == 4 and order[1] == 1 and order[4] == 4, "tiers 1-4 in config")
 assert(#tiers.errors() == 0, "real config has no errors: " .. table.concat(tiers.errors(), "; "))
 assert(#tiers.weapons(1, "pistol") >= 5 and tiers.weapons(1, "pistol")[1] == "wpn_pm")
 assert(#tiers.weapons(1, "rifle") == 0, "no assault rifles in T1")
@@ -64,7 +64,13 @@ for _, w in ipairs(tiers.weapons(3, "rifle")) do t3[w] = true end
 assert(t3.wpn_m4a1_siber and t3.wpn_val and not t3.wpn_ak74, "T3 rifles: western and 9x39, no T2 AKs")
 assert(#tiers.weapons(3, "sniper") >= 3 and #tiers.weapons(3, "mg") >= 2 and #tiers.helmets(3) >= 3)
 assert(#tiers.outfits(3, "bandit") > #tiers.outfits(3, "nobody"), "T3 bandits have own outfits")
-assert(#tiers.weapons(4, "rifle") == 0 and #tiers.helmets(4) == 0, "missing tier -> empty")
+-- T4: тяжёлая броня без экзоскелетов, гаусс и экзо — только T5
+assert(#tiers.weapons(4, "rifle") >= 5 and #tiers.weapons(4, "sniper") >= 3 and #tiers.weapons(4, "pistol") >= 3)
+for n = 1, 4 do
+	for _, o in ipairs(tiers.outfits(n, "dolg")) do assert(not o:find("exo") and not o:find("nosorog"), "no exo before T5: " .. o) end
+	for _, w in ipairs(tiers.weapons(n, "sniper")) do assert(w ~= "wpn_gauss", "gauss is T5 only") end
+end
+assert(#tiers.weapons(5, "rifle") == 0 and #tiers.helmets(5) == 0, "missing tier -> empty")
 -- броня: своя фракция + общая
 local bandit = tiers.outfits(1, "bandit")
 local has_own, has_any = false, false
@@ -75,7 +81,7 @@ end
 assert(has_own and has_any, "bandit gets own and common outfits")
 assert(#tiers.outfits(1, "monolith") == #tiers.outfits(1, "nobody"), "faction without own list -> common only")
 assert(tiers.summary(1):match("^T1: .*pistol %d+.*; outfits .*any %d+.*; helmets %d+$"))
-assert(tiers.summary(4) == "T4: none")
+assert(tiers.summary(5) == "T5: none")
 
 -- 2. Ошибки: нет секции, повтор, неизвестный ключ и фракция — пропуск с записью в лог.
 missing = { wpn_ghost = true }
