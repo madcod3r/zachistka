@@ -67,4 +67,23 @@ assert(eco.stock_t3.device_pda_3 and eco.stock_t4.device_pda_milspec, "PDA 3.1 f
 assert(eco.stock_t1.jgut, "tourniquets from T1")
 assert(eco.stock_t1.equ_small_pack and eco.stock_t2.equ_small_military_pack and eco.stock_t2.equ_military_pack
 	and eco.stock_t3.equ_tourist_pack, "backpacks by tier")
+-- F8 «Прыжок» (автор 2026-12-19): у каждого тира зон забега — полный тестовый комплект: ствол с патронами,
+-- броня, шлем, рюкзак, аптечки, жгуты, ремнабор, и деньги
+local mode = sections(ROOT .. "/zch/mode.ltx")
+local zones = sections(ROOT .. "/zch/zones.ltx").zones
+local tiers_seen = 0
+for name, file in pairs(zones) do
+	if name ~= "order" then
+		local enc = sections(ROOT .. "/" .. file:gsub("\\", "/"))
+		local tier = enc.zone and enc.zone.tier
+		local kit = tier and mode.dev["kit_t" .. tier]
+		assert(kit, name .. ": no [dev] kit_t" .. tostring(tier))
+		assert(tonumber(mode.dev["money_t" .. tier]), name .. ": no [dev] money_t" .. tier)
+		for _, need in ipairs({ "wpn_", "ammo_", "_outfit", "helm_", "equ_", "medkit", "jgut", "bandage", "toolkit_" }) do
+			assert(kit:find(need, 1, true), name .. ": kit_t" .. tier .. " has no " .. need)
+		end
+		tiers_seen = tiers_seen + 1
+	end
+end
+assert(tiers_seen >= 6, "zones checked: " .. tiers_seen)
 print("ALL OK")
