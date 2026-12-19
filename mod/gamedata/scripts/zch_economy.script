@@ -10,7 +10,8 @@
 	  - Обвесы (решение автора 2026-12-19: «все обвесы для всех стволов, что могут выпасть в зоне») —
 	    прицелы (scopes), глушители (silencer_name) и подствольники (grenade_launcher_name), которые
 	    ставятся на стволы тиров 1..тир зоны, по [addons] count штук. К стволам следующего тира
-	    (командиры, рюкзак логова) — нет, они откроются в следующей зоне. Только открытые в [zch_sell].
+	    (командиры, рюкзак логова) — нет, они откроются в следующей зоне. Только открытые в [zch_sell]
+	    и не дороже порога своего вида на тире зоны ([addons] dot/optic/silencer/launcher).
 	  - Пополнение — после каждой зачистки энкаунтера, когда торговец снова в сети (решение автора
 	    2026-12-19), и по колбэку GAMMA trader_on_restock (раз в игровые сутки).
 	  - При пополнении запас доводится до
@@ -38,6 +39,9 @@ TRADE_LTX = "items\\trade\\trade_zch_hideout.ltx"
 SELL_SECTION = "zch_sell"
 ADDON_PERMANENT = 1   -- scope_status: встроен (не продаём)
 ADDON_ATTACHABLE = 2
+-- Виды обвесов и ключи [addons]: предельная цена по тиру зоны (решение автора 2026-12-19: на Кордоне было
+-- 55 обвесов — T1 только коллиматоры и глушители, оптика со второй зоны).
+ADDON_KINDS = { "dot", "optic", "silencer", "launcher" }
 
 local RESTOCK_DELAY_S = 0.5
 local SLOT_COUNT = 13
@@ -99,6 +103,14 @@ local function read_config()
 	cfg.ammo_other = tonumber(f:r_string_ex("ammo", "other")) or 0
 	cfg.ammo_skip = split(f:r_string_ex("ammo", "skip"))
 	cfg.addon_count = tonumber(f:r_string_ex("addons", "count")) or 1
+	cfg.addon_limits = {}
+	for _, kind in ipairs(ADDON_KINDS) do
+		local list = {}
+		for v in string.gmatch(f:r_string_ex("addons", kind) or "", "[^,%s]+") do
+			list[#list + 1] = tonumber(v) or 0
+		end
+		cfg.addon_limits[kind] = list
+	end
 	cfg.price_weapon = tonumber((f:r_string_ex("prices", "weapon"))) or 1
 	cfg.price_armor = tonumber((f:r_string_ex("prices", "armor"))) or 1
 	return cfg
@@ -155,21 +167,36 @@ function ammo_stock(tier)
 	return out
 end
 
--- Обвесы, которые ставятся на ствол: { секция, ... } (прицелы, глушитель, подствольник).
+-- Прицел с увеличением (оптика) или коллиматор: у оптики есть кратность.
+function scope_kind(sec)
+	if ini_sys:line_exist(sec, "magnifications") or ini_sys:line_exist(sec, "scope_zoom_factor") then
+		return "optic"
+	end
+	return "dot"
+end
+
+-- Обвесы, которые ставятся на ствол: { {секция, вид}, ... } (прицелы, глушитель, подствольник).
 function weapon_addons(wpn)
 	local out = {}
 	if ini_sys:r_float_ex(wpn, "scope_status") ~= ADDON_PERMANENT then
 		for _, sc in ipairs(split(ini_sys:r_string_ex(wpn, "scopes"))) do
-			out[#out + 1] = sc
+			out[#out + 1] = { sc, scope_kind(sc) }
 		end
 	end
 	if ini_sys:r_float_ex(wpn, "silencer_status") == ADDON_ATTACHABLE then
-		out[#out + 1] = ini_sys:r_string_ex(wpn, "silencer_name")
+		out[#out + 1] = { ini_sys:r_string_ex(wpn, "silencer_name"), "silencer" }
 	end
 	if ini_sys:r_float_ex(wpn, "grenade_launcher_status") == ADDON_ATTACHABLE then
-		out[#out + 1] = ini_sys:r_string_ex(wpn, "grenade_launcher_name")
+		out[#out + 1] = { ini_sys:r_string_ex(wpn, "grenade_launcher_name"), "launcher" }
 	end
 	return out
+end
+
+-- Предельная цена обвеса вида kind на тире tier ([addons] kind = по тирам; дальше — последнее число).
+-- 0 или нет ключа — не продаётся.
+function addon_limit(kind, tier)
+	local list = config().addon_limits[kind] or {}
+	return list[math.min(tier, #list)] or 0
 end
 
 -- Стволы зоны тира tier для обвесов: тиры 1..tier. Стволы следующего тира (командир, пулемётчик,
@@ -199,8 +226,10 @@ function addon_stock(tier)
 	local count = config().addon_count
 	local out = {}
 	for _, wpn in ipairs(zone_weapons(tier)) do
-		for _, sec in ipairs(weapon_addons(wpn)) do
-			if sec and not out[sec] and ini_sys:section_exist(sec) and sold_by_us(sec) then
+		for _, a in ipairs(weapon_addons(wpn)) do
+			local sec, kind = a[1], a[2]
+			if sec and not out[sec] and ini_sys:section_exist(sec) and sold_by_us(sec)
+				and (ini_sys:r_float_ex(sec, "cost") or 0) <= addon_limit(kind, tier) then
 				out[sec] = count
 			end
 		end
@@ -481,7 +510,7 @@ local stock_checked = false   -- проверка один раз за загр�
 -- каждой зачистки, не раз в сутки) или изменился конфиг ассортимента. -> причина или nil
 function restock_reason(st, sig)
 	if st.trade_restock_pending then
-		return "encounter cleared"
+		return "encounter cleared or new trader"
 	end
 	if st.trade_stock_sig ~= sig then
 		return "stock config changed"

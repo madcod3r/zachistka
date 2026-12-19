@@ -39,6 +39,11 @@ function is_loose_item(se)
 	if IsArtefact(nil, cls) or IsInvbox(nil, cls) then
 		return false
 	end
+	-- мебель Hideout Furniture (верстак хайдаута) — тоже предмет на земле (прогон 2026-12-19: верстак
+	-- Кордона, поставленный в начале забега, убирался вместе с лутом)
+	if ini_sys:line_exist(se:section_name(), "item_section") then
+		return false
+	end
 	return ini_sys:line_exist(se:section_name(), "inv_weight") == true
 end
 

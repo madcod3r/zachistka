@@ -107,6 +107,9 @@ local function place_trader(h, smart)
 			-- держать на смарте: иначе A-Life уведёт отряд с работы у костра (см. zch_squad)
 			squad.scripted_target = smart:name()
 			st.trader_squad = squad.id
+			-- новый торговец пуст: пополнить, как только выйдет в сеть (прогон 2026-12-19: после переезда
+			-- торговец Агропрома ничего не продавал — ассортимент тот же, повода пополнить не было)
+			zch_main.state().trade_restock_pending = true
 			zch_main.log("hideout: trader squad %s spawned at %s", squad.id, smart:name())
 		end
 	end

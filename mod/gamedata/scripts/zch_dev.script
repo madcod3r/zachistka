@@ -11,7 +11,7 @@
 	  enc_entry     — высадка здесь (где стоит игрок, куда смотрит);
 	  enc_back      — портал возврата здесь.
 	Хайдаут текущей зоны (точки — zch_points: сразу в силе и в zch_spots.txt для конфига):
-	  portal_here, trader_here — портал / торговец здесь; workbench_here — запомнить, где стоит верстак;
+	  portal_here, trader_here, workbench_here — портал / торговец / верстак здесь (верстак переставляется с вещами);
 	  to_hideout    — телепорт в хайдаут (не во время боя).
 	Прочее: relocate_test (переезд на следующую зону как есть), clear_zone, reset_zone (энкаунтеры зоны
 	зачищены / снова не начаты), kill_fight, money ([dev] money_step).
@@ -185,10 +185,15 @@ function run.trader_here()
 	return hideout_point_here("trader_point")
 end
 
+-- Верстак ставится туда, где стоит игрок (с вещами в нём), и место запоминается для этой зоны.
 function run.workbench_here()
-	local p = zch_points.workbench_position()
+	local p, why = here()
 	if not p then
-		return text("st_zch_dev_no_workbench")
+		return why
+	end
+	local id, err = zch_workbench.place_at(p, zch_encounters.hideout().workbench)
+	if not id then
+		return text(err)
 	end
 	return saved(zch_points.set_hideout("workbench_point", p))
 end

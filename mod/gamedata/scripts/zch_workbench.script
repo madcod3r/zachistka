@@ -18,6 +18,8 @@ NO_PARENT = 65535
 local creating = false   -- свой create_object: не писать его как «поставил игрок»
 STASH_DEPTH = 50     -- HF кладёт скрытый ящик верстака на 50 м ниже него (ui_furniture_workshop.CreateStash)
 
+placed_id = nil   -- id поставленного верстака на этом уровне (для метки), см. current_id
+
 local function level_of(se)
 	local gv = game_graph():vertex(se.m_game_vertex_id)
 	return gv and alife():level_name(gv:level_id()) or nil
@@ -63,6 +65,7 @@ local function create(section, p)
 		return nil
 	end
 	zch_main.log("workbench: %s created at %s", tostring(id), zch_travel.format_point(p))
+	placed_id = id
 	return id
 end
 
@@ -89,6 +92,23 @@ local function move(se, p)
 	end
 	zch_main.log("workbench: %s from the last zone -> %s at %s (stash %s)", old, tostring(id),
 		zch_travel.format_point(p), tostring(stash))
+	return id
+end
+
+-- Поставить верстак этого уровня в точку p (меню F8 «Верстак сюда»): стоящий здесь — переставить (с его
+-- хранилищем), нет его — поставить. -> id или nil и причина.
+function place_at(p, section)
+	section = section or SECTION
+	local item = item_section(section)
+	if item and db.actor:object(item) then
+		return nil, "st_zch_dev_workbench_carried"
+	end
+	local here = find_placed(section).here[1]
+	local id = here and move(here, p) or create(section, p)
+	if not id then
+		return nil, "st_zch_dev_point_failed"
+	end
+	placed_id = id
 	return id
 end
 
@@ -141,6 +161,7 @@ function watch_placement()
 	pf.create_object = function(section, location, rotation, lvid, gvid, ...)
 		local id = orig(section, location, rotation, lvid, gvid, ...)
 		if id and section == SECTION and not creating and location then
+			placed_id = id
 			zch_main.log("workbench: placed by the player at %.2f, %.2f, %.2f, %.3f, %s, %s, %s",
 				location.x, location.y, location.z, yaw_of(rotation),
 				tostring(lvid or db.actor:level_vertex_id()), tostring(gvid or db.actor:game_vertex_id()), level.name())
@@ -155,10 +176,54 @@ function watch_placement()
 	return true
 end
 
+---------------------------------------------------------------- метка на карте
+
+-- Верстак на карте и миникарте, как торговец (просьба автора 2026-12-19). id поставленного верстака
+-- запоминается при создании/переносе/установке игроком; после загрузки — один поиск по объектам.
+SPOT = "ui_pda2_mechanic_location"
+local SPOT_CHECK_MS = 5000
+local next_spot_check = 0
+local searched = false
+
+local function current_id()
+	local se = placed_id and alife_object(placed_id)
+	if se and se.parent_id == NO_PARENT and level_of(se) == level.name() then
+		return placed_id
+	end
+	placed_id = nil
+	if not searched then
+		searched = true
+		local here = find_placed(SECTION).here[1]
+		placed_id = here and here.id or nil
+	end
+	return placed_id
+end
+
+local function actor_on_update()
+	local now = time_global()
+	if now < next_spot_check then
+		return
+	end
+	next_spot_check = now + SPOT_CHECK_MS
+	if not zch_main.is_active() then
+		return
+	end
+	local id = current_id()
+	if id and level.map_has_object_spot(id, SPOT) == 0 then
+		level.map_add_object_spot_ser(id, SPOT, game.translate_string("st_zch_workbench_hint"))
+	end
+end
+
 local function actor_on_first_update()
 	watch_placement()
 end
 
+local function on_game_load()
+	placed_id, searched, next_spot_check = nil, false, 0
+end
+
 function on_game_start()
 	RegisterScriptCallback("actor_on_first_update", actor_on_first_update)
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("on_game_load", on_game_load)
 end

@@ -559,7 +559,7 @@
 		<text>Trader here</text>
 	</string>
 	<string id="st_zch_dev_workbench_here">
-		<text>Workbench: remember spot</text>
+		<text>Workbench here</text>
 	</string>
 	<string id="st_zch_dev_pick_zone">
 		<text>Pick a zone in the list</text>
@@ -590,5 +590,11 @@
 	</string>
 	<string id="st_zch_dlg_relocate_no">
 		<text>Wait, not yet.</text>
+	</string>
+	<string id="st_zch_workbench_hint">
+		<text>Hideout workbench: storage, repairs and upgrades</text>
+	</string>
+	<string id="st_zch_dev_workbench_carried">
+		<text>The workbench is in your backpack: place it with HF</text>
 	</string>
 </string_table>

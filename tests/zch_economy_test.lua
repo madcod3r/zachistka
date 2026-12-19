@@ -9,10 +9,15 @@ local ltx = {
 	stock_t2 = { { "medkit", "5" }, { "medkit_army", "2" }, { "bandage", "0" } },
 	ammo = { { "main", "5" }, { "other", "2" }, { "skip", "_bad, _verybad" } },
 	prices = { { "weapon", "0.5" }, { "armor", "0.25" } },
-	addons = { { "count", "1" } },
+	addons = { { "count", "1" }, { "dot", "6000, 8000" }, { "optic", "0, 12000" }, { "silencer", "999999" },
+		{ "launcher", "0, 999999" } },
 }
 -- [zch_sell] торговца: открытые для продажи обвесы
-local sell = { kobra = "1, 1", pso1 = "1, 1", ["wpn_sil_tgp-a"] = "1, 1", wpn_addon_gl = "1, 1", wpn_sil_svd = "1, 1" }
+local sell = { kobra = "1, 1", pso1 = "1, 1", ["wpn_sil_tgp-a"] = "1, 1", wpn_addon_gl = "1, 1", wpn_sil_svd = "1, 1",
+	eot_big = "1, 1", wpn_sil_9mm = "1, 1" }
+-- цены и кратность обвесов: kobra и eot_big — коллиматоры (3500 / 7000), pso1 — оптика 4x (11000)
+local addon_cost = { kobra = 3500, eot_big = 7000, pso1 = 11000, ["wpn_sil_tgp-a"] = 4000, wpn_addon_gl = 6000,
+	wpn_sil_svd = 5000, wpn_sil_9mm = 2500 }
 function ini_file(path)
 	if path == "items\\trade\\trade_zch_hideout.ltx" then
 		return { r_string_ex = function(_, sec, k) return sec == "zch_sell" and sell[k] or nil end }
@@ -35,11 +40,13 @@ local ammo_class = {
 local wpn_keys = {
 	wpn_ak74 = { scopes = "kobra, pso1, ots2_upgr_kit", silencer_name = "wpn_sil_tgp-a", grenade_launcher_name = "wpn_addon_gl" },
 	wpn_pm = { scopes = "kobra" },
+	wpn_kiparis = { scopes = "kobra, eot_big, pso1", silencer_name = "wpn_sil_9mm" },
 	wpn_svd = { silencer_name = "wpn_sil_svd" },
 }
 local wpn_status = {
 	wpn_ak74 = { scope_status = 0, silencer_status = 2, grenade_launcher_status = 2 },
 	wpn_pm = { scope_status = 1, silencer_status = 0 },
+	wpn_kiparis = { scope_status = 2, silencer_status = 2 },
 	wpn_svd = { silencer_status = 2 },
 }
 ini_sys = {
@@ -48,7 +55,11 @@ ini_sys = {
 		if k == "ammo_class" then return ammo_class[s] end
 		return (wpn_keys[s] or {})[k]
 	end,
-	r_float_ex = function(_, s, k) return (wpn_status[s] or {})[k] end,
+	r_float_ex = function(_, s, k)
+		if k == "cost" then return addon_cost[s] end
+		return (wpn_status[s] or {})[k]
+	end,
+	line_exist = function(_, s, k) return s == "pso1" and k == "magnifications" end,
 }
 local weapons = { [1] = { pistol = { "wpn_pm" }, shotgun = { "wpn_toz" }, smg = { "wpn_kiparis" } }, [2] = { rifle = { "wpn_ak74" } },
 	[3] = { sniper = { "wpn_svd" } } }
@@ -80,14 +91,18 @@ assert(s2["ammo_5.45x39_fmj"] == 5 and s2["ammo_5.45x39_ap"] == 2 and s2.ammo_9x
 assert(not s2.ammo_missing, "ammo absent in the game skipped")
 
 -- 2a. обвесы к стволам тиров 1..тир зоны (решения автора 2026-12-19); стволы следующего тира (командир,
--- рюкзак логова) обвесов не дают; встроенный прицел не продаётся, неоткрытое для продажи — тоже
+-- рюкзак логова) обвесов не дают; встроенный прицел не продаётся, неоткрытое для продажи — тоже.
+-- Порог цены по виду и тиру: T1 — коллиматоры до 6000 и глушители, без оптики и подствольников.
 assert(#E.weapon_addons("wpn_pm") == 0, "PM scope is built in")
-assert(not s1["wpn_sil_tgp-a"] and not s1.pso1 and not s1.wpn_addon_gl,
-	"T1: no attachments of the T2 lair gun (AK)")
-assert(s2.kobra == 1 and s2.pso1 == 1 and s2["wpn_sil_tgp-a"] == 1 and s2.wpn_addon_gl == 1, "T2: AK attachments")
+assert(E.scope_kind("pso1") == "optic" and E.scope_kind("kobra") == "dot")
+assert(s1.kobra == 1 and s1.wpn_sil_9mm == 1, "T1: cheap collimator and silencer")
+assert(not s1.eot_big and not s1.pso1, "T1: no collimator over 6000, no optics")
+assert(not s1["wpn_sil_tgp-a"] and not s1.wpn_addon_gl, "T1: no attachments of the T2 lair gun (AK)")
+assert(s2.kobra == 1 and s2.eot_big == 1 and s2.pso1 == 1, "T2: collimators up to 8000, optics up to 12000")
+assert(s2["wpn_sil_tgp-a"] == 1 and s2.wpn_addon_gl == 1, "T2: AK silencer and launcher")
 assert(not s2.ots2_upgr_kit, "not an attachment")
 assert(not s2.wpn_sil_svd, "T3 sniper - only from T3")
-assert(E.stock(3).wpn_sil_svd == 1)
+assert(E.stock(3).wpn_sil_svd == 1 and E.addon_limit("optic", 5) == 12000, "past the list - the last number")
 
 -- 3. план пополнения: довести до нормы, лишнее и чужое убрать, снаряжение торговца не трогать
 local want = { bandage = 3, medkit = 1 }
@@ -223,12 +238,12 @@ assert(log_has("stock config changed") and mstate.trade_stock_sig == E.stock_sig
 -- зачистка энкаунтера -> пополнение, когда торговец в сети (решение автора 2026-12-19)
 local sig = E.stock_signature(E.stock(1))
 assert(E.restock_reason({ trade_stock_sig = sig }, sig) == nil)
-assert(E.restock_reason({ trade_stock_sig = sig, trade_restock_pending = true }, sig) == "encounter cleared")
+assert(E.restock_reason({ trade_stock_sig = sig, trade_restock_pending = true }, sig) == "encounter cleared or new trader")
 cleared_fns[#cleared_fns]("atp")
 assert(mstate.trade_restock_pending == true)
 released = {}
 now = (now or 0) + 10000
 registered.actor_on_update()
-assert(log_has("encounter cleared, restock now") and mstate.trade_restock_pending == nil)
+assert(log_has("encounter cleared or new trader, restock now") and mstate.trade_restock_pending == nil)
 
 print("ALL OK")

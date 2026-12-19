@@ -559,7 +559,7 @@
 		<text>Торговец здесь</text>
 	</string>
 	<string id="st_zch_dev_workbench_here">
-		<text>Верстак: запомнить место</text>
+		<text>Верстак сюда</text>
 	</string>
 	<string id="st_zch_dev_pick_zone">
 		<text>Выбери зону в списке</text>
@@ -590,5 +590,11 @@
 	</string>
 	<string id="st_zch_dlg_relocate_no">
 		<text>Погоди, ещё не всё.</text>
+	</string>
+	<string id="st_zch_workbench_hint">
+		<text>Верстак хайдаута: вещи, ремонт и апгрейды</text>
+	</string>
+	<string id="st_zch_dev_workbench_carried">
+		<text>Верстак у тебя в рюкзаке: поставь его через HF</text>
 	</string>
 </string_table>

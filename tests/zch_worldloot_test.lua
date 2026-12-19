@@ -3,7 +3,10 @@ local SCRIPTS = (arg and arg[0]:match("^(.*)/tests/") or ".") .. "/mod/gamedata/
 local CLS = { item = 1, art = 2, box = 3, npc = 4, phys = 5 }
 function IsArtefact(_, c) return c == CLS.art end
 function IsInvbox(_, c) return c == CLS.box end
-ini_sys = { line_exist = function(_, sec, k) return k == "inv_weight" and (sec == "medkit" or sec == "af_medusa" or sec == "wpn_ak74") end }
+ini_sys = { line_exist = function(_, sec, k)
+	if sec == "placeable_workshop" then return k == "inv_weight" or k == "item_section" end
+	return k == "inv_weight" and (sec == "medkit" or sec == "af_medusa" or sec == "wpn_ak74")
+end }
 local objects = {}
 local function obj(id, sec, cls, parent) objects[id] = { id = id, sec = sec, cls = cls, parent_id = parent or 65535,
 	section_name = function(self) return self.sec end, clsid = function(self) return self.cls end } end
@@ -16,6 +19,7 @@ obj(6, "inventory_box", CLS.box)           -- хранилище верстак�
 obj(7, "inventory_box", CLS.box)           -- ящик режима — оставить
 obj(8, "stalker", CLS.npc)
 obj(9, "box_wood_01", CLS.phys)
+obj(10, "placeable_workshop", CLS.item)    -- верстак HF хайдаута — оставить (прогон 2026-12-19)
 function alife() return { object = function(_, id) return objects[id] end } end
 local released, tm_released = {}, {}
 function alife_release(se) released[se.id] = true; objects[se.id] = nil end
@@ -37,7 +41,7 @@ setfenv(assert(loadfile(SCRIPTS .. "/zch_worldloot.script")), env)(); env.on_gam
 active = false; cb.actor_on_first_update(); tick(); assert(not released[1], "mode off - nothing")
 active = true; tick()
 assert(released[1] and released[4] and tm_released[4], "ground item and GAMMA stash removed")
-for _, id in ipairs({ 2, 3, 5, 6, 7, 8, 9 }) do assert(not released[id], "kept " .. id) end
+for _, id in ipairs({ 2, 3, 5, 6, 7, 8, 9, 10 }) do assert(not released[id], "kept " .. id) end
 assert(state.world_cleaned, "once per run")
 obj(10, "medkit", CLS.item); tick(); cb.actor_on_first_update(); tick(); assert(not released[10], "later items are kept")
 -- разбиваемые ящики: в режиме без лута, вне режима — как в GAMMA

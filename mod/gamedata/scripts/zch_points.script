@@ -5,7 +5,7 @@
 	  • дописывается строкой в appdata/logs/zch_spots.txt (zch_spots) — оттуда её переносят в
 	    zch\encounters_*.ltx, после чего запись в сейве можно не трогать.
 	Хайдаут: portal (портал и прибытие при переезде), trader_point (торговец стоит тут), workbench_point
-	(где верстак стоит сейчас — переставляет его сам игрок, HF «Забрать»). Энкаунтер: entry (высадка),
+	(верстак переставляется туда; поставленный игроком через HF запоминается сам). Энкаунтер: entry (высадка),
 	back (портал возврата).
 ]]
 
@@ -69,15 +69,4 @@ function set_encounter(group, kind, p)
 	record(group, ENC_KINDS[kind], p)
 	zch_main.log("points: %s %s := %s", group, kind, zch_travel.format_point(p))
 	return true
-end
-
--- Где стоит верстак хайдаута на этом уровне (серверный объект) или nil — его нет / игрок несёт его.
-function workbench_position()
-	local section = zch_encounters.hideout().workbench
-	local se = section and zch_workbench.find_placed(section).here[1]
-	if not se then
-		return nil
-	end
-	return { x = se.position.x, y = se.position.y, z = se.position.z, yaw = 0, lvid = se.m_level_vertex_id,
-		gvid = se.m_game_vertex_id, level = level.name() }
 end
