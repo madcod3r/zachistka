@@ -49,13 +49,20 @@ zch_tiers = { weapons = function(n, class) return n == 2 and class == "rifle" an
 zch_loot = load("zch_loot")
 local cleared_fn
 local fight_now
-zch_fight = { on_cleared = function(fn) cleared_fn = fn end, current = function() return fight_now end }
-function time_global() return 0 end
+local escaped = {}
+zch_fight = { on_cleared = function(fn) cleared_fn = fn end, current = function() return fight_now end,
+	mark_escaped = function(id) escaped[#escaped + 1] = id; fight_now.npcs[id].alive = false end }
+local clock = 0
+function time_global() return clock end
 local registered = {}
 function RegisterScriptCallback(n, fn) registered[n] = fn end
 local created_box
 zch_stash = { create_box = function(p, sec) created_box = { p = p, sec = sec }; objects[500] = { id = 500 }; return 500 end }
-level = { vertex_position = function() return vec(0, 0, 0) end }
+local online = {}
+level = { vertex_position = function() return vec(0, 0, 0) end, object_by_id = function(id) return online[id] end }
+local released, saved_vars = {}, {}
+function alife_release(se) released[#released + 1] = se.id end
+function se_save_var(id, name, key, v) saved_vars[id] = key .. "=" .. tostring(v) end
 
 local L = load("zch_lair")
 L.on_game_start()
@@ -107,4 +114,46 @@ assert(money == 3000, "paid once")
 enc.type = "squad"; created_box = nil
 cleared_fn("atp")
 assert(created_box == nil)
+enc.type = "monsters"
+
+-- 4. охота: до контакта в первой волне — нет; после контакта или со второй волны — цель «игрок»
+local sq = { id = 2 }; objects[2] = sq
+local h = { group = "lair_dogs", lair = true, squad_id = 2, wave = 1, npcs = {} }
+assert(L.hunt(h) == false and sq.scripted_target == nil)
+h.contact = true
+assert(L.hunt(h) == true and sq.scripted_target == "actor")
+h.contact, sq.scripted_target, h.wave = nil, nil, 2
+assert(L.hunt(h) == true and sq.scripted_target == "actor", "wave 2 hunts without contact")
+
+-- 5. сбежавшие: далеко от логова (>150) и от игрока (>60) 30 с подряд -> удалён и засчитан
+ltx.lair.escape_dist, ltx.lair.escape_actor_dist, ltx.lair.escape_sec = "150", "60", "30"
+local e = { group = "lair_dogs", lair = true, contact = true, npcs = {
+	[201] = { alive = true, wave = 3 }, [202] = { alive = true, wave = 3 }, [203] = { alive = true, wave = 3 } } }
+fight_now = e
+online[201] = { position = function() return vec(400, 0, 0) end }      -- сбежал
+online[202] = { position = function() return vec(130, 0, 0) end }      -- у игрока (x=100): гонится
+objects[203] = { id = 203, position = vec(10, 0, 0) }                  -- офлайн, в логове
+objects[201] = { id = 201 }
+assert(L.check_escaped(e, 1000) == 0, "first seen far - timer starts")
+assert(L.check_escaped(e, 20000) == 0, "not yet")
+assert(L.check_escaped(e, 31000) == 1 and escaped[1] == 201 and released[#released] == 201)
+assert(not e.npcs[201].alive and e.npcs[202].alive and e.npcs[203].alive)
+online[202] = { position = function() return vec(-300, 0, 0) end }     -- убежал от игрока и от логова
+assert(L.check_escaped(e, 40000) == 0)
+online[202] = { position = function() return vec(20, 0, 0) end }       -- вернулся: таймер сброшен
+assert(L.check_escaped(e, 80000) == 0)
+online[202] = { position = function() return vec(-300, 0, 0) end }
+assert(L.check_escaped(e, 90000) == 0 and L.check_escaped(e, 110000) == 0, "timer restarted after return")
+e.contact = nil
+assert(L.check_escaped(e, 999999) == 0, "before contact - nobody escapes")
+
+-- 6. разделка ножом выключена: мёртвый мутант помечен looted
+local squads_of = { [300] = "zch_enc_monster_squad", [301] = "simulation_dogs" }
+function get_object_squad(o) local sec = squads_of[o:id()]
+	return sec and { section_name = function() return sec end } end
+local function dead(id) return { id = function() return id end, name = function() return "m" .. id end } end
+registered.monster_on_death_callback(dead(300))
+registered.monster_on_death_callback(dead(301))
+registered.monster_on_death_callback(dead(302))
+assert(saved_vars[300] == "looted=true" and saved_vars[301] == nil and saved_vars[302] == nil, "only lair monsters")
 print("ALL OK")

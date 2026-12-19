@@ -9,6 +9,13 @@
 	предметы и с шансом ствол тира зоны + 1; деньги — при первом открытии рюкзака. Части мутантов не
 	нужны (без мусора). Настройки — zch\lair.ltx.
 
+	Охота и бегство (проверка автора 2026-12-19: 3 собаки последней волны так и не пришли, логово не
+	закрылось): после контакта и для волн 2+ отряд получает цель «игрок» (scripted_target = "actor").
+	Мутант дальше escape_dist от логова и дальше escape_actor_dist от игрока escape_sec секунд подряд
+	считается сбежавшим: удаляется и засчитывается (zch_fight.mark_escaped) — логово закрывается.
+	Разделка туш ножом (ui_mutant_loot GAMMA) в режиме выключена: мёртвый мутант сразу помечен
+	«looted» — меню разделки не открывается (без мусора, решение автора 2026-12-19).
+
 	zch_fight: start -> start_fight (первая волна), mark_dead -> after_death (назначить следующую волну;
 	пока волны остались, бой не зачищается). Волна появляется из actor_on_update (не из колбэка смерти
 	или загрузки); не вышло — повтор через WAVE_RETRY_MS.
@@ -58,6 +65,9 @@ function config()
 	cfg = {
 		wave_next_at = num("lair", "wave_next_at", 1),
 		wave_spawn_radius = num("lair", "wave_spawn_radius", 80),
+		escape_dist = num("lair", "escape_dist", 150),
+		escape_actor_dist = num("lair", "escape_actor_dist", 60),
+		escape_sec = num("lair", "escape_sec", 30),
 		money_per_star = num("reward", "money_per_star", 1000),
 		items = parse_items(f:r_string_ex("reward", "items")),
 		gun_chance = num("reward", "gun_chance", 0),
@@ -203,6 +213,68 @@ function spawn_due()
 	return true
 end
 
+-- Отряд логова охотится на игрока: после контакта и со второй волны. -> true, если цель выставлена
+function hunt(f)
+	if not (f and f.lair and not f.cleared and (f.contact or (f.wave or 0) > 1)) then
+		return false
+	end
+	local squad = alife_object(f.squad_id)
+	if not squad then
+		return false
+	end
+	if squad.scripted_target ~= "actor" then
+		squad.scripted_target = "actor"
+		zch_main.log("lair %s: pack hunts the actor", f.group)
+	end
+	return true
+end
+
+local function position_of(id)
+	local obj = level.object_by_id(id)
+	if obj then
+		return obj:position()
+	end
+	local se = alife_object(id)
+	return se and se.position
+end
+
+local far_since = {}   -- id мутанта -> time_global, с которого он далеко (вне сейва)
+
+-- Сбежавшие мутанты: далеко от логова и от игрока escape_sec подряд -> удалить и засчитать.
+-- -> число засчитанных
+function check_escaped(f, now)
+	if not (f and f.lair and f.contact and not f.cleared and db.actor) then
+		return 0
+	end
+	local smart = SIMBOARD.smarts_by_names[(zch_encounters.get(f.group) or {}).smart or ""]
+	if not smart then
+		return 0
+	end
+	local c, actor_pos = config(), db.actor:position()
+	local gone = {}
+	for id, rec in pairs(f.npcs) do
+		local pos = rec.alive and position_of(id)
+		local far = pos and pos:distance_to(smart.position) > c.escape_dist
+			and pos:distance_to(actor_pos) > c.escape_actor_dist
+		if not far then
+			far_since[id] = nil
+		elseif not far_since[id] then
+			far_since[id] = now
+		elseif now - far_since[id] >= c.escape_sec * 1000 then
+			gone[#gone + 1] = id
+		end
+	end
+	for _, id in ipairs(gone) do   -- после обхода: mark_escaped меняет f.npcs
+		far_since[id] = nil
+		local se = alife_object(id)
+		if se then
+			alife_release(se)
+		end
+		zch_fight.mark_escaped(id)
+	end
+	return #gone
+end
+
 local next_check = 0
 local function actor_on_update()
 	local now = time_global()
@@ -215,6 +287,11 @@ local function actor_on_update()
 		zch_main.log("! lair: wave: %s", tostring(spawned))
 	end
 	local f = zch_fight.current()
+	local ok_hunt, err_hunt = pcall(hunt, f)
+	local ok_esc, err_esc = pcall(check_escaped, f, now)
+	if not (ok_hunt and ok_esc) then
+		zch_main.log("! lair: hunt/escape: %s", tostring(ok_hunt and err_esc or err_hunt))
+	end
 	if f and f.wave_due and not (ok and spawned) then
 		next_check = now + WAVE_RETRY_MS
 	end
@@ -308,16 +385,31 @@ local function on_take_from_box(box)
 end
 
 local function on_cleared(group)
+	far_since = {}
 	local ok, err = pcall(place_stash, group)
 	if not ok then
 		zch_main.log("! lair %s: stash: %s", tostring(group), tostring(err))
 	end
 end
 
+-- Мутант из отряда логова (а не любой мутант Зоны).
+function is_lair_monster(victim)
+	local squad = victim and get_object_squad(victim)
+	return squad ~= nil and squad:section_name() == SQUAD_SECTION
+end
+
+-- Разделка ножом выключена: мутант логова при смерти помечен «looted» (ui_mutant_loot это проверяет).
+local function on_monster_death(victim)
+	if zch_main.is_active() and is_lair_monster(victim) then
+		se_save_var(victim:id(), victim:name(), "looted", true)
+	end
+end
+
 function on_game_start()
 	zch_fight.on_cleared(on_cleared)
+	RegisterScriptCallback("monster_on_death_callback", on_monster_death)
 	RegisterScriptCallback("physic_object_on_use_callback", on_use)
 	RegisterScriptCallback("actor_on_item_take_from_box", on_take_from_box)
 	RegisterScriptCallback("actor_on_update", actor_on_update)
-	RegisterScriptCallback("on_game_load", function() next_check = 0 end)
+	RegisterScriptCallback("on_game_load", function() next_check, far_since = 0, {} end)
 end

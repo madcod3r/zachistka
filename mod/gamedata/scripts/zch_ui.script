@@ -86,6 +86,26 @@ function try_choose(group, index)
 	return choose(group, index)
 end
 
+-- Отменить зачистку до входа в портал (меню карты): портал убран, челленджи сброшены, задание
+-- провалено, значок снова «не начат». -> nil или текст ошибки
+function try_cancel(group)
+	if zch_fight.current() then
+		return game.translate_string("st_zch_key_fight")
+	end
+	if zch_travel.is_busy() then
+		return game.translate_string("st_zch_pda_busy")
+	end
+	local task = zch_task.current()
+	if not (task and task.group == group and task.stage == "portal") then
+		return "no open portal for " .. tostring(group)
+	end
+	zch_portal.close("cancel")
+	zch_challenges.drop("cancel")
+	zch_task.finish("fail")
+	zch_main.log("encounter %s cancelled before the portal", group)
+	return nil
+end
+
 -- Закрыть КПК. 3D КПК — вернуть в руки то, что было до него (zch_pda.weapon_slot), а не убирать
 -- оружие, как actor_effects для клавиши карты.
 function close_pda()

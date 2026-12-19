@@ -457,7 +457,7 @@ end
 
 -- Подпись энкаунтера (список окна, метка на карте): "Хутор **" или "Хутор ** (зачищен)".
 function label(enc)
-	local text = string.format("%s %s", title(enc), string.rep("*", enc.difficulty or 1))
+	local text = title(enc)   -- без звёзд: они на значке карты (решение автора 2026-12-19)
 	if status(enc.group) == STATUS_CLEARED then
 		text = text .. " " .. game.translate_string("st_zch_ui_cleared")
 	end

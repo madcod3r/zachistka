@@ -59,6 +59,7 @@ function finish(result)
 	local t = current()
 	if not task_alive() then
 		st().task = nil
+		refresh_map()   -- значок «начат» не должен остаться
 		return false
 	end
 	if result == "complete" then

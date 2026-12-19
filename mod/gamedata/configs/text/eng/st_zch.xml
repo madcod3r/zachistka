@@ -46,7 +46,7 @@
 		<text>Wait: a transfer is in progress.</text>
 	</string>
 	<string id="st_zch_map_land">
-		<text>Start the sweep</text>
+		<text>Start clearing (open portal)</text>
 	</string>
 	<string id="st_zch_ui_hint">
 		<text>Pick an encounter and a landing point.</text>
@@ -362,5 +362,17 @@
 	</string>
 	<string id="st_zch_enc_done">
 		<text>Already cleared</text>
+	</string>
+	<string id="st_zch_map_cancel">
+		<text>Cancel clearing (close portal)</text>
+	</string>
+	<string id="st_zch_map_cancelled">
+		<text>Clearing cancelled, portal closed</text>
+	</string>
+	<string id="st_zch_map_in_fight">
+		<text>Clearing in progress</text>
+	</string>
+	<string id="st_zch_map_challenges">
+		<text>--- Challenges (up to 2) ---</text>
 	</string>
 </string_table>

@@ -190,6 +190,19 @@ in_fight = true; assert(zch_ui.blocked_reason() == "st_zch_key_fight" and zch_ui
 in_fight, busy = false, true; assert(zch_ui.blocked_reason() == "st_zch_pda_busy")
 busy = false; zch_main.is_active = function() return false end
 assert(zch_ui.try_choose("atp", 1) == "st_zch_pda_inactive")
+-- отмена до входа в портал: портал убран, челленджи сброшены, задание провалено
+zch_main.is_active = function() return true end
+local dropped
+zch_challenges.drop = function(r) dropped = r end
+assert(zch_ui.try_cancel("atp"):find("no open portal"))
+assert(zch_ui.try_choose("atp", 1) == nil and zch_portal.current() and zch_task.current().group == "atp")
+assert(zch_ui.try_cancel("farm"):find("no open portal"), "other encounter - nothing")
+in_fight = true; assert(zch_ui.try_cancel("atp") == "st_zch_key_fight"); in_fight = false
+assert(zch_ui.try_cancel("atp") == nil and zch_portal.current() == nil and zch_task.current() == nil
+	and dropped == "cancel" and forced.zch_clear_task == "fail")
+zch_challenges.drop = function() end
+for k in pairs(given) do given[k] = nil end
+for k in pairs(forced) do forced[k] = nil end
 zch_main.is_active, zch_fight = saved_active, saved_fight
 zch_travel.is_busy = function() return false end
 

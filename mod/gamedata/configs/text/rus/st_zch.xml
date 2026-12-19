@@ -46,7 +46,7 @@
 		<text>Подожди: идёт перенос.</text>
 	</string>
 	<string id="st_zch_map_land">
-		<text>Начать зачистку</text>
+		<text>Начать зачистку (открыть портал)</text>
 	</string>
 	<string id="st_zch_ui_hint">
 		<text>Выберите энкаунтер и точку высадки.</text>
@@ -362,5 +362,17 @@
 	</string>
 	<string id="st_zch_enc_done">
 		<text>Уже зачищен</text>
+	</string>
+	<string id="st_zch_map_cancel">
+		<text>Отменить зачистку (закрыть портал)</text>
+	</string>
+	<string id="st_zch_map_cancelled">
+		<text>Зачистка отменена, портал закрыт</text>
+	</string>
+	<string id="st_zch_map_in_fight">
+		<text>Зачистка идёт</text>
+	</string>
+	<string id="st_zch_map_challenges">
+		<text>--- Челленджи (до 2) ---</text>
 	</string>
 </string_table>

@@ -427,6 +427,13 @@ local function mark_dead(id, by_actor)
 	on_clear(f)
 end
 
+-- Сбежавший мутант логова (zch_lair.check_escaped): засчитать, как убитого не игроком.
+function mark_escaped(id)
+	local f = current()
+	zch_main.log("fight %s: %s escaped, counted", f and f.group or "-", tostring(id))
+	mark_dead(id, false)
+end
+
 function mark_dead_for_debug(id)
 	mark_dead(id)
 end
