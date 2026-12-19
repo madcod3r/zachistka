@@ -76,66 +76,8 @@ local function create(section, p)
 	return id
 end
 
--- Перенос по уровню: объект в сети переносить нельзя (шаг 0.8) — сначала выгнать из сети, на следующей
--- проверке перенести и вернуть прежние флаги. true — перенесён.
-local function move_here(se, p)
-	local st = zch_main.state()
-	local sim = alife()
-	if se.online then
-		if not st.workbench_switch then
-			st.workbench_switch = { online = se:can_switch_online(), offline = se:can_switch_offline() }
-		end
-		sim:set_switch_online(se.id, false)
-		sim:set_switch_offline(se.id, true)
-		se:switch_offline()
-		return false
-	end
-	sim:teleport_object(se.id, p.gvid, p.lvid, vector():set(p.x, p.y, p.z))
-	local flags = st.workbench_switch or {}
-	sim:set_switch_online(se.id, flags.online ~= false)
-	sim:set_switch_offline(se.id, flags.offline ~= false)
-	st.workbench_switch = nil
-	zch_main.log("workbench: %s put at %s", se.id, zch_travel.format_point(p))
-	return true
-end
-
--- Ключ точки из конфига (для лога).
-function point_key(p)
-	return p and string.format("%s %.2f %.2f %.2f", tostring(p.level), p.x, p.y, p.z) or nil
-end
-
--- Место верстака на уровне уже решено: режим поставил его в точку конфига или игрок поставил сам.
--- Дальше режим его не двигает. zch_main.state().workbench_at = { [уровень] = ключ точки | "player" }.
-local function placed_map()
-	local st = zch_main.state()
-	if type(st.workbench_at) ~= "table" then
-		st.workbench_at = {}
-	end
-	return st.workbench_at
-end
-
-function is_placed(lvl)
-	return placed_map()[lvl or level.name()] ~= nil
-end
-
--- Больше не пытаться (верстак не создать): чтобы хайдаут не перебирал объекты каждые 2 с.
-function give_up()
-	placed_map()[level.name()] = "none"
-end
-
-function forget_placed(lvl)
-	placed_map()[lvl or level.name()] = nil
-end
-
-local function mark(fixed, who)
-	if fixed or who then
-		placed_map()[level.name()] = who or point_key(fixed)
-	end
-end
-
--- Верстак в хайдауте текущей зоны. p — точка у центра хайдаута; fixed — точка из конфига
--- (workbench_point), если задана. Возвращает, что сделано; "pending" — повторить на следующей проверке.
-function ensure(p, section, fixed)
+-- Верстак в хайдауте текущей зоны; p — где ему стоять. Возвращает, что сделано.
+function ensure(p, section)
 	section = section or SECTION
 	local item = item_section(section)
 	if item and db.actor:object(item) then
@@ -144,31 +86,20 @@ function ensure(p, section, fixed)
 	end
 	local found = find_placed(section)
 	if #found.here > 0 then
-		if fixed and not is_placed() then
-			if not move_here(found.here[1], fixed) then
-				return "pending"
-			end
-			mark(fixed)
-			return "placed"
-		end
 		return "here"
 	end
-	local target = fixed or p
-	if not target then
+	if not p then
 		zch_main.log("! workbench: no place for it")
 		return nil
 	end
 	if #found.elsewhere > 0 then
 		for i, se in ipairs(found.elsewhere) do
 			-- несколько — рядом друг с другом, а не в одной точке
-			move(se, i == 1 and target or { x = target.x + i, y = target.y, z = target.z, lvid = target.lvid, gvid = target.gvid })
+			move(se, i == 1 and p or { x = p.x + i, y = p.y, z = p.z, lvid = p.lvid, gvid = p.gvid })
 		end
-		mark(fixed)
 		return "moved"
 	end
-	local id = create(section, target)
-	mark(id and fixed)
-	return id and "created" or nil
+	return create(section, p) and "created" or nil
 end
 
 ---------------------------------------------------------------- куда игрок поставил верстак
@@ -197,7 +128,6 @@ function watch_placement()
 			zch_main.log("workbench: placed by the player at %.2f, %.2f, %.2f, %.3f, %s, %s, %s",
 				location.x, location.y, location.z, yaw_of(rotation),
 				tostring(lvid or db.actor:level_vertex_id()), tostring(gvid or db.actor:game_vertex_id()), level.name())
-			mark(nil, "player")
 		end
 		return id
 	end

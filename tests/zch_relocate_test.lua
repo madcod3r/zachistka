@@ -1,6 +1,6 @@
 -- Тест zch_relocate (этап 4, шаги 4.2-4.3): открытие зоны, проверки, переезд, прибытие. Запуск: lua5.1 tests/zch_relocate_test.lua
 local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
-local state = { hideout = { boxes = { 500 } } }
+local state = { hideout = {} }
 local logged, news, saves = {}, {}, {}
 local function log_has(s) for _, l in ipairs(logged) do if l:find(s, 1, true) then return true end end end
 zch_main = { is_active = function() return true end, state = function() return state end,
@@ -13,9 +13,8 @@ zch_encounters = {
 	next_zone = function() return zone == "cordon" and "garbage" or nil end,
 	all_cleared = function() return cleared end,
 	hideout_of = function(z) return z == "garbage" and { smart = "gar_smart_terrain_3_5" } or nil end,
-	set_zone = function(z) zone = z; state.hideout = { incoming = state.hideout.boxes } end,
+	set_zone = function(z) zone = z; state.hideout = nil end,
 	undo_zone = function(z) zone = z; undone = z; return true end,
-	forget_past_boxes = function(z) forgotten = z end,
 	hideout = function() return { trader = "zch_hideout_trader" } end,
 }
 function get_story_object_id(sid) return sid == "zch_hideout_trader" and 500 or nil end
@@ -62,14 +61,13 @@ busy = true; assert(R.start() == "st_zch_pda_busy"); busy = false
 -- 4. переезд: зона сменилась до перехода, метка снята, переход к смарту хайдаута Свалки
 assert(R.start() == nil and zone == "garbage" and changed.level == "l02_garbage")
 assert(state.relocating.to == "garbage" and spots["500" .. R.SPOT] == nil and log_has("relocate: cordon -> garbage"))
-assert(state.hideout.incoming[1] == 500, "the stash goes along")
 assert(R.start() == "st_zch_relocate_last", "garbage is the last zone")
 -- 5. после перехода: ждём хайдаут, затем к порталу, новость и автосейв
 level_now = "l02_garbage"
 tick(); assert(state.relocating and not travelled, "hideout not ready - wait")
 ready = true
 tick(); assert(travelled.x == 9 and state.relocating == nil and saves[1] == "relocate", "arrive at the hideout portal")
-assert(news[#news] == "st_zch_relocate_done" and log_has("relocate: arrived in garbage") and forgotten == "cordon")
+assert(news[#news] == "st_zch_relocate_done" and log_has("relocate: arrived in garbage"))
 -- 6. отладка: start(true) без «всё зачищено»
 zone, cleared, state.hideout = "cordon", false, { boxes = { 600 } }
 changed = nil

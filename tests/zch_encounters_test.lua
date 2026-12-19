@@ -171,11 +171,11 @@ local zs = E.zones()
 assert(#zs == 2 and zs[1].name == "cordon" and zs[2].name == "garbage", "zones in order")
 assert(E.current_zone() == "cordon" and E.next_zone() == "garbage" and E.zone_tier() == 1)
 assert(E.get("atp") and not E.get("gar_flea"), "cordon data first")
-gs.zch.hideout = { boxes_done = true }; gs.zch.hideout_portal = { x = 1 }
+gs.zch.hideout = { workbench_done = true }; gs.zch.hideout_portal = { x = 1 }
 local ok2, err2 = E.set_zone("pripyat"); assert(not ok2 and err2 == "unknown zone")
 assert(E.set_zone("garbage") and gs.zch.zone == "garbage" and log_has("zone: cordon -> garbage"))
 assert(gs.zch.hideout == nil and gs.zch.hideout_portal == nil, "new zone - new hideout")
-assert(gs.zch.past_hideouts.cordon.hideout.boxes_done, "cordon hideout archived")
+assert(gs.zch.past_hideouts.cordon.hideout.workbench_done, "cordon hideout archived")
 assert(E.zone_name() == "garbage" and E.zone_tier() == 2 and E.next_zone() == nil)
 assert(E.hideout().smart == "gar_smart_terrain_3_5" and E.hideout().trader == "zch_hideout_trader_gar")
 assert(E.hideout().anchor == "gar_smart_cover_mlr_trader_angar" and E.hideout().center == nil, "garbage hideout - by the trader")
@@ -189,10 +189,9 @@ for _, e in ipairs(E.errors()) do assert(not e:find("gar_"), e) end
 assert(not E.get("atp"), "cordon encounters are not in the garbage zone")
 assert(E.set_zone("garbage"), "same zone - nothing to do")
 -- откат сорвавшегося переезда: зона и хайдаут — как были
-assert(E.undo_zone("cordon") and E.current_zone() == "cordon" and gs.zch.hideout.boxes_done and E.get("atp"))
+assert(E.undo_zone("cordon") and E.current_zone() == "cordon" and gs.zch.hideout.workbench_done and E.get("atp"))
 assert(not E.undo_zone("cordon"), "nothing archived any more")
--- переезд с ящиками: id едут в incoming новой зоны, после прибытия архив их не числит
-gs.zch.hideout = { boxes = { 7, 8 } }
-assert(E.set_zone("garbage") and gs.zch.hideout.incoming[1] == 7 and gs.zch.hideout.incoming[2] == 8)
-E.forget_past_boxes("cordon"); assert(gs.zch.past_hideouts.cordon.hideout.boxes == nil)
+-- точки верстака из конфига (выбраны автором в игре)
+assert(E.hideout().workbench == "placeable_workshop" and E.hideout().workbench_point.level == "l01_escape")
+assert(E.hideout_of("garbage").workbench_point.level == "l02_garbage")
 print("ALL OK")

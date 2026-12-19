@@ -31,14 +31,13 @@ trader_squad = zch_hideout_trader_squad ; his squad, spawned once per run on the
 ; portal - fixed portal point "x, y, z, yaw, lvid, gvid, level" ("zch spot hideout portal").
 ; Not set: picked automatically under the open sky 10-25 m from the campfire (zch_portal).
 portal = -213.29, -19.93, -139.75, -4.619, 40345, 454, l01_escape ; chosen by the author in game 2026-12-19
-; Hideout around the campfire (zch_hideout), placed once per run, south of the fire
-; (the portal is picked from the north side): personal stashes + the zone workbench. No mechanic:
-; upgrades and repairs are done at the workbench (GAMMA), the zone trader is the only NPC kept.
-boxes     = 0                  ; no personal stash box of the mode (author 2026-12-19): things are kept in the workbench
+; Hideout around the campfire (zch_hideout), placed once per run: the zone workbench (things are kept in
+; it, no stash box of the mode). No mechanic: upgrades and repairs are done at the workbench (GAMMA),
+; the zone trader is the only NPC kept.
 workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench): its storage keeps the things, travels along with it, the player moves it
 ; workbench_point - where the workbench stands by default "x, y, z, yaw, lvid, gvid, level" ("zch spot hideout workbench");
-; not set: 3 m from the hideout center. The player can move it himself afterwards.
-; workbench_point =
+; not set: 3 m from the hideout center. The player moves it himself afterwards (HF "Pick up").
+workbench_point = -206.86, -19.86, -135.35, -3.110, 45898, 453, l01_escape ; chosen by the author in game 2026-12-19
 
 [encounters]
 atp

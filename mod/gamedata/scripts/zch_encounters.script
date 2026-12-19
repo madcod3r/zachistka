@@ -103,15 +103,7 @@ function set_zone(name)
 	end
 	st.past_hideouts = st.past_hideouts or {}
 	st.past_hideouts[old] = { hideout = st.hideout, portal = st.hideout_portal }
-	-- ящики прошлого хайдаута едут в новый: zch_hideout ставит их вместо новых (вне сети — сразу)
-	local incoming = {}
-	for _, id in ipairs((st.hideout or {}).incoming or {}) do
-		incoming[#incoming + 1] = id
-	end
-	for _, id in ipairs((st.hideout or {}).boxes or {}) do
-		incoming[#incoming + 1] = id
-	end
-	st.hideout = #incoming > 0 and { incoming = incoming } or nil
+	st.hideout = nil   -- новый хайдаут; верстак прошлой зоны zch_workbench найдёт и перенесёт сам
 	st.hideout_portal = nil
 	st.zone = name
 	cache = nil
@@ -131,15 +123,6 @@ function undo_zone(old)
 	st.past_hideouts[old] = nil
 	cache = nil
 	return true
-end
-
--- Переезд удался: ящики архивного хайдаута уже в новой зоне — не числить их там.
-function forget_past_boxes(old)
-	local past = zch_main.state().past_hideouts
-	local h = past and past[old] and past[old].hideout
-	if h then
-		h.boxes, h.incoming = nil, nil
-	end
 end
 
 local function ini()
@@ -386,7 +369,7 @@ local function load_all()
 end
 
 -- Хайдаут зоны: { smart, center = {x,y,z} (костёр рядом), anchor (объект all.spawn вместо костра), trader, trader_squad,
--- workbench (секция переносного верстака HF), boxes, portal }.
+-- workbench (секция переносного верстака HF), workbench_point, portal }.
 function hideout()
 	return hideout_from(ini())
 end
@@ -406,7 +389,7 @@ function hideout_from(f)
 		trader = f:r_string_ex("hideout", "trader"), trader_squad = f:r_string_ex("hideout", "trader_squad"),
 		workbench = f:r_string_ex("hideout", "workbench"),
 		workbench_point = parse_point(f:r_string_ex("hideout", "workbench_point")),
-		boxes = tonumber(f:r_string_ex("hideout", "boxes")) or 0 }
+	}
 end
 
 local function data()

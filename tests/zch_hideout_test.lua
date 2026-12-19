@@ -125,12 +125,11 @@ db.campfire_table_by_smart_names = fires
 -- первый проход: своих ящиков у режима нет (вещи — в верстаке, 2026-12-19)
 tick()
 local st = zch_main.state().hideout
-assert(st.boxes_done and (st.boxes == nil or #st.boxes == 0), "no mode stash box")
-for id = 101, next_id do assert(not (objects[id] and objects[id].sec == "zch_stash_box"), "no box created") end
--- верстак: переносной HF, ставится сразу рядом (3 м от центра), секция из конфига
+assert(st.boxes == nil, "no mode stash box")
+-- верстак: переносной HF, ставится в точку автора ([hideout] workbench_point), секция из конфига
 assert(st.workbench_done and st.workbench == "created" and #bench_calls == 1, "workbench ensured once")
 assert(bench_calls[1].sec == "placeable_workshop", "HF workbench section")
-assert(math.abs(math.sqrt((bench_calls[1].p.x - fire_pos.x)^2 + (bench_calls[1].p.z - fire_pos.z)^2) - 3) < 0.01, "workbench 3 m from the center")
+assert(bench_calls[1].p.x == -206.86 and bench_calls[1].p.z == -135.35, "workbench at the author's point")
 local calls = object_calls; tick(); assert(object_calls == calls, "id scan runs once")
 assert(squad_moved_to == nil and posted == nil, "no mechanic anymore")
 -- торговец: отряд создан один раз на смарте хайдаута и удерживается там
@@ -143,7 +142,7 @@ assert(zch_hideout.is_ready() and log_has("hideout ready"))
 local n = next_id; tick(); assert(next_id == n and #created_squads == 1 and #bench_calls == 1)
 
 -- новый забег, торговец уже есть (story_id занят) — второй не создаётся
-zch_main.state().hideout = { boxes = st.boxes, boxes_done = true, workbench_done = true }
+zch_main.state().hideout = { workbench_done = true }
 tick(); assert(#created_squads == 1 and zch_main.state().hideout.trader_done and log_has("already exists"))
 -- торговец бессмертен в режиме, остальные NPC — нет
 local function hit(sec)
@@ -157,23 +156,11 @@ ok, power = hit("stalker_1")
 assert(ok == true and power == 1, "other NPCs take hits")
 assert(grok_bo.invincible_npcs_sections.zch_hideout_trader, "trader is invincible for GBO ballistics")
 
--- переезд (шаг 4.3): ящик прошлой зоны переносится к костру нового хайдаута вместо нового ящика
-local moved_boxes = {}
-function TeleportObject(id, pos) moved_boxes[id] = pos end
-local old_box = zch_stash.create_box({ x = 0, y = 0, z = 0, lvid = 1, gvid = 1 }, "zch_stash_box")   -- ящик из старого сейва, с вещами
-zch_main.state().hideout = { incoming = { old_box, 4242 }, workbench = "here", workbench_done = true }
-local before = next_id
-tick()
-local nh = zch_main.state().hideout
-assert(nh.boxes[1] == old_box and #nh.boxes == 1 and nh.incoming == nil, "the old stash is the new hideout's stash")
-assert(moved_boxes[old_box] and math.abs(moved_boxes[old_box]:distance_to(fire_pos) - 4) < 0.01, "moved next to the fire")
-assert(not moved_boxes[4242], "a removed box is skipped")
-for id = before + 1, next_id do assert(not (objects[id] and objects[id].sec == "zch_stash_box"), "no new box created") end
--- пустой старый ящик убирается сам, с вещами — остаётся
-local released = {}
-function alife_release_id(id) released[id] = true; objects[id] = nil end
-online[old_box] = { is_inv_box_empty = function() return false end }
-tick(); assert(not released[old_box] and zch_main.state().hideout.boxes[1] == old_box, "box with things stays")
-online[old_box] = { is_inv_box_empty = function() return true end }
-tick(); assert(released[old_box] and zch_main.state().hideout.boxes == nil and log_has("empty stash box"), "empty box removed")
+-- без точки в конфиге — в 3 м от центра хайдаута
+local real_hideout = zch_encounters.hideout
+zch_encounters.hideout = function() local h = real_hideout(); h.workbench_point = nil; return h end
+zch_main.state().hideout = { trader_done = true }
+tick(); local bp = bench_calls[#bench_calls].p
+assert(math.abs(math.sqrt((bp.x - fire_pos.x)^2 + (bp.z - fire_pos.z)^2) - 3) < 0.01, "workbench 3 m from the center")
+zch_encounters.hideout = real_hideout
 print("ALL OK")

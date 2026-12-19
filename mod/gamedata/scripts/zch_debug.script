@@ -553,7 +553,6 @@ function subcommands.hideout(args)
 	if args[1] == "workbench" then
 		local st = zch_main.state().hideout or {}
 		st.workbench_done, st.workbench = nil, nil
-		zch_workbench.forget_placed()   -- снова поставить в точку из конфига ([hideout] workbench_point)
 		args[1] = "setup"
 	elseif args[1] == "trader" then
 		local st = zch_main.state().hideout or {}
@@ -567,8 +566,7 @@ function subcommands.hideout(args)
 	local st = zch_main.state().hideout or {}
 	local h = zch_encounters.hideout()
 	local trader_id = h.trader and get_story_object_id(h.trader)
-	return string.format("zch hideout := boxes=%s [%s] workbench=%s [%s] trader=%s%s",
-		tostring(st.boxes_done), table.concat(st.boxes or {}, ","),
+	return string.format("zch hideout := workbench=%s [%s] trader=%s%s",
 		tostring(st.workbench_done), tostring(st.workbench), tostring(trader_id),
 		why and (" (" .. why .. ")") or "")
 end

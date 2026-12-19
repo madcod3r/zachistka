@@ -125,9 +125,6 @@ local function finish()
 	local r = st().relocating
 	st().relocating = nil
 	zch_main.log("relocate: arrived in %s", tostring(r and r.to))
-	if r and r.from then
-		zch_encounters.forget_past_boxes(r.from)
-	end
 	db.actor:give_game_news(text("st_zch_relocate_title"),
 		string.format(text("st_zch_relocate_done"), zone_title(r and r.to)), "ui_inGame2_PDA_icon_secret", 0, 8000)
 	zch_saves.autosave("relocate")
