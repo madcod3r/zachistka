@@ -61,7 +61,8 @@ grenade_f1     = 3
 toolkit_r7     = 1   ; kit D, advanced: SVT-40, MP5SD parts (75000 in GAMMA)
 ; PDA 2.0 (step 4.4a, author 2026-12-19): with it GAMMA's Milspec PDA / Kill Tracker shows the bodies of the
 ; killed on the map and minimap (a skull on the encounter commander - zch_bodies). The starting PDA 1.0
-; doesn't; PDA 3.1 / Milspec are not sold (they show neutral and enemy squads - no stealth left).
+; doesn't. Further PDAs (author 2026-12-19, "not on T2, later"): 3.1 from T3 (+ neutral squads on the
+; map), Milspec from T4 (+ enemy squads: stealth gets easier - the author accepts it).
 device_pda_2   = 1   ; 25000 in GAMMA
 ; upgrade kits, level 2 (tree columns 3-4)
 upgr_w_2_internal = 2
@@ -72,6 +73,7 @@ upgr_o_2_magical  = 2
 upgr_o_2_utility  = 2
 
 [stock_t3]
+device_pda_3   = 1   ; PDA 3.1, 50000 in GAMMA
 ; upgrade kits, level 3 (tree columns 5-6)
 upgr_w_3_internal = 2
 upgr_w_3_external = 2
@@ -79,6 +81,9 @@ upgr_w_3_optical  = 2
 upgr_o_3_physical = 2
 upgr_o_3_magical  = 2
 upgr_o_3_utility  = 2
+
+[stock_t4]
+device_pda_milspec = 1   ; Milspec PDA, 200000 in GAMMA
 
 [ammo]
 main  = 5

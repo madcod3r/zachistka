@@ -52,6 +52,7 @@ for name, keys in pairs(eco) do
 	end
 end
 assert(#kits == 18, "6 upgrade kit types x 3 levels, got " .. #kits)
-assert(checked >= 18 + 6 + 1, "checked " .. checked)
+assert(checked >= 18 + 6 + 3, "checked " .. checked)
 assert(eco.stock_t2.device_pda_2 and not eco.stock_t1.device_pda_2, "PDA 2.0 (body marks) from the second zone")
+assert(eco.stock_t3.device_pda_3 and eco.stock_t4.device_pda_milspec, "PDA 3.1 from T3, Milspec from T4")
 print("ALL OK")
