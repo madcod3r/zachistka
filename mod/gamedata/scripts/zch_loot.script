@@ -513,6 +513,9 @@ end
 
 -- Текст превью для статика с complex_mode (перенос строки — "\\n").
 function preview_text(enc)
+	if zch_encounters.is_lair(enc) then
+		return game.translate_string("st_zch_lair_preview")
+	end
 	return table.concat(preview_lines(enc), "\\n")
 end
 

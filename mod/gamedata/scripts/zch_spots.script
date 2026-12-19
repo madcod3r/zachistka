@@ -229,6 +229,27 @@ local function yaw_towards(from, to)
 	return -vector():set(to.x - from.x, 0, to.z - from.z):getH()
 end
 
+-- Точки высадки вокруг смарта (entries = auto, zch_encounters.ensure_entries): как auto_entries, но без
+-- записи в файл. Только для смарта текущего уровня. -> {{ x, y, z, yaw, lvid, gvid, level }}
+function auto_points(smart_name)
+	local smart = SIMBOARD.smarts_by_names[smart_name]
+	if not smart then
+		return {}
+	end
+	local current = level.name()
+	local lvl = alife():level_name(game_graph():vertex(smart.m_game_vertex_id):level_id())
+	if lvl ~= current then
+		return {}
+	end
+	local center = smart.position
+	local out = {}
+	for _, c in ipairs(pick_spread(candidates(center), ENTRIES_PER_ENCOUNTER)) do
+		out[#out + 1] = { x = c.pos.x, y = c.pos.y, z = c.pos.z, yaw = yaw_towards(c.pos, center),
+			lvid = c.lvid, gvid = smart.m_game_vertex_id, level = current }
+	end
+	return out
+end
+
 -- Подобрать и записать точки высадки для энкаунтеров текущего уровня.
 -- Возвращает список строк-итогов по группам.
 function auto_entries()

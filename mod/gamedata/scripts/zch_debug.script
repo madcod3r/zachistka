@@ -551,7 +551,7 @@ end
 
 local function enc_line(enc)
 	return string.format("%s %d* %s r=%dm %d npc (%s), entries=%d%s [%s]", enc.group, enc.difficulty,
-		enc.faction, enc.radius, #enc.npcs, zch_encounters.composition(enc), #enc.entries,
+		tostring(enc.faction or enc.type), enc.radius, #enc.npcs, zch_encounters.composition(enc), #enc.entries,
 		enc.back and ", back" or "", zch_encounters.status(enc.group))
 end
 

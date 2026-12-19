@@ -418,6 +418,7 @@ function on_game_start()
 	-- Смерти здесь нет: после последней zch_fight ставит cleared, и порядок колбэков стал бы важен —
 	-- поэтому zch_fight.mark_dead сам зовёт on_enemy_death до отметки.
 	RegisterScriptCallback("npc_on_before_hit", on_before_hit)
+	RegisterScriptCallback("monster_on_before_hit", on_before_hit)   -- логова мутантов
 	RegisterScriptCallback("actor_on_item_use", on_use)
 	RegisterScriptCallback("actor_on_update", on_update)
 	RegisterScriptCallback("on_game_load", on_load)

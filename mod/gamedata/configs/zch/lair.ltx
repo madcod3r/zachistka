@@ -1,0 +1,13 @@
+; Zachistka (zch): mutant lairs (stage 3, zch_lair.script). Lairs themselves are encounters with
+; type = monsters in zch\encounters_*.ltx (waves wave_N).
+
+[lair]
+wave_next_at      = 1       ; the next wave comes when this many of the current wave are alive (or fewer)
+wave_spawn_radius = 80      ; m from the lair: the next wave runs in from the side away from the player
+
+[reward]
+; Dead stalker's backpack at the lair centre after the last wave (no mutant parts - no junk).
+money_per_star = 1500       ; RU per difficulty star, given when the backpack is first opened
+items          = medkit:2, bandage:2, toolkit_p:1
+gun_chance     = 35         ; %, a gun of the zone tier + 1 (configs\zch\tiers.ltx)
+gun_classes    = rifle, shotgun, smg, pistol

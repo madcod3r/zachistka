@@ -204,6 +204,21 @@ function scaled_npcs(npcs, mult)
 	return out
 end
 
+-- Бой логова мутантов (zch_lair): первая волна в логове, следующие — по ходу боя.
+function start_lair(group, enc, squad)
+	st().fight = { group = group, squad_id = squad.id, npcs = {}, pending = {} }
+	local n = zch_lair.start_fight(current(), enc)
+	if n == 0 then
+		zch_squad.remove(squad.id)
+		st().fight = nil
+		return nil, "no monster created"
+	end
+	zch_encounters.set_status(group, zch_encounters.STATUS_ACTIVE)
+	zch_main.log("fight %s started: lair, squad %s, wave 1: %d monsters (%s), mcm x%s", group, squad.id, n,
+		zch_encounters.composition(enc), tostring(zch_mcm.get("enemy_mult")))
+	return n
+end
+
 -- Начать бой энкаунтера. Возвращает число NPC или nil и причину.
 function start(group)
 	local enc = zch_encounters.get(group)
@@ -214,9 +229,13 @@ function start(group)
 	if f and not f.cleared then
 		return nil, "fight " .. f.group .. " is already on"
 	end
-	local squad, why = zch_squad.spawn(squad_section(enc.faction), enc.smart)
+	local lair = zch_encounters.is_lair(enc)
+	local squad, why = zch_squad.spawn(lair and zch_lair.SQUAD_SECTION or squad_section(enc.faction), enc.smart)
 	if not squad then
 		return nil, why
+	end
+	if lair then
+		return start_lair(group, enc, squad)
 	end
 	local smart = SIMBOARD.smarts_by_names[enc.smart]
 	local sp = zch_travel.smart_point(enc.smart)
@@ -259,21 +278,33 @@ function stop(reason, uncount)
 	return true
 end
 
+local MAX_KILL_PASSES = 8
+
 -- Отладка (MCM): убить всех живых участников боя. Возвращает число или nil (боя нет).
 function kill_all(reason)
 	local f = current()
 	if not f or f.cleared then
 		return nil
 	end
+	-- id собираются заранее: смерть добавляет в f.npcs следующую волну логова (zch_lair), а менять таблицу
+	-- во время pairs нельзя; проходы повторяются, пока живые есть (волны логова), не больше MAX_KILL_PASSES.
 	local n = 0
-	for id, rec in pairs(f.npcs) do
-		if rec.alive then
+	for _ = 1, MAX_KILL_PASSES do
+		local ids = {}
+		for id, rec in pairs(f.npcs) do
+			if rec.alive then
+				ids[#ids + 1] = id
+			end
+		end
+		if #ids == 0 or f.cleared then
+			break
+		end
+		for _, id in ipairs(ids) do
 			local obj = level.object_by_id(id)
 			if obj and obj:alive() then
 				obj:kill(db.actor)
-			else
-				mark_dead_for_debug(id)
 			end
+			mark_dead_for_debug(id)   -- офлайн или колбэк смерти ещё не пришёл; повтор безвреден
 			n = n + 1
 		end
 	end
@@ -380,9 +411,14 @@ local function mark_dead(id, by_actor)
 	end
 	rec.alive = false
 	f.pending[id] = nil
+	local ok_lair, waves_left = pcall(zch_lair.after_death, f)   -- логово: волна назначена, зачистки ещё нет
+	if not ok_lair then
+		zch_main.log("! fight %s: lair: %s", f.group, tostring(waves_left))
+		waves_left = false
+	end
 	local left = alive_count()
 	zch_main.log("fight %s: %s %s killed, %d left", f.group, rec.role, id, left)
-	if left > 0 then
+	if left > 0 or waves_left then
 		return
 	end
 	f.cleared = true
@@ -410,11 +446,15 @@ local function recount()
 	if not f or f.cleared then
 		return
 	end
+	local gone = {}   -- сначала собрать: mark_dead может менять f.npcs (волны логова)
 	for id, rec in pairs(f.npcs) do
 		local se = alife_object(id)
 		if rec.alive and not (se and se:alive()) then
-			mark_dead(id)
+			gone[#gone + 1] = id
 		end
+	end
+	for _, id in ipairs(gone) do
+		mark_dead(id)
 	end
 end
 
@@ -454,6 +494,7 @@ end
 
 function on_game_start()
 	RegisterScriptCallback("npc_on_death_callback", on_death)
+	RegisterScriptCallback("monster_on_death_callback", on_death)   -- логова мутантов (zch_lair)
 	RegisterScriptCallback("actor_on_update", actor_on_update)
 	RegisterScriptCallback("on_game_load", on_game_load)
 	RegisterScriptCallback("actor_on_hit_callback", actor_on_hit_callback)

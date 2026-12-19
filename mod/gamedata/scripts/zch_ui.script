@@ -26,6 +26,7 @@ function choose(group, index)
 	if not enc then
 		return "unknown encounter " .. tostring(group)
 	end
+	zch_encounters.ensure_entries(enc)   -- entries = auto: подбор точек при первом портале
 	local target = enc.entries[index or 1]
 	if not target then
 		return "no landing point " .. tostring(index) .. " for " .. group

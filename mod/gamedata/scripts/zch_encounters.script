@@ -4,7 +4,8 @@
 	Энкаунтер (секция из списка [encounters]):
 	  smart, entries (точки высадки {x, y, z, yaw, lvid, gvid, level, angle, side}; angle — направление
 	  от смарта, 0 = север; side — «с какой стороны» для окна), back (портал возврата, nil — в точке
-	  высадки), difficulty 1..5, radius (м), faction, descr (id строки), npcs (состав: {role, rank,
+	  высадки; entries = auto — подбор в игре), difficulty 1..5, radius (м), type (squad | monsters: логово
+	  мутантов, волны waves = {{ {section, count} }} из wave_N, без faction/npc_N), faction, descr (id строки), npcs (состав: {role, rank,
 	  weapon, outfit}), commander (тот из npcs, у кого роль commander, или nil).
 	  weapon/outfit: секция (задана в составе), false ("-": своё из профиля NPC) или nil (не задано:
 	  из тира зоны по роли, zch_loot, шаг 2.2).
@@ -32,6 +33,11 @@ FACTIONS = { stalker = true, bandit = true, army = true, dolg = true, freedom = 
 
 local MAX_ENTRIES = 9
 local MAX_NPCS = 20
+local MAX_WAVES = 5
+local MAX_WAVE_SIZE = 12
+TYPE_SQUAD = "squad"
+TYPE_MONSTERS = "monsters"     -- логово мутантов (этап 3, zch_lair): волны wave_N, без фракции и состава
+AUTO_ENTRIES = "auto"          -- entries = auto: точки высадки подбираются в игре (zch_spots), при первом портале
 local DEFAULT_RADIUS = 50
 local NO_ITEM = "-"           -- в составе: оружие/броня из профиля NPC, без замены
 
@@ -156,13 +162,53 @@ local function read_npcs(f, enc, err)
 	end
 end
 
+-- Волна логова: "dog_weak:4, pseudodog_weak:1" -> {{ section, count }} или nil и причина.
+-- Секции проверяются по system.ltx, если он доступен.
+function parse_wave(text)
+	local out = {}
+	for part in string.gmatch(text or "", "[^,]+") do
+		local sec, n = string.match(trim(part), "^([%w_]+)%s*:%s*(%d+)$")
+		if not sec then
+			sec, n = string.match(trim(part), "^([%w_]+)$"), "1"
+		end
+		n = tonumber(n)
+		if not sec or not n or n < 1 or n > MAX_WAVE_SIZE then
+			return nil, "bad part '" .. trim(part) .. "'"
+		end
+		if ini_sys and ini_sys.section_exist and not ini_sys:section_exist(sec) then
+			return nil, "no section " .. sec
+		end
+		out[#out + 1] = { section = sec, count = n }
+	end
+	if #out == 0 then
+		return nil, "empty"
+	end
+	return out
+end
+
+local function read_waves(f, enc, err)
+	for k = 1, MAX_WAVES do
+		local text = f:r_string_ex(enc.group, "wave_" .. k)
+		if not text then
+			break
+		end
+		local wave, why = parse_wave(text)
+		if wave then
+			enc.waves[#enc.waves + 1] = wave
+		else
+			err(enc.group, "wave_%d skipped: %s", k, why)
+		end
+	end
+end
+
 -- Один энкаунтер или nil и причина (почему он выброшен целиком).
 local function read_encounter(f, group, err)
 	local enc = { group = group, smart = f:r_string_ex(group, "smart"), entries = {}, npcs = {},
 		descr = f:r_string_ex(group, "descr"), faction = f:r_string_ex(group, "faction"),
 		difficulty = tonumber(f:r_string_ex(group, "difficulty")) or 1,
 		radius = tonumber(f:r_string_ex(group, "radius")) or DEFAULT_RADIUS,
-		tier_bonus = tonumber(f:r_string_ex(group, "tier_bonus")) }
+		tier_bonus = tonumber(f:r_string_ex(group, "tier_bonus")),
+		type = f:r_string_ex(group, "type") or TYPE_SQUAD, waves = {} }
 	if not enc.smart then
 		return nil, "no smart"
 	end
@@ -171,7 +217,10 @@ local function read_encounter(f, group, err)
 	if smarts and next(smarts) and not smarts[enc.smart] then
 		return nil, "smart not found: " .. enc.smart
 	end
-	if not FACTIONS[enc.faction or ""] then
+	if enc.type ~= TYPE_SQUAD and enc.type ~= TYPE_MONSTERS then
+		return nil, "unknown type " .. tostring(enc.type)
+	end
+	if enc.type == TYPE_SQUAD and not FACTIONS[enc.faction or ""] then
 		return nil, "unknown faction " .. tostring(enc.faction)
 	end
 	if enc.difficulty < 1 or enc.difficulty > 5 or enc.difficulty % 1 ~= 0 then
@@ -184,13 +233,21 @@ local function read_encounter(f, group, err)
 	if bad then
 		return nil, bad
 	end
-	if #enc.entries == 0 then
+	enc.auto_entries = f:r_string_ex(group, "entries") == AUTO_ENTRIES
+	if #enc.entries == 0 and not enc.auto_entries then
 		return nil, "no entry points"
 	end
 	local back = f:r_string_ex(group, "back")
 	enc.back = back and parse_point(back)
 	if back and not enc.back then
 		err(group, "back ignored: bad point")
+	end
+	if enc.type == TYPE_MONSTERS then
+		read_waves(f, enc, err)
+		if #enc.waves == 0 then
+			return nil, "no valid wave"
+		end
+		return enc
 	end
 	read_npcs(f, enc, err)
 	if #enc.npcs == 0 then
@@ -331,7 +388,48 @@ function all_cleared()
 end
 
 -- Короткое описание состава: "assault x3, sniper, commander".
+function is_lair(enc)
+	return enc ~= nil and enc.type == TYPE_MONSTERS
+end
+
+-- Точки высадки «entries = auto»: подобрать в игре при первой нужде (zch_spots.auto_points) и запомнить
+-- на сессию. -> true, если точки есть
+function ensure_entries(enc)
+	if #enc.entries > 0 then
+		return true
+	end
+	if not enc.auto_entries then
+		return false
+	end
+	local ok, points = pcall(zch_spots.auto_points, enc.smart)
+	if not ok then
+		zch_main.log("! encounters: %s auto entries: %s", enc.group, tostring(points))
+		return false
+	end
+	local center = smart_center(enc.smart)
+	for _, p in ipairs(points or {}) do
+		if center then
+			p.angle = angle_from(center, p)
+			p.side = side_of(p.angle)
+		end
+		enc.entries[#enc.entries + 1] = p
+	end
+	zch_main.log("encounters: %s auto entries: %d", enc.group, #enc.entries)
+	return #enc.entries > 0
+end
+
 function composition(enc)
+	if is_lair(enc) then
+		local waves = {}
+		for k, wave in ipairs(enc.waves) do
+			local parts = {}
+			for _, m in ipairs(wave) do
+				parts[#parts + 1] = m.count > 1 and (m.section .. " x" .. m.count) or m.section
+			end
+			waves[#waves + 1] = "w" .. k .. ": " .. table.concat(parts, ", ")
+		end
+		return table.concat(waves, "; ")
+	end
 	local order, count = {}, {}
 	for _, npc in ipairs(enc.npcs) do
 		if not count[npc.role] then

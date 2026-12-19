@@ -45,7 +45,8 @@ local fake = {}
 function ini_file(path) return fake[path] or ini_file_real(path) end
 
 -- секции предметов, которые есть в сборке (проверено по конфигам GAMMA, шаг 1.5)
-local ITEMS = {}
+local ITEMS = { dog_weak = true, dog_normal = true, pseudodog_weak = true, flesh_weak = true,
+	flesh_normal = true, boar_normal = true, boar_strong = true }
 for _, s in ipairs({ "wpn_pm", "wpn_pb", "wpn_aps", "wpn_bm16", "wpn_toz34_obrez", "wpn_mp5", "wpn_ak74u",
 	"wpn_bizon", "wpn_kiparis", "wpn_mp133", "wpn_mosin", "wpn_sks", "wpn_akm", "wpn_ak74", "wpn_rpk74",
 	"bandit_novice_outfit", "trenchcoat_outfit", "army_outfit", "military_outfit", "specops_outfit" }) do
@@ -60,7 +61,7 @@ function RegisterScriptCallback() end
 function time_global() return 0 end
 local smarts = {}
 for _, n in ipairs({ "esc_smart_terrain_7_11", "esc_smart_terrain_5_9", "esc_smart_terrain_6_8",
-	"esc_smart_terrain_6_6", "esc_smart_terrain_3_16", "esc_smart_terrain_5_2", "esc_smart_terrain_5_7" }) do
+	"esc_smart_terrain_6_6", "esc_smart_terrain_3_16", "esc_smart_terrain_5_2", "esc_smart_terrain_5_7", "esc_smart_terrain_8_10", "esc_smart_terrain_3_7" }) do
 	smarts[n] = { id = 1, position = vector():set(0, 0, 0) }
 end
 SIMBOARD = { smarts_by_names = smarts }
@@ -75,13 +76,27 @@ zch_main.enable("test")
 -- 1. настоящий конфиг Кордона: 7 энкаунтеров без ошибок, состав по сложности (SPEC 3.4)
 local E = zch_encounters
 assert(#E.errors() == 0, E.errors()[1])
-assert(#E.list() == 7)
+assert(#E.list() == 9)
 local want_npcs = { atp = 5, elevator = 5, bridge = 6, khutor = 4, checkpoint = 8, farpost = 10, farm = 4 }
 for _, enc in ipairs(E.list()) do
-	assert(#enc.npcs == want_npcs[enc.group], enc.group)
 	assert(enc.difficulty >= 1 and enc.difficulty <= 5 and enc.radius > 0 and enc.descr, enc.group)
-	assert(#enc.entries >= 1 and E.status(enc.group) == "not_cleared", enc.group)
+	assert(E.status(enc.group) == "not_cleared", enc.group)
+	if E.is_lair(enc) then
+		assert(#enc.npcs == 0 and #enc.waves == 3 and enc.auto_entries and #enc.entries == 0, enc.group)
+	else
+		assert(#enc.npcs == want_npcs[enc.group] and #enc.entries >= 1, enc.group)
+	end
 end
+-- логова мутантов (этап 3): волны, состав, точки auto
+local dogs = E.get("lair_dogs")
+assert(dogs.type == "monsters" and dogs.difficulty == 2 and dogs.faction == nil)
+assert(dogs.waves[3][2].section == "pseudodog_weak" and dogs.waves[1][1].count == 4)
+assert(E.composition(dogs) == "w1: dog_weak x4; w2: dog_normal x3; w3: dog_normal x2, pseudodog_weak", E.composition(dogs))
+assert(E.parse_wave("dog_weak") [1].count == 1)
+assert(select(2, E.parse_wave("dog_weak:0")) and select(2, E.parse_wave("nosuch:2")) == "no section nosuch")
+zch_spots = { auto_points = function(name) return { { x = 1, y = 0, z = 0, lvid = 5, gvid = 6, level = "l01_escape" } } end }
+assert(E.ensure_entries(dogs) and #dogs.entries == 1 and dogs.entries[1].side)
+assert(E.ensure_entries(E.get("atp")), "atp has entries")
 local atp = E.get("atp")
 assert(atp.faction == "bandit" and atp.difficulty == 2 and atp.commander and atp.commander.weapon == nil,
 	"gear from tiers (step 2.2)")

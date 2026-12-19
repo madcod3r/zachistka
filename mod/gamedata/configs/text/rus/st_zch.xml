@@ -339,4 +339,25 @@
 	<string id="ui_mcm_zch_challenge_min_hp_desc">
 		<text>Порог здоровья челленджа "HP не ниже".</text>
 	</string>
+	<string id="st_zch_enc_lair_dogs_descr">
+		<text>Логово слепых собак на холме за АТП. Стая идёт волнами, последнюю ведёт псевдособака.</text>
+	</string>
+	<string id="st_zch_enc_lair_boars_descr">
+		<text>Кабаны и плоти в лесу у костра. Три волны, в последней — матёрый кабан.</text>
+	</string>
+	<string id="st_zch_lair_title">
+		<text>Логово</text>
+	</string>
+	<string id="st_zch_lair_wave">
+		<text>Идёт волна %d из %d!</text>
+	</string>
+	<string id="st_zch_lair_stash">
+		<text>В центре логова остался рюкзак погибшего сталкера.</text>
+	</string>
+	<string id="st_zch_lair_money">
+		<text>В рюкзаке нашлось: %d RU</text>
+	</string>
+	<string id="st_zch_lair_preview">
+		<text>Логово мутантов: 2-3 волны, стволов и брони нет.\nПосле последней волны - рюкзак погибшего сталкера: деньги, медицина, ремнабор, может быть ствол получше.</text>
+	</string>
 </string_table>

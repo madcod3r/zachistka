@@ -93,7 +93,7 @@ SIMBOARD = { smarts_by_names = {
 	esc_smart_terrain_7_11 = { id = 4711, position = vector():set(115.99, -7.61, -16.58) },
 	esc_smart_terrain_2_12 = { id = 212, position = vector():set(0, 0, 0), m_game_vertex_id = 6 } } }
 for _, name in ipairs({ "esc_smart_terrain_5_9", "esc_smart_terrain_6_8", "esc_smart_terrain_6_6",
-	"esc_smart_terrain_3_16", "esc_smart_terrain_5_2", "esc_smart_terrain_5_7" }) do
+	"esc_smart_terrain_3_16", "esc_smart_terrain_5_2", "esc_smart_terrain_5_7", "esc_smart_terrain_8_10", "esc_smart_terrain_3_7" }) do
 	SIMBOARD.smarts_by_names[name] = { id = 1, position = vector():set(0, 0, 0) }
 end
 ini_sys = { section_exist = function() return true end }
@@ -195,7 +195,7 @@ zch_travel.is_busy = function() return false end
 
 -- конфиг энкаунтеров: 7 штук, у АТП 2 точки, сторона считается от смарта
 local list = zch_encounters.list()
-assert(#list == 7 and list[1].group == "atp" and list[7].group == "farm", #list)
+assert(#list == 9 and list[1].group == "atp" and list[7].group == "farm" and list[9].group == "lair_boars", #list)
 local atp = zch_encounters.get("atp")
 assert(#atp.entries == 2 and atp.entries[1].lvid == 448297 and atp.entries[1].level == "l01_escape")
 assert(atp.entries[1].side == "n" and atp.entries[2].side == "sw", atp.entries[2].side)

@@ -48,6 +48,7 @@ zch_encounters = {
 		ecolog = true, killer = true, monolith = true, renegade = true, greh = true, isg = true },
 	zone_tier = function() return zone_tier end,
 	roll = function(g) return rolls[g] or 0 end,
+	is_lair = function(enc) return enc.type == "monsters" end,
 }
 local function load(name)
 	local env = setmetatable({}, { __index = _G }); _G[name] = env

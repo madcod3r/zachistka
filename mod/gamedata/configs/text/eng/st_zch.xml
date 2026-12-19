@@ -339,4 +339,25 @@
 	<string id="ui_mcm_zch_challenge_min_hp_desc">
 		<text>Health threshold of the "HP not below" challenge.</text>
 	</string>
+	<string id="st_zch_enc_lair_dogs_descr">
+		<text>Dog lair on the hill behind the ATP. Blind dogs come in waves, a pseudodog leads the last one.</text>
+	</string>
+	<string id="st_zch_enc_lair_boars_descr">
+		<text>Boars and fleshes in the forest by the campfire. Three waves, a big boar in the last one.</text>
+	</string>
+	<string id="st_zch_lair_title">
+		<text>Lair</text>
+	</string>
+	<string id="st_zch_lair_wave">
+		<text>Wave %d of %d is coming!</text>
+	</string>
+	<string id="st_zch_lair_stash">
+		<text>A dead stalker's backpack is left in the lair centre.</text>
+	</string>
+	<string id="st_zch_lair_money">
+		<text>Found in the backpack: %d RU</text>
+	</string>
+	<string id="st_zch_lair_preview">
+		<text>Mutant lair: 2-3 waves, no guns or armour.\nAfter the last wave - a dead stalker's backpack: money, medicine, a repair kit, maybe a better gun.</text>
+	</string>
 </string_table>

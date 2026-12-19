@@ -2,6 +2,7 @@
 local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
 -- челленджи (этап 3) — в zch_challenges_test; здесь заглушка
 zch_challenges = { on_enemy_death = function() end, drop = function() end, begin = function() end }
+zch_lair = { after_death = function() return false end, SQUAD_SECTION = "zch_enc_monster_squad" }
 local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
 -- настройки MCM: без ui_mcm — значения по умолчанию
 zch_mcm = setmetatable({}, { __index = _G })
@@ -83,7 +84,7 @@ local smart_atp = { id = 7, position = vector():set(100, 0, 0), m_level_vertex_i
 	name = function() return "esc_smart_terrain_7_11" end }
 local smarts = { esc_smart_terrain_7_11 = smart_atp }
 for _, n in ipairs({ "esc_smart_terrain_5_9", "esc_smart_terrain_6_8", "esc_smart_terrain_6_6",
-	"esc_smart_terrain_3_16", "esc_smart_terrain_5_2", "esc_smart_terrain_5_7" }) do
+	"esc_smart_terrain_3_16", "esc_smart_terrain_5_2", "esc_smart_terrain_5_7", "esc_smart_terrain_8_10", "esc_smart_terrain_3_7" }) do
 	smarts[n] = { id = 1, position = vector():set(0, 0, 0), m_level_vertex_id = 1, m_game_vertex_id = 1,
 		name = function() return n end }
 end
