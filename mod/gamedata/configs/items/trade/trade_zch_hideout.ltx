@@ -1,7 +1,7 @@
 ; Zachistka (zch): hideout trader (step 2.5, SPEC 3.14). Logic: scripts\zch\zch_hideout_trader.ltx.
 ; - Buys the loot: weapons, armor, helmets, ammo, consumables, anything but money and technical items.
 ;   Items from buy_item_condition_factor up (loot condition is 50-95%, MCM).
-; - Sells only consumables, ammo, simple attachments (red dots) and repair kits (step 2.6). The stock is put by zch_economy.script on restock (by the zone
+; - Sells only consumables, ammo, simple attachments (red dots), repair kits (step 2.6) and upgrade kits (step 4.4). The stock is put by zch_economy.script on restock (by the zone
 ;   tier, configs\zch\economy.ltx); here weapons and armor are closed for sale the same way GAMMA
 ;   closes them for Sidorovich (empty entries of the presets), and zch_economy removes everything else
 ;   (items injected by other mods, sold by the player) on restock.
@@ -34,6 +34,25 @@ toolkit_p       = 1, 1
 toolkit_s       = 1, 1
 toolkit_r5      = 1, 1
 toolkit_r7      = 1, 1
+; workshop upgrade kits (step 4.4), opened over the empty upgrade_items; the stock by tier is in economy.ltx
+upgr_w_1_internal = 1, 1
+upgr_w_1_external = 1, 1
+upgr_w_1_optical  = 1, 1
+upgr_o_1_physical = 1, 1
+upgr_o_1_magical  = 1, 1
+upgr_o_1_utility  = 1, 1
+upgr_w_2_internal = 1, 1
+upgr_w_2_external = 1, 1
+upgr_w_2_optical  = 1, 1
+upgr_o_2_physical = 1, 1
+upgr_o_2_magical  = 1, 1
+upgr_o_2_utility  = 1, 1
+upgr_w_3_internal = 1, 1
+upgr_w_3_external = 1, 1
+upgr_w_3_optical  = 1, 1
+upgr_o_3_physical = 1, 1
+upgr_o_3_magical  = 1, 1
+upgr_o_3_utility  = 1, 1
 sewing_kit_b    = 1, 1
 
 [supplies_1]

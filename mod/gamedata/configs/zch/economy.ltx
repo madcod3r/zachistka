@@ -38,6 +38,18 @@ toolkit_p       = 3   ; kit A, pistol (10660, 3 uses; has the spare parts)
 toolkit_s       = 2   ; kit B, historic weapons: shotguns, old rifles (20660, 3 uses)
 toolkit_r5      = 2   ; kit C, army rifles: AK, SMG and sniper parts (25420)
 sewing_kit_b    = 3   ; simple sewing kit: armor, balaclavas (4360, 4 uses; from 40% - mod_system_zch.ltx)
+; workshop upgrades (step 4.4, author decisions 2026-12-19): every upgrade on the hideout workbench uses
+; one GAMMA upgrade kit (Streamlined Upgrades): its level = the tree column (1-2 -> 1, 3-4 -> 2, 5-6 -> 3),
+; its type - weapon internal/external/optical, armor physical/magical/utility. The kit price is the
+; upgrade price (2750 / ~6900 / ~9500 RU). Level 1 from T1, level 2 from T2, level 3 from T3; GAMMA's
+; "combine 3 kits into the next level" stays. Also opened for sale in [zch_sell] of the trade config.
+; upgrade kits, level 1 (tree columns 1-2)
+upgr_w_1_internal = 2
+upgr_w_1_external = 2
+upgr_w_1_optical  = 2
+upgr_o_1_physical = 2
+upgr_o_1_magical  = 2
+upgr_o_1_utility  = 2
 
 [stock_t2]
 medkit         = 5
@@ -47,6 +59,22 @@ morphine       = 2
 drug_coagulant = 2
 grenade_f1     = 3
 toolkit_r7     = 1   ; kit D, advanced: SVT-40, MP5SD parts (75000 in GAMMA)
+; upgrade kits, level 2 (tree columns 3-4)
+upgr_w_2_internal = 2
+upgr_w_2_external = 2
+upgr_w_2_optical  = 2
+upgr_o_2_physical = 2
+upgr_o_2_magical  = 2
+upgr_o_2_utility  = 2
+
+[stock_t3]
+; upgrade kits, level 3 (tree columns 5-6)
+upgr_w_3_internal = 2
+upgr_w_3_external = 2
+upgr_w_3_optical  = 2
+upgr_o_3_physical = 2
+upgr_o_3_magical  = 2
+upgr_o_3_utility  = 2
 
 [ammo]
 main  = 5
