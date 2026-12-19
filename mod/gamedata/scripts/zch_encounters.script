@@ -388,12 +388,14 @@ end
 
 -- Хайдаут зоны: { smart, center = {x,y,z} (костёр рядом), anchor (объект all.spawn вместо костра), trader, trader_squad,
 -- workbench (секция переносного верстака HF), workbench_point, portal }.
--- Точки, поставленные автором из меню F8 (zch_points): лежат в сейве и важнее конфига, пока их не
--- перенесли в zch\encounters_*.ltx. { hideout = { [зона] = { portal, trader_point, workbench_point } },
+-- Точки, поставленные автором из меню F8 (zch_points): из сейва и из zch_spots.txt, важнее конфига, пока
+-- их не перенесли в zch\encounters_*.ltx. { hideout = { [зона] = { portal, trader_point, workbench_point } },
 -- enc = { [группа] = { entry, back } } }
 function point_overrides()
-	local st = zch_main and zch_main.state and zch_main.state()
-	return st and st.points or {}
+	if zch_points and zch_points.overrides and zch_main and zch_main.state then
+		return zch_points.overrides()
+	end
+	return {}
 end
 
 local function with_overrides(h, zone)
@@ -631,4 +633,7 @@ end
 -- Для тестов: сбросить кеш конфига.
 function reset_cache()
 	cache = nil
+	if zch_points and zch_points.reset_file_cache then
+		zch_points.reset_file_cache()   -- точки F8 из zch_spots.txt перечитаются
+	end
 end

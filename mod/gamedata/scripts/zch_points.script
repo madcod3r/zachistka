@@ -2,8 +2,9 @@
 	Зачистка (zch) — точки, которые автор ставит из меню F8 (просьба автора 2026-12-19: «команды вручную не
 	хочу вводить»). Точка берётся там, где стоит игрок (куда смотрит — yaw), и:
 	  • сразу работает: пишется в сейв (state().points), zch_encounters отдаёт её вместо точки конфига;
-	  • дописывается строкой в appdata/logs/zch_spots.txt (zch_spots) — оттуда её переносят в
-	    zch\encounters_*.ltx, после чего запись в сейве можно не трогать.
+	  • дописывается строкой в appdata/logs/zch_spots.txt (zch_spots) с меткой f8 и при загрузке читается
+	    оттуда сама — работает и в новых забегах (просьба автора 2026-12-19), пока её не перенесли в
+	    zch\encounters_*.ltx. Порядок: сейв забега > zch_spots.txt (последняя строка) > конфиг.
 	Хайдаут: portal (портал и прибытие при переезде), trader_point (торговец стоит тут), workbench_point
 	(верстак переставляется туда; поставленный игроком через HF запоминается сам). Энкаунтер: entry (высадка),
 	back (портал возврата); ставятся и во время боя этого энкаунтера, открытый портал возврата переезжает.
@@ -20,7 +21,76 @@ local function points()
 	return st.points
 end
 
+FILE_LABEL = "f8"
+local HIDEOUT_SUFFIX = "_hideout"
+local file_cache   -- точки из zch_spots.txt, читаются один раз (после записи — заново)
+
+-- Обратные имена: вид в файле -> ключ точки.
+local function reverse(t)
+	local out = {}
+	for k, v in pairs(t) do
+		out[v] = k
+	end
+	return out
+end
+local HIDEOUT_FROM_FILE = reverse(HIDEOUT_KINDS)
+local ENC_FROM_FILE = reverse(ENC_KINDS)
+
+local function empty_layer()
+	return { hideout = {}, enc = {} }
+end
+
+local function put(layer, part, key, kind, p)
+	layer[part][key] = layer[part][key] or {}
+	layer[part][key][kind] = p
+end
+
+-- Точки F8 из zch_spots.txt: { hideout = { [зона] = {...} }, enc = { [группа] = {...} } }; последняя строка важнее.
+function file_points()
+	if file_cache then
+		return file_cache
+	end
+	local layer = empty_layer()
+	for _, rec in ipairs(zch_spots.labeled(FILE_LABEL)) do
+		local group, kind, p = rec[1], rec[2], rec[3]
+		local zone = group:match("^(.+)" .. HIDEOUT_SUFFIX .. "$")
+		if zone and HIDEOUT_FROM_FILE[kind] then
+			put(layer, "hideout", zone, HIDEOUT_FROM_FILE[kind], p)
+		elseif not zone and ENC_FROM_FILE[kind] then
+			p.exact = true
+			put(layer, "enc", group, ENC_FROM_FILE[kind], p)
+		end
+	end
+	file_cache = layer
+	return layer
+end
+
+function reset_file_cache()
+	file_cache = nil
+end
+
+-- Точки F8 для zch_encounters: из файла, поверх — из сейва забега.
+function overrides()
+	local out = empty_layer()
+	local ok, from_file = pcall(file_points)
+	if not ok then
+		zch_main.log("! points: zch_spots.txt not read: %s", tostring(from_file))
+		from_file = empty_layer()
+	end
+	for _, layer in ipairs({ from_file, points() }) do
+		for _, part in ipairs({ "hideout", "enc" }) do
+			for key, kinds in pairs(layer[part] or {}) do
+				for kind, p in pairs(kinds) do
+					put(out, part, key, kind, p)
+				end
+			end
+		end
+	end
+	return out
+end
+
 local function record(group, kind, p)
+	file_cache = nil
 	local ok, key = pcall(zch_spots.add, group, kind, "f8", p)
 	if not ok or not key then
 		zch_main.log("! points: %s.%s not written to zch_spots.txt: %s", group, kind, tostring(key))
@@ -48,7 +118,7 @@ function set_hideout(kind, p)
 	if kind == "portal" then
 		zch_main.state().hideout_portal = nil   -- автоточка больше не нужна
 	end
-	record(zone .. "_hideout", HIDEOUT_KINDS[kind], p)
+	record(zone .. HIDEOUT_SUFFIX, HIDEOUT_KINDS[kind], p)
 	zch_main.log("points: %s hideout %s := %s", zone, kind, zch_travel.format_point(p))
 	return true
 end
@@ -83,4 +153,9 @@ function move_open_back(group, kind, p)
 	zch_portal.open(p, portal.target, "back")
 	zch_main.log("points: open return portal of %s moved", group)
 	return true
+end
+
+-- После загрузки файл читается заново (между запусками его мог поправить автор).
+function on_game_start()
+	RegisterScriptCallback("on_game_load", reset_file_cache)
 end

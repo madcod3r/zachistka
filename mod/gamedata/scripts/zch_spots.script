@@ -120,17 +120,40 @@ function kinds_help()
 	return table.concat(names, " | ")
 end
 
+-- Строка файла -> ключ, точка {x,y,z,yaw,lvid,gvid,level}, метка; или nil.
+function parse(line)
+	local k, x, y, z, yaw, lvid, gvid, lvl = line:match(
+		"^(%S+) = ([%-%d%.]+), ([%-%d%.]+), ([%-%d%.]+), ([%-%d%.]+), (%d+), (%d+), ([%w_]+)")
+	if not k then
+		return nil
+	end
+	return k, { x = tonumber(x), y = tonumber(y), z = tonumber(z), yaw = tonumber(yaw),
+		lvid = tonumber(lvid), gvid = tonumber(gvid), level = lvl }, line:match(";%s*(%S+)%s*$")
+end
+
 -- Точка по ключу (atp.entry.1) из файла: {x,y,z,yaw,lvid,gvid,level} или nil.
 function find(key)
 	for _, line in ipairs(read_lines()) do
-		local k, x, y, z, yaw, lvid, gvid, lvl = line:match(
-			"^(%S+) = ([%-%d%.]+), ([%-%d%.]+), ([%-%d%.]+), ([%-%d%.]+), (%d+), (%d+), ([%w_]+)")
+		local k, p = parse(line)
 		if k == key then
-			return { x = tonumber(x), y = tonumber(y), z = tonumber(z), yaw = tonumber(yaw),
-				lvid = tonumber(lvid), gvid = tonumber(gvid), level = lvl }
+			return p
 		end
 	end
 	return nil
+end
+
+-- Все точки с меткой label по порядку файла: { {group, kind, point}, ... } (нет файла — пусто).
+function labeled(label)
+	local out = {}
+	local ok, lines = pcall(read_lines)
+	for _, line in ipairs(ok and lines or {}) do
+		local k, p, l = parse(line)
+		local group, kind = (k or ""):match("^([%w_]+)%.([%w_]+)%.%d+$")
+		if group and l == label then
+			out[#out + 1] = { group, kind, p }
+		end
+	end
+	return out
 end
 
 ---------------------------------------------------------------- автоподбор точек высадки

@@ -33,6 +33,14 @@ assert(zch("spot list"):find("4 spots"))
 local f = io.open(dir .. "/zch_spots.txt"); local text = f:read("*a"); f:close()
 assert(select(2, text:gsub("\n", "")) == 4 and text:find("^atp.entry.1 = "), text)
 
+-- точки F8 (метка f8) читаются обратно: группа, вид, точка — по порядку файла
+assert(zch_spots.add("farm", "entry", "f8", point) and zch_spots.add("agroprom_hideout", "portal", "f8", point))
+local f8 = zch_spots.labeled("f8")
+assert(#f8 == 2 and f8[1][1] == "farm" and f8[1][2] == "entry" and f8[1][3].lvid == 448197
+	and f8[2][1] == "agroprom_hideout" and f8[2][2] == "portal", "f8 points read back")
+assert(#zch_spots.labeled("nope") == 0)
+zch_spots.undo(); zch_spots.undo()
+
 -- go: точка из файла → переход
 local went
 zch_travel.travel = function(p) went = p; return true end

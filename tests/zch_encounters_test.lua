@@ -79,7 +79,10 @@ local function load_mod(name)
 	local env = setmetatable({}, { __index = _G }); _G[name] = env
 	setfenv(assert(loadfile(SCRIPTS .. "/" .. name .. ".script")), env)(); if env.on_game_start then env.on_game_start() end
 end
-load_mod("zch_main"); load_mod("zch_encounters")
+-- zch_spots.txt заглушкой: точки F8 (метка f8) — { группа, вид, точка }
+local spot_lines = {}
+zch_spots = { labeled = function(label) assert(label == "f8"); return spot_lines end }
+load_mod("zch_main"); load_mod("zch_encounters"); load_mod("zch_points")
 zch_main.enable("test")
 
 -- 1. настоящий конфиг Кордона: 7 энкаунтеров без ошибок, состав по сложности (SPEC 3.4)
@@ -108,7 +111,7 @@ assert(dogs.waves[3][2].section == "pseudodog_weak" and dogs.waves[1][1].count =
 assert(E.composition(dogs) == "w1: dog_weak x4; w2: dog_normal x3; w3: dog_normal x2, pseudodog_weak", E.composition(dogs))
 assert(E.parse_wave("dog_weak") [1].count == 1)
 assert(select(2, E.parse_wave("dog_weak:0")) and select(2, E.parse_wave("nosuch:2")) == "no section nosuch")
-zch_spots = { auto_points = function(name) return { { x = 1, y = 0, z = 0, lvid = 5, gvid = 6, level = "l01_escape" } } end }
+zch_spots.auto_points = function(name) return { { x = 1, y = 0, z = 0, lvid = 5, gvid = 6, level = "l01_escape" } } end
 assert(E.ensure_entries(dogs) and #dogs.entries == 1 and dogs.entries[1].side)
 assert(E.ensure_entries(E.get("atp")), "atp has entries")
 local atp = E.get("atp")
@@ -228,6 +231,19 @@ assert(E.hideout_of("garbage").portal.level == "l02_garbage", "other zones keep 
 assert(#E.get("agr_nii").entries == 1 and E.get("agr_nii").entries[1] == P1 and E.get("agr_nii").back == P1)
 assert(#E.get("agr_hill").entries == 0, "auto entries untouched")
 gs.zch.points = nil; E.reset_cache()
+-- точки F8 из zch_spots.txt (новый забег, сейв пуст): последняя строка важнее, сейв — важнее файла
+local F1, F2 = { x = 5, y = 0, z = 0, level = "l03_agroprom" }, { x = 6, y = 0, z = 0, level = "l03_agroprom" }
+spot_lines = { { "agroprom_hideout", "portal", F1 }, { "agroprom_hideout", "portal", F2 },
+	{ "agroprom_hideout", "trader", F1 }, { "agr_nii", "entry", F1 }, { "agr_nii", "back", F2 },
+	{ "agr_hill", "box", F1 } }
+E.reset_cache()
+assert(E.hideout().portal.x == 6 and E.hideout().trader_point.x == 5, "hideout points from the file, last wins")
+local nii = E.get("agr_nii")
+assert(nii.entries[1].x == 5 and nii.entries[1].exact and nii.back.x == 6, "encounter points from the file, exact")
+assert(#E.get("agr_hill").entries == 0, "other kinds ignored")
+gs.zch.points = { hideout = { agroprom = { portal = P1 } } }
+assert(E.hideout().portal == P1 and E.hideout().trader_point.x == 5, "run save wins over the file")
+gs.zch.points = nil; spot_lines = {}; E.reset_cache()
 assert(E.undo_zone("garbage") and E.current_zone() == "garbage")
 -- откат сорвавшегося переезда: зона и хайдаут — как были
 assert(E.undo_zone("cordon") and E.current_zone() == "cordon" and gs.zch.hideout.workbench_done and E.get("atp"))
