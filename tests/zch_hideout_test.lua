@@ -163,4 +163,6 @@ zch_main.state().hideout = { trader_done = true }
 tick(); local bp = bench_calls[#bench_calls].p
 assert(math.abs(math.sqrt((bp.x - fire_pos.x)^2 + (bp.z - fire_pos.z)^2) - 3) < 0.01, "workbench 3 m from the center")
 zch_encounters.hideout = real_hideout
+-- zch_portal ищет якорь хайдаута (Свалка) через zch_hideout.find_id_by_name
+assert(zch_hideout.find_id_by_name("squad") == SQUAD and zch_hideout.find_id_by_name("nope") == nil, "find_id_by_name")
 print("ALL OK")

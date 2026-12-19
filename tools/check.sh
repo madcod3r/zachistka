@@ -15,6 +15,14 @@ if grep -nP '^(?!\s*--).*"[^"]*[А-Яа-яЁё][^"]*"' *.script; then
 	echo "FAIL: кириллица в строках скриптов (см. выше)"
 	fail=1
 fi
+# Вызов zch_x.f(...) из другого модуля — f должна быть объявлена в zch_x.script (2026-12-19: при чистке
+# удалили zch_hideout.find_id_by_name, тест портала его заглушал — вылет при переезде).
+while IFS=. read -r m f; do
+	if [[ -f "$m.script" ]] && ! grep -qE "^(function $f\b|$f\s*=)" "$m.script"; then
+		echo "FAIL: $m.$f вызывается, но не объявлена в $m.script"
+		fail=1
+	fi
+done < <(grep -ohE '\bzch_[a-z_]+\.[a-z_]+\(' *.script | sort -u | sed 's/($//')
 for t in ../../../tests/*_test.lua; do
 	lua5.1 "$t" >/dev/null || { echo "FAIL ${t#../../../}"; fail=1; }
 done

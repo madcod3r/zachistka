@@ -60,6 +60,19 @@ end
 
 ---------------------------------------------------------------- верстак
 
+-- id серверного объекта по имени: полный перебор (alife():object() по имени не ищет). Нужен
+-- zch_portal.hideout_center для [hideout] anchor; объекты all.spawn есть с начала игры, результат — в сейв.
+function find_id_by_name(name)
+	local sim = alife()
+	for id = 1, MAX_OBJECT_ID do
+		local se = sim:object(id)
+		if se and se:name() == name then
+			return id
+		end
+	end
+	return nil
+end
+
 -- Верстак — переносной из Hideout Furniture (zch_workbench): поставить у торговца, перенести из прошлой
 -- зоны или ничего, если игрок носит его с собой / уже поставил на этом уровне.
 local function place_workbench(h, c, gvid)
