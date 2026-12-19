@@ -1,5 +1,6 @@
 --[[
-	Зачистка (zch) — данные энкаунтеров зоны (configs\zch\encounters_escape.ltx), шаги 0.9 и 1.5.
+	Зачистка (zch) — данные энкаунтеров зоны (configs\zch\encounters_<уровень>.ltx), шаги 0.9 и 1.5.
+	Зоны забега по порядку — configs\zch\zones.ltx (этап 4); текущая — state().zone.
 
 	Энкаунтер (секция из списка [encounters]):
 	  smart, entries (точки высадки {x, y, z, yaw, lvid, gvid, level, angle, side}; angle — направление
@@ -18,7 +19,8 @@
 	not_cleared (по умолчанию) / active (идёт бой) / cleared (зачищен).
 ]]
 
-ENCOUNTERS_LTX = "zch\\encounters_escape.ltx"
+ENCOUNTERS_LTX = "zch\\encounters_escape.ltx"   -- файл первой зоны, если zones.ltx не прочитан
+ZONES_LTX = "zch\\zones.ltx"                    -- зоны забега по порядку (этап 4)
 
 STATUS_NOT_CLEARED = "not_cleared"
 STATUS_ACTIVE = "active"
@@ -45,8 +47,72 @@ local SIDES = { "n", "ne", "e", "se", "s", "sw", "w", "nw" }
 
 local cache = nil
 
+---------------------------------------------------------------- зоны (этап 4)
+
+-- Зоны по порядку: { {name, file} } из [zones] zones.ltx; без файла — одна зона из ENCOUNTERS_LTX.
+function zones()
+	local list = {}
+	local f = ini_file(ZONES_LTX)
+	local ok = f and f.section_exist and f.line_count and f.r_line_ex and f:section_exist("zones")
+	local n = ok and f:line_count("zones") or 0
+	for i = 0, n - 1 do
+		local _, name, file = f:r_line_ex("zones", i, "", "")
+		if name and name ~= "" and file and file ~= "" then
+			list[#list + 1] = { name = name, file = file }
+		end
+	end
+	if #list == 0 then
+		list[1] = { name = "cordon", file = ENCOUNTERS_LTX }
+	end
+	return list
+end
+
+local function zone_entry(name)
+	for i, z in ipairs(zones()) do
+		if z.name == name then
+			return z, i
+		end
+	end
+	return nil
+end
+
+-- Текущая зона забега: state().zone, по умолчанию первая.
+function current_zone()
+	local st = zch_main and zch_main.state and zch_main.state()
+	local name = st and st.zone
+	return (name and zone_entry(name)) and name or zones()[1].name
+end
+
+-- Следующая зона после текущей или nil.
+function next_zone()
+	local _, i = zone_entry(current_zone())
+	local z = i and zones()[i + 1]
+	return z and z.name or nil
+end
+
+-- Сменить текущую зону (переезд, шаг 4.3; отладка — zch zone). Хайдаут прошлой зоны уходит в архив:
+-- его ящики и станок переезжают (zch_stash), а новый хайдаут обустраивается заново (zch_hideout).
+function set_zone(name)
+	if not zone_entry(name) then
+		return nil, "unknown zone"
+	end
+	local st = zch_main.state()
+	local old = current_zone()
+	if old == name then
+		return true
+	end
+	st.past_hideouts = st.past_hideouts or {}
+	st.past_hideouts[old] = { hideout = st.hideout, portal = st.hideout_portal }
+	st.hideout, st.hideout_portal = nil, nil
+	st.zone = name
+	cache = nil
+	zch_main.log("zone: %s -> %s", old, name)
+	return true
+end
+
 local function ini()
-	return ini_file(ENCOUNTERS_LTX)
+	local z = zone_entry(current_zone())
+	return ini_file(z and z.file or ENCOUNTERS_LTX)
 end
 
 -- "x, y, z, yaw, lvid, gvid, level" -> точка или nil.

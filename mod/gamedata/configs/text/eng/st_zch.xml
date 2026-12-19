@@ -387,4 +387,28 @@
 	<string id="st_zch_lair_stash_hint">
 		<text>Dead stalker's backpack</text>
 	</string>
+	<string id="st_zch_enc_gar_barricades_descr">
+		<text>Bandits hold the barricades at the Garbage entrance: concrete blocks and wrecked cars, a shotgun behind every corner.</text>
+	</string>
+	<string id="st_zch_enc_gar_pipes_descr">
+		<text>A bandit crew hides behind the big pipes. Their sniper watches the road, the boss stays in the back.</text>
+	</string>
+	<string id="st_zch_enc_gar_stop_descr">
+		<text>Bandits turned the old bus stop into a checkpoint: open ground around it, a sniper and a seasoned boss.</text>
+	</string>
+	<string id="st_zch_enc_gar_flea_descr">
+		<text>The Flea market is the bandit base of the Garbage: hangars, sheds and a machine gunner. A tough fight in tight quarters.</text>
+	</string>
+	<string id="st_zch_enc_gar_newcamp_descr">
+		<text>Mercenaries set up camp in the north-east. Professionals with good rifles - they do not panic and do not run.</text>
+	</string>
+	<string id="st_zch_enc_gar_north_descr">
+		<text>The Northern checkpoint is held by a strong mercenary squad: veterans, a machine gun and a sniper on the high ground.</text>
+	</string>
+	<string id="st_zch_enc_gar_lair_dogs_descr">
+		<text>Blind dogs and pseudodogs made their den among the rusty wrecks of the Vehicle graveyard. They come in waves.</text>
+	</string>
+	<string id="st_zch_enc_gar_lair_boars_descr">
+		<text>Boars and fleshes graze in the Wolf's corner. The last wave brings the biggest boars of the Garbage.</text>
+	</string>
 </string_table>

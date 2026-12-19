@@ -387,4 +387,28 @@
 	<string id="st_zch_lair_stash_hint">
 		<text>Рюкзак погибшего сталкера</text>
 	</string>
+	<string id="st_zch_enc_gar_barricades_descr">
+		<text>Бандиты держат баррикады на входе на Свалку: бетонные блоки и ржавые машины, за каждым углом обрез.</text>
+	</string>
+	<string id="st_zch_enc_gar_pipes_descr">
+		<text>Банда засела за большими трубами. Снайпер следит за дорогой, главарь держится сзади.</text>
+	</string>
+	<string id="st_zch_enc_gar_stop_descr">
+		<text>Бандиты превратили старую остановку в блокпост: вокруг открытое место, снайпер и опытный главарь.</text>
+	</string>
+	<string id="st_zch_enc_gar_flea_descr">
+		<text>Барахолка — база бандитов на Свалке: ангары, сараи и пулемётчик. Тяжёлый бой в тесноте.</text>
+	</string>
+	<string id="st_zch_enc_gar_newcamp_descr">
+		<text>На северо-востоке встали лагерем наёмники. Профессионалы с хорошими автоматами: не паникуют и не бегут.</text>
+	</string>
+	<string id="st_zch_enc_gar_north_descr">
+		<text>Северный блокпост держит сильный отряд наёмников: ветераны, пулемёт и снайпер на высоте.</text>
+	</string>
+	<string id="st_zch_enc_gar_lair_dogs_descr">
+		<text>Слепые собаки и псевдособаки устроили логово среди ржавых машин Кладбища техники. Идут волнами.</text>
+	</string>
+	<string id="st_zch_enc_gar_lair_boars_descr">
+		<text>В Волчьем куте пасутся кабаны и плоти. Последняя волна — самые крупные кабаны Свалки.</text>
+	</string>
 </string_table>

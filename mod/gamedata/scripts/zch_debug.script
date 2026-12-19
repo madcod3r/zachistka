@@ -34,6 +34,7 @@
 	  zch spot list [группа] | undo — показать точки / убрать последнюю
 	  zch spot auto       — подобрать точки высадки энкаунтеров текущего уровня (docs/escape_smarts.md)
 	  zch spot go ключ    — перейти в записанную точку (например atp.entry.1)
+	  zch zone [имя]      — зоны забега (configs\zch\zones.ltx) и текущая / сделать текущей (без переезда, отладка этапа 4)
 	  zch enc             — энкаунтеры зоны: сложность, фракция, состав, статус; ошибки конфига (подробно в логе)
 	  zch enc группа [статус] — один энкаунтер подробно / сменить статус (not_cleared active cleared)
 	  zch loot группа     — снаряжение следующего боя энкаунтера по ролям (подробно в логе)
@@ -89,6 +90,27 @@ local function smart_title(name)
 	local id = "st_" .. name .. "_name"
 	local text = game.translate_string(id)
 	return (text and text ~= id) and text or "-"
+end
+
+-- Зоны забега и текущая; с именем — сделать её текущей (только данные: хайдаут прошлой зоны в архив,
+-- ящики и станок не переезжают — это шаг 4.3). Затем, например, zch tp_smart <смарт хайдаута>.
+function subcommands.zone(args)
+	if args[1] then
+		local ok, err = zch_encounters.set_zone(args[1])
+		if not ok then
+			return "zch zone := " .. tostring(err)
+		end
+		if zch_map and zch_map.refresh then
+			zch_map.refresh()
+		end
+	end
+	local names = {}
+	for _, z in ipairs(zch_encounters.zones()) do
+		names[#names + 1] = z.name
+	end
+	return string.format("zch zone := %s (T%d), next %s; zones: %s; hideout smart %s",
+		zch_encounters.current_zone(), zch_encounters.zone_tier(), tostring(zch_encounters.next_zone()),
+		table.concat(names, " > "), tostring(zch_encounters.hideout().smart))
 end
 
 -- Смарты текущего уровня по расстоянию от игрока; фильтр — по техническому имени.

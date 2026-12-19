@@ -46,6 +46,7 @@ function ini_file(path) return fake[path] or ini_file_real(path) end
 
 -- секции предметов, которые есть в сборке (проверено по конфигам GAMMA, шаг 1.5)
 local ITEMS = { dog_weak = true, dog_normal = true, pseudodog_weak = true, flesh_weak = true,
+	dog_strong = true, flesh_strong = true, pseudodog_normal = true,   -- Свалка (этап 4)
 	flesh_normal = true, boar_normal = true, boar_strong = true }
 for _, s in ipairs({ "wpn_pm", "wpn_pb", "wpn_aps", "wpn_bm16", "wpn_toz34_obrez", "wpn_mp5", "wpn_ak74u",
 	"wpn_bizon", "wpn_kiparis", "wpn_mp133", "wpn_mosin", "wpn_sks", "wpn_akm", "wpn_ak74", "wpn_rpk74",
@@ -61,7 +62,9 @@ function RegisterScriptCallback() end
 function time_global() return 0 end
 local smarts = {}
 for _, n in ipairs({ "esc_smart_terrain_7_11", "esc_smart_terrain_5_9", "esc_smart_terrain_6_8",
-	"esc_smart_terrain_6_6", "esc_smart_terrain_3_16", "esc_smart_terrain_5_2", "esc_smart_terrain_5_7", "esc_smart_terrain_8_10", "esc_smart_terrain_3_7" }) do
+	"esc_smart_terrain_6_6", "esc_smart_terrain_3_16", "esc_smart_terrain_5_2", "esc_smart_terrain_5_7", "esc_smart_terrain_8_10", "esc_smart_terrain_3_7",
+	"gar_smart_terrain_1_5", "gar_smart_terrain_2_4", "gar_smart_terrain_4_5", "gar_smart_terrain_6_3", "gar_smart_terrain_7_4",
+	"gar_smart_terrain_5_2", "gar_smart_terrain_3_7", "gar_smart_terrain_8_5" }) do
 	smarts[n] = { id = 1, position = vector():set(0, 0, 0) }
 end
 SIMBOARD = { smarts_by_names = smarts }
@@ -130,6 +133,8 @@ fake.broken = ini_from({
 	noentry = { { "smart", "esc_smart_terrain_7_11" }, { "faction", "army" }, { "npc_1", "assault, novice, -, -" } },
 	nonpc = { { "smart", "esc_smart_terrain_7_11" }, { "faction", "army" }, { "entry_1", P }, { "npc_1", "boss, novice, -, -" } },
 })
+local REAL_ZONES = E.ZONES_LTX
+E.ZONES_LTX = "none"; fake.none = ini_from({})   -- без zones.ltx — одна зона из ENCOUNTERS_LTX
 E.ENCOUNTERS_LTX = "broken"; E.reset_cache()
 local good = E.get("good")
 assert(#E.list() == 1 and good and good.difficulty == 3 and good.radius == 50 and good.back == nil)
@@ -159,4 +164,27 @@ assert(E.roll("good") == 1)
 assert(E.set_status("good", "cleared") and E.roll("good") == 1, "cleared -> cleared keeps the roll")
 assert(E.set_status("good", "not_cleared") and E.set_status("good", "cleared") and E.roll("good") == 2)
 assert(E.roll("never_seen") == 0)
+
+-- 5. зоны забега (этап 4): порядок из zones.ltx, текущая в сейве, Свалка — T2, хайдаут у Депо
+E.ZONES_LTX = REAL_ZONES; E.ENCOUNTERS_LTX = "zch\\encounters_escape.ltx"; E.reset_cache()
+local zs = E.zones()
+assert(#zs == 2 and zs[1].name == "cordon" and zs[2].name == "garbage", "zones in order")
+assert(E.current_zone() == "cordon" and E.next_zone() == "garbage" and E.zone_tier() == 1)
+assert(E.get("atp") and not E.get("gar_flea"), "cordon data first")
+gs.zch.hideout = { boxes_done = true }; gs.zch.hideout_portal = { x = 1 }
+local ok2, err2 = E.set_zone("pripyat"); assert(not ok2 and err2 == "unknown zone")
+assert(E.set_zone("garbage") and gs.zch.zone == "garbage" and log_has("zone: cordon -> garbage"))
+assert(gs.zch.hideout == nil and gs.zch.hideout_portal == nil, "new zone - new hideout")
+assert(gs.zch.past_hideouts.cordon.hideout.boxes_done, "cordon hideout archived")
+assert(E.zone_name() == "garbage" and E.zone_tier() == 2 and E.next_zone() == nil)
+assert(E.hideout().smart == "gar_smart_terrain_3_5" and E.hideout().trader == "zch_hideout_trader_gar")
+local squads, lairs = 0, 0
+for _, enc in ipairs(E.list()) do
+	assert(enc.group:find("^gar_"), "garbage groups are prefixed: " .. enc.group)
+	if E.is_lair(enc) then lairs = lairs + 1 else squads = squads + 1; assert(enc.faction == "bandit" or enc.faction == "killer") end
+end
+assert(squads == 6 and lairs == 2, "6 squads + 2 lairs, got " .. squads .. "+" .. lairs)
+for _, e in ipairs(E.errors()) do assert(not e:find("gar_"), e) end
+assert(not E.get("atp"), "cordon encounters are not in the garbage zone")
+assert(E.set_zone("garbage"), "same zone - nothing to do")
 print("ALL OK")

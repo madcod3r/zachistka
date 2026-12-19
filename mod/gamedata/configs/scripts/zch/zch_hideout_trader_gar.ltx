@@ -1,0 +1,21 @@
+; Zachistka: the hideout trader's job at the Garbage Depot (gar_smart_terrain_3_5, see
+; scripts\garbage\smart\mod_gar_smart_terrain_3_5_zch.ltx). Stands at the Butcher's table in the hangar
+; (the Butcher himself is removed by zch_silence), day and night. Trade and rules - as the Cordon one
+; (zch\zch_hideout_trader.ltx): the mode's own trade config, never fights, can't be killed.
+[logic@zch_hideout_trader_gar]
+suitable = {=target_squad_name(zch_hideout_trader_gar_squad)} true
+prior = 200
+active = animpoint@zch_hideout_trader_gar
+level_spot = trader
+trade = items\trade\trade_zch_hideout.ltx
+
+[animpoint@zch_hideout_trader_gar]
+cover_name = gar_smart_cover_mlr_trader_angar
+reach_movement = walk_noweap
+avail_animations = animpoint_stay_table
+combat_ignore_cond = true
+combat_ignore_keep_when_attacked = true
+invulnerable = true
+gather_items_enabled = false
+help_wounded_enabled = false
+corpse_detection_enabled = false

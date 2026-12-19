@@ -1,0 +1,141 @@
+; Zachistka (zch): Garbage encounters (stage 4, step 4.1; author decisions 2026-12-19): hideout at the Depot,
+; 6 squads (bandits, the two strongest - mercenaries) + 2 mutant lairs. Keys - see encounters_escape.ltx.
+; Landing points: auto at the first portal (zch_spots); fix bad ones later with "zch spot auto".
+; Group names start with gar_: encounter statuses of all zones share one table in the save.
+
+[zone]
+name = garbage
+tier = 2
+
+[hideout]
+smart  = gar_smart_terrain_3_5      ; Depot (stalker hangar)
+center = -99.27, 0.71, -1.86        ; hideout center = the campfire nearest to the Butcher's table (trader job)
+trader = zch_hideout_trader_gar     ; story_id of the Garbage trader (mod_system_zch.ltx)
+trader_squad = zch_hideout_trader_gar_squad
+; portal not set: picked under the open sky 10-25 m from the campfire (zch_portal).
+boxes     = 3
+workbench = esc_awr_tiski_01        ; the Cordon workbench moves with the player (step 4.3)
+workbench_mechanic = esc_smart_terrain_5_7_loner_mechanic_stalker
+workbench_table     = zch_workbench_table
+workbench_table_top = 0.94
+
+[encounters]
+gar_barricades
+gar_pipes
+gar_stop
+gar_flea
+gar_newcamp
+gar_north
+gar_lair_dogs
+gar_lair_boars
+
+[gar_barricades]
+smart      = gar_smart_terrain_1_5          ; Barricades
+difficulty = 2
+radius     = 60
+faction    = bandit
+descr      = st_zch_enc_gar_barricades_descr
+entries    = auto
+npc_1      = assault, experienced
+npc_2      = assault, trainee
+npc_3      = assault, trainee
+npc_4      = shotgun, trainee
+npc_5      = shotgun, novice
+
+[gar_pipes]
+smart      = gar_smart_terrain_2_4          ; Shelter behind the pipes
+difficulty = 2
+radius     = 60
+faction    = bandit
+descr      = st_zch_enc_gar_pipes_descr
+entries    = auto
+npc_1      = sniper, experienced
+npc_2      = assault, experienced
+npc_3      = assault, trainee
+npc_4      = assault, trainee
+npc_5      = commander, experienced
+
+[gar_stop]
+smart      = gar_smart_terrain_4_5          ; Bus stop
+difficulty = 3
+radius     = 60
+faction    = bandit
+descr      = st_zch_enc_gar_stop_descr
+entries    = auto
+npc_1      = assault, experienced
+npc_2      = assault, experienced
+npc_3      = assault, trainee
+npc_4      = shotgun, experienced
+npc_5      = sniper, experienced
+npc_6      = commander, professional
+
+[gar_flea]
+smart      = gar_smart_terrain_6_3          ; Flea market (bandit base)
+difficulty = 4
+radius     = 80
+faction    = bandit
+descr      = st_zch_enc_gar_flea_descr
+entries    = auto
+npc_1      = assault, professional
+npc_2      = assault, experienced
+npc_3      = assault, experienced
+npc_4      = assault, experienced
+npc_5      = assault, trainee
+npc_6      = shotgun, experienced
+npc_7      = mg, experienced
+npc_8      = commander, veteran
+
+[gar_newcamp]
+smart      = gar_smart_terrain_7_4          ; New camp
+difficulty = 4
+radius     = 70
+faction    = killer
+descr      = st_zch_enc_gar_newcamp_descr
+entries    = auto
+npc_1      = assault, professional
+npc_2      = assault, professional
+npc_3      = assault, experienced
+npc_4      = assault, experienced
+npc_5      = sniper, professional
+npc_6      = shotgun, experienced
+npc_7      = commander, veteran
+
+[gar_north]
+smart      = gar_smart_terrain_5_2          ; Northern checkpoint
+difficulty = 5
+radius     = 80
+faction    = killer
+descr      = st_zch_enc_gar_north_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, professional
+npc_3      = assault, professional
+npc_4      = assault, professional
+npc_5      = assault, experienced
+npc_6      = assault, experienced
+npc_7      = mg, professional
+npc_8      = sniper, veteran
+npc_9      = shotgun, professional
+npc_10     = commander, expert
+
+[gar_lair_dogs]
+smart      = gar_smart_terrain_3_7          ; Vehicle graveyard
+difficulty = 3
+radius     = 70
+type       = monsters
+descr      = st_zch_enc_gar_lair_dogs_descr
+entries    = auto
+wave_1     = dog_normal:4
+wave_2     = dog_normal:3, pseudodog_weak:1
+wave_3     = dog_strong:2, pseudodog_normal:2
+
+[gar_lair_boars]
+smart      = gar_smart_terrain_8_5          ; Wolf's corner
+difficulty = 4
+radius     = 70
+type       = monsters
+descr      = st_zch_enc_gar_lair_boars_descr
+entries    = auto
+wave_1     = flesh_normal:3, boar_normal:2
+wave_2     = flesh_strong:2, boar_normal:3
+wave_3     = boar_strong:3, flesh_strong:1

@@ -241,15 +241,19 @@ end
 -- 2026-12-18: убит выстрелом в голову). У grok_bo есть свой список бессмертных секций — вносим туда
 -- секцию торговца; плюс обнуляем силу удара и отменяем его для всех остальных источников урона.
 TRADER_SECTION = "zch_hideout_trader"   -- секция NPC (mod_system_zch.ltx)
+-- Торговцы хайдаутов всех зон (этап 4: у Свалки свой, со своим story_id и работой в Депо).
+TRADER_SECTIONS = { zch_hideout_trader = true, zch_hideout_trader_gar = true }
 
 local function register_invincible()
 	if grok_bo and grok_bo.invincible_npcs_sections then
-		grok_bo.invincible_npcs_sections[TRADER_SECTION] = true
+		for section in pairs(TRADER_SECTIONS) do
+			grok_bo.invincible_npcs_sections[section] = true
+		end
 	end
 end
 
 local function npc_on_before_hit(npc, shit, bone_id, flags)
-	if npc:section() ~= TRADER_SECTION then
+	if not TRADER_SECTIONS[npc:section()] then
 		return
 	end
 	shit.power = 0
