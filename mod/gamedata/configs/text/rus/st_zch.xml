@@ -477,6 +477,27 @@
 	<string id="st_zch_zone_darkvalley">
 		<text>Тёмная долина</text>
 	</string>
+	<string id="st_zch_enc_bar_south_descr">
+		<text>Южная застава «Долга» у въезда в Бар: бетонные блоки, пулемётчик и опытный командир.</text>
+	</string>
+	<string id="st_zch_enc_bar_west_descr">
+		<text>Западную заставу держат долговцы со снайпером. Подход открытый, укрыться почти негде.</text>
+	</string>
+	<string id="st_zch_enc_bar_barracks_descr">
+		<text>Казармы «Долга»: профессионалы с пулемётом и снайпером, ветеран-командир. Бой в тесных проходах между зданиями.</text>
+	</string>
+	<string id="st_zch_enc_bar_base_descr">
+		<text>База «Долга» — штаб генерала: ветераны, снайпер и пулемёт. Главный бой зоны.</text>
+	</string>
+	<string id="st_zch_enc_bar_lair_snorks_descr">
+		<text>Во рву за заставой засели снорки. На последней волне приходит бюрер — выбивает оружие из рук.</text>
+	</string>
+	<string id="st_zch_enc_bar_lair_bloodsuckers_descr">
+		<text>В логове мутантов охотятся тёмные кровососы — сильнее болотных. Последняя волна — двое матёрых.</text>
+	</string>
+	<string id="st_zch_zone_bar">
+		<text>Бар</text>
+	</string>
 	<string id="st_zch_relocate_title">
 		<text>Зачистка: переезд</text>
 	</string>

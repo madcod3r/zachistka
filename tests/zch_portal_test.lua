@@ -169,6 +169,13 @@ local c1 = zch_portal.hideout_center(ha, nil)
 assert(c1 and c1.x == 3 and c1.z == 4 and zch_main.state().anchors.cover_x.y == 1, "anchor position")
 assert(zch_portal.hideout_center(ha, nil).x == 3 and searched == 1, "anchor cached in the save")
 assert(zch_portal.hideout_center({ anchor = "nope" }, nil) == nil, "missing anchor - nil")
+-- якорь — патрульный путь (Бар: место Барыги за стойкой, barman_hole_walk), если объекта с таким именем нет:
+-- первая точка пути; путь есть только на своём уровне, поэтому тоже в сейв
+level.patrol_path_exists = function(name) return name == "path_x" end
+patrol = function(name) return { point = function(_, i) assert(i == 0); return vector():set(7, 2, 8) end } end
+local cp = zch_portal.hideout_center({ anchor = "path_x" }, nil)
+assert(cp and cp.x == 7 and cp.z == 8 and zch_main.state().anchors.path_x.y == 2, "anchor as a patrol path")
+level.patrol_path_exists, patrol = nil, nil
 alife, zch_hideout = real_alife, nil
 snap_to = vector():set(-5, 0, 0.5)
 hp, herr = zch_portal.hideout_point(); assert(hp == nil and herr:find("open%-sky place"), herr)

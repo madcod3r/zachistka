@@ -477,6 +477,27 @@
 	<string id="st_zch_zone_darkvalley">
 		<text>Dark Valley</text>
 	</string>
+	<string id="st_zch_enc_bar_south_descr">
+		<text>Duty's southern outpost at the Bar entrance: concrete blocks, a machine gunner and a seasoned commander.</text>
+	</string>
+	<string id="st_zch_enc_bar_west_descr">
+		<text>Duty holds the western outpost with a sniper. The approach is open, there is hardly any cover.</text>
+	</string>
+	<string id="st_zch_enc_bar_barracks_descr">
+		<text>Duty barracks: professionals with a machine gun and a sniper, a veteran commander. A fight in the narrow passages between the buildings.</text>
+	</string>
+	<string id="st_zch_enc_bar_base_descr">
+		<text>The Duty base - the general's headquarters: veterans, a sniper and a machine gun. The main fight of the zone.</text>
+	</string>
+	<string id="st_zch_enc_bar_lair_snorks_descr">
+		<text>Snorks hide in the ditch behind the outpost. The last wave brings a burer - he tears the gun out of your hands.</text>
+	</string>
+	<string id="st_zch_enc_bar_lair_bloodsuckers_descr">
+		<text>Dark bloodsuckers hunt in the mutant lair - stronger than the swamp ones. The last wave brings two old ones.</text>
+	</string>
+	<string id="st_zch_zone_bar">
+		<text>Bar</text>
+	</string>
 	<string id="st_zch_relocate_title">
 		<text>Zachistka: relocation</text>
 	</string>

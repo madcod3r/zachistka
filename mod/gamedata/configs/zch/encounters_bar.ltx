@@ -1,0 +1,114 @@
+; Zachistka (zch): Bar encounters (stage 5, zone 5; author decisions 2026-12-19): a small zone - the level
+; has only 7 smarts. Hideout in the "100 Rads" bar, 4 Duty squads (outposts 3 stars, barracks 4, the Duty
+; base 5 - the final fight) + 2 mutant lairs (snorks and a burer in the Ditch, dark bloodsuckers in the
+; mutant lair). Keys - see encounters_escape.ltx. Zone tier 3: commanders and MGs carry T4 guns.
+; Landing points: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
+; Group names start with bar_: encounter statuses of all zones share one table in the save.
+
+[zone]
+name = bar
+tier = 3
+
+[hideout]
+smart  = bar_visitors               ; Bar "100 Rads"
+; hideout center = the Barman's place behind the counter: the first point of his patrol path (an anchor
+; that is not an all.spawn object is looked up as a patrol path). Start spot, workbench and trader are around
+; it, the portal - under the open sky 10-25 m away (the bar is indoors: if none, set it from the F8 menu).
+anchor = barman_hole_walk
+trader = zch_hideout_trader_bar     ; story_id of the Bar trader (mod_system_zch.ltx)
+trader_squad = zch_hideout_trader_bar_squad
+workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
+trader_point = auto                ; the trader stands here (zch_hideout keeps him); auto - 2.5 m from the center
+; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
+
+[encounters]
+bar_south
+bar_west
+bar_barracks
+bar_base
+bar_lair_snorks
+bar_lair_bloodsuckers
+
+[bar_south]
+smart      = bar_zastava                    ; Southern outpost
+difficulty = 3
+radius     = 60
+faction    = dolg
+descr      = st_zch_enc_bar_south_descr
+entries    = auto
+npc_1      = assault, experienced
+npc_2      = assault, experienced
+npc_3      = assault, trainee
+npc_4      = shotgun, experienced
+npc_5      = mg, experienced
+npc_6      = commander, professional
+
+[bar_west]
+smart      = bar_zastava_2                  ; Western outpost
+difficulty = 3
+radius     = 60
+faction    = dolg
+descr      = st_zch_enc_bar_west_descr
+entries    = auto
+npc_1      = assault, experienced
+npc_2      = assault, experienced
+npc_3      = assault, experienced
+npc_4      = sniper, experienced
+npc_5      = shotgun, trainee
+npc_6      = commander, professional
+
+[bar_barracks]
+smart      = bar_dolg_bunker                ; Barracks
+difficulty = 4
+radius     = 60
+faction    = dolg
+descr      = st_zch_enc_bar_barracks_descr
+entries    = auto
+npc_1      = assault, professional
+npc_2      = assault, professional
+npc_3      = assault, experienced
+npc_4      = assault, experienced
+npc_5      = shotgun, professional
+npc_6      = sniper, professional
+npc_7      = mg, experienced
+npc_8      = commander, veteran
+
+[bar_base]
+smart      = bar_dolg_general               ; Duty base
+difficulty = 5
+radius     = 80
+faction    = dolg
+descr      = st_zch_enc_bar_base_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, professional
+npc_4      = assault, professional
+npc_5      = assault, professional
+npc_6      = assault, experienced
+npc_7      = shotgun, professional
+npc_8      = mg, professional
+npc_9      = sniper, veteran
+npc_10     = commander, expert
+
+[bar_lair_snorks]
+smart      = bar_zastava_dogs_lair          ; The Ditch
+difficulty = 3
+radius     = 70
+type       = monsters
+descr      = st_zch_enc_bar_lair_snorks_descr
+entries    = auto
+wave_1     = snork_normal:4
+wave_2     = snork_normal:2, snork_strong:2
+wave_3     = snork_strong:2, burer_normal:1
+
+[bar_lair_bloodsuckers]
+smart      = bar_zastava_dogs_lair_2        ; Mutant lair
+difficulty = 4
+radius     = 70
+type       = monsters
+descr      = st_zch_enc_bar_lair_bloodsuckers_descr
+entries    = auto
+wave_1     = bloodsucker_black_weak:2
+wave_2     = bloodsucker_black_normal:2
+wave_3     = bloodsucker_black_normal:1, bloodsucker_black_strong:2

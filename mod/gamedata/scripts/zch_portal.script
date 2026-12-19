@@ -156,11 +156,16 @@ local function anchor_position(name)
 	if not a then
 		local id = zch_hideout.find_id_by_name(name)
 		local se = id and alife():object(id)
-		if not se then
+		local p = se and se.position
+		-- не объект — патрульный путь уровня (Бар: Барыга стоит на пути barman_hole_walk), его первая точка
+		if not p and level.patrol_path_exists and level.patrol_path_exists(name) then
+			p = patrol(name):point(0)
+		end
+		if not p then
 			zch_main.log("! hideout anchor not found: %s", name)
 			return nil
 		end
-		a = { x = se.position.x, y = se.position.y, z = se.position.z }
+		a = { x = p.x, y = p.y, z = p.z }
 		st.anchors[name] = a
 		zch_main.log("hideout anchor %s at %.2f, %.2f, %.2f", name, a.x, a.y, a.z)
 	end
