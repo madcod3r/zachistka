@@ -13,6 +13,8 @@
 ;   - T4 (2026-12-19, before the Bar): top ARs, bolt-action and fast snipers, heavy armor and science
 ;     suits up to ~140k; exoskeletons (exo, light_*, nosorog), the exo helmet and the gauss - T5 only.
 ;   - a few pistols are repeated in the next tier by hand: T3 and T4 had 2 and 1 of their own.
+;   - T5 (2026-12-19, before the Military Warehouses): exoskeletons (exo, light_*, nosorog), the exo helmet,
+;     the gauss and everything above the T4 caps; the pools are small, so the top T4 guns are added by hand.
 ;
 ; Keys of a tier:
 ;   pistol smg shotgun rifle mg sniper - weapons by class (the enemy role picks the class, step 2.2)
@@ -94,6 +96,27 @@ rifle            = wpn_l85_m2, wpn_aug_merc, wpn_ak5c_bas, wpn_scar_siber, wpn_f
 shotgun          = wpn_saiga12s_m2, wpn_benelli_m1014, wpn_ksg23, wpn_toz34_mark4_23
 smg              = wpn_sr2_m1
 sniper           = wpn_m98b, wpn_dvl10, wpn_vssk, wpn_dvl10_m1
+
+[tier_5]
+helmet           = helm_exo
+mg               = wpn_pkp_siber, wpn_rpk74_16   ; by hand: no MG above T4 in GAMMA's NPC loadouts
+outfit_any       = exo_wood_outfit, light_voen_outfit, exo_dolg_outfit, exo_merc_urban_outfit, exo_merc_grass_outfit, light_isg_outfit, light_freedom_outfit, exo_dolg_urban_outfit, light_monolit_outfit, light_merc_outfit, exo_merc_wood_outfit, freedom_exo_vineleaf_outfit, light_dolg_outfit, exolight_outfit, exo_dolg_wood_outfit, exo_dolg_red_outfit, light_loner_outfit, exo_outfit, freedom_nosorog_outfit, stalker_proto_exo_outfit
+outfit_army      = military_exolight_outfit, military_exo_outfit, military_proto_exo_outfit, army_nosorog_outfit
+outfit_bandit    = bandit_exolight_outfit, bandit_exo_outfit
+outfit_csky      = cs_exolight_outfit, cs_exo_outfit, cs_stalker_proto_exo_outfit
+outfit_dolg      = dolg_exolight_outfit, dolg_proto_exo_outfit, dolg_exo_outfit, dolg_heavy_proto_exo_outfit, dolg_nosorog_outfit
+outfit_ecolog    = ecolog_outfit_green, ecolog_outfit_orange, ecolog_exo_outfit, ecolog_proto_exo_outfit
+outfit_freedom   = svoboda_exolight_outfit, svoboda_exo_outfit, svoboda_light_proto_exo_outfit
+outfit_greh      = greh_exo_outfit
+outfit_isg       = isg_exolight_outfit, isg_exo_outfit, isg_nosorog_outfit, isg_proto_exo_outfit
+outfit_killer    = merc_exolight_outfit, merc_exo_outfit, merc_ace_outfit, merc_nosorog_outfit
+outfit_monolith  = monolith_exolight_outfit, monolith_exo_outfit, monolith_nosorog_outfit, monolith_proto_exo_outfit
+outfit_renegade  = renegade_exo_outfit
+pistol           = wpn_eft_rsh12, wpn_usp_tac_45, wpn_desert_eagle   ; by hand: + top T4
+rifle            = wpn_m4_ru556, wpn_amb17, wpn_howa20, wpn_m4_tac, wpn_ak74_pmc, wpn_akm_alfa, wpn_brn180, wpn_grot_tan, wpn_scar_siber   ; by hand: + top T4
+shotgun          = wpn_raptr, wpn_ksg23, wpn_benelli_m1014   ; by hand: + top T4
+smg              = wpn_kriss_vector, wpn_sr2_m1   ; by hand: + top T4
+sniper           = wpn_gauss, wpn_svds_pmc, wpn_m98b, wpn_dvl10_m1, wpn_vssk   ; by hand: + top T4
 
 ; ---- Gear by enemy role (step 2.2) ---------------------------------------------------------------
 ; [role_<role>]  classes    - weapon classes by preference: the first one that has items in the tier wins

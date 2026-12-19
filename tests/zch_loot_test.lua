@@ -121,14 +121,14 @@ local edited = { npcs[1], { role = "commander", rank = "novice", weapon = "wpn_x
 local p2 = L.plan(enc, edited)
 assert(L.describe(p2[1]) == L.describe(plan[1]) and L.describe(p2[5]) == L.describe(plan[5]))
 
--- 5. командир — ствол следующего тира (T2 -> T3); тира выше нет — тир зоны (T4 -> T5 нет -> T4)
+-- 5. командир — ствол следующего тира (T2 -> T3); тира выше нет — тир зоны (T5 -> T6 нет -> T5)
 zone_tier = 2
 local p3 = L.plan(enc, { { role = "commander", rank = "veteran" }, { role = "assault", rank = "novice" } })
 assert(in_list(p3[1].weapon, T.weapons(3, "rifle")) and p3[1].tier == 3, "T2 commander -> T3 gun")
 assert(in_list(p3[2].weapon, T.weapons(2, "rifle")), "T2 assault -> rifle")
-zone_tier = 4
+zone_tier = 5
 local p3b = L.plan(enc, { { role = "commander", rank = "veteran" } })
-assert(in_list(p3b[1].weapon, T.weapons(4, "rifle")) and p3b[1].tier == 4, "no T5 yet -> zone tier")
+assert(in_list(p3b[1].weapon, T.weapons(5, "rifle")) and p3b[1].tier == 5, "no T6 -> zone tier")
 zone_tier = 1
 
 -- 6. нет правил роли / неизвестный класс — запись в лог, без ошибки Lua

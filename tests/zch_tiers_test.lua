@@ -50,10 +50,10 @@ local function load()
 	return env
 end
 
--- 1. Реальный конфиг: T1-T4, без ошибок, советские винтовки только с T2, западные и 9x39 — с T3.
+-- 1. Реальный конфиг: T1-T5, без ошибок, советские винтовки только с T2, западные и 9x39 — с T3.
 local tiers = load()
 local order = tiers.tiers()
-assert(#order == 4 and order[1] == 1 and order[4] == 4, "tiers 1-4 in config")
+assert(#order == 5 and order[1] == 1 and order[5] == 5, "tiers 1-5 in config")
 assert(#tiers.errors() == 0, "real config has no errors: " .. table.concat(tiers.errors(), "; "))
 assert(#tiers.weapons(1, "pistol") >= 5 and tiers.weapons(1, "pistol")[1] == "wpn_pm")
 assert(#tiers.weapons(1, "rifle") == 0, "no assault rifles in T1")
@@ -70,7 +70,13 @@ for n = 1, 4 do
 	for _, o in ipairs(tiers.outfits(n, "dolg")) do assert(not o:find("exo") and not o:find("nosorog"), "no exo before T5: " .. o) end
 	for _, w in ipairs(tiers.weapons(n, "sniper")) do assert(w ~= "wpn_gauss", "gauss is T5 only") end
 end
-assert(#tiers.weapons(5, "rifle") == 0 and #tiers.helmets(5) == 0, "missing tier -> empty")
+local t5 = {}
+for _, o in ipairs(tiers.outfits(5, "nobody")) do t5[o] = true end
+assert(t5.exo_outfit and tiers.helmets(5)[1] == "helm_exo", "T5: exoskeletons")
+local gauss = false
+for _, w in ipairs(tiers.weapons(5, "sniper")) do gauss = gauss or w == "wpn_gauss" end
+assert(gauss and #tiers.weapons(5, "mg") >= 1 and #tiers.weapons(5, "rifle") >= 5, "T5: gauss, MGs, rifles")
+assert(#tiers.weapons(6, "rifle") == 0 and #tiers.helmets(6) == 0, "missing tier -> empty")
 -- броня: своя фракция + общая
 local bandit = tiers.outfits(1, "bandit")
 local has_own, has_any = false, false
@@ -81,7 +87,7 @@ end
 assert(has_own and has_any, "bandit gets own and common outfits")
 assert(#tiers.outfits(1, "monolith") == #tiers.outfits(1, "nobody"), "faction without own list -> common only")
 assert(tiers.summary(1):match("^T1: .*pistol %d+.*; outfits .*any %d+.*; helmets %d+$"))
-assert(tiers.summary(5) == "T5: none")
+assert(tiers.summary(6) == "T6: none")
 
 -- 2. Ошибки: нет секции, повтор, неизвестный ключ и фракция — пропуск с записью в лог.
 missing = { wpn_ghost = true }
