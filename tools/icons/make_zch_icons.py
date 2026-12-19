@@ -2,8 +2,10 @@
 
 sewing_kit_b: GAMMA's icon says ">85" (repair threshold), the mode lowers it to 40% (mod_system_zch.ltx),
 so the icon gets ">40".
-Map spots of encounters: 48x48 cells, the spot with difficulty stars under it. Squads - diamond: red "!" (not
-cleared), orange target (active), green check (cleared). Mutant lairs - circle: red / orange paw, green check.
+Map spots of encounters: 48x48 cells, the spot with difficulty stars under it (author's pick 2026-12-19, drafts in
+tools/icons/drafts): squads - rounded square with a pistol (variant H), mutant lairs - hexagon with a paw (variant E).
+Colour - state: red not cleared, orange active (+ white dashed ring), green cleared (+ check badge in the corner; the
+type symbol stays visible).
 Rows from y=64: squad states, then lair states; x = (stars-1)*48. The script also writes the texture ids
 (configs/ui/textures_descr/ui_zch.xml) and the spot types (configs/ui/map_spots_zch.xml):
 zch_enc_[lair_][active_|cleared_]<stars>_location.
@@ -40,7 +42,7 @@ WHITE = (245, 245, 245, 255)
 GLOW = (255, 255, 255, 255)
 # Encounter spot states (zch_encounters status): not cleared / active (landed, not cleared) / cleared.
 STATES = ("not_cleared", "active", "cleared")
-STATE_FILL = {"not_cleared": (225, 45, 35, 255), "active": (255, 150, 20, 255), "cleared": (70, 215, 70, 255)}
+STATE_FILL = {"not_cleared": (225, 45, 35, 255), "active": (255, 150, 20, 255), "cleared": (70, 200, 70, 255)}
 ICON = 40                         # drawing grid of one diamond, px before supersampling
 
 
@@ -48,37 +50,61 @@ def S(v):
     return int(round(v * SS))
 
 
-def state_mark(d, state, kind):
-    """Symbol inside the spot: squad ! / target / check, lair paw / paw / check."""
-    if state == "cleared":
-        pts = [(S(12), S(20)), (S(18), S(26)), (S(29), S(13))]
-        d.line(pts, fill=OUTLINE, width=S(5.5), joint="curve")
-        d.line(pts, fill=WHITE, width=S(3.5), joint="curve")
-    elif kind == "lair":
-        d.ellipse([S(13.5), S(18), S(26.5), S(29)], fill=WHITE, outline=OUTLINE, width=SS)
-        for cx, cy in ((12.5, 15), (17.5, 11.5), (22.5, 11.5), (27.5, 15)):
-            d.ellipse([S(cx - 2.4), S(cy - 2.8), S(cx + 2.4), S(cy + 2.8)], fill=WHITE, outline=OUTLINE, width=SS)
-    elif state == "not_cleared":
-        d.rectangle([S(18), S(10), S(22), S(23)], fill=WHITE, outline=OUTLINE, width=SS)
-        d.ellipse([S(17.5), S(26), S(22.5), S(31)], fill=WHITE, outline=OUTLINE, width=SS)
-    else:
-        d.ellipse([S(12), S(12), S(28), S(28)], outline=OUTLINE, width=S(4))
-        d.ellipse([S(13), S(13), S(27), S(27)], outline=WHITE, width=S(2))
-        d.ellipse([S(18), S(18), S(22), S(22)], fill=WHITE, outline=OUTLINE, width=SS)
+import math
+
+
+def pistol(d, cx=19, cy=19, k=0.85):
+    """Pistol side view, muzzle to the left: long slide, raked grip, trigger guard."""
+    def P(pts):
+        return [(S(cx + x * k), S(cy + y * k)) for x, y in pts]
+    d.polygon(P([(3.5, -2), (11, -2), (13.5, 11), (6, 11)]), fill=WHITE, outline=OUTLINE, width=SS)
+    d.polygon(P([(-13, -8), (11, -8), (11, -1.5), (-13, -1.5)]), fill=WHITE, outline=OUTLINE, width=SS)
+    d.line(P([(-0.5, -1.5), (-0.5, 3.5), (4.5, 3.5)]), fill=OUTLINE, width=S(1.8 * k + 0.6))
+    d.line(P([(-10, -5), (8, -5)]), fill=OUTLINE, width=S(0.9))
+
+
+def paw(d, cx=20, cy=21):
+    d.ellipse([S(cx - 6.5), S(cy - 2), S(cx + 6.5), S(cy + 8.5)], fill=WHITE, outline=OUTLINE, width=SS)
+    for dx, dy in ((-7.5, -6), (-2.5, -9.5), (2.5, -9.5), (7.5, -6)):
+        x, y = cx + dx, cy + dy
+        d.ellipse([S(x - 2.4), S(y - 2.8), S(x + 2.4), S(y + 2.8)], fill=WHITE, outline=OUTLINE, width=SS)
+
+
+def hexagon(d, fill):
+    def pts(r):
+        return [(S(20 + r * math.cos(math.pi / 6 + i * math.pi / 3)), S(20 + r * math.sin(math.pi / 6 + i * math.pi / 3)))
+                for i in range(6)]
+    d.polygon(pts(18), fill=OUTLINE)
+    d.polygon(pts(15.1), fill=fill)
+
+
+def active_ring(d):
+    for i in range(12):
+        d.arc([S(0.5), S(0.5), S(39.5), S(39.5)], i * 30, i * 30 + 18, fill=WHITE, width=S(2))
+
+
+def check_badge(d):
+    d.ellipse([S(25), S(25), S(39), S(39)], fill=OUTLINE)
+    d.ellipse([S(26.5), S(26.5), S(37.5), S(37.5)], fill=WHITE)
+    d.line([(S(28.5), S(32)), (S(31), S(34.5)), (S(35.5), S(29))], fill=(40, 160, 40, 255), width=S(2), joint="curve")
 
 
 def spot_icon(state, kind):
-    """Squad - diamond (author's pick 2026-12-19, variant A), lair - circle; colour = state."""
+    """Squad - rounded square with a pistol, lair - hexagon with a paw; colour = state."""
     img = Image.new("RGBA", (S(ICON), S(ICON)), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     fill = STATE_FILL[state]
     if kind == "lair":
-        d.ellipse([S(3), S(3), S(37), S(37)], fill=OUTLINE)
-        d.ellipse([S(6), S(6), S(34), S(34)], fill=fill)
+        hexagon(d, fill)
+        paw(d)
     else:
-        d.polygon([(S(20), S(2)), (S(38), S(20)), (S(20), S(38)), (S(2), S(20))], fill=OUTLINE)
-        d.polygon([(S(20), S(5)), (S(35), S(20)), (S(20), S(35)), (S(5), S(20))], fill=fill)
-    state_mark(d, state, kind)
+        d.rounded_rectangle([S(4), S(4), S(36), S(36)], S(6), fill=OUTLINE)
+        d.rounded_rectangle([S(7), S(7), S(33), S(33)], S(4), fill=fill)
+        pistol(d)
+    if state == "active":
+        active_ring(d)
+    elif state == "cleared":
+        check_badge(d)
     return img
 
 
@@ -144,8 +170,8 @@ def write_texture_ids(path):
 
 def write_spots(path):
     lines = ['<!-- Zachistka (zch): PDA map spots of encounters. Generated by tools/icons/make_zch_icons.py - do not',
-             '     edit by hand. Included into ui\\map_spots*.xml by modxml_zch.script (DXML). Squads - diamond, lairs -',
-             '     circle; red - not cleared, orange - active (portal open / fight), green - cleared; difficulty stars',
+             '     edit by hand. Included into ui\\map_spots*.xml by modxml_zch.script (DXML). Squads - square with a pistol,',
+             '     lairs - hexagon with a paw; red - not cleared, orange - active (portal open / fight), green - cleared; stars',
              '     under the icon. location_level 10 - above the campfires of mod 226. -->']
     for kind, state, stars in cells():
         name = spot_name(state, kind, stars)
