@@ -125,4 +125,21 @@ assert(gs.zch.posts[101].lvid == 777 and gs.zch.posts[101].anim == "hide")
 db.dynamic_ltx = {}
 callbacks.load_state(gs); assert(db.dynamic_ltx.zch_post_101.text:find("lvid:777", 1, true))
 callbacks.load_state({}); callbacks.load_state(nil)
+
+-- лут NPC: участники боя не обыскивают трупы и не подбирают предметы, остальные — как было
+local fight_ids = { [7] = true }
+zch_fight = { npc_record = function(id) return fight_ids[id] and {} or nil end }
+local saved_active = zch_main.is_active
+zch_main.is_active = function() return true end
+local cls = { evaluate = function(self) return "orig" end }
+local mod = { evaluator_corpse = cls }
+assert(zch_ai.wrap_loot_evaluator(mod, "evaluator_corpse") == true)
+assert(zch_ai.wrap_loot_evaluator(mod, "evaluator_corpse") == false, "wrapped once")
+assert(zch_ai.wrap_loot_evaluator(mod, "nosuch") == false)
+local function npc(id) return { id = function() return id end } end
+assert(cls.evaluate({ object = npc(7) }) == false, "fight npc: no looting")
+assert(cls.evaluate({ object = npc(8) }) == "orig", "other npc: as before")
+zch_main.is_active = function() return false end
+assert(cls.evaluate({ object = npc(7) }) == "orig", "mode off: as before")
+zch_main.is_active = saved_active
 print("ALL OK")

@@ -14,6 +14,11 @@
 	Позиция (пост): NPC получает логику axr_beh с целью lvid:<вершина> — идёт туда и стоит
 	(guard или hide). Логика лежит в динамическом LTX db.dynamic_ltx["zch_post_<id>"]; xr_logic
 	сохраняет имя "*zch_post_<id>", поэтому LTX пересоздаётся в load_state до загрузки NPC.
+
+	Лут NPC (этап 3, п. 5): моды 211/231 в профиле выключены, но базовый AI Anomaly тоже обыскивает трупы
+	(xr_corpse_detection) и подбирает предметы с земли (xr_gather_items) — враги боя забирали бы стволы
+	павших товарищей (ствол из рук падает на землю), и лут боя таял. Для участников текущего боя эти
+	оценщики возвращают false (обёртка методов evaluate); остальные NPC — как было.
 ]]
 
 LEVEL_CALM = 0
@@ -285,6 +290,42 @@ function reset_alarm(entry)
 	entry.alarm, entry.alarm_reason, entry.alarm_npc, entry.quiet_kills = nil, nil, nil, nil
 end
 
+-- Участник текущего боя режима (лут боя не трогает).
+function is_fight_npc(npc)
+	return npc ~= nil and zch_main.is_active() and zch_fight.npc_record(npc:id()) ~= nil
+end
+
+-- Обернуть evaluate у класса оценщика: для участников боя -> false. -> true, если обёрнут
+function wrap_loot_evaluator(module, class_name)
+	local cls = module and module[class_name]
+	if not (cls and cls.evaluate) or cls.zch_wrapped then
+		return false
+	end
+	local original = cls.evaluate
+	cls.evaluate = function(self, ...)
+		if is_fight_npc(self.object) then
+			return false
+		end
+		return original(self, ...)
+	end
+	cls.zch_wrapped = true
+	return true
+end
+
+local function patch_npc_looting()
+	local n = 0
+	for _, spec in ipairs({ { xr_corpse_detection, "evaluator_corpse" }, { xr_gather_items, "eva_gather_itm" },
+		{ xr_gather_items, "evaluator_gather_items" } }) do
+		local ok, wrapped = pcall(wrap_loot_evaluator, spec[1], spec[2])
+		if ok and wrapped then
+			n = n + 1
+		elseif not ok then
+			zch_main.log("! ai: loot evaluator %s: %s", spec[2], tostring(wrapped))
+		end
+	end
+	zch_main.dbg("ai: npc looting off for fight npcs (%d evaluators)", n)
+end
+
 local function try_register(name, fn)
 	local ok, err = pcall(RegisterScriptCallback, name, fn)
 	if not ok then
@@ -293,6 +334,7 @@ local function try_register(name, fn)
 end
 
 function on_game_start()
+	patch_npc_looting()
 	RegisterScriptCallback("npc_on_hit_callback", on_hit)
 	RegisterScriptCallback("npc_on_hear_callback", on_hear)
 	RegisterScriptCallback("npc_on_fighting_actor", on_fighting_actor)
