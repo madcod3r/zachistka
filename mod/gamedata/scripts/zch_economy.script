@@ -6,7 +6,8 @@
 	    продажи, как GAMMA закрывает их у Сидоровича; скупка — всё, кроме денег и тех. предметов).
 	  - Ассортимент — configs\zch\economy.ltx: расходники по тиру зоны (stock_t1..stock_tN складываются)
 	    и патроны ко всем стволам тиров 1..тир зоны из tiers.ltx (основной тип — ammo.main коробок,
-	    остальные — ammo.other; испорченные — ammo.skip).
+	    остальные — ammo.other; испорченные — ammo.skip). К стволам следующего тира (командиры, рюкзак
+	    логова) — только основной тип, ammo.next коробок (автор 2026-12-19: АШ-12 в Тёмной долине без патронов).
 	  - Обвесы (решение автора 2026-12-19: «все обвесы для всех стволов, что могут выпасть в зоне») —
 	    прицелы (scopes), глушители (silencer_name) и подствольники (grenade_launcher_name), которые
 	    ставятся на стволы тиров 1..тир зоны, по [addons] count штук. К стволам следующего тира
@@ -102,6 +103,7 @@ local function read_config()
 	cfg.ammo_main = tonumber(f:r_string_ex("ammo", "main")) or 0
 	cfg.ammo_other = tonumber(f:r_string_ex("ammo", "other")) or 0
 	cfg.ammo_skip = split(f:r_string_ex("ammo", "skip"))
+	cfg.ammo_next = tonumber(f:r_string_ex("ammo", "next") or "") or 0
 	cfg.addon_count = tonumber(f:r_string_ex("addons", "count")) or 1
 	cfg.addon_limits = {}
 	for _, kind in ipairs(ADDON_KINDS) do
@@ -148,21 +150,31 @@ function is_damaged_ammo(sec)
 	return skipped(sec, config().ammo_skip)
 end
 
--- Патроны к стволам тиров 1..tier: { [секция патрона] = коробок } (основной тип — больше).
+-- Патроны одного тира в out: count(i) — коробок для i-го типа ствола (nil — тип не продаётся).
+local function add_tier_ammo(out, n, count)
+	local cfg = config()
+	for class in pairs(zch_tiers.WEAPON_CLASSES) do
+		for _, wpn in ipairs(zch_tiers.weapons(n, class)) do
+			for i, ammo in ipairs(split(ini_sys:r_string_ex(wpn, "ammo_class"))) do
+				local c = count(i)
+				if c and c > 0 and not skipped(ammo, cfg.ammo_skip) and ini_sys:section_exist(ammo) then
+					out[ammo] = math.max(out[ammo] or 0, c)
+				end
+			end
+		end
+	end
+end
+
+-- Патроны к стволам тиров 1..tier: { [секция патрона] = коробок } (основной тип — больше),
+-- плюс основной тип стволов тира tier + 1 (их носят командиры и кладёт рюкзак логова), ammo.next коробок.
 function ammo_stock(tier)
 	local cfg = config()
 	local out = {}
 	for n = 1, tier do
-		for class in pairs(zch_tiers.WEAPON_CLASSES) do
-			for _, wpn in ipairs(zch_tiers.weapons(n, class)) do
-				for i, ammo in ipairs(split(ini_sys:r_string_ex(wpn, "ammo_class"))) do
-					if not skipped(ammo, cfg.ammo_skip) and ini_sys:section_exist(ammo) then
-						local count = i == 1 and cfg.ammo_main or cfg.ammo_other
-						out[ammo] = math.max(out[ammo] or 0, count)
-					end
-				end
-			end
-		end
+		add_tier_ammo(out, n, function(i) return i == 1 and cfg.ammo_main or cfg.ammo_other end)
+	end
+	if tier < MAX_TIER then
+		add_tier_ammo(out, tier + 1, function(i) return i == 1 and cfg.ammo_next or nil end)
 	end
 	return out
 end

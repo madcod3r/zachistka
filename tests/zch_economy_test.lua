@@ -90,6 +90,17 @@ assert(s2.medkit == 5 and s2.medkit_army == 2 and s2.grenade_f1 == 2 and s2.band
 assert(s2["ammo_5.45x39_fmj"] == 5 and s2["ammo_5.45x39_ap"] == 2 and s2.ammo_9x18_fmj == 5)
 assert(not s2.ammo_missing, "ammo absent in the game skipped")
 
+-- 2b. патроны к стволам следующего тира (командиры, рюкзак логова; автор 2026-12-19: нашёл АШ-12 в Тёмной
+-- долине — патронов нет): только основной тип, [ammo] next коробок; без ключа — нет.
+ltx.ammo[#ltx.ammo + 1] = { "next", "3" }; E.reload()
+local s1n = E.stock(1)
+assert(s1n["ammo_5.45x39_fmj"] == 3 and not s1n["ammo_5.45x39_ap"], "next tier: basic ammo only")
+assert(s1n.ammo_9x18_fmj == 5, "own tier keeps its count")
+local s2n = E.stock(2)
+assert(s2n["ammo_5.45x39_fmj"] == 5 and s2n["ammo_5.45x39_ap"] == 2, "no T3 in the test: T2 unchanged")
+table.remove(ltx.ammo); E.reload()
+assert(not E.stock(1)["ammo_5.45x39_fmj"])
+
 -- 2a. обвесы к стволам тиров 1..тир зоны (решения автора 2026-12-19); стволы следующего тира (командир,
 -- рюкзак логова) обвесов не дают; встроенный прицел не продаётся, неоткрытое для продажи — тоже.
 -- Порог цены по виду и тиру: T1 — коллиматоры до 6000 и глушители, без оптики и подствольников.

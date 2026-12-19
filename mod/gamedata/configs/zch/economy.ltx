@@ -12,6 +12,8 @@
 ;                main  - boxes of the weapon's first (basic) ammo type
 ;                other - boxes of each other ammo type of the weapon (AP, hollow point, slug ...)
 ;                skip  - ammo sections ending with these suffixes are never sold (damaged ammo)
+;                next  - boxes of the basic ammo of next-tier guns (commanders, the lair backpack carry them;
+;                        author 2026-12-19: an ASh-12 found in Dark Valley had no ammo); 0 - none
 ; [prices]     - selling weapons and armor (allowed in the mode at every trader, GAMMA forbids it):
 ;                price = item cost x trader discount x condition curve x this factor
 ;                weapon - firearms; armor - outfits and helmets
@@ -98,6 +100,7 @@ launcher = 0, 999999
 [ammo]
 main  = 5
 other = 2
+next  = 3
 skip  = _bad, _verybad
 
 [prices]
