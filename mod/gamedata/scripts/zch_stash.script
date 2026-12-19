@@ -42,6 +42,11 @@ function create_box(point, section)
 	return se.id
 end
 
+-- id ящиков режима (для zch_worldloot: их не убирать).
+function tracked_ids()
+	return tracked()
+end
+
 function is_box(id)
 	local se = id and alife_object(id)
 	return se ~= nil and tracked()[se.id] ~= nil

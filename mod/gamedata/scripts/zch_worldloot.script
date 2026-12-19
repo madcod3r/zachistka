@@ -1,0 +1,128 @@
+--[[
+	Зачистка (zch) — без лута по миру (решение автора 2026-12-19: «мусор, лутабельный, пустые ящики и
+	схроны» по зоне не нужны: снаряжение — с врагов энкаунтеров, у торговца и в рюкзаках логов).
+
+	Один раз за забег (state().world_cleaned), когда режим включён, по всем уровням:
+	  • предметы, лежащие на земле (без владельца): их раскладывает all.spawn и моды GAMMA;
+	  • тайники уровней: ящики, которые treasure_manager GAMMA считает тайниками (caches) и наполняет
+	    при открытии. Прочие ящики (скрытые хранилища модов) не трогаются.
+	Не трогаются: артефакты (их рождают аномалии, это отдельная механика GAMMA), ящики режима
+	(zch_stash), хранилища верстаков и тайники, поставленные игроком (Hideout Furniture).
+	Разбиваемые деревянные ящики остаются, но в режиме из них ничего не выпадает (xr_box).
+	Позже появившиеся вещи (стволы врагов боя, рюкзак логова) не трогаются: проход один, в начале забега.
+]]
+
+MAX_OBJECT_ID = 65534
+NO_PARENT = 65535
+
+local function protected_boxes()
+	local keep = {}
+	local m = alife_storage_manager.get_state()
+	for _, stash in pairs(m.workshop_stashes or {}) do
+		keep[stash] = true
+	end
+	for id in pairs(m.player_created_stashes or {}) do
+		keep[id] = true
+	end
+	for id in pairs(zch_stash.tracked_ids()) do
+		keep[id] = true
+	end
+	return keep
+end
+
+-- Лежащий на земле предмет инвентаря (не артефакт)?
+function is_loose_item(se)
+	if se.parent_id ~= NO_PARENT then
+		return false
+	end
+	local cls = se:clsid()
+	if IsArtefact(nil, cls) or IsInvbox(nil, cls) then
+		return false
+	end
+	return ini_sys:line_exist(se:section_name(), "inv_weight") == true
+end
+
+-- Убрать лут по миру. -> число убранных предметов, число тайников
+function clean()
+	local sim = alife()
+	local keep = protected_boxes()
+	local caches = treasure_manager and treasure_manager.caches or {}
+	local items, boxes = {}, {}
+	for id = 1, MAX_OBJECT_ID do
+		local se = sim:object(id)
+		if se then
+			if IsInvbox(nil, se:clsid()) then
+				if caches[id] ~= nil and not keep[id] and se.parent_id == NO_PARENT then
+					boxes[#boxes + 1] = se
+				end
+			elseif is_loose_item(se) then
+				items[#items + 1] = se
+			end
+		end
+	end
+	for _, se in ipairs(items) do
+		alife_release(se)
+	end
+	local tm = treasure_manager
+	for _, se in ipairs(boxes) do
+		if tm and tm.release_stash_by_id then
+			pcall(tm.release_stash_by_id, se.id)
+		end
+		alife_release(se)
+	end
+	zch_main.log("world loot: %d items on the ground and %d stashes removed", #items, #boxes)
+	return #items, #boxes
+end
+
+-- Разбиваемые ящики: в режиме без лута.
+local NO_LOOT_BOXES = { spawn_items = function() end }
+
+function patch_boxes()
+	local xb = xr_box
+	if not (xb and xb.get_box_manager) or xb.zch_patched then
+		return false
+	end
+	local orig = xb.get_box_manager
+	xb.get_box_manager = function(...)
+		if zch_main.is_active() then
+			return NO_LOOT_BOXES
+		end
+		return orig(...)
+	end
+	xb.zch_patched = true
+	return true
+end
+
+-- Чистка — из actor_on_update: на новой игре режим включается позже первого обновления.
+local CHECK_MS = 3000
+local next_check = 0
+
+local function actor_on_update()
+	local now = time_global()
+	if now < next_check then
+		return
+	end
+	next_check = now + CHECK_MS
+	if not zch_main.is_active() then
+		return
+	end
+	local st = zch_main.state()
+	if st.world_cleaned then
+		return
+	end
+	st.world_cleaned = true   -- до чистки: ошибка не повторяется каждые 3 с
+	local ok, err = pcall(clean)
+	if not ok then
+		zch_main.log("! world loot: %s", tostring(err))
+	end
+end
+
+local function actor_on_first_update()
+	patch_boxes()
+	next_check = 0
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_first_update", actor_on_first_update)
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+end
