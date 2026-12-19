@@ -176,6 +176,10 @@ patrol = function(name) return { point = function(_, i) assert(i == 0); return v
 local cp = zch_portal.hideout_center({ anchor = "path_x" }, nil)
 assert(cp and cp.x == 7 and cp.z == 8 and zch_main.state().anchors.path_x.y == 2, "anchor as a patrol path")
 level.patrol_path_exists, patrol = nil, nil
+-- anchor = smart: центр — сам смарт (Дикая территория: у смарта хайдаута нет своих костров)
+local sm = { position = vector():set(11, 0, 12) }
+assert(zch_portal.hideout_center({ anchor = "smart" }, sm).x == 11, "anchor = smart -> smart position")
+assert(zch_portal.hideout_center({ anchor = "smart" }, nil) == nil, "no smart yet -> nil")
 alife, zch_hideout = real_alife, nil
 snap_to = vector():set(-5, 0, 0.5)
 hp, herr = zch_portal.hideout_point(); assert(hp == nil and herr:find("open%-sky place"), herr)

@@ -1,0 +1,114 @@
+; Zachistka (zch): Wild Territory encounters (stage 5, zone 6; author decisions 2026-12-19): a small zone - the
+; level has only 8 smarts. Hideout at the "Building materials" camp, 4 mercenary squads (the pass and the
+; collapsed tunnel 3 stars, the train 4, the construction site 5 - the final fight) + 2 mutant lairs
+; (poltergeists at the railway station, fractures and snorks under the radioactive shed).
+; Keys - see encounters_escape.ltx. Zone tier 3: commanders and MGs carry T4 guns.
+; Landing points: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
+; Group names start with ros_: encounter statuses of all zones share one table in the save.
+
+[zone]
+name = rostok
+tier = 3
+
+[hideout]
+smart  = ros_smart_stalker1         ; Building materials
+; anchor = smart: the hideout center is the smart itself (no campfire jobs at this smart). Start spot,
+; workbench and trader are around it, the portal - under the open sky 10-25 m away. Move them from F8.
+anchor = smart
+trader = zch_hideout_trader_ros     ; story_id of the Wild Territory trader (mod_system_zch.ltx)
+trader_squad = zch_hideout_trader_ros_squad
+workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
+trader_point = auto                ; the trader stands here (zch_hideout keeps him); auto - 2.5 m from the center
+; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
+
+[encounters]
+ros_pass
+ros_tunnel
+ros_train
+ros_site
+ros_lair_poltergeists
+ros_lair_fractures
+
+[ros_pass]
+smart      = ros_smart_killers1             ; Pass to the Wild Territory
+difficulty = 3
+radius     = 60
+faction    = killer
+descr      = st_zch_enc_ros_pass_descr
+entries    = auto
+npc_1      = assault, experienced
+npc_2      = assault, experienced
+npc_3      = assault, experienced
+npc_4      = shotgun, experienced
+npc_5      = sniper, experienced
+npc_6      = commander, professional
+
+[ros_tunnel]
+smart      = ros_smart_monster5             ; Collapsed tunnel
+difficulty = 3
+radius     = 60
+faction    = killer
+descr      = st_zch_enc_ros_tunnel_descr
+entries    = auto
+npc_1      = assault, professional
+npc_2      = assault, experienced
+npc_3      = assault, experienced
+npc_4      = shotgun, professional
+npc_5      = mg, experienced
+npc_6      = commander, professional
+
+[ros_train]
+smart      = ros_smart_monster4             ; The train
+difficulty = 4
+radius     = 70
+faction    = killer
+descr      = st_zch_enc_ros_train_descr
+entries    = auto
+npc_1      = assault, professional
+npc_2      = assault, professional
+npc_3      = assault, professional
+npc_4      = assault, experienced
+npc_5      = shotgun, professional
+npc_6      = sniper, professional
+npc_7      = mg, professional
+npc_8      = commander, veteran
+
+[ros_site]
+smart      = ros_smart_stalker_killers1     ; Construction site (mercenary base)
+difficulty = 5
+radius     = 80
+faction    = killer
+descr      = st_zch_enc_ros_site_descr
+entries    = auto
+npc_1      = assault, veteran
+npc_2      = assault, veteran
+npc_3      = assault, professional
+npc_4      = assault, professional
+npc_5      = assault, professional
+npc_6      = assault, professional
+npc_7      = shotgun, veteran
+npc_8      = mg, professional
+npc_9      = sniper, veteran
+npc_10     = commander, expert
+
+[ros_lair_poltergeists]
+smart      = ros_smart_poltergeist2         ; Railway station
+difficulty = 3
+radius     = 70
+type       = monsters
+descr      = st_zch_enc_ros_lair_poltergeists_descr
+entries    = auto
+wave_1     = m_poltergeist_normal_tele:2
+wave_2     = m_poltergeist_normal_tele:1, m_poltergeist_normal_flame:2
+wave_3     = m_poltergeist_normal_flame:1, m_poltergeist_normal_black:2
+
+[ros_lair_fractures]
+smart      = ros_smart_snork1               ; Radioactive shed
+difficulty = 4
+radius     = 70
+type       = monsters
+descr      = st_zch_enc_ros_lair_fractures_descr
+entries    = auto
+wave_1     = snork_normal:3, fracture_weak:1
+wave_2     = snork_strong:2, fracture_normal:2
+wave_3     = snork_strong:2, fracture_strong:2

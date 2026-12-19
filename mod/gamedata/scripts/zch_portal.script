@@ -172,7 +172,14 @@ local function anchor_position(name)
 	return vector():set(a.x, a.y, a.z)
 end
 
+-- Центр хайдаута: [hideout] anchor (объект all.spawn или патрульный путь; "smart" — сам смарт хайдаута,
+-- когда у него нет костров), иначе костёр смарта, ближайший к center (или к смарту).
+ANCHOR_SMART = "smart"
+
 function hideout_center(h, smart)
+	if h.anchor == ANCHOR_SMART then
+		return smart and smart.position or nil
+	end
 	if h.anchor then
 		return anchor_position(h.anchor)
 	end

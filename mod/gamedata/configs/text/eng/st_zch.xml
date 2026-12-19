@@ -498,6 +498,27 @@
 	<string id="st_zch_zone_bar">
 		<text>Bar</text>
 	</string>
+	<string id="st_zch_enc_ros_pass_descr">
+		<text>Mercenaries block the pass to the Wild Territory from the Bar: a sniper on the embankment, all of them experienced.</text>
+	</string>
+	<string id="st_zch_enc_ros_tunnel_descr">
+		<text>Mercenaries with a machine gun hold the collapsed tunnel. Narrow and dark, grenades fly from behind the rubble.</text>
+	</string>
+	<string id="st_zch_enc_ros_train_descr">
+		<text>Professional mercenaries stand by the abandoned train: the wagons give cover to both sides.</text>
+	</string>
+	<string id="st_zch_enc_ros_site_descr">
+		<text>The construction site is the mercenary base: cranes, concrete shells and a sniper up high. The main fight of the zone.</text>
+	</string>
+	<string id="st_zch_enc_ros_lair_poltergeists_descr">
+		<text>Poltergeists rule the railway station: they throw crates and barrels, the fiery ones set everything on fire.</text>
+	</string>
+	<string id="st_zch_enc_ros_lair_fractures_descr">
+		<text>Snorks and fractures made a den under the radioactive shed. The last wave is the strongest.</text>
+	</string>
+	<string id="st_zch_zone_rostok">
+		<text>Wild Territory</text>
+	</string>
 	<string id="st_zch_relocate_title">
 		<text>Zachistka: relocation</text>
 	</string>

@@ -123,10 +123,10 @@ end
 -- секцию торговца; плюс обнуляем силу удара и отменяем его для всех остальных источников урона.
 TRADER_SECTION = "zch_hideout_trader"   -- секция NPC (mod_system_zch.ltx)
 -- Торговцы хайдаутов всех зон (этап 4: у Свалки свой, со своим story_id и работой в Депо; этап 5 — Агропром, у костра Завода,
--- Тёмная долина, у костра Стоянки на ферме, и Бар, на месте Барыги).
+-- Тёмная долина, у костра Стоянки на ферме, Бар, на месте Барыги, и Дикая территория, на Стройматериалах).
 TRADER_SECTIONS = {
 	zch_hideout_trader = true, zch_hideout_trader_gar = true, zch_hideout_trader_agr = true,
-	zch_hideout_trader_val = true, zch_hideout_trader_bar = true,
+	zch_hideout_trader_val = true, zch_hideout_trader_bar = true, zch_hideout_trader_ros = true,
 }
 
 local function register_invincible()

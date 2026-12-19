@@ -55,7 +55,9 @@ local ITEMS = { dog_weak = true, dog_normal = true, pseudodog_weak = true, flesh
 	pseudodog_strong = true, psy_dog = true, zombie_weak = true, zombie_normal = true, zombie_strong = true,
 	m_controller_normal = true,   -- Тёмная долина (этап 5)
 	burer_normal = true, bloodsucker_black_weak = true, bloodsucker_black_normal = true,
-	bloodsucker_black_strong = true }   -- Бар
+	bloodsucker_black_strong = true,   -- Бар
+	m_poltergeist_normal_tele = true, m_poltergeist_normal_flame = true, m_poltergeist_normal_black = true,
+	fracture_weak = true, fracture_normal = true, fracture_strong = true }   -- Дикая территория
 for _, s in ipairs({ "wpn_pm", "wpn_pb", "wpn_aps", "wpn_bm16", "wpn_toz34_obrez", "wpn_mp5", "wpn_ak74u",
 	"wpn_bizon", "wpn_kiparis", "wpn_mp133", "wpn_mosin", "wpn_sks", "wpn_akm", "wpn_ak74", "wpn_rpk74",
 	"bandit_novice_outfit", "trenchcoat_outfit", "army_outfit", "military_outfit", "specops_outfit" }) do
@@ -79,7 +81,9 @@ for _, n in ipairs({ "esc_smart_terrain_7_11", "esc_smart_terrain_5_9", "esc_sma
 	"val_smart_terrain_5_8", "val_smart_terrain_5_7", "val_smart_terrain_7_4", "val_smart_terrain_6_5",
 	"val_smart_terrain_1_2",
 	"bar_visitors", "bar_zastava", "bar_zastava_2", "bar_dolg_bunker", "bar_dolg_general", "bar_zastava_dogs_lair",
-	"bar_zastava_dogs_lair_2" }) do
+	"bar_zastava_dogs_lair_2",
+	"ros_smart_stalker1", "ros_smart_killers1", "ros_smart_monster5", "ros_smart_monster4", "ros_smart_stalker_killers1",
+	"ros_smart_poltergeist2", "ros_smart_snork1" }) do
 	smarts[n] = { id = 1, position = vector():set(0, 0, 0) }
 end
 SIMBOARD = { smarts_by_names = smarts }
@@ -192,7 +196,7 @@ assert(E.roll("never_seen") == 0)
 E.ZONES_LTX = REAL_ZONES; E.ENCOUNTERS_LTX = "zch\\encounters_escape.ltx"; E.reset_cache()
 local zs = E.zones()
 assert(#zs >= 4 and zs[1].name == "cordon" and zs[2].name == "garbage" and zs[3].name == "agroprom"
-	and zs[4].name == "darkvalley" and zs[5].name == "bar" and #zs == 5, "zones in order")
+	and zs[4].name == "darkvalley" and zs[5].name == "bar" and zs[6].name == "rostok" and #zs == 6, "zones in order")
 assert(E.current_zone() == "cordon" and E.next_zone() == "garbage" and E.zone_tier() == 1)
 assert(E.get("atp") and not E.get("gar_flea"), "cordon data first")
 gs.zch.hideout = { workbench_done = true }; gs.zch.hideout_portal = { x = 1 }
@@ -254,7 +258,7 @@ assert(E.zone_tier_of("bar") == 3)
 local bh = E.hideout_of("bar")
 assert(bh.smart == "bar_visitors" and bh.anchor == "barman_hole_walk" and bh.trader == "zch_hideout_trader_bar"
 	and bh.trader_squad == "zch_hideout_trader_bar_squad")
-assert(E.set_zone("bar") and E.zone_name() == "bar" and E.zone_tier() == 3 and E.next_zone() == nil)
+assert(E.set_zone("bar") and E.zone_name() == "bar" and E.zone_tier() == 3 and E.next_zone() == "rostok")
 local bsq, blr = 0, 0
 for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^bar_"), "bar groups are prefixed: " .. enc.group)
@@ -262,6 +266,20 @@ for _, enc in ipairs(E.list()) do
 end
 assert(bsq == 4 and blr == 2, "4 squads + 2 lairs, got " .. bsq .. "+" .. blr)
 for _, e in ipairs(E.errors()) do assert(not e:find("bar_"), e) end
+-- зона 6 (этап 5): Дикая территория — T3, малая (4 отряда наёмников + 2 логова), центр хайдаута — смарт
+assert(E.zone_tier_of("rostok") == 3)
+local rh = E.hideout_of("rostok")
+assert(rh.smart == "ros_smart_stalker1" and rh.anchor == "smart" and rh.trader == "zch_hideout_trader_ros"
+	and rh.trader_squad == "zch_hideout_trader_ros_squad")
+assert(E.set_zone("rostok") and E.zone_name() == "rostok" and E.next_zone() == nil)
+local rsq, rlr = 0, 0
+for _, enc in ipairs(E.list()) do
+	assert(enc.group:find("^ros_"), "rostok groups are prefixed: " .. enc.group)
+	if E.is_lair(enc) then rlr = rlr + 1 else rsq = rsq + 1; assert(enc.faction == "killer") end
+end
+assert(rsq == 4 and rlr == 2, "4 squads + 2 lairs, got " .. rsq .. "+" .. rlr)
+for _, e in ipairs(E.errors()) do assert(not e:find("ros_"), e) end
+assert(E.undo_zone("bar") and E.current_zone() == "bar")
 assert(E.undo_zone("darkvalley") and E.current_zone() == "darkvalley")
 assert(E.undo_zone("agroprom") and E.current_zone() == "agroprom")
 -- точки из меню F8 (zch_points, в сейве) важнее конфига: хайдаут и энкаунтер
