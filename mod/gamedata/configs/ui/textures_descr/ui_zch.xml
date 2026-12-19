@@ -6,10 +6,30 @@
 		<texture id="ui_zch_enc_3" x="96" y="64" width="48" height="48" />
 		<texture id="ui_zch_enc_4" x="144" y="64" width="48" height="48" />
 		<texture id="ui_zch_enc_5" x="192" y="64" width="48" height="48" />
-		<texture id="ui_zch_enc_cleared_1" x="0" y="112" width="48" height="48" />
-		<texture id="ui_zch_enc_cleared_2" x="48" y="112" width="48" height="48" />
-		<texture id="ui_zch_enc_cleared_3" x="96" y="112" width="48" height="48" />
-		<texture id="ui_zch_enc_cleared_4" x="144" y="112" width="48" height="48" />
-		<texture id="ui_zch_enc_cleared_5" x="192" y="112" width="48" height="48" />
+		<texture id="ui_zch_enc_active_1" x="0" y="112" width="48" height="48" />
+		<texture id="ui_zch_enc_active_2" x="48" y="112" width="48" height="48" />
+		<texture id="ui_zch_enc_active_3" x="96" y="112" width="48" height="48" />
+		<texture id="ui_zch_enc_active_4" x="144" y="112" width="48" height="48" />
+		<texture id="ui_zch_enc_active_5" x="192" y="112" width="48" height="48" />
+		<texture id="ui_zch_enc_cleared_1" x="0" y="160" width="48" height="48" />
+		<texture id="ui_zch_enc_cleared_2" x="48" y="160" width="48" height="48" />
+		<texture id="ui_zch_enc_cleared_3" x="96" y="160" width="48" height="48" />
+		<texture id="ui_zch_enc_cleared_4" x="144" y="160" width="48" height="48" />
+		<texture id="ui_zch_enc_cleared_5" x="192" y="160" width="48" height="48" />
+		<texture id="ui_zch_enc_1_hover" x="0" y="208" width="48" height="48" />
+		<texture id="ui_zch_enc_2_hover" x="48" y="208" width="48" height="48" />
+		<texture id="ui_zch_enc_3_hover" x="96" y="208" width="48" height="48" />
+		<texture id="ui_zch_enc_4_hover" x="144" y="208" width="48" height="48" />
+		<texture id="ui_zch_enc_5_hover" x="192" y="208" width="48" height="48" />
+		<texture id="ui_zch_enc_active_1_hover" x="0" y="256" width="48" height="48" />
+		<texture id="ui_zch_enc_active_2_hover" x="48" y="256" width="48" height="48" />
+		<texture id="ui_zch_enc_active_3_hover" x="96" y="256" width="48" height="48" />
+		<texture id="ui_zch_enc_active_4_hover" x="144" y="256" width="48" height="48" />
+		<texture id="ui_zch_enc_active_5_hover" x="192" y="256" width="48" height="48" />
+		<texture id="ui_zch_enc_cleared_1_hover" x="0" y="304" width="48" height="48" />
+		<texture id="ui_zch_enc_cleared_2_hover" x="48" y="304" width="48" height="48" />
+		<texture id="ui_zch_enc_cleared_3_hover" x="96" y="304" width="48" height="48" />
+		<texture id="ui_zch_enc_cleared_4_hover" x="144" y="304" width="48" height="48" />
+		<texture id="ui_zch_enc_cleared_5_hover" x="192" y="304" width="48" height="48" />
 	</file>
 </w>

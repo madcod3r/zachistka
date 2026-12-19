@@ -2,9 +2,10 @@
 
 sewing_kit_b: GAMMA's icon says ">85" (repair threshold), the mode lowers it to 40% (mod_system_zch.ltx),
 so the icon gets ">40".
-Map spots of encounters (configs/ui/map_spots_zch.xml, ids in textures_descr/ui_zch.xml): 48x48 cells, a target
-(red - not cleared) or a check (green - cleared) with difficulty stars under it: row y=64 - not cleared,
-row y=112 - cleared, x = (stars - 1) * 48. Run: python3 tools/icons/make_zch_icons.py <ui_tisk_repair.dds> <out.dds>
+Map spots of encounters (configs/ui/map_spots_zch.xml, ids in textures_descr/ui_zch.xml): 48x48 cells, a diamond
+with difficulty stars under it - red "!" (not cleared), orange target (active), green check (cleared); rows from
+y=64: the three states, then the same three brighter with a white rim (mouse over, zch_map); x = (stars-1)*48.
+Run: python3 tools/icons/make_zch_icons.py <ui_tisk_repair.dds> <out.dds>
 """
 import sys
 from PIL import Image, ImageDraw
@@ -31,37 +32,53 @@ def draw_digit(img, x0, y0, glyph):
                 img.putpixel((x, y), BLACK)
 
 
-SPOT = 32
 SS = 4                            # supersampling for smooth edges
-RED, GREEN, OUTLINE = (235, 45, 35, 255), (70, 220, 70, 255), (0, 0, 0, 255)
+OUTLINE = (0, 0, 0, 255)
+WHITE = (245, 245, 245, 255)
+GLOW = (255, 255, 255, 255)
+# Encounter spot states (zch_encounters status): not cleared / active (landed, not cleared) / cleared.
+STATES = ("not_cleared", "active", "cleared")
+STATE_FILL = {"not_cleared": (225, 45, 35, 255), "active": (255, 150, 20, 255), "cleared": (70, 215, 70, 255)}
+HOVER_FILL = {"not_cleared": (255, 95, 80, 255), "active": (255, 195, 80, 255), "cleared": (130, 255, 130, 255)}
+ICON = 40                         # drawing grid of one diamond, px before supersampling
 
 
-def spot(color, cleared):
-    n = SPOT * SS
-    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+def S(v):
+    return int(round(v * SS))
+
+
+def diamond(state, hover):
+    """Diamond spot (author's pick 2026-12-19, variant A): ! / target / check. Hover - brighter, white rim."""
+    img = Image.new("RGBA", (S(ICON), S(ICON)), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    pad = 2 * SS
-    d.ellipse((pad, pad, n - pad, n - pad), fill=(0, 0, 0, 110), outline=OUTLINE, width=6 * SS)
-    d.ellipse((pad + SS, pad + SS, n - pad - SS, n - pad - SS), outline=color, width=4 * SS)
-    c = n // 2
-    if cleared:
-        pts = [(c - 7 * SS, c), (c - 2 * SS, c + 5 * SS), (c + 8 * SS, c - 6 * SS)]
-        d.line(pts, fill=OUTLINE, width=6 * SS, joint="curve")
-        d.line(pts, fill=color, width=3 * SS, joint="curve")
+    if hover:
+        d.polygon([(S(20), S(0)), (S(40), S(20)), (S(20), S(40)), (S(0), S(20))], fill=GLOW)
+    d.polygon([(S(20), S(2)), (S(38), S(20)), (S(20), S(38)), (S(2), S(20))], fill=OUTLINE)
+    fill = (HOVER_FILL if hover else STATE_FILL)[state]
+    d.polygon([(S(20), S(5)), (S(35), S(20)), (S(20), S(35)), (S(5), S(20))], fill=fill)
+    if state == "not_cleared":
+        d.rectangle([S(18), S(10), S(22), S(23)], fill=WHITE, outline=OUTLINE, width=SS)
+        d.ellipse([S(17.5), S(26), S(22.5), S(31)], fill=WHITE, outline=OUTLINE, width=SS)
+    elif state == "active":
+        d.ellipse([S(12), S(12), S(28), S(28)], outline=OUTLINE, width=S(4))
+        d.ellipse([S(13), S(13), S(27), S(27)], outline=WHITE, width=S(2))
+        d.ellipse([S(18), S(18), S(22), S(22)], fill=WHITE, outline=OUTLINE, width=SS)
     else:
-        for a, b in (((c, pad + 3 * SS), (c, c - 3 * SS)), ((c, c + 3 * SS), (c, n - pad - 3 * SS)),
-                     ((pad + 3 * SS, c), (c - 3 * SS, c)), ((c + 3 * SS, c), (n - pad - 3 * SS, c))):
-            d.line((a, b), fill=OUTLINE, width=5 * SS)
-            d.line((a, b), fill=color, width=3 * SS)
-        d.ellipse((c - 3 * SS, c - 3 * SS, c + 3 * SS, c + 3 * SS), fill=color, outline=OUTLINE, width=SS)
-    return img.resize((SPOT, SPOT), Image.LANCZOS)
+        pts = [(S(12), S(20)), (S(18), S(26)), (S(29), S(13))]
+        d.line(pts, fill=OUTLINE, width=S(5.5), joint="curve")
+        d.line(pts, fill=WHITE, width=S(3.5), joint="curve")
+    return img
 
 
 STARS = 5
 ICON_CELL = 48
-ICON_ROWS = (64, 112)             # y of the not cleared / cleared rows
+ICON_TOP = 64                     # first spot row; rows: normal states, then hover states (STATES order)
 STAR_R = 4.6                      # outer radius of a star, px
 GOLD = (255, 205, 40, 255)
+
+
+def spot_row(state, hover):
+    return ICON_TOP + ((len(STATES) if hover else 0) + STATES.index(state)) * ICON_CELL
 
 
 def star_points(cx, cy, r):
@@ -74,17 +91,16 @@ def star_points(cx, cy, r):
     return pts
 
 
-def spot_with_stars(color, cleared, stars):
+def spot_with_stars(state, hover, stars):
     n = ICON_CELL * SS
     img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    icon = spot(color, cleared).resize((34 * SS, 34 * SS), Image.LANCZOS)
+    icon = diamond(state, hover).resize((S(34), S(34)), Image.LANCZOS)
     img.alpha_composite(icon, ((n - icon.width) // 2, 0))
     d = ImageDraw.Draw(img)
     step = 9.4 * SS
     x0 = n / 2 - step * (stars - 1) / 2
     for i in range(stars):
-        pts = star_points(x0 + i * step, 41 * SS, STAR_R * SS)
-        d.polygon(pts, fill=GOLD, outline=OUTLINE, width=SS)
+        d.polygon(star_points(x0 + i * step, 41 * SS, STAR_R * SS), fill=GOLD, outline=OUTLINE, width=SS)
     return img.resize((ICON_CELL, ICON_CELL), Image.LANCZOS)
 
 
@@ -94,11 +110,13 @@ def main(src, out):
     cell = atlas.crop((x * CELL, y * CELL, (x + 1) * CELL, (y + 1) * CELL))
     for slot, ch in zip(DIGIT_SLOTS, "40"):
         draw_digit(cell, slot, DIGIT_Y, ch)
-    tex = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    tex = Image.new("RGBA", (256, 512), (0, 0, 0, 0))
     tex.paste(cell, (0, 0))
-    for row, (color, cleared) in zip(ICON_ROWS, ((RED, False), (GREEN, True))):
-        for stars in range(1, STARS + 1):
-            tex.alpha_composite(spot_with_stars(color, cleared, stars), ((stars - 1) * ICON_CELL, row))
+    for hover in (False, True):
+        for state in STATES:
+            for stars in range(1, STARS + 1):
+                tex.alpha_composite(spot_with_stars(state, hover, stars),
+                                    ((stars - 1) * ICON_CELL, spot_row(state, hover)))
     tex.save(out, format="DDS")
 
 

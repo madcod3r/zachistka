@@ -24,7 +24,7 @@ local encs = { { group = "atp", difficulty = 2, smart = "s_atp" }, { group = "fa
 	{ group = "lost", difficulty = 3, smart = "s_none" } }
 local ids = { s_atp = 101, s_farm = 102 }
 zch_encounters = {
-	STATUS_CLEARED = "cleared",
+	STATUS_CLEARED = "cleared", STATUS_NOT_CLEARED = "not_cleared",
 	list = function() return encs end,
 	smart_id = function(e) return ids[e.smart] end,
 	status = function(g) return statuses[g] or "not_cleared" end,
@@ -58,12 +58,34 @@ M.on_game_start(); M.on_game_start()
 
 -- 1. метки: красная / зелёная, подсказка — только подпись; энкаунтер без смарта пропущен
 callbacks.actor_on_first_update()
-assert(M.spot_type(2, true) == "zch_enc_cleared_2_location" and M.spot_type(9, false) == "zch_enc_5_location"
-	and M.spot_type(nil, false) == "zch_enc_1_location")
+assert(M.spot_type(2, "cleared") == "zch_enc_cleared_2_location" and M.spot_type(9, "not_cleared") == "zch_enc_5_location"
+	and M.spot_type(nil, "active") == "zch_enc_active_1_location")
+assert(M.spot_texture(3, "active", true) == "ui_zch_enc_active_3_hover" and M.spot_texture(1, "not_cleared") == "ui_zch_enc_1")
 assert(spots[101]["zch_enc_cleared_2_location"] == "T_atp ** st_zch_ui_cleared", "cleared, 2 stars")
 assert(spots[102]["zch_enc_1_location"] == "T_farm *", "not cleared, 1 star, hint = label")
 statuses.farm = "cleared"; assert(M.refresh() == 2)
 assert(spots[102]["zch_enc_cleared_1_location"] and not spots[102]["zch_enc_1_location"], "recolored, old removed")
+statuses.farm = "active"; M.refresh()
+assert(spots[102]["zch_enc_active_1_location"] and not spots[102]["zch_enc_cleared_1_location"], "active - orange")
+
+-- подсветка под курсором: только при открытом КПК, текстура меняется один раз на смену состояния
+local statics, over, inits, pda_shown = {}, {}, {}, false
+level.map_get_spot_static = function(id, t)
+	statics[id] = statics[id] or { IsCursorOverWindow = function() return over[id] or false end,
+		InitTexture = function(_, tex) inits[#inits + 1] = id .. ":" .. tex end }
+	return statics[id]
+end
+ActorMenu = { get_pda_menu = function() return { IsShown = function() return pda_shown end } end }
+db = { actor = { active_slot = function() return 2 end } }
+over[102] = true
+assert(M.update_hover() == 0, "pda closed - nothing")
+pda_shown = true
+assert(M.update_hover() == 1 and inits[1] == "102:ui_zch_enc_active_1_hover")
+assert(M.update_hover() == 0, "no change - no re-init")
+over[102] = false
+assert(M.update_hover() == 1 and inits[2] == "102:ui_zch_enc_active_1")
+callbacks.actor_on_update()
+pda_shown = false
 active = false; assert(M.refresh() == 0, "mode off: no spots")
 
 -- 2. правый клик: пункт только у меток энкаунтеров и только в режиме

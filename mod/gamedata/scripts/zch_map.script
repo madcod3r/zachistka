@@ -1,8 +1,11 @@
 --[[
 	Зачистка (zch) — энкаунтеры на карте КПК (этап 3; решение автора 2026-12-18).
 
-	На смарте каждого энкаунтера зоны — метка: красная (не зачищен) или зелёная (зачищен), в подсказке
-	название, звёзды сложности и статус. Правый клик по метке -> «Начать зачистку» открывает портал в
+	На смарте каждого энкаунтера зоны — метка-ромб (решение автора 2026-12-19): красный «!» — не
+	зачищен, оранжевая мишень — идёт бой (вошёл в портал, не зачищен), зелёная галочка — зачищен; в
+	подсказке название, звёзды сложности и статус. Под курсором значок ярче с белой каймой: движок
+	подсветки при наведении не умеет, поэтому пока КПК открыт, каждый кадр спрашиваем у статика метки
+	(level.map_get_spot_static) IsCursorOverWindow и меняем текстуру на *_hover. Правый клик по метке -> «Начать зачистку» открывает портал в
 	хайдауте на первую точку высадки (zch_ui.try_choose: только в режиме, вне боя и переноса) и
 	закрывает КПК. Выбрать другую точку — вкладка «Зачистка».
 	Меню правого клика в режиме — только «Начать зачистку» (решения автора 2026-12-18/19): обёртка
@@ -13,7 +16,7 @@
 	Под ним — челленджи этого энкаунтера (решение автора 2026-12-19, вместо вкладки «Зачистка»):
 	подзаголовок и строки «[x] В голову +1600» другим цветом; клик отмечает/снимает челлендж
 	(zch_challenges.toggle, до двух), меню закрывается — открыть снова, чтобы увидеть отметку.
-	Звёзды сложности нарисованы под значком (zch_enc_<звёзды>_location), наводить не нужно.
+	Звёзды сложности нарисованы под значком (zch_enc_[active_|cleared_]<звёзды>_location).
 	Типы меток — configs\ui\map_spots_zch.xml (DXML-include, modxml_zch). Метки обновляются после
 	загрузки и при смене статуса энкаунтера (zch_encounters.set_status -> refresh).
 ]]
@@ -21,10 +24,23 @@
 MAX_STARS = 5
 local MENU_SESSION_MS = 200   -- вызовы для меток под курсором идут подряд в одном кадре
 
--- Тип метки: красная / зелёная со звёздами сложности.
-function spot_type(stars, cleared)
-	stars = math.max(1, math.min(MAX_STARS, math.floor(tonumber(stars) or 1)))
-	return string.format("zch_enc_%s%d_location", cleared and "cleared_" or "", stars)
+-- Префикс типа метки по статусу энкаунтера. «Не зачищен» и «зачищен» — прежние имена, чтобы метки
+-- в старых сейвах ссылались на существующие типы.
+local STATE_PREFIX = { not_cleared = "", active = "active_", cleared = "cleared_" }
+STATES = { "not_cleared", "active", "cleared" }
+
+local function clamp_stars(stars)
+	return math.max(1, math.min(MAX_STARS, math.floor(tonumber(stars) or 1)))
+end
+
+-- Тип метки: ромб по статусу со звёздами сложности.
+function spot_type(stars, state)
+	return string.format("zch_enc_%s%d_location", STATE_PREFIX[state] or "", clamp_stars(stars))
+end
+
+-- Текстура значка (обычная или под курсором) — id из textures_descr\ui_zch.xml.
+function spot_texture(stars, state, hover)
+	return string.format("ui_zch_enc_%s%d%s", STATE_PREFIX[state] or "", clamp_stars(stars), hover and "_hover" or "")
 end
 
 local FIRST_ENTRY = 1
@@ -41,21 +57,28 @@ function hint(enc)
 	return zch_encounters.label(enc)
 end
 
+-- Метки на карте: id смарта -> { stars, state, hover } (для подсветки под курсором).
+shown = {}
+
 -- Поставить/обновить метки всех энкаунтеров зоны. -> число меток
 function refresh()
 	if not (level.present() and zch_main.is_active()) then
 		return 0
 	end
 	local n = 0
+	shown = {}
 	for _, enc in ipairs(zch_encounters.list()) do
 		local id = zch_encounters.smart_id(enc)
 		if id then
 			for stars = 1, MAX_STARS do
-				remove_spot(id, spot_type(stars, false))
-				remove_spot(id, spot_type(stars, true))
+				for _, state in ipairs(STATES) do
+					remove_spot(id, spot_type(stars, state))
+				end
 			end
-			local cleared = zch_encounters.status(enc.group) == zch_encounters.STATUS_CLEARED
-			level.map_add_object_spot_ser(id, spot_type(enc.difficulty, cleared), hint(enc))
+			local state = zch_encounters.status(enc.group)
+			state = STATE_PREFIX[state] and state or zch_encounters.STATUS_NOT_CLEARED
+			level.map_add_object_spot_ser(id, spot_type(enc.difficulty, state), hint(enc))
+			shown[id] = { stars = enc.difficulty, state = state, hover = false }
 			n = n + 1
 		end
 	end
@@ -163,6 +186,48 @@ local function on_property_clicked(property_ui, id, level_name, prop)
 	zch_ui.close_pda()
 end
 
+-- КПК открыт: 2D — окно на экране, 3D — КПК в руках (слот 8).
+local PDA_SLOT = 8
+local function pda_open()
+	local menu = ActorMenu and ActorMenu.get_pda_menu and ActorMenu.get_pda_menu()
+	if menu and menu:IsShown() then
+		return true
+	end
+	return db.actor and db.actor:active_slot() == PDA_SLOT or false
+end
+
+-- Подсветка под курсором: сменить текстуру метки, если состояние «под курсором» изменилось.
+-- -> число перекрашенных меток
+function update_hover()
+	if not (level.map_get_spot_static and next(shown)) then
+		return 0
+	end
+	local open = pda_open()
+	local changed = 0
+	for id, rec in pairs(shown) do
+		local ok, st = pcall(level.map_get_spot_static, id, spot_type(rec.stars, rec.state))
+		if ok and st then
+			local hover = open and st:IsCursorOverWindow() or false
+			if hover ~= rec.hover then
+				st:InitTexture(spot_texture(rec.stars, rec.state, hover))
+				rec.hover = hover
+				changed = changed + 1
+			end
+		end
+	end
+	return changed
+end
+
+local function on_update()
+	if zch_main.is_active() then
+		local ok, err = pcall(update_hover)
+		if not ok then
+			zch_main.log("! map: hover failed, off: %s", tostring(err))
+			UnregisterScriptCallback("actor_on_update", on_update)
+		end
+	end
+end
+
 local function on_first_update()
 	local n = refresh()
 	if n > 0 then
@@ -174,4 +239,5 @@ function on_game_start()
 	patch_menu()
 	RegisterScriptCallback("actor_on_first_update", on_first_update)
 	RegisterScriptCallback("map_spot_menu_property_clicked", on_property_clicked)
+	RegisterScriptCallback("actor_on_update", on_update)
 end
