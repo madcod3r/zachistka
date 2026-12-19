@@ -1,0 +1,51 @@
+-- zch_workbench: переносной верстак HF в хайдауте. Запуск: lua5.1 tests/zch_workbench_test.lua
+local SCRIPTS = (arg and arg[0]:match("^(.*)/tests/") or ".") .. "/mod/gamedata/scripts"
+local V = {}; V.__index = V
+function vector() return setmetatable({ x = 0, y = 0, z = 0 }, V) end
+function V:set(x, y, z) self.x, self.y, self.z = x, y, z; return self end
+local logs = {}
+zch_main = { log = function(f, ...) logs[#logs + 1] = string.format(f, ...) end }
+zch_travel = { format_point = function(p) return p.x .. "," .. p.z end }
+ini_sys = { r_string_ex = function(_, s, k) return s == "placeable_workshop" and k == "item_section" and "workshop_item" or nil end }
+local carried
+db = { actor = { object = function(_, sec) return carried == sec and {} or nil end } }
+local gs = {}
+alife_storage_manager = { get_state = function() return gs end }
+-- сервер: объекты с уровнем по game vertex (1 — Свалка, 2 — Кордон)
+local objects, teleported = {}, {}
+local function obj(id, sec, gv, parent) objects[id] = { id = id, sec = sec, m_game_vertex_id = gv, parent_id = parent or 65535,
+	section_name = function(self) return self.sec end } end
+function alife() return {
+	object = function(_, id) return objects[id] end,
+	level_name = function(_, lid) return lid == 1 and "l02_garbage" or "l01_escape" end,
+	teleport_object = function(_, id, gvid, lvid, pos) teleported[id] = pos end,
+} end
+function game_graph() return { vertex = function(_, gv) return { level_id = function() return gv end } end } end
+function alife_object(id) return objects[id] end
+level = { name = function() return "l02_garbage" end }
+local created = {}
+placeable_furniture = { create_object = function(sec, pos, rot, lvid, gvid) created[#created + 1] = { sec = sec, pos = pos, yaw = rot.y }; return 900 end }
+
+local env = setmetatable({}, { __index = _G })
+setfenv(assert(loadfile(SCRIPTS .. "/zch_workbench.script")), env)()
+local W = env
+local P = { x = 10, y = 1, z = 20, yaw = 1.5, lvid = 5, gvid = 1 }
+
+-- нигде нет — новый в точке
+assert(W.ensure(P) == "created" and #created == 1 and created[1].sec == "placeable_workshop" and created[1].pos.x == 10 and created[1].yaw == 1.5)
+-- игрок несёт с собой — ничего
+carried = "workshop_item"; assert(W.ensure(P) == "carried" and #created == 1); carried = nil
+-- уже стоит на этом уровне — ничего
+obj(10, "placeable_workshop", 1); assert(W.ensure(P) == "here" and next(teleported) == nil)
+objects[10] = nil
+-- в инвентаре NPC/ящика (есть родитель) — не считается поставленным
+obj(11, "placeable_workshop", 2, 77); assert(W.ensure(P) == "created" and #created == 2); objects[11] = nil
+-- стоит на прошлом уровне — переносится вместе со скрытым ящиком (на 50 м ниже)
+obj(12, "placeable_workshop", 2); obj(13, "workshop_stash", 2)
+gs.workshop_stashes = { [12] = 13 }
+assert(W.ensure(P) == "moved" and teleported[12].x == 10 and teleported[13].y == 1 - 50 and #created == 2)
+-- без точки — ничего не ломается
+objects[12] = nil; assert(W.ensure(nil) == nil)
+-- без Hideout Furniture — без вылета
+placeable_furniture = nil; assert(W.ensure(P) == nil)
+print("ALL OK")

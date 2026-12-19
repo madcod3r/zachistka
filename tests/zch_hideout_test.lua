@@ -104,6 +104,8 @@ local function load_mod(name)
 	local env = setmetatable({}, { __index = _G }); _G[name] = env
 	setfenv(assert(loadfile(SCRIPTS .. "/" .. name .. ".script")), env)(); if env.on_game_start then env.on_game_start() end
 end
+local bench_calls = {}
+zch_workbench = { ensure = function(p, sec) bench_calls[#bench_calls + 1] = { p = p, sec = sec }; return "created" end }
 for _, m in ipairs({ "zch_main", "zch_travel", "zch_encounters", "zch_portal", "zch_stash", "zch_ai", "zch_hideout" }) do load_mod(m) end
 local posted
 zch_ai.set_post = function(npc, lvid, anim) posted = { id = npc:id(), lvid = lvid, anim = anim } end
@@ -129,28 +131,20 @@ for _, id in ipairs(st.boxes) do
 	assert(o.sec == "zch_stash_box", "blue box section")
 	assert(math.abs(o.pos:distance_to(fire_pos) - 4) < 0.01 and o.pos.z < fire_pos.z, "box south of the fire, 4 m")
 end
-assert(not st.workbench_done and teleported[BENCH] == nil, "online workbench not moved")
-assert(st.workbench_id == BENCH, "workbench found by name")
-assert(objects[BENCH].forced and switch[BENCH].online == false and switch[BENCH].offline == true, "workbench forced offline")
+-- верстак: переносной HF, ставится сразу рядом (3 м от центра), секция из конфига
+assert(st.workbench_done and st.workbench == "created" and #bench_calls == 1, "workbench ensured once")
+assert(bench_calls[1].sec == "placeable_workshop", "HF workbench section")
+assert(math.abs(math.sqrt((bench_calls[1].p.x - fire_pos.x)^2 + (bench_calls[1].p.z - fire_pos.z)^2) - 3) < 0.01, "workbench 3 m from the center")
 local calls = object_calls; tick(); assert(object_calls == calls, "id scan runs once")
 assert(squad_moved_to == nil and posted == nil, "no mechanic anymore")
 -- торговец: отряд создан один раз на смарте хайдаута и удерживается там
 assert(#created_squads == 1 and created_squads[1].section == "zch_hideout_trader_squad", "trader squad spawned")
 assert(created_squads[1].scripted_target == "esc_smart_terrain_2_12" and st.trader_done, "trader squad held on the smart")
 
--- верстак ушёл из сети — переносится к костру, флаги прежние
-objects[BENCH].online = false
-tick()
-assert(switch[BENCH].online == true and switch[BENCH].offline == false and st.workbench_switch == nil, "switch flags restored")
-assert(st.workbench_done and math.abs(math.sqrt((teleported[BENCH].x - fire_pos.x)^2 + (teleported[BENCH].z - fire_pos.z)^2) - 6) < 0.01, "workbench 6 m from the fire")
-assert(infos.awr_esc_smart_terrain_5_7_loner_mechanic_stalker_access, "workbench access granted")
-local tbl = objects[st.workbench_table]
-assert(tbl and tbl.sec == "zch_workbench_table", "table under the workbench")
-assert(math.abs(teleported[BENCH].y - (tbl.pos.y + 0.94)) < 1e-6 and teleported[BENCH].x == tbl.pos.x, "vice on the table top")
 assert(zch_hideout.is_ready() and log_has("hideout ready"))
 
 -- повторно ничего не создаёт
-local n = next_id; tick(); assert(next_id == n and #created_squads == 1)
+local n = next_id; tick(); assert(next_id == n and #created_squads == 1 and #bench_calls == 1)
 
 -- новый забег, торговец уже есть (story_id занят) — второй не создаётся
 zch_main.state().hideout = { boxes = st.boxes, boxes_done = true, workbench_done = true }

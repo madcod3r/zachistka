@@ -385,8 +385,8 @@ local function load_all()
 	return { list = list, by_group = by_group, errors = errors }
 end
 
--- Хайдаут зоны: { smart, center = {x,y,z} (костёр рядом), anchor (объект all.spawn вместо костра), trader, trader_squad, workbench, workbench_mechanic,
--- workbench_table, workbench_table_top, boxes, portal }.
+-- Хайдаут зоны: { smart, center = {x,y,z} (костёр рядом), anchor (объект all.spawn вместо костра), trader, trader_squad,
+-- workbench (секция переносного верстака HF), boxes, portal }.
 function hideout()
 	return hideout_from(ini())
 end
@@ -405,9 +405,6 @@ function hideout_from(f)
 		portal = parse_point(f:r_string_ex("hideout", "portal")),
 		trader = f:r_string_ex("hideout", "trader"), trader_squad = f:r_string_ex("hideout", "trader_squad"),
 		workbench = f:r_string_ex("hideout", "workbench"),
-		workbench_mechanic = f:r_string_ex("hideout", "workbench_mechanic"),
-		workbench_table = f:r_string_ex("hideout", "workbench_table"),
-		workbench_table_top = tonumber(f:r_string_ex("hideout", "workbench_table_top")),
 		boxes = tonumber(f:r_string_ex("hideout", "boxes")) or 0 }
 end
 

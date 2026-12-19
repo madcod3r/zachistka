@@ -1,0 +1,95 @@
+--[[
+	Зачистка (zch) — верстак хайдаута (решение автора 2026-12-19): переносной верстак из Hideout
+	Furniture GAMMA (`placeable_workshop`, предмет `workshop_item`). Внутри — мастерская GAMMA (ремонт,
+	апгрейды). Игрок может его «Забрать» (в рюкзак) и поставить куда угодно — это делает сам HF.
+
+	Режим: в хайдауте новой зоны верстак есть всегда.
+	  - верстак у игрока в рюкзаке или уже стоит на этом уровне — ничего не делаем;
+	  - стоит на другом уровне (прошлая зона) — переносим к хайдауту целиком (он вне сети), вместе с его
+	    скрытым ящиком HF (`workshop_stashes`, в 50 м под верстаком);
+	  - нет нигде — ставим новый.
+	Объект ищется по секции, а не по id: после «Забрать» и новой установки id другой.
+]]
+
+SECTION = "placeable_workshop"
+MAX_OBJECT_ID = 65534
+NO_PARENT = 65535
+STASH_DEPTH = 50     -- HF кладёт скрытый ящик верстака на 50 м ниже него (ui_furniture_workshop.CreateStash)
+
+local function level_of(se)
+	local gv = game_graph():vertex(se.m_game_vertex_id)
+	return gv and alife():level_name(gv:level_id()) or nil
+end
+
+-- Поставленные верстаки (не в инвентаре): { here = {se...}, elsewhere = {se...} }.
+function find_placed(section)
+	local sim, here, elsewhere = alife(), {}, {}
+	local cur = level.name()
+	for id = 1, MAX_OBJECT_ID do
+		local se = sim:object(id)
+		if se and se:section_name() == section and se.parent_id == NO_PARENT then
+			if level_of(se) == cur then
+				here[#here + 1] = se
+			else
+				elsewhere[#elsewhere + 1] = se
+			end
+		end
+	end
+	return { here = here, elsewhere = elsewhere }
+end
+
+local function item_section(section)
+	return ini_sys:r_string_ex(section, "item_section")
+end
+
+local function stash_of(id)
+	local m = alife_storage_manager.get_state()
+	return m.workshop_stashes and m.workshop_stashes[id]
+end
+
+local function move(se, p)
+	local sim = alife()
+	sim:teleport_object(se.id, p.gvid, p.lvid, vector():set(p.x, p.y, p.z))
+	local stash = stash_of(se.id)
+	if stash and alife_object(stash) then
+		sim:teleport_object(stash, p.gvid, p.lvid, vector():set(p.x, p.y - STASH_DEPTH, p.z))
+	end
+	zch_main.log("workbench: %s moved to %s (stash %s)", se.id, zch_travel.format_point(p), tostring(stash))
+end
+
+local function create(section, p)
+	if not (placeable_furniture and placeable_furniture.create_object) then
+		zch_main.log("! workbench: Hideout Furniture not loaded, no %s", section)
+		return nil
+	end
+	local id = placeable_furniture.create_object(section, vector():set(p.x, p.y, p.z),
+		vector():set(0, p.yaw or 0, 0), p.lvid, p.gvid)
+	zch_main.log("workbench: %s created at %s", tostring(id), zch_travel.format_point(p))
+	return id
+end
+
+-- Верстак в хайдауте текущей зоны. p — точка для нового / перенесённого. Возвращает, что сделано.
+function ensure(p, section)
+	section = section or SECTION
+	local item = item_section(section)
+	if item and db.actor:object(item) then
+		zch_main.log("workbench: carried by the player (%s)", item)
+		return "carried"
+	end
+	local found = find_placed(section)
+	if #found.here > 0 then
+		return "here"
+	end
+	if not p then
+		zch_main.log("! workbench: no place for it")
+		return nil
+	end
+	if #found.elsewhere > 0 then
+		for i, se in ipairs(found.elsewhere) do
+			-- несколько — рядом друг с другом, а не в одной точке
+			move(se, i == 1 and p or { x = p.x + i, y = p.y, z = p.z, lvid = p.lvid, gvid = p.gvid })
+		end
+		return "moved"
+	end
+	return create(section, p) and "created" or nil
+end

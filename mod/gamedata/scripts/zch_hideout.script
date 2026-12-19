@@ -3,8 +3,8 @@
 
 	Один раз за забег, когда игрок на уровне хайдаута и центр известен (костёр Фаната в сети):
 	  • личные ящики (inv_backpack, zch_stash) — по кругу на южной стороне костра; id в сейве;
-	  • верстак зоны переносится к костру (только вне сети: перенос объекта в сети ломал игру, шаг 0.8).
-	    Техника нет (решение автора 2026-12-18): в GAMMA апгрейд и ремонт — на верстаке;
+	  • верстак — переносной из Hideout Furniture (zch_workbench, решение автора 2026-12-19): ставится
+	    рядом, игрок двигает его сам; при переезде едет следом. Техника нет: апгрейд и ремонт — на нём;
 	  • торговец зоны: свой NPC (story_id [hideout] trader), отряд trader_squad создаётся на смарте
 	    хайдаута; там NPC берёт эксклюзивную работу у костра (scripts\zch\zch_hideout_trader.ltx) и
 	    торгует ассортиментом Сидоровича. Сидорович остаётся в бункере (сидит за столом, не переносится).
@@ -17,7 +17,7 @@ local CHECK_PERIOD_MS = 2000
 local BOX_SECTION = "zch_stash_box"   -- синий ящик: configs\mod_system_zch.ltx
 local BOX_RADIUS = 4
 local BOX_ANGLES = { 150, 180, 210, 120, 240, 90, 270 }   -- 0 = север, по часовой
-local WORKBENCH_RADIUS = 6
+local WORKBENCH_RADIUS = 3   -- рядом с торговцем; игрок переставит сам
 local WORKBENCH_ANGLES = { 240, 120, 270, 90 }
 local MAX_OBJECT_ID = 65534   -- последний id серверного объекта (65535 — «нет объекта»)
 local MAX_DY = 2
@@ -115,10 +115,6 @@ end
 
 ---------------------------------------------------------------- техник и верстак
 
-local function to_vector(p)
-	return vector():set(p.x, p.y, p.z)
-end
-
 -- id серверного объекта по имени: полный перебор, как в bind_awr.actor_on_first_update.
 -- Кэш bind_awr (vice_id) объявлен local и снаружи не виден, а alife():object() по имени не ищет.
 -- Объекты all.spawn есть с начала игры, поэтому перебор нужен один раз, результат — в сейв.
@@ -133,110 +129,16 @@ function find_id_by_name(name)
 	return nil
 end
 
--- Верстак из all.spawn сам из сети не уходит (проверка 2026-12-18: «online» всё время), а переносить
--- объект в сети нельзя (шаг 0.8). Поэтому: запретить ему быть в сети и выгнать из сети (так делает
--- штатный safe_release_manager), на следующей проверке перенести и вернуть прежние флаги.
-local function force_offline(st, se)
-	if not st.workbench_switch then
-		st.workbench_switch = { online = se:can_switch_online(), offline = se:can_switch_offline() }
-	end
-	local sim = alife()
-	sim:set_switch_online(se.id, false)
-	sim:set_switch_offline(se.id, true)
-	se:switch_offline()
-	zch_main.dbg("hideout: workbench %s forced offline", se.id)
-end
-
-local function restore_switch(st, id)
-	local flags = st.workbench_switch
-	if not flags then
-		return
-	end
-	local sim = alife()
-	sim:set_switch_online(id, flags.online ~= false)
-	sim:set_switch_offline(id, flags.offline == true)
-	st.workbench_switch = nil
-end
-
--- true — верстак на месте (или искать бесполезно); false — ждать (уходит из сети).
-local function move_workbench(h, p)
-	local st = hs()
-	if not st.workbench_id then
-		st.workbench_id = h.workbench and find_id_by_name(h.workbench)
-		if not st.workbench_id then
-			zch_main.log("! hideout: workbench %s not found", tostring(h.workbench))
-			return true
-		end
-		zch_main.dbg("hideout: workbench %s has id %s", h.workbench, st.workbench_id)
-	end
-	local se = alife_object(st.workbench_id)
-	if not se then
-		zch_main.log("! hideout: workbench %s is gone", st.workbench_id)
-		return true
-	end
-	if se.online then
-		force_offline(st, se)
-		return false
-	end
-	alife():teleport_object(se.id, p.gvid, p.lvid, to_vector(p))
-	restore_switch(st, se.id)
-	zch_main.log("hideout: workbench %s moved to %s", se.id, zch_travel.format_point(p))
-	return true
-end
-
--- Доступ к верстаку (bind_awr.access): механика режим удаляет без смерти — выдаём инфопоршень, который
--- механик даёт сам («Vices are free» GAMMA и так открывает все верстаки при загрузке).
-local function grant_workbench_access(h)
-	if not h.workbench_mechanic then
-		return
-	end
-	local info = string.format("awr_%s_access", h.workbench_mechanic)
-	if not db.actor:has_info(info) then
-		db.actor:give_info_portion(info)
-		zch_main.log("hideout: workbench access granted (%s)", info)
-	end
-end
-
--- Стол под верстак (на ферме тиски стоят на верстаке-геометрии уровня, на полу у костра — странно):
--- создаётся один раз в точке верстака; возвращает точку для тисков — на столешнице.
-function on_table(h, st, p)
-	if not h.workbench_table then
-		return p
-	end
-	if not st.workbench_table then
-		local se = alife_create(h.workbench_table, to_vector(p), p.lvid, p.gvid)
-		if not se then
-			zch_main.log("! hideout: workbench table %s not created", h.workbench_table)
-			return p
-		end
-		st.workbench_table = se.id
-		zch_main.log("hideout: workbench table %s at %s", se.id, zch_travel.format_point(p))
-	end
-	local top = {}
-	for k, v in pairs(p) do
-		top[k] = v
-	end
-	top.y = p.y + (h.workbench_table_top or 0)
-	return top
-end
-
+-- Верстак — переносной из Hideout Furniture (zch_workbench): поставить у торговца, перенести из прошлой
+-- зоны или ничего, если игрок носит его с собой / уже поставил на этом уровне.
 local function place_workbench(h, c, gvid)
 	local st = hs()
-	if st.workbench_done then
+	if st.workbench then
 		return
 	end
-	if not st.workbench_point then
-		st.workbench_point = first_point(c, gvid, WORKBENCH_RADIUS, WORKBENCH_ANGLES, {})
-		if not st.workbench_point then
-			zch_main.log("! hideout: no place for the workbench")
-			st.workbench_done = true
-			return
-		end
-	end
-	st.workbench_done = move_workbench(h, on_table(h, st, st.workbench_point))
-	if st.workbench_done then
-		grant_workbench_access(h)
-	end
+	local p = first_point(c, gvid, WORKBENCH_RADIUS, WORKBENCH_ANGLES, {})
+	st.workbench = zch_workbench.ensure(p, h.workbench) or "none"
+	st.workbench_done = true
 end
 
 ---------------------------------------------------------------- торговец
@@ -293,7 +195,8 @@ end
 -- Всё на месте?
 function is_ready()
 	local st = hs()
-	return st.boxes_done and st.workbench_done and st.trader_done
+	-- st.workbench: сейвы до переносного верстака (тиски) его не имеют — хайдаут доделается сам
+	return st.boxes_done and st.workbench_done and st.workbench and st.trader_done
 end
 
 -- Одна попытка обустроить хайдаут. Возвращает true, если всё готово; иначе nil и причина.
