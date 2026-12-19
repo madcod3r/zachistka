@@ -56,6 +56,11 @@ local clock = 0
 function time_global() return clock end
 local registered = {}
 function RegisterScriptCallback(n, fn) registered[n] = fn end
+local squad_fails = false
+zch_squad = { spawn = function(sec, smart_name)
+	if squad_fails then return nil, "create_squad failed" end
+	objects[2] = squad; squad.id = 2; return squad
+end }
 local created_box
 zch_stash = { create_box = function(p, sec) created_box = { p = p, sec = sec }; objects[500] = { id = 500 }; return 500 end }
 local online = {}
@@ -95,12 +100,17 @@ assert(msgs[#msgs] == "st_zch_lair_wave")
 f.npcs[ids[2]].alive = false
 for id, rec in pairs(f.npcs) do if rec.wave == 2 then rec.alive = false end end
 assert(L.after_death(f) == true and f.wave_due)
+-- отряд опустел и удалён A-Life (прогон 2026-12-19) — новый отряд на логове, волна в нём
 objects[1] = nil
+squad_fails = true
 assert(L.spawn_due() == false and f.wave_due and f.wave == 2, "spawn failed - still due")
-objects[1] = squad
+squad_fails = false
 registered.actor_on_update()
-assert(f.wave == 3 and not f.wave_due, "retry from update")
+assert(f.wave == 3 and not f.wave_due and f.squad_id == 2, "retry from update, new squad")
 assert(L.after_death(f) == false, "last wave - clear allowed")
+-- «убить остаток боя»: невыпущенные волны пропускаются
+local g = { lair = true, waves = { {}, {}, {} }, wave = 1, wave_due = true }
+assert(L.skip_waves(g) == true and g.wave == 3 and not g.wave_due and L.skip_waves(g) == false)
 
 -- 3. рюкзак: предметы, ствол тира+1 (шанс 100), деньги при первом открытии
 local plan = L.stash_plan(enc)

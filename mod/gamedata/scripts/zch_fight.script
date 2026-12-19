@@ -280,38 +280,6 @@ end
 
 local MAX_KILL_PASSES = 8
 
--- Отладка (MCM): убить всех живых участников боя. Возвращает число или nil (боя нет).
-function kill_all(reason)
-	local f = current()
-	if not f or f.cleared then
-		return nil
-	end
-	-- id собираются заранее: смерть добавляет в f.npcs следующую волну логова (zch_lair), а менять таблицу
-	-- во время pairs нельзя; проходы повторяются, пока живые есть (волны логова), не больше MAX_KILL_PASSES.
-	local n = 0
-	for _ = 1, MAX_KILL_PASSES do
-		local ids = {}
-		for id, rec in pairs(f.npcs) do
-			if rec.alive then
-				ids[#ids + 1] = id
-			end
-		end
-		if #ids == 0 or f.cleared then
-			break
-		end
-		for _, id in ipairs(ids) do
-			local obj = level.object_by_id(id)
-			if obj and obj:alive() then
-				obj:kill(db.actor)
-			end
-			mark_dead_for_debug(id)   -- офлайн или колбэк смерти ещё не пришёл; повтор безвреден
-			n = n + 1
-		end
-	end
-	zch_main.log("fight %s: kill_all (%s), %d npc", f.group, tostring(reason), n)
-	return n
-end
-
 -- Отладка (MCM): перенос на первую точку высадки энкаунтера задания (или идущего боя).
 function go_to_encounter()
 	local f = current()
@@ -399,6 +367,13 @@ function npc_record(id)
 	return f and f.npcs[id]
 end
 
+local function finish_cleared(f)
+	f.cleared = true
+	zch_encounters.set_status(f.group, zch_encounters.STATUS_CLEARED)
+	zch_main.log("fight %s: CLEARED", f.group)
+	on_clear(f)
+end
+
 local function mark_dead(id, by_actor)
 	local f = current()
 	local rec = f and not f.cleared and f.npcs[id]
@@ -421,10 +396,7 @@ local function mark_dead(id, by_actor)
 	if left > 0 or waves_left then
 		return
 	end
-	f.cleared = true
-	zch_encounters.set_status(f.group, zch_encounters.STATUS_CLEARED)
-	zch_main.log("fight %s: CLEARED", f.group)
-	on_clear(f)
+	finish_cleared(f)
 end
 
 -- Сбежавший мутант логова (zch_lair.check_escaped): засчитать, как убитого не игроком.
@@ -436,6 +408,44 @@ end
 
 function mark_dead_for_debug(id)
 	mark_dead(id)
+end
+
+-- Отладка (MCM): убить всех живых участников боя. Возвращает число или nil (боя нет).
+function kill_all(reason)
+	local f = current()
+	if not f or f.cleared then
+		return nil
+	end
+	-- логово: оставшиеся волны не выпускать. Живых нет (волна ещё не вышла) — бой зачищается сразу.
+	if zch_lair.skip_waves(f) and alive_count() == 0 then
+		finish_cleared(f)
+		zch_main.log("fight %s: kill_all (%s), waves skipped, 0 npc", f.group, tostring(reason))
+		return 0
+	end
+	-- id собираются заранее: менять таблицу во время pairs нельзя; проходы повторяются, пока живые
+	-- есть, не больше MAX_KILL_PASSES.
+	local n = 0
+	for _ = 1, MAX_KILL_PASSES do
+		local ids = {}
+		for id, rec in pairs(f.npcs) do
+			if rec.alive then
+				ids[#ids + 1] = id
+			end
+		end
+		if #ids == 0 or f.cleared then
+			break
+		end
+		for _, id in ipairs(ids) do
+			local obj = level.object_by_id(id)
+			if obj and obj:alive() then
+				obj:kill(db.actor)
+			end
+			mark_dead_for_debug(id)   -- офлайн или колбэк смерти ещё не пришёл; повтор безвреден
+			n = n + 1
+		end
+	end
+	zch_main.log("fight %s: kill_all (%s), %d npc", f.group, tostring(reason), n)
+	return n
 end
 
 local function on_death(victim, who)

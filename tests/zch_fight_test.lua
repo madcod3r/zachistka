@@ -2,7 +2,8 @@
 local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
 -- челленджи (этап 3) — в zch_challenges_test; здесь заглушка
 zch_challenges = { on_enemy_death = function() end, drop = function() end, begin = function() end }
-zch_lair = { after_death = function() return false end, SQUAD_SECTION = "zch_enc_monster_squad" }
+local skip_result = false
+zch_lair = { after_death = function() return false end, skip_waves = function() return skip_result end, SQUAD_SECTION = "zch_enc_monster_squad" }
 local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
 -- настройки MCM: без ui_mcm — значения по умолчанию
 zch_mcm = setmetatable({}, { __index = _G })
@@ -304,6 +305,14 @@ end
 assert(zch_fight.kill_all("t") == 4 and f.cleared and zch_encounters.status("khutor") == "cleared" and #killed > 0)
 -- смерть после зачистки до возврата: энкаунтер не засчитан
 assert(zch_fight.stop("death", true) and zch_encounters.status("khutor") == "not_cleared" and zch_fight.current() == nil)
+-- логово: живых нет, следующая волна ещё не вышла — «убить остаток» пропускает волны и зачищает бой
+level.object_by_id = function() return nil end
+assert(zch_fight.start("khutor"))
+for _, rec in pairs(zch_fight.current().npcs) do rec.alive = false end
+skip_result = true
+assert(zch_fight.kill_all("t") == 0 and zch_fight.current().cleared and zch_encounters.status("khutor") == "cleared", "waves skipped, cleared")
+skip_result = false
+assert(zch_fight.stop("death", true))
 
 -- два снайпера (множитель x2): разные посты на высоте, не ближе 10 м
 zch_fight.stop("t")

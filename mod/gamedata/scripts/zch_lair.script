@@ -136,9 +136,26 @@ function wave_point(smart, smart_name)
 	return center, smart.m_level_vertex_id
 end
 
+-- Отряд боя. Убит последний мутант волны — A-Life тут же удаляет опустевший отряд (прогон 2026-12-19:
+-- волна 2 так и не пришла, «wave 2 not spawned (squad ...)»). Тогда — новый пустой отряд на логове.
+local function wave_squad(f, enc)
+	local squad = alife_object(f.squad_id)
+	if squad then
+		return squad
+	end
+	local new, why = zch_squad.spawn(SQUAD_SECTION, enc.smart)
+	if not new then
+		zch_main.log("! lair %s: new squad: %s", enc.group, tostring(why))
+		return nil
+	end
+	zch_main.log("lair %s: squad %s is gone, wave squad %s", enc.group, tostring(f.squad_id), new.id)
+	f.squad_id = new.id
+	return new
+end
+
 -- Добавить волну k в отряд боя. -> число мутантов
 local function spawn_wave(f, enc, k)
-	local squad = alife_object(f.squad_id)
+	local squad = wave_squad(f, enc)
 	local smart = SIMBOARD.smarts_by_names[enc.smart]
 	local wave = f.waves[k]
 	if not (squad and smart and wave) then
@@ -212,6 +229,17 @@ function spawn_due()
 	if not enc or spawn_wave(f, enc, f.wave + 1) == 0 then
 		return false   -- повтор позже
 	end
+	f.wave_due = nil
+	return true
+end
+
+-- Отладка («убить остаток боя»): оставшиеся волны не выпускать — логово закроется на последней смерти.
+-- -> true, если были невыпущенные волны
+function skip_waves(f)
+	if not (f and f.lair and f.waves) or (f.wave or 0) >= #f.waves then
+		return false
+	end
+	f.wave = #f.waves
 	f.wave_due = nil
 	return true
 end
