@@ -351,8 +351,8 @@
 	<string id="st_zch_lair_title">
 		<text>Логово</text>
 	</string>
-	<string id="st_zch_lair_wave">
-		<text>Идёт волна %d из %d!</text>
+	<string id="st_zch_lair_wave_hud">
+		<text>Волна %d из %d</text>
 	</string>
 	<string id="st_zch_commander_body">
 		<text>Командир энкаунтера</text>

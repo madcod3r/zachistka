@@ -1,0 +1,75 @@
+--[[
+	Zachistka (zch) — постоянная надпись сверху экрана (решение автора 2026-12-19: «Волна N из M» держится
+	до конца боя логова и видна сверху, как надпись новой локации).
+
+	Окно поверх HUD (get_hud():AddDialogToRender), разметка configs\ui\zch_hud.xml. Текст — из боя
+	(text_for), обновляется раз в UPDATE_MS; прячется, когда HUD скрыт (КПК, инвентарь, диалог),
+	и когда боя логова нет или он зачищен.
+]]
+
+UPDATE_MS = 250
+local XML = "zch_hud.xml"
+
+-- Текст надписи для боя. -> строка или nil (надписи нет)
+function text_for(f)
+	if not (f and f.lair and not f.cleared and f.waves and f.wave and f.wave > 0) then
+		return nil
+	end
+	return string.format(game.translate_string("st_zch_lair_wave_hud"), f.wave, #f.waves)
+end
+
+class "UIZchBanner" (CUIScriptWnd)
+
+function UIZchBanner:__init() super()
+	local xml = CScriptXmlInit()
+	xml:ParseFile(XML)
+	self.wave = xml:InitTextWnd("wave", self)
+end
+
+local hud_wnd = nil
+local shown_text = nil
+
+local function remove()
+	if hud_wnd then
+		get_hud():RemoveDialogToRender(hud_wnd)
+		hud_wnd = nil
+	end
+	shown_text = nil
+end
+
+-- Показать текст (nil — спрятать). -> true, если надпись видна
+function show(text)
+	if not text then
+		remove()
+		return false
+	end
+	if not hud_wnd then
+		hud_wnd = UIZchBanner()
+		get_hud():AddDialogToRender(hud_wnd)
+	end
+	if text ~= shown_text then
+		hud_wnd.wave:SetText(text)
+		shown_text = text
+	end
+	return true
+end
+
+local next_update = 0
+local function actor_on_update()
+	local now = time_global()
+	if now < next_update then
+		return
+	end
+	next_update = now + UPDATE_MS
+	local text = zch_main.is_active() and main_hud_shown() and text_for(zch_fight.current()) or nil
+	local ok, err = pcall(show, text)
+	if not ok then
+		zch_main.log("! banner: %s", tostring(err))
+		next_update = now + 10 * UPDATE_MS
+	end
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("actor_on_net_destroy", remove)
+end

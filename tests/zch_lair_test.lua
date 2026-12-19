@@ -85,7 +85,6 @@ assert(L.parse_items("medkit:2, toolkit_p")[2].count == 1)
 -- 2. первая волна в логове, следующая — когда живых в волне <= 1, с дальней от игрока стороны
 local f = { group = "lair_dogs", squad_id = 1, npcs = {} }
 assert(L.start_fight(f, enc) == 2 and f.wave == 1 and spawned[1].lvid == 10, "wave 1 at the smart")
-assert(msgs[#msgs] == "st_zch_lair_wave", "wave 1 announced too")
 local ids = {}
 for id, rec in pairs(f.npcs) do ids[#ids + 1] = id; assert(rec.role == "monster" and rec.wave == 1) end
 table.sort(ids)
@@ -95,7 +94,6 @@ f.npcs[ids[1]].alive = false
 assert(L.after_death(f) == true and f.wave_due and f.wave == 1, "1 alive - wave 2 due, not spawned yet")
 assert(L.spawn_due() == true and f.wave == 2 and not f.wave_due)
 assert(spawned[3].sec == "dog_normal" and spawned[3].lvid == 2, "far side from the actor (x=100)")
-assert(msgs[#msgs] == "st_zch_lair_wave")
 -- волна не создалась (отряда нет) — повтор, бой не зачищается
 f.npcs[ids[2]].alive = false
 for id, rec in pairs(f.npcs) do if rec.wave == 2 then rec.alive = false end end

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zachistka (zch): HUD banner on top of the screen (zch_banner): "Wave N of M" for the whole lair fight.
+     Same font and colour as the "new location discovered" message (ui_custom_msgs: not_enough_money_mine),
+     a bit higher so they do not overlap. Coordinates are 1024x768. -->
+<zch_hud>
+	<wave x="112" y="56" width="800" height="40">
+		<text font="graffiti32" r="240" g="217" b="182" a="255" align="c"/>
+	</wave>
+</zch_hud>
