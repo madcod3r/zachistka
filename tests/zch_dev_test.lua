@@ -24,16 +24,17 @@ env.zch_travel = { is_busy = function() return false end, capture_actor_point = 
 env.zch_relocate.is_relocating = function() return false end
 env.zch_points = { set_encounter = function(g, k, p) saved_point = { g, k, p }; return true end }
 env.zch_main = { log = function() end, state = function() return {} end }
-assert(env.act("enc_entry", nil) == "st_zch_dev_pick_enc")
-assert(env.act("enc_back", "agr_nii") == "st_zch_dev_point_saved" and saved_point[2] == "back" and saved_point[3].x == 1)
+assert(env.act("enc_portal", nil) == "st_zch_dev_pick_enc")
+assert(env.act("enc_portal", "agr_nii") == "st_zch_dev_point_saved" and saved_point[2] == "back" and saved_point[3].x == 1,
+	"one button - landing and return in one point (back is set last)")
 assert(env.act("jump", nil) == "st_zch_dev_pick_zone")
 assert(env.act("nope") == "unknown action nope")
 env.zch_fight.current = function() return { group = "atp" } end
-assert(env.act("enc_entry", "agr_nii") == "st_zch_key_fight", "no points of another encounter during a fight")
+assert(env.act("enc_portal", "agr_nii") == "st_zch_key_fight", "no points of another encounter during a fight")
 assert(env.act("portal_here") == "st_zch_key_fight", "no hideout points during a fight")
 env.zch_fight.current = function() return { group = "agr_nii" } end
 assert(env.fight_group() == "agr_nii", "the fight's encounter is preselected")
-assert(env.act("enc_entry", "agr_nii") == "st_zch_dev_point_saved" and saved_point[2] == "entry",
+assert(env.act("enc_portal", "agr_nii") == "st_zch_dev_point_saved" and saved_point[2] == "back",
 	"points of the current fight's encounter - allowed")
 -- комплект «Прыжка» надевается после переезда, один раз
 local state, events, equipped = { dev_equip = { 11, 12 } }, {}, nil

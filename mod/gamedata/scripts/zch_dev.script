@@ -8,8 +8,9 @@
 	                  энкаунтеры зон до неё зачищены, переезд сразу туда.
 	Энкаунтер (выпадающий список энкаунтеров текущей зоны):
 	  enc_go        — телепорт к его точке высадки (бой не начинается) — посмотреть место;
-	  enc_entry     — высадка здесь (где стоит игрок, куда смотрит; ставится как есть, не подтягивается);
-	  enc_back      — портал возврата здесь (открытый — переезжает сразу).
+	  enc_portal    — точка портала здесь (где стоит игрок, куда смотрит): высадка и портал возврата
+	                  в одном месте (решение автора 2026-12-19); как есть, не подтягивается; открытый
+	                  портал возврата переезжает сразу.
 	  Обе — и во время боя этого энкаунтера (в списке он выбран сам).
 	Хайдаут текущей зоны (точки — zch_points: сразу в силе и в zch_spots.txt для конфига):
 	  portal_here, trader_here, workbench_here — портал / торговец / верстак здесь (верстак переставляется с вещами);
@@ -24,7 +25,7 @@ KEY = DIK_keys and DIK_keys.DIK_F8
 EQUIP_DELAY_SEC = 3   -- после загрузки уровня: предметы игрока успевают выйти в сеть
 
 ZONE_ACTIONS = { "jump" }
-ENC_ACTIONS = { "enc_go", "enc_entry", "enc_back" }
+ENC_ACTIONS = { "enc_go", "enc_portal" }
 HIDEOUT_ACTIONS = { "portal_here", "trader_here", "workbench_here", "to_hideout" }
 OTHER_ACTIONS = { "clear_zone", "reset_zone", "relocate_test", "kill_fight", "money" }
 
@@ -141,7 +142,8 @@ local function saved(ok, why)
 	return text(why or "st_zch_dev_point_failed")
 end
 
-local function enc_point(group, kind)
+-- Высадка и возврат пока в одной точке (автор 2026-12-19): обе ставятся сразу.
+local function enc_portal_point(group)
 	if not (group and zch_encounters.get(group)) then
 		return text("st_zch_dev_pick_enc")
 	end
@@ -149,7 +151,11 @@ local function enc_point(group, kind)
 	if not p then
 		return why
 	end
-	return saved(zch_points.set_encounter(group, kind, p))
+	local ok, err = zch_points.set_encounter(group, "entry", p)
+	if ok then
+		ok, err = zch_points.set_encounter(group, "back", p)
+	end
+	return saved(ok, err)
 end
 
 local function hideout_point_here(kind)
@@ -178,12 +184,8 @@ function run.enc_go(group)
 	return text("st_zch_dev_traveling")
 end
 
-function run.enc_entry(group)
-	return enc_point(group, "entry")
-end
-
-function run.enc_back(group)
-	return enc_point(group, "back")
+function run.enc_portal(group)
+	return enc_portal_point(group)
 end
 
 function run.portal_here()

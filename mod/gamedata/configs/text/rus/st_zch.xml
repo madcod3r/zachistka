@@ -546,11 +546,8 @@
 	<string id="st_zch_dev_enc_go">
 		<text>К энкаунтеру</text>
 	</string>
-	<string id="st_zch_dev_enc_entry">
-		<text>Высадка здесь</text>
-	</string>
-	<string id="st_zch_dev_enc_back">
-		<text>Возврат здесь</text>
+	<string id="st_zch_dev_enc_portal">
+		<text>Точка портала здесь</text>
 	</string>
 	<string id="st_zch_dev_portal_here">
 		<text>Портал здесь</text>

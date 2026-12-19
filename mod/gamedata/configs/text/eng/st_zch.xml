@@ -546,11 +546,8 @@
 	<string id="st_zch_dev_enc_go">
 		<text>Go to encounter</text>
 	</string>
-	<string id="st_zch_dev_enc_entry">
-		<text>Landing here</text>
-	</string>
-	<string id="st_zch_dev_enc_back">
-		<text>Return here</text>
+	<string id="st_zch_dev_enc_portal">
+		<text>Portal point here</text>
 	</string>
 	<string id="st_zch_dev_portal_here">
 		<text>Portal here</text>
