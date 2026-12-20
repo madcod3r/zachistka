@@ -7,6 +7,7 @@
 ]]
 
 local XML_FILE = "zch_stats.xml"
+-- X — в кадре 4:3 (на широком экране — zch_ui_scale, как в zch_stats_16.xml)
 local LEFT = 292              -- левый край содержимого
 local WIDTH = 440
 local VALUE_X = 560           -- колонка значений
@@ -16,6 +17,8 @@ local ZONE_TIME_X = 520
 local ZONE_DEATHS_X = 640
 local GAP = 10
 local BUTTON_GAP = 20
+local S = function(v) return zch_ui_scale.x(v) end   -- точка на экране
+local SW = function(v) return zch_ui_scale.w(v) end  -- ширина
 local BOTTOM_PAD = 16
 
 GUI = nil
@@ -59,33 +62,34 @@ function UIStats:InitControls()
 	local top = bg:GetWndPos().y
 	local y = title:GetWndPos().y + title:GetHeight() + GAP
 	local final = zch_stats.run_complete()
-	self:Label("subtitle", LEFT, y, text(final and "st_zch_stats_subtitle" or "st_zch_stats_subtitle_wip"))
+	self:Label("subtitle", S(LEFT), y, text(final and "st_zch_stats_subtitle" or "st_zch_stats_subtitle_wip"))
 	y = y + ROW + GAP
 	for _, r in ipairs(zch_stats.rows()) do
-		self:Label("row", LEFT, y, text(r[1]))
-		self:Label("value", VALUE_X, y, r[2])
+		self:Label("row", S(LEFT), y, text(r[1]))
+		self:Label("value", S(VALUE_X), y, r[2])
 		y = y + ROW
 	end
 	local zones = zch_stats.zone_rows()
 	if #zones > 0 then
 		y = y + GAP
-		self:Label("caption", LEFT, y, text("st_zch_stats_by_zone"))
-		self:Label("caption", ZONE_TIME_X, y, text("st_zch_stats_zone_time"))
-		self:Label("caption", ZONE_DEATHS_X, y, text("st_zch_stats_zone_deaths"))
+		self:Label("caption", S(LEFT), y, text("st_zch_stats_by_zone"))
+		self:Label("caption", S(ZONE_TIME_X), y, text("st_zch_stats_zone_time"))
+		self:Label("caption", S(ZONE_DEATHS_X), y, text("st_zch_stats_zone_deaths"))
 		y = y + ROW
 		for _, z in ipairs(zones) do
-			self:Label("zone", LEFT, y, zch_relocate.zone_title(z[1]))
-			self:Label("zone", ZONE_TIME_X, y, z[2])
-			self:Label("zone", ZONE_DEATHS_X, y, tostring(z[3]))
+			self:Label("zone", S(LEFT), y, zch_relocate.zone_title(z[1]))
+			self:Label("zone", S(ZONE_TIME_X), y, z[2])
+			self:Label("zone", S(ZONE_DEATHS_X), y, tostring(z[3]))
 			y = y + ZONE_ROW
 		end
 	end
 	y = y + GAP * 2
-	local w = 200
-	local x = LEFT + (WIDTH - (w * 2 + BUTTON_GAP)) / 2
-	self:Button("btn_new_run", x, y, "st_zch_stats_new_run", self.OnNewRun)
-	local stay = self:Button("btn_stay", x + w + BUTTON_GAP, y, final and "st_zch_stats_stay" or "st_zch_ui_close",
-		self.OnStay)
+	local new_run = self:Button("btn_new_run", 0, y, "st_zch_stats_new_run", self.OnNewRun)
+	local stay = self:Button("btn_stay", 0, y, final and "st_zch_stats_stay" or "st_zch_ui_close", self.OnStay)
+	local w, gap = new_run:GetWidth(), SW(BUTTON_GAP)   -- ширина кнопки — из XML (_16 уже уже)
+	local x = S(LEFT) + (SW(WIDTH) - (w * 2 + gap)) / 2
+	new_run:SetWndPos(vector2():set(x, y))
+	stay:SetWndPos(vector2():set(x + w + gap, y))
 	y = y + stay:GetHeight() + BOTTOM_PAD
 	bg:SetWndSize(vector2():set(bg:GetWidth(), y - top))
 	self.final = final

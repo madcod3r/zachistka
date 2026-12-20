@@ -11,13 +11,15 @@
 ]]
 
 local XML_FILE = "zch_dev.xml"
-local LEFT = 272              -- левый край содержимого
-local WIDTH = 480             -- ширина содержимого
-local GAP = 6                 -- между кнопками в ряду
+-- X — в кадре 4:3; на широком экране пересчёт в InitControls (zch_ui_scale, как в zch_dev_16.xml)
+local BASE_LEFT, BASE_WIDTH, BASE_GAP, BASE_COMBO_W = 272, 480, 6, 300
+local LEFT = BASE_LEFT        -- левый край содержимого
+local WIDTH = BASE_WIDTH      -- ширина содержимого
+local GAP = BASE_GAP          -- между кнопками в ряду
 local ROW = 26                -- шаг рядов кнопок
 local CAPTION_H = 20
 local GROUP_GAP = 8
-local COMBO_W = 300
+local COMBO_W = BASE_COMBO_W
 local SCREEN_H = 768
 local BOTTOM_PAD = 14
 
@@ -106,6 +108,8 @@ local function selected(combo, choices)
 end
 
 function UIDev:InitControls()
+	LEFT, WIDTH = zch_ui_scale.x(BASE_LEFT), zch_ui_scale.w(BASE_WIDTH)
+	GAP, COMBO_W = zch_ui_scale.w(BASE_GAP), zch_ui_scale.w(BASE_COMBO_W)
 	self:SetWndRect(Frect():set(0, 0, 1024, 768))
 	local xml = CScriptXmlInit()
 	xml:ParseFile(XML_FILE)

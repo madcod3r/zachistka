@@ -26,5 +26,7 @@ done < <(grep -ohE '\bzch_[a-z_]+\.[a-z_]+\(' *.script | sort -u | sed 's/($//')
 for t in ../../../tests/*_test.lua; do
 	lua5.1 "$t" >/dev/null || { echo "FAIL ${t#../../../}"; fail=1; }
 done
+# Широкоэкранные _16 XML собираются из обычных (tools/ui16.py): не забыть пересобрать после правки.
+python3 ../../../tools/ui16.py --check || fail=1
 (( fail )) || echo "OK: $(ls *.script | wc -l) скриптов"
 exit $fail

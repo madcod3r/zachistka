@@ -1,0 +1,28 @@
+--[[
+	Зачистка (zch) — горизонтальные координаты окон на широком экране.
+
+	На широком экране движок берёт <имя>_16.xml (их собирает tools/ui16.py): кадр 1024x768 тот же, по X всё
+	сжато в WIDE_K к центру, как в _16 Anomaly. Окна, которые раскладывает скрипт (F8, «Зона пройдена»),
+	пересчитывают свои X теми же правилами: x(v) — точка на экране, w(v) — ширина или отступ.
+]]
+
+WIDE_K = 0.8          -- то же в tools/ui16.py
+local CENTER = 512
+
+function wide()
+	return utils_xml ~= nil and utils_xml.is_widescreen() == true
+end
+
+function x(v)
+	if not wide() then
+		return v
+	end
+	return math.floor(CENTER + (v - CENTER) * WIDE_K + 0.5)
+end
+
+function w(v)
+	if not wide() then
+		return v
+	end
+	return math.floor(v * WIDE_K + 0.5)
+end
