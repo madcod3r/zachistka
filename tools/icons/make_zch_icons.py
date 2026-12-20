@@ -42,7 +42,8 @@ WHITE = (245, 245, 245, 255)
 GLOW = (255, 255, 255, 255)
 # Encounter spot states (zch_encounters status): not cleared / active (landed, not cleared) / cleared.
 STATES = ("not_cleared", "active", "cleared")
-STATE_FILL = {"not_cleared": (225, 45, 35, 255), "active": (255, 150, 20, 255), "cleared": (70, 200, 70, 255)}
+# Muted red and green (author 2026-12-20: the bright ones looked unnatural); orange stays.
+STATE_FILL = {"not_cleared": (168, 72, 62, 255), "active": (255, 150, 20, 255), "cleared": (98, 142, 92, 255)}
 ICON = 40                         # drawing grid of one diamond, px before supersampling
 
 
@@ -86,7 +87,7 @@ def active_ring(d):
 def check_badge(d):
     d.ellipse([S(25), S(25), S(39), S(39)], fill=OUTLINE)
     d.ellipse([S(26.5), S(26.5), S(37.5), S(37.5)], fill=WHITE)
-    d.line([(S(28.5), S(32)), (S(31), S(34.5)), (S(35.5), S(29))], fill=(40, 160, 40, 255), width=S(2), joint="curve")
+    d.line([(S(28.5), S(32)), (S(31), S(34.5)), (S(35.5), S(29))], fill=(70, 115, 65, 255), width=S(2), joint="curve")
 
 
 def free_badge(d):
