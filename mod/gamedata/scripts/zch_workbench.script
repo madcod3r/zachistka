@@ -46,6 +46,28 @@ local function item_section(section)
 	return ini_sys:r_string_ex(section, "item_section")
 end
 
+-- Что лежит в хранилище верстака: «N items: sec xK, ...» (для лога переезда — проверка автора
+-- 2026-12-20: в хранилище после переезда нашёлся хлам, источник по логам не виден).
+function stash_summary(stash)
+	local sim, count, total, order = alife(), {}, 0, {}
+	for id = 1, MAX_OBJECT_ID do
+		local se = sim:object(id)
+		if se and se.parent_id == stash then
+			local sec = se:section_name()
+			if not count[sec] then
+				order[#order + 1] = sec
+			end
+			count[sec] = (count[sec] or 0) + 1
+			total = total + 1
+		end
+	end
+	local parts = {}
+	for _, sec in ipairs(order) do
+		parts[#parts + 1] = string.format("%s x%d", sec, count[sec])
+	end
+	return string.format("%d items%s", total, total > 0 and (": " .. table.concat(parts, ", ")) or "")
+end
+
 local function stash_of(id)
 	local m = alife_storage_manager.get_state()
 	return m.workshop_stashes and m.workshop_stashes[id]
@@ -92,6 +114,10 @@ local function move(se, p)
 	end
 	zch_main.log("workbench: %s from the last zone -> %s at %s (stash %s)", old, tostring(id),
 		zch_travel.format_point(p), tostring(stash))
+	if stash then
+		local ok, summary = pcall(stash_summary, stash)
+		zch_main.log("workbench: stash %s holds %s", tostring(stash), ok and summary or tostring(summary))
+	end
 	return id
 end
 

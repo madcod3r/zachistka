@@ -444,6 +444,13 @@ function kill_all(reason)
 			local obj = level.object_by_id(id)
 			if obj and obj:alive() then
 				obj:kill(db.actor)
+			elseif not obj then
+				-- офлайн (стая логова далеко): kill нечем, объект убрать из мира — иначе «убитые» оставались живыми
+				-- и бродили по уровню (проверка автора 2026-12-20: 3 плоти и кабан из логова на Дальнем блокпосте)
+				local se = alife_object(id)
+				if se then
+					alife_release(se)
+				end
 			end
 			mark_dead_for_debug(id)   -- офлайн или колбэк смерти ещё не пришёл; повтор безвреден
 			n = n + 1
@@ -532,6 +539,8 @@ function on_game_start()
 		if portal.kind == "back" then
 			-- Вернулся из зачищенной зоны: бой окончен (статус cleared остаётся).
 			if f and f.cleared then
+				-- отряд с отставшими живыми (офлайн, сбежавшие) — убрать, чтобы не бродили по зоне
+				zch_squad.remove(f.squad_id)
 				st().fight = nil
 				zch_main.log("fight %s: returned to the hideout", f.group)
 			end
