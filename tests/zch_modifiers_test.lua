@@ -34,6 +34,8 @@ local wm = { presets = { foggy = { w_foggy1 = true }, storm = { w_storm1 = true 
 	select_weather = function(self, now) self.selected = now end }
 level_weathers = { get_weather_manager = function() return wm end }
 function random_key_table(t) for k in pairs(t) do return k end end
+local events = {}
+function CreateTimeEvent(ev, id, sec, fn) events[ev .. ":" .. id] = { sec = sec, fn = fn } end
 
 local M = setmetatable({}, { __index = _G }); zch_modifiers = M
 setfenv(assert(loadfile(SCRIPTS .. "/zch_modifiers.script")), M)()
@@ -108,4 +110,32 @@ assert(M.force_next() == "night" and M.force_next() == "fog")
 chance = 0
 assert(M.roll("atp", 1, function() return 100 end) == "fog" and state.modifier_force == nil)
 assert(M.roll("atp", 1, function() return 100 end) == nil, "force is one-shot")
+
+-- 8. перемотка часов: состояние персонажа после скачка возвращается (хуже — вернуть, лучше — оставить)
+local function actor_with(v)
+	local a = {}
+	for k, x in pairs(v) do a[k] = x end
+	for _, k in ipairs({ "health", "satiety", "power", "psy_health", "radiation", "bleeding" }) do
+		a["change_" .. k] = function(self, d) self[k] = self[k] + d end
+	end
+	return a
+end
+local a = actor_with({ health = 0.9, satiety = 0.8, power = 1, psy_health = 1, radiation = 0, bleeding = 0 })
+local snap = M.condition_snapshot(a)
+a.health, a.satiety, a.radiation, a.bleeding, a.power = 0.45, 0.1, 0.2, 0.5, 1
+assert(M.condition_restore(a, snap) == 4)
+assert(math.abs(a.health - 0.9) < 1e-9 and math.abs(a.satiety - 0.8) < 1e-9 and a.radiation == 0 and a.bleeding == 0)
+a.health = 1
+assert(M.condition_restore(a, snap) == 0 and a.health == 1, "better than before - untouched")
+-- через apply: снимок до change_game_time, восстановление событием
+local old_actor = db.actor
+db.actor = actor_with({ health = 1, satiety = 0.7, power = 1, psy_health = 1, radiation = 0, bleeding = 0,
+	give_money = old_actor.give_money, give_game_news = old_actor.give_game_news })
+level.change_game_time = function(d, h, m) moved = { d, h, m }; db.actor.health = 0.5; db.actor.satiety = 0.05 end
+events = {}; hh, mm = 14, 0
+state.modifier = { group = "atp", id = "night", stars = 1 }
+assert(M.apply() and events["zch_modifiers:restore"], "restore scheduled")
+assert(events["zch_modifiers:restore"].fn() == true)
+assert(db.actor.health == 1 and math.abs(db.actor.satiety - 0.7) < 1e-9, "health and satiety back")
+db.actor = old_actor
 print("ALL OK")

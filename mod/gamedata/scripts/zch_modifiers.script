@@ -4,8 +4,8 @@
 
 	  • roll — при открытии портала на энкаунтер (zch_ui.choose): шанс MCM modifier_chance % за звезду, один
 	    модификатор из подходящих по звёздам (min_stars). state().modifier = { group, id, stars }.
-	  • apply — при входе в портал на энкаунтер: часы вперёд до hour, затем погода weather (менеджер погоды
-	    Anomaly, level_weathers: цикл и пресет, дата смены периода сброшена — погода держится свой период).
+	  • apply — при входе в портал на энкаунтер: часы вперёд до hour (состояние персонажа после скачка
+	    возвращается, см. condition_restore), затем погода weather (set_weather: Anomaly или Atmospherics GAMMA).
 	  • announce — после высадки: сообщение по центру экрана и в новостях КПК.
 	  • бой зачищен (zch_fight.on_cleared) — бонус при возврате в хайдаут (вход в портал back): money × звёзды.
 	  • смерть, отмена, сброс боя (drop из zch_fight.stop, zch_ui.cancel) — без бонуса.
@@ -120,10 +120,54 @@ function minutes_until(hour, now_h, now_m)
 	return (hour * 60 - (now_h * 60 + now_m)) % MINUTES_PER_DAY
 end
 
+-- Перемотка часов и состояние персонажа (проверка автора 2026-12-20: «Ночь» — сразу голод и пол ХП).
+-- Движок считает состояние по игровому времени: скачок на 12 часов — один кадр с дельтой в 12 часов
+-- (сытость, кровотечение, радиация, выносливость). Перед перемоткой — снимок, через RESTORE_SEC — вернуть
+-- всё, что стало хуже (лучше — не трогаем). Голод/жажда/сон GAMMA (actor_status_*) за скачок растут на
+-- один шаг, как за обычную проверку.
+RESTORE_SEC = 0.3
+local RAISE = { "health", "satiety", "power", "psy_health" }   -- больше — лучше
+local LOWER = { "radiation", "bleeding" }                       -- меньше — лучше
+
+function condition_snapshot(actor)
+	local s = {}
+	for _, k in ipairs(RAISE) do s[k] = actor[k] end
+	for _, k in ipairs(LOWER) do s[k] = actor[k] end
+	return s
+end
+
+-- -> число восстановленных параметров
+function condition_restore(actor, snap)
+	local n = 0
+	local function fix(k, d)
+		local f = actor["change_" .. k]
+		if d ~= 0 and type(f) == "function" then
+			f(actor, d)
+			n = n + 1
+		end
+	end
+	for _, k in ipairs(RAISE) do
+		if snap[k] and actor[k] and actor[k] < snap[k] then fix(k, snap[k] - actor[k]) end
+	end
+	for _, k in ipairs(LOWER) do
+		if snap[k] and actor[k] and actor[k] > snap[k] then fix(k, snap[k] - actor[k]) end
+	end
+	return n
+end
+
 local function set_time(hour)
 	local d = minutes_until(hour, level.get_time_hours(), level.get_time_minutes())
 	if d > 0 then
+		local actor = db.actor
+		local snap = actor and condition_snapshot(actor)
 		level.change_game_time(0, math.floor(d / 60), d % 60)
+		if snap then
+			CreateTimeEvent("zch_modifiers", "restore", RESTORE_SEC, function()
+				local ok, n = pcall(condition_restore, db.actor, snap)
+				zch_main.log("modifier: condition after the clock jump %s", ok and ("restored " .. n) or tostring(n))
+				return true
+			end)
+		end
 	end
 	return d
 end
