@@ -95,19 +95,23 @@ assert(M.update_hover == nil, "no hover polling")
 statuses.atp = nil
 local items = {}
 local box = { AddItem = function(_, t) items[#items + 1] = t end, AddWhatever = function() end,
-	RemoveAll = function() error("RemoveAll: the engine would remove its freed header (crash 2026-12-19)") end }
--- как CUIMapWnd::ActivatePropertiesBox: заголовок метки, вызов, пустой заголовок движок убирает сам
+	RemoveAll = function() items = {} end }
+-- как CUIMapWnd::ActivatePropertiesBox: заголовок метки, вызов скрипта; ровно одна строка после вызова —
+-- движок удаляет свой заголовок (стёрт RemoveAll — вылет 2026-12-19); в конце — _G.COnRightClickMap
 local function spot_menu(id)
 	local before = #items
-	items[#items + 1] = "header " .. id
+	local header = "header " .. id
+	items[#items + 1] = header
 	pda.property_box_add_properties(box, id, "l01_escape", "")
 	if #items == before + 1 then
+		assert(items[#items] == header, "engine removes a freed header - crash")
 		table.remove(items)
 	end
 end
 local function menu(...)
 	items = {}
 	for _, id in ipairs({ ... }) do spot_menu(id) end
+	if _G.COnRightClickMap then _G.COnRightClickMap(box, {}) end
 end
 active = false
 pda.property_box_add_properties(box, 101, "l01_escape", "")
@@ -117,31 +121,37 @@ now = 1000
 menu(999)
 assert(#items == 0 and remembered == 999, "mode: other spot - no items, empty header dropped, id remembered")
 menu(101)
-assert(#items == 2 and items[1] == "header 101" and items[2] == L_ATP, "header + one item")
+assert(#items == 1 and items[1] == L_ATP, "one item, no header")
 for _, t in ipairs(items) do assert(not t:find("%c[", 1, true), "no colour codes: " .. t) end
 menu(101, 998)
-assert(#items == 2 and items[2] == L_ATP and remembered == 998, "campfire under the cursor - ours only")
+assert(#items == 1 and items[1] == L_ATP and remembered == 998, "campfire under the cursor - ours only")
 -- состояния: зачищен / идёт бой / портал открыт — один пункт
 statuses.farm = "cleared"; now = 2000
 menu(102)
-assert(#items == 2 and items[2] == "st_zch_enc_done", items[2])
+assert(#items == 1 and items[1] == "st_zch_enc_done", items[1])
 statuses.farm = nil; fight = { group = "farm" }; now = 2500
 menu(102)
-assert(#items == 2 and items[2] == "st_zch_map_in_fight")
+assert(#items == 1 and items[1] == "st_zch_map_in_fight")
 fight = nil; task = { group = "farm", stage = "portal" }; now = 2800
 menu(102)
-assert(#items == 2 and items[2] == "st_zch_map_cancel", "portal open - cancel")
+assert(#items == 1 and items[1] == "st_zch_map_cancel", "portal open - cancel")
 task = { group = "farm", stage = "fight" }; now = 2900
 menu(102)
-assert(items[2] == L_FARM, "task not at portal stage - start")
+assert(items[1] == L_FARM, "task not at portal stage - start")
 task = nil
 -- бесплатный (этап 7): после зачистки снова «Начать — бесплатно», значок «не начат», в подсказке — пометка
 statuses.dogs = "cleared"; now = 2950
 menu(103)
-assert(#items == 2 and items[2] == "st_zch_map_land - st_zch_map_land_free", tostring(items[2]))
+assert(#items == 1 and items[1] == "st_zch_map_land - st_zch_map_land_free", tostring(items[1]))
 assert(M.display_state(encs[4]) == "not_cleared" and M.display_state(encs[1]) ~= "cleared")
 assert(M.hint(encs[4]) == "T_dogs st_zch_map_free_tag" and M.hint(encs[1]) == "T_atp")
 statuses.dogs = nil
+-- campfire processed first, then ours: ours still alone; the click replay (no COnRightClickMap) leaves nothing
+menu(998, 101)
+assert(#items == 1 and items[1] == L_ATP, "campfire before ours")
+pda.property_box_add_properties(box, 101, "l01_escape", ""); now = now + 1
+menu(998)
+assert(#items == 0, "stale items of a replay do not leak into the next menu")
 now = 3000; pda.property_box_add_properties(box, 101, "l01_escape", "")   -- меню снова над АТП
 
 -- 3. клик: портал на первую точку (энкаунтер меню, хотя последний id — костёр), КПК закрыт
@@ -172,10 +182,10 @@ assert(#items == 0, "new menu over a campfire only - nothing")
 -- 6. метка выхода из зоны (zch_relocate, шаг 4.2): «Переехать» + пояснение, клик — переезд
 now = 20000; closed = false
 menu(900)
-assert(#items == 3 and items[2] == "st_zch_relocate_go" and items[3] == "st_zch_relocate_note", "exit menu")
+assert(#items == 2 and items[1] == "st_zch_relocate_go" and items[2] == "st_zch_relocate_note", "exit menu")
 menu(900, 998)
-assert(#items == 3 and items[2] == "st_zch_relocate_go", "campfire next to the stash - exit menu stays")
-callbacks.map_spot_menu_property_clicked(box, 900, "l01_escape", items[2])
+assert(#items == 2 and items[1] == "st_zch_relocate_go", "campfire next to the stash - exit menu stays")
+callbacks.map_spot_menu_property_clicked(box, 900, "l01_escape", items[1])
 assert(relocate_started and closed, "click - relocation starts, the PDA closes")
 relocate_started = false; now = 40000; items = {}
 pda.property_box_add_properties(box, 101, "l01_escape", "")

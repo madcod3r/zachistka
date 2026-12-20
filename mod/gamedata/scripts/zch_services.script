@@ -115,16 +115,22 @@ local function is_hideout_trader(a, b)
 	return (a and a.id and a:id() == id) or (b and b.id and b:id() == id) or false
 end
 
+-- Строка видна всегда (проверка автора 2026-12-20: «нет пункта полечиться» — был цел); цел — торговец
+-- так и отвечает.
 function heal_dialog_open(a, b)
-	return zch_main.is_active() and is_hideout_trader(a, b) and needs_heal()
+	return zch_main.is_active() and is_hideout_trader(a, b)
+end
+
+function heal_not_needed(a, b)
+	return not needs_heal()
 end
 
 function heal_can_pay(a, b)
-	return money() >= heal_price()
+	return needs_heal() and money() >= heal_price()
 end
 
 function heal_cannot_pay(a, b)
-	return not heal_can_pay(a, b)
+	return needs_heal() and money() < heal_price()
 end
 
 function heal_ask_text()

@@ -9,10 +9,10 @@
 	не работала (проверка автора 2026-12-19).
 
 	Меню правого клика в режиме — только наши пункты: обёртка pda.property_box_add_properties не
-	рассылает map_spot_menu_add_property другим модам (быстрое перемещение, маркеры...); заголовок
-	движка над пунктом (название энкаунтера) остаётся. Пункт по состоянию энкаунтера:
+	рассылает map_spot_menu_add_property другим модам (быстрое перемещение, маркеры...); заголовков
+	движка нет (fill_menu). Пункт по состоянию энкаунтера:
 	  не начат — «Начать зачистку (открыть портал)» (zch_ui.try_choose, первая точка высадки, КПК
-	             закрывается); один пункт (автор 2026-12-20), над ним заголовок движка с названием;
+	             закрывается); один пункт без заголовка (автор 2026-12-20, см. fill_menu);
 	  портал открыт на него — «Отменить зачистку (закрыть портал)» (zch_ui.try_cancel: портал
 	             убран, задание провалено, значок снова красный);
 	  идёт бой — «Зачистка идёт» (без действия); зачищен — «Уже зачищен» (проходится один раз).
@@ -91,7 +91,7 @@ function pda_open()
 end
 
 -- Метки пересоздаются только при закрытом КПК (осторожность: не удалять метку, меню которой открыто;
--- сам вылет 2026-12-19 был из-за одного пункта в меню, см. add_items). При открытом КПК обновление
+-- сам вылет 2026-12-19 был из-за одного пункта в меню, см. fill_menu). При открытом КПК обновление
 -- откладывается до его закрытия (actor_on_update).
 pending = false
 
@@ -167,22 +167,18 @@ function menu_state(enc)
 	return "start"
 end
 
-local function add_items(property_ui, enc)
-	-- Один пункт (автор 2026-12-20). Над ним — заголовок движка с названием энкаунтера (первая строка
-	-- подсказки метки): его не стираем. Движок сам удаляет заголовок, если после него не добавилось
-	-- ни одного пункта; если стереть его самим (RemoveAll) и добавить один пункт, движок удаляет уже
-	-- удалённое — CUIWindow::DetachChild, вылет 2026-12-19 (CUIMapWnd::ActivatePropertiesBox, xray-monolith).
+-- Пункт меню энкаунтера по состоянию — один (автор 2026-12-20).
+local function item_of(enc)
 	local state = menu_state(enc)
 	if state == "done" then
-		property_ui:AddItem(text("st_zch_enc_done"))
+		return text("st_zch_enc_done")
 	elseif state == "fight" then
-		property_ui:AddItem(text("st_zch_map_in_fight"))
+		return text("st_zch_map_in_fight")
 	elseif state == "cancel" then
-		property_ui:AddItem(cancel_label())
-	else
-		-- челленджей в меню нет (автор 2026-12-20: «только усложняют»), они всегда активны
-		property_ui:AddItem(land_label(enc))
+		return cancel_label()
 	end
+	-- челленджей в меню нет (автор 2026-12-20: «только усложняют»), они всегда активны
+	return land_label(enc)
 end
 
 -- Энкаунтер текущего меню: движок зовёт обёртку для каждой метки под курсором, последний id в pda —
@@ -194,23 +190,46 @@ local menu_exit = false           -- меню открыто на метке в�
 local NOOP = function() end
 EMPTY_MENU = setmetatable({}, { __index = function() return NOOP end })
 
--- Метка под курсором в режиме: пункты только у нашей метки. Движок строит меню из всех меток под
--- курсором (у каждой свой заголовок, пустые заголовки он убирает сам), чужие моды получают пустышку.
--- menu_enc/menu_exit запоминаются для клика (страховка, если движок не восстановит id метки).
+-- Меню без заголовков (автор 2026-12-20: «опять дублируется название»). CUIMapWnd::ActivatePropertiesBox
+-- (xray-monolith) ставит над пунктами каждой метки заголовок (первая строка подсказки) и сам удаляет его,
+-- если после вызова скрипта добавилась ровно одна строка. Поэтому у нашей метки: RemoveAll (заголовки
+-- стёрты), ничего не добавляем (строк 0 — движок заголовок не трогает, вылета 2026-12-19 нет), а пункты
+-- добавляем в конце сборки — в _G.COnRightClickMap(box, t), который движок зовёт после всех меток.
+-- menu_pending — пункты этой сборки (тот же кадр, time_global); клик восстанавливает меню в служебный ящик
+-- без COnRightClickMap — устаревшие пункты не попадут в следующее меню.
+local menu_pending = nil
+
 function fill_menu(property_ui, id)
 	local now = time_global()
 	if now - menu_time > MENU_SESSION_MS then
 		menu_enc, menu_exit = nil, false
 	end
 	menu_time = now
+	local items
 	if zch_relocate.is_exit(id) then
 		menu_enc, menu_exit = nil, true
-		property_ui:AddItem(relocate_label())
-		property_ui:AddItem(text("st_zch_relocate_note"))
+		items = { relocate_label(), text("st_zch_relocate_note") }
 	elseif encounter_at(id) then
 		menu_enc, menu_exit = encounter_at(id), false
-		add_items(property_ui, menu_enc)
+		items = { item_of(menu_enc) }
 	end
+	if items then
+		pcall(property_ui.RemoveAll, property_ui)
+		menu_pending = { at = now, items = items }
+	end
+end
+
+-- Конец сборки меню (движок): добавить пункты нашей метки. -> число пунктов
+function add_pending(property_ui)
+	local p = menu_pending
+	menu_pending = nil
+	if not (p and p.at == time_global()) then
+		return 0
+	end
+	for _, t in ipairs(p.items) do
+		property_ui:AddItem(t)
+	end
+	return #p.items
 end
 
 function relocate_label()
@@ -230,6 +249,16 @@ local function patch_menu()
 		-- id и уровень для property_box_clicked (он шлёт map_spot_menu_property_clicked)
 		original(EMPTY_MENU, id, level_name, hint_text, ...)
 		fill_menu(property_ui, id)
+	end
+	-- конец сборки меню: наши пункты (см. fill_menu); чужой обработчик, если был, — как прежде
+	local prev = rawget(_G, "COnRightClickMap")
+	_G.COnRightClickMap = function(property_ui, t, ...)
+		if prev then
+			prev(property_ui, t, ...)
+		end
+		if zch_main.is_active() then
+			add_pending(property_ui)
+		end
 	end
 	pda.zch_menu_patched = true
 end

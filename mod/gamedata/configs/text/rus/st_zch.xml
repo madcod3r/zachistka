@@ -918,4 +918,7 @@
 	<string id="ui_mcm_zch_price_services_desc">
 		<text>Множитель цены запуска энкаунтера и лечения у торговца хайдаута. 0 — всё бесплатно.</text>
 	</string>
+	<string id="st_zch_dlg_heal_none">
+		<text>Ты цел, лечить нечего.</text>
+	</string>
 </string_table>

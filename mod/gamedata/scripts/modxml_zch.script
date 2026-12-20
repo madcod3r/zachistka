@@ -61,6 +61,7 @@ INSERTS = {
 				<script_text>zch_services.heal_ask_text</script_text>
 				<next>1</next>
 				<next>2</next>
+				<next>3</next>
 			</phrase>
 			<phrase id="1">
 				<precondition>zch_services.heal_can_pay</precondition>
@@ -70,6 +71,10 @@ INSERTS = {
 			<phrase id="2">
 				<precondition>zch_services.heal_cannot_pay</precondition>
 				<script_text>zch_services.heal_short_text</script_text>
+			</phrase>
+			<phrase id="3">
+				<precondition>zch_services.heal_not_needed</precondition>
+				<text>st_zch_dlg_heal_none</text>
 			</phrase>
 		</phrase_list>
 	</dialog>

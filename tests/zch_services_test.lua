@@ -62,13 +62,14 @@ assert(S.launch_blocked(free_enc) == nil, "free - never blocked")
 money = 1000; assert(S.pay(400, "launch atp") == true and money == 600 and spent == 400)
 assert(S.pay(0) == true and spent == 400)
 
--- 3. лечение у торговца: диалог только у торговца хайдаута и только раненому
+-- 3. лечение у торговца: диалог только у торговца хайдаута, всегда; цел — «лечить нечего»
 local trader = { id = function() return 77 end }
 local other = { id = function() return 5 end }
 local actor = { id = function() return 0 end }
-assert(S.heal_dialog_open(actor, trader) == false, "healthy - no dialog")
+assert(S.heal_dialog_open(actor, trader) == true and S.heal_not_needed() == true, "healthy - dialog, nothing to heal")
+assert(S.heal_can_pay() == false and S.heal_cannot_pay() == false)
 db.actor.health = 0.6
-assert(S.heal_dialog_open(actor, trader) == true and S.heal_dialog_open(actor, other) == false)
+assert(S.heal_dialog_open(actor, trader) == true and S.heal_dialog_open(actor, other) == false and S.heal_not_needed() == false)
 db.actor.health = 1; hurt_limbs = true
 assert(S.heal_dialog_open(trader, actor) == true, "a hurt GAMMA limb - dialog")
 assert(S.heal_ask_text() == "st_zch_dlg_heal_0")

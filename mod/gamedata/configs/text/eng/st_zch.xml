@@ -918,4 +918,7 @@
 	<string id="ui_mcm_zch_price_services_desc">
 		<text>Multiplier for the encounter launch price and the hideout trader's healing. 0 - everything is free.</text>
 	</string>
+	<string id="st_zch_dlg_heal_none">
+		<text>You are fine, nothing to patch up.</text>
+	</string>
 </string_table>
