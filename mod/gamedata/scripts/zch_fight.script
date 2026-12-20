@@ -271,6 +271,7 @@ function stop(reason, uncount)
 	zch_squad.remove(f.squad_id)
 	zch_challenges.drop(reason)
 	if not f.cleared or uncount then
+		zch_modifiers.drop(reason)   -- зачищенный бой держит бонус до возврата
 		zch_encounters.set_status(f.group, zch_encounters.STATUS_NOT_CLEARED)
 	end
 	st().fight = nil

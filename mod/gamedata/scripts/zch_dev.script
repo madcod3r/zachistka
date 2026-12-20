@@ -27,7 +27,7 @@ EQUIP_DELAY_SEC = 3   -- после загрузки уровня: предме�
 ZONE_ACTIONS = { "jump" }
 ENC_ACTIONS = { "enc_go", "enc_portal" }
 HIDEOUT_ACTIONS = { "portal_here", "trader_here", "workbench_here", "to_hideout" }
-OTHER_ACTIONS = { "clear_zone", "reset_zone", "relocate_test", "kill_fight", "money", "stats" }
+OTHER_ACTIONS = { "clear_zone", "reset_zone", "relocate_test", "kill_fight", "money", "stats", "modifier" }
 
 -- Варианты выпадающих списков: { {id, текст}, ... }.
 function zone_choices()
@@ -266,6 +266,15 @@ end
 function run.stats()
 	zch_stats.show()
 	return text("st_zch_dev_stats_opening")
+end
+
+-- Модификатор следующей высадки — по кругу по списку (modifiers.ltx).
+function run.modifier()
+	local id = zch_modifiers.force_next()
+	if not id then
+		return text("st_zch_dev_modifier_none")
+	end
+	return string.format(text("st_zch_dev_modifier_set"), zch_modifiers.name(id))
 end
 
 -- Подпись кнопки действия: у денег в ней сумма шага (та же строка, что и в ответе).

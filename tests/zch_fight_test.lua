@@ -2,6 +2,8 @@
 local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
 -- челленджи (этап 3) — в zch_challenges_test; здесь заглушка
 zch_challenges = { on_enemy_death = function() end, drop = function() end, begin = function() end }
+local mod_drops = {}
+zch_modifiers = { roll = function() end, drop = function(r) mod_drops[#mod_drops + 1] = r end }
 local stats_kills = {}
 zch_stats = { on_enemy_death = function(id, by_actor) stats_kills[#stats_kills + 1] = { id, by_actor } end }
 local skip_result = false
@@ -274,7 +276,7 @@ assert(f.npcs[gone].alive == false and zch_fight.alive_count() == 4)
 
 -- 5. stop (отладка): отряд удалён, статус обратно
 assert(zch_fight.stop("test") and released[f.squad_id] and zch_encounters.status("elevator") == "not_cleared")
-assert(zch_fight.current() == nil)
+assert(zch_fight.current() == nil and mod_drops[#mod_drops] == "test", "uncleared fight drops the modifier")
 
 -- 6. вход в портал на энкаунтер запускает бой; портал возврата — нет
 for _, fn in ipairs(portal_handlers) do fn({ kind = "back" }) end

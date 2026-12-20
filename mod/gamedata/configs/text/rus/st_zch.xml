@@ -843,4 +843,61 @@
 	<string id="st_zch_dev_workbench_carried">
 		<text>Верстак у тебя в рюкзаке: поставь его через HF</text>
 	</string>
+	<string id="st_zch_mod_title">
+		<text>Модификатор боя</text>
+	</string>
+	<string id="st_zch_mod_active">
+		<text>Модификатор: %s</text>
+	</string>
+	<string id="st_zch_mod_bonus">
+		<text>За зачистку — бонус +%d RU при возврате.</text>
+	</string>
+	<string id="st_zch_mod_paid">
+		<text>Бонус за модификатор «%s»: +%d RU</text>
+	</string>
+	<string id="st_zch_mod_night">
+		<text>Ночь</text>
+	</string>
+	<string id="st_zch_mod_night_desc">
+		<text>Высадка глубокой ночью: врагов видно только вблизи, фонарик выдаёт тебя.</text>
+	</string>
+	<string id="st_zch_mod_fog">
+		<text>Туман</text>
+	</string>
+	<string id="st_zch_mod_fog_desc">
+		<text>Густой туман: дальние выстрелы бесполезны, враг появляется из белой стены.</text>
+	</string>
+	<string id="st_zch_mod_storm">
+		<text>Гроза</text>
+	</string>
+	<string id="st_zch_mod_storm_desc">
+		<text>Гроза: ливень, молнии и гром глушат шаги и выстрелы.</text>
+	</string>
+	<string id="st_zch_mod_rain">
+		<text>Ливень</text>
+	</string>
+	<string id="st_zch_mod_rain_desc">
+		<text>Сильный дождь: хуже видно и слышно.</text>
+	</string>
+	<string id="st_zch_mod_night_fog">
+		<text>Ночь и туман</text>
+	</string>
+	<string id="st_zch_mod_night_fog_desc">
+		<text>Только на 5 звёздах: ночь и туман сразу — почти ничего не видно.</text>
+	</string>
+	<string id="st_zch_dev_modifier">
+		<text>Модификатор след. боя</text>
+	</string>
+	<string id="st_zch_dev_modifier_set">
+		<text>Следующая высадка: модификатор «%s» (нажми ещё раз — следующий)</text>
+	</string>
+	<string id="st_zch_dev_modifier_none">
+		<text>Модификаторов нет в modifiers.ltx</text>
+	</string>
+	<string id="ui_mcm_zch_modifier_chance">
+		<text>Шанс модификатора, % за звезду</text>
+	</string>
+	<string id="ui_mcm_zch_modifier_chance_desc">
+		<text>Шанс погодного модификатора боя за каждую звезду энкаунтера: 15 — на 1 звезде 15 %, на 5 звёздах 75 %. 0 — модификаторов нет.</text>
+	</string>
 </string_table>

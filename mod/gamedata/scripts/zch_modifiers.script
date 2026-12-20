@@ -1,0 +1,249 @@
+--[[
+	Зачистка (zch) — модификаторы энкаунтеров (решения автора 2026-12-20): только погода и время суток,
+	случайно; данные — configs\zch\modifiers.ltx.
+
+	  • roll — при открытии портала на энкаунтер (zch_ui.choose): шанс MCM modifier_chance % за звезду, один
+	    модификатор из подходящих по звёздам (min_stars). state().modifier = { group, id, stars }.
+	  • apply — при входе в портал на энкаунтер: часы вперёд до hour, затем погода weather (менеджер погоды
+	    Anomaly, level_weathers: цикл и пресет, дата смены периода сброшена — погода держится свой период).
+	  • announce — после высадки: сообщение по центру экрана и в новостях КПК.
+	  • бой зачищен (zch_fight.on_cleared) — бонус при возврате в хайдаут (вход в портал back): money × звёзды.
+	  • смерть, отмена, сброс боя (drop из zch_fight.stop, zch_ui.cancel) — без бонуса.
+	F8 «Модификатор» (force_next) — следующая высадка с выбранным модификатором (по кругу по списку).
+]]
+
+MODIFIERS_LTX = "zch\\modifiers.ltx"
+local PERCENT = 100
+local MINUTES_PER_DAY = 24 * 60
+local MSG_SEC = 8
+local MSG_SHOW_MS = 10000
+local NEWS_ICON = "ui_iconsTotal_grouping"
+
+local cache = nil
+
+---------------------------------------------------------------- конфиг
+
+local function trim(v)
+	return (string.gsub(v or "", "^%s*(.-)%s*$", "%1"))
+end
+
+function config()
+	if cache then
+		return cache
+	end
+	local f = ini_file(MODIFIERS_LTX)
+	local c = { list = {}, by_id = {} }
+	for raw in string.gmatch(f:r_string_ex("modifiers", "list") or "", "[^,]+") do
+		local id = trim(raw)
+		if id ~= "" then
+			local m = { id = id, hour = tonumber(f:r_string_ex(id, "hour") or ""),
+				weather = f:r_string_ex(id, "weather"), min_stars = tonumber(f:r_string_ex(id, "min_stars") or "") or 1,
+				money = tonumber(f:r_string_ex(id, "money") or "") or 0 }
+			c.list[#c.list + 1] = m
+			c.by_id[id] = m
+		end
+	end
+	cache = c
+	return c
+end
+
+function reload()
+	cache = nil
+end
+
+local function st()
+	return zch_main.state()
+end
+
+function current()
+	return st().modifier
+end
+
+function name(id)
+	return game.translate_string("st_zch_mod_" .. id)
+end
+
+function desc(id)
+	return game.translate_string("st_zch_mod_" .. id .. "_desc")
+end
+
+function chance(stars)
+	local per_star = tonumber(zch_mcm.get("modifier_chance")) or 0
+	return math.min(PERCENT, per_star * math.max(1, stars or 1))
+end
+
+-- Подходящие по звёздам.
+function eligible(stars)
+	local out = {}
+	for _, m in ipairs(config().list) do
+		if (stars or 1) >= m.min_stars then
+			out[#out + 1] = m
+		end
+	end
+	return out
+end
+
+---------------------------------------------------------------- забег
+
+-- Портал на энкаунтер открыт. rnd(n) -> 1..n (тесты). -> id модификатора или nil
+function roll(group, stars, rnd)
+	rnd = rnd or math.random
+	st().modifier = nil
+	local forced = st().modifier_force
+	st().modifier_force = nil
+	local pick
+	if forced and config().by_id[forced] then
+		pick = config().by_id[forced]
+	else
+		local pool = eligible(stars)
+		if #pool == 0 or rnd(PERCENT) > chance(stars) then
+			zch_main.dbg("modifier %s: none (chance %d%%)", group, chance(stars))
+			return nil
+		end
+		pick = pool[rnd(#pool)]
+	end
+	st().modifier = { group = group, id = pick.id, stars = stars or 1 }
+	zch_main.log("modifier %s: %s%s", group, pick.id, forced and " (forced)" or "")
+	return pick.id
+end
+
+function drop(reason)
+	local m = current()
+	if m then
+		zch_main.log("modifier %s: %s dropped (%s)", m.group, m.id, tostring(reason))
+	end
+	st().modifier = nil
+end
+
+-- Сколько минут перевести часы вперёд, чтобы стало hour:00 (0 — уже этот час).
+function minutes_until(hour, now_h, now_m)
+	return (hour * 60 - (now_h * 60 + now_m)) % MINUTES_PER_DAY
+end
+
+local function set_time(hour)
+	local d = minutes_until(hour, level.get_time_hours(), level.get_time_minutes())
+	if d > 0 then
+		level.change_game_time(0, math.floor(d / 60), d % 60)
+	end
+	return d
+end
+
+-- Погода цикла cycle через менеджер погоды Anomaly. -> true, если поставлена
+function set_weather(cycle)
+	local wm = level_weathers and level_weathers.get_weather_manager and level_weathers.get_weather_manager()
+	local presets = wm and wm.presets and wm.presets[cycle]
+	if not presets then
+		zch_main.log("! modifier: weather cycle %s not available here (%s)", tostring(cycle),
+			tostring(wm and wm.weatherType))
+		return false
+	end
+	wm.cycle = cycle
+	wm.preset = random_key_table(presets)
+	wm:reset_change_date(true)
+	wm:select_weather(true)
+	return true
+end
+
+-- Вход в портал на энкаунтер: время и погода.
+function apply()
+	local m = current()
+	local mod = m and not m.applied and config().by_id[m.id]
+	if not mod then
+		return false
+	end
+	m.applied = true
+	local moved = mod.hour and set_time(mod.hour) or 0
+	local weather = mod.weather and set_weather(mod.weather) or false
+	zch_main.log("modifier %s: %s applied (clock +%d min, weather %s)", m.group, m.id, moved,
+		mod.weather and tostring(weather) or "-")
+	return true
+end
+
+local function news(text)
+	if db.actor then
+		db.actor:give_game_news(game.translate_string("st_zch_mod_title"), text, NEWS_ICON, 0, MSG_SHOW_MS)
+	end
+end
+
+-- После высадки: «Модификатор: Ночь» по центру и описание в новостях.
+function announce()
+	local m = current()
+	if not (m and m.applied) or m.announced then
+		return false
+	end
+	m.announced = true
+	local title = string.format(game.translate_string("st_zch_mod_active"), name(m.id))
+	actor_menu.set_msg(1, title, MSG_SEC)
+	news(title .. ". " .. desc(m.id) .. " " .. string.format(game.translate_string("st_zch_mod_bonus"),
+		bonus(m)))
+	return true
+end
+
+function bonus(m)
+	local mod = m and config().by_id[m.id]
+	return mod and mod.money * math.max(1, m.stars or 1) or 0
+end
+
+function on_cleared(group)
+	local m = current()
+	if m and m.group == group then
+		m.cleared = true
+	end
+end
+
+-- Возврат в хайдаут: бонус за зачистку с модификатором. -> деньги
+function pay()
+	local m = current()
+	if not (m and m.cleared) then
+		return 0
+	end
+	st().modifier = nil
+	local money = bonus(m)
+	if money > 0 and db.actor then
+		db.actor:give_money(money)
+		news(string.format(game.translate_string("st_zch_mod_paid"), name(m.id), money))
+	end
+	zch_main.log("modifier %s: %s bonus %d RU", m.group, m.id, money)
+	return money
+end
+
+-- F8: следующая высадка с модификатором — по кругу по списку. -> id
+function force_next()
+	local list = config().list
+	if #list == 0 then
+		return nil
+	end
+	local now = st().modifier_force
+	local i = 0
+	for k, m in ipairs(list) do
+		if m.id == now then
+			i = k
+		end
+	end
+	local pick = list[i % #list + 1].id
+	st().modifier_force = pick
+	return pick
+end
+
+---------------------------------------------------------------- колбэки
+
+function on_game_start()
+	zch_fight.on_cleared(function(group)
+		on_cleared(group)
+	end)
+	zch_portal.on_enter(function(portal)
+		if not zch_main.is_active() then
+			return
+		end
+		if portal.kind == "back" then
+			pay()
+		else
+			apply()
+		end
+	end)
+	zch_portal.on_arrive(function(portal)
+		if zch_main.is_active() and portal.kind ~= "back" then
+			announce()
+		end
+	end)
+end

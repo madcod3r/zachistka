@@ -1,0 +1,95 @@
+-- Тест zch_modifiers: случайные погодные/временные модификаторы, применение, бонус. Запуск: lua5.1 tests/zch_modifiers_test.lua
+local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
+local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
+local CONFIGS = ROOT .. "/mod/gamedata/configs"
+
+function ini_file(path)
+	local secs, cur = {}, nil
+	for line in io.lines(CONFIGS .. "/" .. path:gsub("\\", "/")) do
+		line = line:gsub(";.*$", ""):gsub("^%s+", ""):gsub("%s+$", "")
+		local s = line:match("^%[([^%]]+)%]")
+		if s then cur = s; secs[s] = {}
+		elseif cur and line ~= "" then local k, v = line:match("^([^=]-)%s*=%s*(.*)$"); if k then secs[cur][k] = v end end
+	end
+	return { r_string_ex = function(_, s, k) local v = secs[s] and secs[s][k]; if v ~= "" then return v end end }
+end
+game = { translate_string = function(id) return id end }
+local state, logged = {}, {}
+zch_main = { state = function() return state end, is_active = function() return true end,
+	log = function(f, ...) logged[#logged + 1] = string.format(f, ...) end, dbg = function() end }
+local chance = 15
+zch_mcm = { get = function(k) if k == "modifier_chance" then return chance end end }
+local cleared_fn, enter_fn, arrive_fn
+zch_fight = { on_cleared = function(fn) cleared_fn = fn end }
+zch_portal = { on_enter = function(fn) enter_fn = fn end, on_arrive = function(fn) arrive_fn = fn end }
+local money, news, msg = 0, {}, nil
+db = { actor = { give_money = function(_, n) money = money + n end,
+	give_game_news = function(_, title, text) news[#news + 1] = text end } }
+actor_menu = { set_msg = function(_, t) msg = t end }
+local hh, mm, moved = 14, 30, nil
+level = { get_time_hours = function() return hh end, get_time_minutes = function() return mm end,
+	change_game_time = function(d, h, m) moved = { d, h, m } end }
+local wm = { presets = { foggy = { w_foggy1 = true }, storm = { w_storm1 = true }, rain = { w_rain1 = true } },
+	weatherType = "atmosfear", reset_change_date = function(self, c) self.reset = c end,
+	select_weather = function(self, now) self.selected = now end }
+level_weathers = { get_weather_manager = function() return wm end }
+function random_key_table(t) for k in pairs(t) do return k end end
+
+local M = setmetatable({}, { __index = _G }); zch_modifiers = M
+setfenv(assert(loadfile(SCRIPTS .. "/zch_modifiers.script")), M)()
+M.on_game_start()
+
+-- 1. конфиг: только погода и время; ночь+туман — только 5 звёзд
+local ids = {}
+for _, m in ipairs(M.config().list) do ids[#ids + 1] = m.id end
+assert(table.concat(ids, ",") == "night,fog,storm,rain,night_fog", table.concat(ids, ","))
+assert(#M.eligible(4) == 4 and #M.eligible(5) == 5, "night_fog at 5 stars only")
+assert(M.chance(1) == 15 and M.chance(5) == 75 and M.chance(9) == 100, "chance grows with stars, capped")
+
+-- 2. бросок: выше шанса — нет; ниже — модификатор из пула
+assert(M.roll("atp", 2, function(n) return n == 100 and 31 or 1 end) == nil and M.current() == nil, "31 > 30")
+assert(M.roll("atp", 2, function(n) return n == 100 and 30 or 3 end) == "storm" and M.current().stars == 2)
+chance = 0
+assert(M.roll("atp", 5, function(n) return 1 end) == nil, "chance 0 - none")
+chance = 15
+
+-- 3. минуты до часа (по кругу через полночь)
+assert(M.minutes_until(23, 14, 30) == 8 * 60 + 30)
+assert(M.minutes_until(23, 23, 0) == 0 and M.minutes_until(2, 23, 30) == 2 * 60 + 30)
+
+-- 4. вход в портал: ночь — часы до 23:00; погода — цикл менеджера и сброс периода
+state.modifier = { group = "atp", id = "night_fog", stars = 5 }
+enter_fn({ kind = "out" })
+assert(moved[1] == 0 and moved[2] == 8 and moved[3] == 30, "clock +8:30")
+assert(wm.cycle == "foggy" and wm.preset == "w_foggy1" and wm.reset == true and wm.selected == true)
+local function count(pat) local n = 0; for _, l in ipairs(logged) do if l:find(pat, 1, true) then n = n + 1 end end; return n end
+enter_fn({ kind = "out" }); assert(count("night_fog applied") == 1, "applied once")
+-- прибытие: сообщение по центру и в новостях, один раз
+arrive_fn({ kind = "out" })
+assert(msg == "st_zch_mod_active" and #news == 1 and news[1]:find("st_zch_mod_night_fog_desc", 1, true))
+arrive_fn({ kind = "out" }); assert(#news == 1, "announced once")
+
+-- 5. погоды нет на уровне (подземка) — лог, без падения
+moved = nil
+state.modifier = { group = "x", id = "rain", stars = 1 }
+wm.presets.rain = nil
+enter_fn({ kind = "out" })
+assert(moved == nil and logged[#logged]:find("weather false", 1, true), logged[#logged])
+wm.presets.rain = { w_rain1 = true }
+
+-- 6. бонус: только за зачистку своего боя, при возврате; money x звёзды
+state.modifier = { group = "atp", id = "night", stars = 3, applied = true }
+cleared_fn("farm"); enter_fn({ kind = "back" })
+assert(money == 0 and M.current() ~= nil, "other fight cleared - no bonus")
+cleared_fn("atp"); enter_fn({ kind = "back" })
+assert(money == 300 * 3 and M.current() == nil and news[#news] == "st_zch_mod_paid")
+-- сброс (смерть/отмена) — без бонуса
+state.modifier = { group = "atp", id = "fog", stars = 1 }
+M.drop("death"); cleared_fn("atp"); assert(M.pay() == 0 and money == 900)
+
+-- 7. F8: принудительный модификатор по кругу, бросок его берёт даже при шансе 0
+assert(M.force_next() == "night" and M.force_next() == "fog")
+chance = 0
+assert(M.roll("atp", 1, function() return 100 end) == "fog" and state.modifier_force == nil)
+assert(M.roll("atp", 1, function() return 100 end) == nil, "force is one-shot")
+print("ALL OK")

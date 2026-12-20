@@ -843,4 +843,61 @@
 	<string id="st_zch_dev_workbench_carried">
 		<text>The workbench is in your backpack: place it with HF</text>
 	</string>
+	<string id="st_zch_mod_title">
+		<text>Fight modifier</text>
+	</string>
+	<string id="st_zch_mod_active">
+		<text>Modifier: %s</text>
+	</string>
+	<string id="st_zch_mod_bonus">
+		<text>Clear it for a +%d RU bonus on return.</text>
+	</string>
+	<string id="st_zch_mod_paid">
+		<text>Bonus for the "%s" modifier: +%d RU</text>
+	</string>
+	<string id="st_zch_mod_night">
+		<text>Night</text>
+	</string>
+	<string id="st_zch_mod_night_desc">
+		<text>Landing in the dead of night: enemies are seen only up close, your flashlight gives you away.</text>
+	</string>
+	<string id="st_zch_mod_fog">
+		<text>Fog</text>
+	</string>
+	<string id="st_zch_mod_fog_desc">
+		<text>Thick fog: long shots are useless, enemies come out of a white wall.</text>
+	</string>
+	<string id="st_zch_mod_storm">
+		<text>Thunderstorm</text>
+	</string>
+	<string id="st_zch_mod_storm_desc">
+		<text>Thunderstorm: downpour, lightning and thunder drown out steps and shots.</text>
+	</string>
+	<string id="st_zch_mod_rain">
+		<text>Downpour</text>
+	</string>
+	<string id="st_zch_mod_rain_desc">
+		<text>Heavy rain: harder to see and hear.</text>
+	</string>
+	<string id="st_zch_mod_night_fog">
+		<text>Night and fog</text>
+	</string>
+	<string id="st_zch_mod_night_fog_desc">
+		<text>5 stars only: night and fog at once - you can barely see anything.</text>
+	</string>
+	<string id="st_zch_dev_modifier">
+		<text>Next fight modifier</text>
+	</string>
+	<string id="st_zch_dev_modifier_set">
+		<text>Next landing: "%s" modifier (press again for the next one)</text>
+	</string>
+	<string id="st_zch_dev_modifier_none">
+		<text>No modifiers in modifiers.ltx</text>
+	</string>
+	<string id="ui_mcm_zch_modifier_chance">
+		<text>Modifier chance, % per star</text>
+	</string>
+	<string id="ui_mcm_zch_modifier_chance_desc">
+		<text>Chance of a weather fight modifier per encounter star: 15 means 15 % at 1 star, 75 % at 5 stars. 0 - no modifiers.</text>
+	</string>
 </string_table>

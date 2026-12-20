@@ -1,0 +1,38 @@
+; Zachistka (zch): encounter modifiers (author decisions 2026-12-20): weather and time of day only, random.
+; Rolled when the portal to the encounter opens: chance = MCM modifier_chance (% per difficulty star, default
+; 15: 1 star 15 %, 5 stars 75 %), at most one modifier per encounter. Applied when the player enters the portal
+; (time first, then weather), announced on landing. Clearing the encounter with a modifier pays a bonus on
+; return to the hideout: money x stars. Death or cancel - no bonus.
+;
+; [modifiers]
+;   list        - modifiers to pick from (each has its own section below)
+; [<modifier>]
+;   hour        - set the clock forward to this hour (0-23); no key - time is not changed
+;   weather     - weather cycle of the Anomaly weather manager (clear, partly, cloudy, rain, storm, foggy)
+;   min_stars   - only on encounters with at least this many stars (default 1)
+;   money       - bonus per difficulty star, RU
+
+[modifiers]
+list        = night, fog, storm, rain, night_fog
+
+[night]
+hour        = 23
+money       = 300
+
+[fog]
+weather     = foggy
+money       = 200
+
+[storm]
+weather     = storm
+money       = 250
+
+[rain]
+weather     = rain
+money       = 150
+
+[night_fog]
+hour        = 23
+weather     = foggy
+min_stars   = 5
+money       = 500
