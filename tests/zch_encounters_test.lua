@@ -212,6 +212,14 @@ assert(#zs >= 4 and zs[1].name == "cordon" and zs[2].name == "garbage" and zs[3]
 	and zs[4].name == "darkvalley" and zs[5].name == "bar" and zs[6].name == "rostok" and zs[7].name == "yantar" and zs[8].name == "military" and zs[9].name == "red_forest" and zs[10].name == "radar" and zs[11].name == "pripyat" and #zs == 11, "zones in order")
 assert(E.current_zone() == "cordon" and E.next_zone() == "garbage" and E.zone_tier() == 1)
 assert(E.get("atp") and not E.get("gar_flea"), "cordon data first")
+-- этап 7: бесплатный энкаунтер Кордона (Хутор) — повторяемый, для «всё зачищено» не нужен
+assert(E.is_free(E.get("khutor")) and not E.is_free(E.get("atp")) and not E.is_free(nil))
+for _, enc in ipairs(E.list()) do
+	if not E.is_free(enc) then E.write_status(enc.group, "cleared") end
+end
+assert(E.status("khutor") ~= "cleared" and E.all_cleared(), "all cleared without the free one")
+assert(E.write_status("khutor", "cleared") and not E.is_done("khutor") and E.is_done("atp"), "free - never done")
+for _, enc in ipairs(E.list()) do E.write_status(enc.group, "not_cleared") end
 gs.zch.hideout = { workbench_done = true }; gs.zch.hideout_portal = { x = 1 }
 local ok2, err2 = E.set_zone("no_such_zone"); assert(not ok2 and err2 == "unknown zone")
 assert(E.set_zone("garbage") and gs.zch.zone == "garbage" and log_has("zone: cordon -> garbage"))

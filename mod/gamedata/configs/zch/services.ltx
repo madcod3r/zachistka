@@ -1,0 +1,23 @@
+; Zachistka (zch): paid services (stage 7, author 2026-12-20). Edited by hand, no code needed.
+;
+; [launch] - opening the portal to an encounter: RU per star, by the zone tier (t1..t5).
+;            An encounter with "free = true" (configs\zch\encounters_<zone>.ltx) costs nothing and can be
+;            cleared again and again; it is not needed for moving to the next zone. Cancel before the
+;            portal: free, the money is not returned.
+; [heal]   - full healing at the hideout trader (health, GAMMA limbs, bleeding, radiation, psy): RU by the
+;            zone tier. Returning to the hideout no longer heals; death still does.
+; Both are multiplied by MCM "Price of services" (price_services).
+
+[launch]
+t1 = 200
+t2 = 400
+t3 = 800
+t4 = 1500
+t5 = 2500
+
+[heal]
+t1 = 400
+t2 = 800
+t3 = 1500
+t4 = 2500
+t5 = 4000

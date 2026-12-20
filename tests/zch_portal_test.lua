@@ -3,6 +3,9 @@ local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
 -- челленджи (этап 3) — в zch_challenges_test; здесь заглушка
 zch_challenges = { on_enemy_death = function() end, drop = function() end, begin = function() end }
 zch_modifiers = { roll = function() end, drop = function() end }
+local paid = {}
+zch_services = { launch_blocked = function() return nil end, launch_price = function(e) return e.difficulty * 100 end,
+	pay = function(n, what) paid[#paid + 1] = n; return true end }
 local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
 local CONFIGS = ROOT .. "/mod/gamedata/configs"
 local function engine_fmt(fmt, ...) local p, i = { ... }, 0; return (tostring(fmt):gsub("%%s", function() i = i + 1; return tostring(p[i]) end)) end
@@ -219,6 +222,8 @@ local dropped
 zch_challenges.drop = function(r) dropped = r end
 assert(zch_ui.try_cancel("atp"):find("no open portal"))
 assert(zch_ui.try_choose("atp", 1) == nil and zch_portal.current() and zch_task.current().group == "atp")
+assert(#paid == 1 and paid[1] == zch_encounters.get("atp").difficulty * 100 and zch_task.current().paid == paid[1],
+	"launch paid when the portal opens")
 assert(zch_ui.try_cancel("farm"):find("no open portal"), "other encounter - nothing")
 in_fight = true; assert(zch_ui.try_cancel("atp") == "st_zch_key_fight"); in_fight = false
 assert(zch_ui.try_cancel("atp") == nil and zch_portal.current() == nil and zch_task.current() == nil

@@ -11,6 +11,7 @@
 	  charged_chance — шанс «заряженного» ствола (прицел, апгрейды), % (шаг 2.8; роли — [charged] tiers.ltx).
 	  challenge_min_hp — порог здоровья челленджа «HP не ниже», % (этап 3, zch_challenges).
 	  modifier_chance — шанс модификатора энкаунтера, % за звезду (zch_modifiers).
+	  price_services  — множитель цен услуг: запуск энкаунтера, лечение у торговца (zch_services).
 	  dev_menu — меню тестов F8 (zch_dev). По умолчанию включено в разработке и выключено в архиве
 	  релиза (configs\zch\build.ltx, release пишет tools/package.sh).
 	Цены (шаг 2.6, zch_economy.mcm_factor, ×, по умолчанию 1): price_buy — сколько торговец хайдаута
@@ -38,6 +39,7 @@ defaults = {
 	charged_chance = 15,
 	challenge_min_hp = 50,
 	modifier_chance = 15,
+	price_services = 1,
 	no_radiation = true,
 	anomaly_radius = 15,
 	price_buy = 1.0,
@@ -114,6 +116,7 @@ function on_mcm_load()
 		{ id = "charged_chance", type = "track", val = 2, min = 0, max = 100, step = 1, def = defaults.charged_chance },
 		{ id = "challenge_min_hp", type = "track", val = 2, min = 10, max = 95, step = 5, def = defaults.challenge_min_hp },
 		{ id = "modifier_chance", type = "track", val = 2, min = 0, max = 50, step = 5, def = defaults.modifier_chance },
+		{ id = "price_services", type = "track", val = 2, min = 0, max = 3, step = 0.25, prec = 2, def = defaults.price_services },
 		{ id = "no_radiation", type = "check", val = 1, def = defaults.no_radiation },
 		{ id = "anomaly_radius", type = "track", val = 2, min = 0, max = 50, step = 5, def = defaults.anomaly_radius },
 		{ id = "line_prices", type = "line" },

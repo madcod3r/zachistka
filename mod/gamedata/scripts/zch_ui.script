@@ -80,11 +80,26 @@ function try_choose(group, index)
 	if not group then
 		return "nothing selected"
 	end
-	-- энкаунтер проходится один раз (решение автора 2026-12-19: без перезаселения и фарма)
-	if zch_encounters.status(group) == zch_encounters.STATUS_CLEARED then
+	-- энкаунтер проходится один раз (решение автора 2026-12-19), кроме бесплатного (этап 7)
+	if zch_encounters.is_done(group) then
 		return game.translate_string("st_zch_enc_done")
 	end
-	return choose(group, index)
+	local enc = zch_encounters.get(group)
+	local no_money = enc and zch_services.launch_blocked(enc)
+	if no_money then
+		return no_money
+	end
+	local err = choose(group, index)
+	if not err and enc then
+		-- платим, когда портал открыт; отмена до входа деньги не возвращает (решение автора 2026-12-20)
+		local price = zch_services.launch_price(enc)
+		zch_services.pay(price, "launch " .. group)
+		local task = zch_task.current()
+		if task then
+			task.paid = price
+		end
+	end
+	return err
 end
 
 -- Отменить зачистку до входа в портал (меню карты): портал убран, челленджи сброшены, задание
@@ -184,7 +199,7 @@ end
 -- Подписи и цвета энкаунтеров по текущим статусам, выбранный — заново (вкладка КПК живёт долго).
 function UIEncounters:Reload()
 	for _, b in pairs(self.enc_buttons) do
-		local rgb = zch_encounters.status(b.enc.group) == zch_encounters.STATUS_CLEARED and CLEARED_RGB
+		local rgb = zch_encounters.is_done(b.enc.group) and CLEARED_RGB
 			or DEFAULT_RGB
 		b.btn:TextControl():SetTextColor(GetARGB(255, rgb[1], rgb[2], rgb[3]))
 		b.text = zch_encounters.label(b.enc)

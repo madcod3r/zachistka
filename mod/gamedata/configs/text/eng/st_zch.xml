@@ -891,4 +891,31 @@
 	<string id="ui_mcm_zch_dev_menu_desc">
 		<text>F8 opens the test menu: jump to any zone with a kit, clear, money. For testing the mod, not for normal play.</text>
 	</string>
+	<string id="st_zch_svc_need_money">
+		<text>Not enough money: %d RU needed</text>
+	</string>
+	<string id="st_zch_map_free_tag">
+		<text>(free)</text>
+	</string>
+	<string id="st_zch_map_land_free">
+		<text>free</text>
+	</string>
+	<string id="st_zch_dlg_heal_0">
+		<text>Patch me up - %d RU.</text>
+	</string>
+	<string id="st_zch_dlg_heal_yes">
+		<text>Sit down, I'll stitch you up. Good as new.</text>
+	</string>
+	<string id="st_zch_dlg_heal_short">
+		<text>%d RU and I'll patch you up. You don't have that much now.</text>
+	</string>
+	<string id="st_zch_stats_spent">
+		<text>Spent on services</text>
+	</string>
+	<string id="ui_mcm_zch_price_services">
+		<text>Price of services (multiplier)</text>
+	</string>
+	<string id="ui_mcm_zch_price_services_desc">
+		<text>Multiplier for the encounter launch price and the hideout trader's healing. 0 - everything is free.</text>
+	</string>
 </string_table>

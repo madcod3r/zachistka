@@ -891,4 +891,31 @@
 	<string id="ui_mcm_zch_dev_menu_desc">
 		<text>F8 открывает меню тестов: прыжок в любую зону с комплектом, зачистка, деньги. Для проверки мода, не для обычной игры.</text>
 	</string>
+	<string id="st_zch_svc_need_money">
+		<text>Не хватает денег: нужно %d RU</text>
+	</string>
+	<string id="st_zch_map_free_tag">
+		<text>(бесплатно)</text>
+	</string>
+	<string id="st_zch_map_land_free">
+		<text>бесплатно</text>
+	</string>
+	<string id="st_zch_dlg_heal_0">
+		<text>Подлечи меня — %d RU.</text>
+	</string>
+	<string id="st_zch_dlg_heal_yes">
+		<text>Садись, заштопаю. Будешь как новенький.</text>
+	</string>
+	<string id="st_zch_dlg_heal_short">
+		<text>За %d RU — подлатаю. А сейчас у тебя столько нет.</text>
+	</string>
+	<string id="st_zch_stats_spent">
+		<text>Потрачено на услуги</text>
+	</string>
+	<string id="ui_mcm_zch_price_services">
+		<text>Цена услуг (множитель)</text>
+	</string>
+	<string id="ui_mcm_zch_price_services_desc">
+		<text>Множитель цены запуска энкаунтера и лечения у торговца хайдаута. 0 — всё бесплатно.</text>
+	</string>
 </string_table>

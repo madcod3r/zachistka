@@ -11,7 +11,7 @@
 ## Что в режиме
 
 - **Цикл.** Карта КПК → правый клик по метке энкаунтера → «Начать зачистку» → портал в хайдауте → бой →
-  портал возврата → лечение и награды в хайдауте.
+  портал возврата → награды в хайдауте.
 - **11 зон:** Кордон, Свалка, Агропром, Тёмная долина, Бар, Дикая территория, Янтарь, Армейские склады,
   Рыжий лес, Радар, Припять. Зачистил все энкаунтеры зоны — переезжаешь в следующую; ящики и верстак
   едут с тобой.
@@ -23,11 +23,14 @@
   ниже порога, тихий первый выстрел, серия убийств. Деньги — при возврате.
 - **Модификаторы** (случайно, чаще на высоких звёздах): ночь, туман, гроза, ливень, ночь с туманом.
   Бонус за зачистку.
+- **Платные услуги.** Запуск энкаунтера стоит денег (звёзды × ставка тира зоны). На каждой зоне, кроме
+  Радара и Припяти, есть бесплатный повторяемый энкаунтер — самый простой отряд, на случай если просел по
+  деньгам или гиру. Лечение — у торговца за деньги. Множитель цен — в MCM.
 - **Торговец хайдаута** скупает весь лут, включая оружие и броню. Продаёт расходники, патроны, обвесы,
-  рюкзаки и КПК.
+  рюкзаки, КПК, фонари и ПНВ; лечит за деньги.
 - **Смерть.** Теряешь всё, что на тебе. Ящики хайдаута и деньги остаются. Начинаешь в хайдауте с
   бесплатным базовым комплектом.
-- **Итоги забега** после Припяти: время, смерти, убийства, хедшоты, челленджи, заработок, по зонам.
+- **Итоги забега** после Припяти: время, смерти, убийства, хедшоты, челленджи, заработок, траты, по зонам.
 - **Вкладка КПК «Зачистка»** — справочник по всем правилам режима.
 - В режиме нет A-Life, выбросов, жажды, сна и заданий. Поля радиации выключены, аномалии у точек
   высадки убраны.
@@ -77,6 +80,7 @@
 | Торговец: скупка / цены / продажа стволов и брони | ×1 | Множители цен |
 | Челлендж «HP не ниже» | 50 % | Порог здоровья |
 | Шанс модификатора | 15 % за звезду | 0 — модификаторов нет |
+| Цена услуг | ×1 | Множитель цены запуска энкаунтера и лечения; 0 — всё бесплатно |
 | Подробный лог | вкл. | Строки `[zch]` в логе игры |
 | Меню тестов (F8) | выкл. | Для проверки мода: прыжок в любую зону с комплектом, зачистка, деньги |
 
@@ -99,7 +103,7 @@ Cordon to Pripyat, gear goes from pistols to exoskeletons.
 ## Features
 
 - **The loop.** PDA map → right-click an encounter marker → "Start clearing" → portal in the hideout →
-  fight → return portal → healing and rewards in the hideout.
+  fight → return portal → rewards in the hideout.
 - **11 zones:** Cordon, Garbage, Agroprom, Dark Valley, Bar, Wild Territory, Yantar, Army Warehouses,
   Red Forest, Radar, Pripyat. Clear every encounter of a zone to move on; your boxes and the workbench move
   with you.
@@ -111,11 +115,14 @@ Cordon to Pripyat, gear goes from pistols to exoskeletons.
   threshold, silent first kill, a kill streak. Paid on return.
 - **Modifiers** (random, more often at high stars): night, fog, thunderstorm, downpour, night with fog.
   A bonus for clearing.
-- **The hideout trader** buys all loot, guns and armour too. Sells consumables, ammo, attachments, backpacks
-  and PDAs.
+- **Paid services.** Launching an encounter costs money (stars × the zone tier rate). Every zone except Radar
+  and Pripyat has a free repeatable encounter - its easiest squad, for when you run short of money or gear.
+  Healing is sold by the trader. The price multiplier is in MCM.
+- **The hideout trader** buys all loot, guns and armour too. Sells consumables, ammo, attachments, backpacks,
+  PDAs, flashlights and night vision; heals for money.
 - **Death.** You lose everything you carry. Hideout boxes and money stay. You start in the hideout with a free
   basic kit.
-- **Run results** after Pripyat: time, deaths, kills, headshots, challenges, earnings, per zone.
+- **Run results** after Pripyat: time, deaths, kills, headshots, challenges, earnings, spending, per zone.
 - **The "Clear-out" PDA tab** — a handbook with every rule of the mode.
 - No A-Life, emissions, thirst, sleep or tasks in the mode. Radiation fields are off, anomalies near landing
   points are removed.
@@ -164,6 +171,7 @@ if the changelog says "new game required", start a new run.
 | Trader: buy / shop / gear prices | ×1 | Price multipliers |
 | Challenge "HP not below" | 50 % | Health threshold |
 | Modifier chance | 15 % per star | 0 — no modifiers |
+| Price of services | ×1 | Multiplier for the launch price and healing; 0 — everything is free |
 | Detailed log | on | `[zch]` lines in the game log |
 | Test menu (F8) | off | For testing: jump to any zone with a kit, clear, money |
 

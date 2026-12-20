@@ -31,7 +31,12 @@ zch_encounters = {
 	title = function(e) return "T_" .. e.group end,
 	is_lair = function(e) return e.lair == true end,
 	next_zone = function() return "garbage" end,
+	is_free = function(e) return e ~= nil and e.group == "dogs" end,
+	is_done = function(g) return statuses[g] == "cleared" and g ~= "dogs" end,
 }
+-- этап 7: цена запуска — звёзды x 200, бесплатный (dogs) — 0
+zch_services = { launch_price = function(e) return e.group == "dogs" and 0 or e.difficulty * 200 end }
+local L_ATP, L_FARM = "st_zch_map_land - 400 RU", "st_zch_map_land - 200 RU"
 local task, fight = nil, nil
 zch_task = { current = function() return task end }
 zch_relocate = { is_exit = function(id) return id == 900 end, start = function() relocate_started = true end, zone_title = function(z) return "Z:" .. tostring(z) end }
@@ -62,7 +67,7 @@ assert(M.spot_type(2, "cleared", "squad") == "zch_enc_cleared_2_location"
 	and M.spot_type(nil, "active", "lair") == "zch_enc_lair_active_1_location")
 assert(spots[101]["zch_enc_cleared_2_location"] == "T_atp", "cleared, 2 stars, hint without stars")
 assert(spots[102]["zch_enc_1_location"] == "T_farm")
-assert(spots[103]["zch_enc_lair_2_location"] == "T_dogs", "lair - own spot")
+assert(spots[103]["zch_enc_lair_2_location"] == "T_dogs st_zch_map_free_tag", "lair - own spot, free tag")
 statuses.farm = "cleared"; assert(M.refresh() == 3)
 assert(spots[102]["zch_enc_cleared_1_location"] and not spots[102]["zch_enc_1_location"], "recolored, old removed")
 statuses.dogs = "active"; M.refresh()
@@ -112,10 +117,10 @@ now = 1000
 menu(999)
 assert(#items == 0 and remembered == 999, "mode: other spot - no items, empty header dropped, id remembered")
 menu(101)
-assert(#items == 2 and items[1] == "header 101" and items[2] == "st_zch_map_land", "header + one item")
+assert(#items == 2 and items[1] == "header 101" and items[2] == L_ATP, "header + one item")
 for _, t in ipairs(items) do assert(not t:find("%c[", 1, true), "no colour codes: " .. t) end
 menu(101, 998)
-assert(#items == 2 and items[2] == "st_zch_map_land" and remembered == 998, "campfire under the cursor - ours only")
+assert(#items == 2 and items[2] == L_ATP and remembered == 998, "campfire under the cursor - ours only")
 -- состояния: зачищен / идёт бой / портал открыт — один пункт
 statuses.farm = "cleared"; now = 2000
 menu(102)
@@ -128,8 +133,15 @@ menu(102)
 assert(#items == 2 and items[2] == "st_zch_map_cancel", "portal open - cancel")
 task = { group = "farm", stage = "fight" }; now = 2900
 menu(102)
-assert(items[2] == "st_zch_map_land", "task not at portal stage - start")
+assert(items[2] == L_FARM, "task not at portal stage - start")
 task = nil
+-- бесплатный (этап 7): после зачистки снова «Начать — бесплатно», значок «не начат», в подсказке — пометка
+statuses.dogs = "cleared"; now = 2950
+menu(103)
+assert(#items == 2 and items[2] == "st_zch_map_land - st_zch_map_land_free", tostring(items[2]))
+assert(M.display_state(encs[4]) == "not_cleared" and M.display_state(encs[1]) ~= "cleared")
+assert(M.hint(encs[4]) == "T_dogs st_zch_map_free_tag" and M.hint(encs[1]) == "T_atp")
+statuses.dogs = nil
 now = 3000; pda.property_box_add_properties(box, 101, "l01_escape", "")   -- меню снова над АТП
 
 -- 3. клик: портал на первую точку (энкаунтер меню, хотя последний id — костёр), КПК закрыт
@@ -139,7 +151,7 @@ zch_ui = { try_choose = function(g, i) chosen = g .. ":" .. i; return nil end, c
 actor_menu = { set_msg = function(_, t) msg = t end }
 callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", "fast travel")
 assert(chosen == nil)
-callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", "st_zch_map_land")
+callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", L_ATP)
 assert(chosen == "atp:1" and closed and msg == "st_zch_ui_opened")
 -- отмена: zch_ui.try_cancel, сообщение
 callbacks.map_spot_menu_property_clicked(box, 101, "l01_escape", "st_zch_map_cancel")
@@ -151,7 +163,7 @@ closed = nil
 now = 5000
 pda.property_box_add_properties(box, 102, "l01_escape", "")
 zch_ui.try_choose = function() return "st_zch_key_fight" end
-callbacks.map_spot_menu_property_clicked(box, 102, "l01_escape", "st_zch_map_land")
+callbacks.map_spot_menu_property_clicked(box, 102, "l01_escape", L_FARM)
 assert(not closed and msg == "st_zch_key_fight" and logged[#logged]:find("st_zch_key_fight"))
 now = 9000
 menu(998)

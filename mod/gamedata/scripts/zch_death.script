@@ -13,7 +13,7 @@
 	Шаг 1.10: перехват настоящей смерти (actor_on_before_death, как Azazel): смерть отменяется,
 	здоровье и состояние восстанавливаются (части тела GAMMA лечит сам zzz_player_injuries на этом же
 	колбэке), несколько секунд неуязвимости на время переноса, затем apply("killed").
-	Возврат в хайдаут через портал после зачистки — полное лечение, части тела GAMMA тоже (heal_limbs).
+	Возврат в хайдаут через портал больше не лечит (этап 7): полное лечение — у торговца за деньги (heal_full).
 	Базовый комплект выдаётся сразу на игрока (решение 2026-12-19: без отдельного ящика и кнопки).
 ]]
 
@@ -172,6 +172,20 @@ function heal_limbs()
 	return true
 end
 
+-- Ранена ли часть тела GAMMA (для диалога лечения у торговца, zch_services.needs_heal).
+function limbs_hurt()
+	local bhs = zzz_player_injuries
+	if not (bhs and type(bhs.health) == "table" and type(bhs.maxhp) == "table") then
+		return false
+	end
+	for _, part in ipairs(BHS_PARTS) do
+		if bhs.maxhp[part] and (bhs.health[part] or 0) < bhs.maxhp[part] then
+			return true
+		end
+	end
+	return false
+end
+
 local function heal_everything()
 	db.actor:set_health_ex(1)
 	db.actor.power = 1
@@ -213,19 +227,14 @@ local function on_game_load()
 	end
 end
 
--- Вернулся в хайдаут после зачистки — полное лечение, включая части тела GAMMA (решение автора 2026-12-18).
-function heal_on_return()
+-- Полное лечение, включая части тела GAMMA. При возврате в хайдаут больше не вызывается (этап 7, решение
+-- автора 2026-12-20): лечение — платная услуга торговца (zch_services.heal_do). -> true, если части тела вылечены
+function heal_full()
 	heal_everything()
-	local limbs = heal_limbs()
-	zch_main.log("healed on return to the hideout (limbs %s)", tostring(limbs))
+	return heal_limbs()
 end
 
 function on_game_start()
-	zch_portal.on_enter(function(portal)
-		if portal.kind == "back" and zch_main.is_active() then
-			heal_on_return()
-		end
-	end)
 	RegisterScriptCallback("actor_on_before_death", actor_on_before_death)
 	RegisterScriptCallback("on_game_load", on_game_load)
 end

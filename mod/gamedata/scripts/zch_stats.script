@@ -9,6 +9,7 @@
 	  headshots   — из них последнее попадание игрока — в голову (кости head_bones из challenges.ltx);
 	  ch_done / ch_total — выполнено челленджей / взято в бой (итог при возврате, zch_challenges.pay);
 	  encounters / lairs — зачищено энкаунтеров / из них логов мутантов;
+	  spent       — потрачено на услуги (zch_services.pay);
 	  money       — заработано: рост денег игрока (продажи, деньги с тел, награды); деньги стартового
 	                комплекта и F8 не считаются (resync_money после выдачи);
 	  zones[zone] = { ms, deaths } — время и смерти по зонам.
@@ -115,6 +116,12 @@ function on_money(now)
 	last_money = now
 end
 
+-- Потрачено на услуги (этап 7: запуск энкаунтера, лечение у торговца).
+function on_spent(n)
+	local s = get()
+	s.spent = (s.spent or 0) + (tonumber(n) or 0)
+end
+
 -- Деньги выданы не заработком (стартовый комплект, F8): не считать их.
 function resync_money()
 	last_money = db.actor and db.actor:money() or nil
@@ -176,6 +183,7 @@ function rows(s)
 		{ "st_zch_stats_challenges", string.format("%d / %d", s.ch_done, s.ch_total) },
 		{ "st_zch_stats_encounters", string.format("%d (%d)", s.encounters, s.lairs) },
 		{ "st_zch_stats_money", string.format("%d RU", s.money) },
+		{ "st_zch_stats_spent", string.format("%d RU", s.spent or 0) },
 	}
 end
 
@@ -194,8 +202,9 @@ end
 
 function summary(s)
 	s = s or get()
-	return string.format("time %s, deaths %d, kills %d, headshots %d, challenges %d/%d, encounters %d (lairs %d), money %d",
-		format_time(s.play_ms), s.deaths, s.kills, s.headshots, s.ch_done, s.ch_total, s.encounters, s.lairs, s.money)
+	return string.format("time %s, deaths %d, kills %d, headshots %d, challenges %d/%d, encounters %d (lairs %d), money %d, spent %d",
+		format_time(s.play_ms), s.deaths, s.kills, s.headshots, s.ch_done, s.ch_total, s.encounters, s.lairs, s.money,
+		s.spent or 0)
 end
 
 ---------------------------------------------------------------- окно

@@ -109,7 +109,7 @@ travel_ok = true
 calls = {}; mstate.death_pending = true
 callbacks.on_game_load(); timers.autosave_after_load()
 assert(calls.autosave[1] == "death" and mstate.death_pending == nil)
--- возврат в хайдаут: полное лечение, части тела GAMMA тоже
+-- этап 7: возврат в хайдаут больше не лечит; heal_full (лечение у торговца) — полное, части тела GAMMA тоже
 local saved = {}
 utils_obj = { save_var = function(_, k, v) saved[k] = v end }
 zzz_player_injuries = { maxhp = { head = 11, torso = 11, leftarm = 5, rightarm = 5, leftleg = 5, rightleg = 5 },
@@ -117,9 +117,12 @@ zzz_player_injuries = { maxhp = { head = 11, torso = 11, leftarm = 5, rightarm =
 active = true
 db.actor.health = 0.3
 for _, fn in ipairs(enter_fns) do fn({ kind = "out" }) end
-assert(zzz_player_injuries.health.head == 3, "landing portal: no heal")
 for _, fn in ipairs(enter_fns) do fn({ kind = "back" }) end
+assert(zzz_player_injuries.health.head == 3 and db.actor.health == 0.3, "portals: no heal")
+assert(zch_death.limbs_hurt() == true)
+assert(zch_death.heal_full() == true)
 assert(zzz_player_injuries.health.head == 11 and zzz_player_injuries.health.leftleg == 5)
+assert(zch_death.limbs_hurt() == false)
 assert(zzz_player_injuries.timedhp.leftleg == 0 and saved["health.leftarm"] == 5 and saved["timedhp.head"] == 0)
 assert(db.actor.health == 1)
 zzz_player_injuries = nil

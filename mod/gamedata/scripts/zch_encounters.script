@@ -291,7 +291,8 @@ local function read_encounter(f, group, err)
 		difficulty = tonumber(f:r_string_ex(group, "difficulty")) or 1,
 		radius = tonumber(f:r_string_ex(group, "radius")) or DEFAULT_RADIUS,
 		tier_bonus = tonumber(f:r_string_ex(group, "tier_bonus")),
-		type = f:r_string_ex(group, "type") or TYPE_SQUAD, waves = {} }
+		type = f:r_string_ex(group, "type") or TYPE_SQUAD, waves = {},
+		free = f:r_string_ex(group, "free") == "true" }
 	if not enc.smart then
 		return nil, "no smart"
 	end
@@ -537,14 +538,28 @@ function write_status(group, value)
 	return true
 end
 
--- Все энкаунтеры зоны зачищены (§3.2: открывает следующую зону).
+-- Бесплатный энкаунтер зоны (этап 7, free = true): без платы за запуск, повторяемый, для переезда не нужен.
+function is_free(enc)
+	return enc ~= nil and enc.free == true
+end
+
+-- Пройден и больше недоступен: зачищен и не бесплатный (бесплатный снова доступен после зачистки).
+function is_done(group)
+	return status(group) == STATUS_CLEARED and not is_free(get(group))
+end
+
+-- Все энкаунтеры зоны зачищены (§3.2: открывает следующую зону); бесплатный не считается.
 function all_cleared()
+	local n = 0
 	for _, enc in ipairs(list()) do
-		if status(enc.group) ~= STATUS_CLEARED then
-			return false
+		if not is_free(enc) then
+			if status(enc.group) ~= STATUS_CLEARED then
+				return false
+			end
+			n = n + 1
 		end
 	end
-	return #list() > 0
+	return n > 0
 end
 
 -- Короткое описание состава: "assault x3, sniper, commander".
@@ -618,7 +633,7 @@ end
 -- Подпись энкаунтера (список окна, метка на карте): "Хутор **" или "Хутор ** (зачищен)".
 function label(enc)
 	local text = title(enc)   -- без звёзд: они на значке карты (решение автора 2026-12-19)
-	if status(enc.group) == STATUS_CLEARED then
+	if is_done(enc.group) then
 		text = text .. " " .. game.translate_string("st_zch_ui_cleared")
 	end
 	return text

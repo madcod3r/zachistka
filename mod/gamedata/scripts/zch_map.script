@@ -55,13 +55,21 @@ end
 
 -- Подсказка метки: только название (звёзды — на значке; решения автора 2026-12-18/19).
 function hint(enc)
-	return zch_encounters.title(enc)
+	local t = zch_encounters.title(enc)
+	if zch_encounters.is_free(enc) then
+		t = t .. " " .. game.translate_string("st_zch_map_free_tag")
+	end
+	return t
 end
 
 -- Состояние значка: «начат» — уже при открытом портале на этот энкаунтер (задание zch_task), не только в
 -- бою (статус active).
 function display_state(enc)
 	local state = zch_encounters.status(enc.group)
+	-- бесплатный после зачистки снова доступен (этап 7): значок «не начат»
+	if state == zch_encounters.STATUS_CLEARED and zch_encounters.is_free(enc) then
+		state = zch_encounters.STATUS_NOT_CLEARED
+	end
 	if not STATE_PREFIX[state] then
 		state = zch_encounters.STATUS_NOT_CLEARED
 	end
@@ -130,8 +138,13 @@ local function text(id)
 	return game.translate_string(id)
 end
 
-local function land_label()
-	return text("st_zch_map_land")
+-- «Начать зачистку — 400 RU» / «Начать зачистку — бесплатно» (этап 7)
+local function land_label(enc)
+	local price = zch_services.launch_price(enc)
+	if price <= 0 then
+		return text("st_zch_map_land") .. " - " .. text("st_zch_map_land_free")
+	end
+	return string.format("%s - %d RU", text("st_zch_map_land"), price)
 end
 
 local function cancel_label()
@@ -140,7 +153,7 @@ end
 
 -- Что показать в меню энкаунтера: "done" | "fight" | "cancel" | "start".
 function menu_state(enc)
-	if zch_encounters.status(enc.group) == zch_encounters.STATUS_CLEARED then
+	if zch_encounters.is_done(enc.group) then
 		return "done"
 	end
 	local f = zch_fight.current()
@@ -168,7 +181,7 @@ local function add_items(property_ui, enc)
 		property_ui:AddItem(cancel_label())
 	else
 		-- челленджей в меню нет (автор 2026-12-20: «только усложняют»), они всегда активны
-		property_ui:AddItem(land_label())
+		property_ui:AddItem(land_label(enc))
 	end
 end
 
@@ -246,7 +259,7 @@ local function on_property_clicked(property_ui, id, level_name, prop)
 		end
 		return
 	end
-	if prop ~= land_label() then
+	if prop ~= land_label(enc) then
 		return
 	end
 	menu_enc = nil
