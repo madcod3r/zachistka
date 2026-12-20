@@ -369,15 +369,6 @@
 	<string id="st_zch_map_in_fight">
 		<text>Зачистка идёт</text>
 	</string>
-	<string id="st_zch_map_done_note">
-		<text>Энкаунтер проходится один раз</text>
-	</string>
-	<string id="st_zch_map_fight_note">
-		<text>Закончи бой, чтобы вернуться</text>
-	</string>
-	<string id="st_zch_map_cancel_note">
-		<text>Портал ждёт у костра</text>
-	</string>
 	<string id="st_zch_lair_stash_hint">
 		<text>Рюкзак погибшего сталкера</text>
 	</string>
@@ -899,8 +890,5 @@
 	</string>
 	<string id="ui_mcm_zch_dev_menu_desc">
 		<text>F8 открывает меню тестов: прыжок в любую зону с комплектом, зачистка, деньги. Для проверки мода, не для обычной игры.</text>
-	</string>
-	<string id="st_zch_map_start_note">
-		<text>Правила и челленджи — вкладка КПК «Зачистка»</text>
 	</string>
 </string_table>

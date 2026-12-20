@@ -9,11 +9,10 @@
 	не работала (проверка автора 2026-12-19).
 
 	Меню правого клика в режиме — только наши пункты: обёртка pda.property_box_add_properties не
-	рассылает map_spot_menu_add_property другим модам (быстрое перемещение, маркеры...) и стирает
-	заголовки меток, которые движок добавляет перед вызовом. Пункты по состоянию энкаунтера:
+	рассылает map_spot_menu_add_property другим модам (быстрое перемещение, маркеры...); заголовок
+	движка над пунктом (название энкаунтера) остаётся. Пункт по состоянию энкаунтера:
 	  не начат — «Начать зачистку (открыть портал)» (zch_ui.try_choose, первая точка высадки, КПК
-	             закрывается) и подсказка; челленджей в меню нет (автор 2026-12-20), они всегда
-	             активны и описаны во вкладке КПК «Зачистка»;
+	             закрывается); один пункт (автор 2026-12-20), над ним заголовок движка с названием;
 	  портал открыт на него — «Отменить зачистку (закрыть портал)» (zch_ui.try_cancel: портал
 	             убран, задание провалено, значок снова красный);
 	  идёт бой — «Зачистка идёт» (без действия); зачищен — «Уже зачищен» (проходится один раз).
@@ -156,24 +155,20 @@ function menu_state(enc)
 end
 
 local function add_items(property_ui, enc)
+	-- Один пункт (автор 2026-12-20). Над ним — заголовок движка с названием энкаунтера (первая строка
+	-- подсказки метки): его не стираем. Движок сам удаляет заголовок, если после него не добавилось
+	-- ни одного пункта; если стереть его самим (RemoveAll) и добавить один пункт, движок удаляет уже
+	-- удалённое — CUIWindow::DetachChild, вылет 2026-12-19 (CUIMapWnd::ActivatePropertiesBox, xray-monolith).
 	local state = menu_state(enc)
-	-- Всегда не меньше двух строк: движок, если после его заголовка добавился ровно один пункт, удаляет
-	-- заголовок, а мы его уже стёрли (RemoveAll) — CUIWindow::DetachChild, вылет 2026-12-19
-	-- (CUIMapWnd::ActivatePropertiesBox, xray-monolith).
 	if state == "done" then
 		property_ui:AddItem(text("st_zch_enc_done"))
-		property_ui:AddItem(text("st_zch_map_done_note"))
 	elseif state == "fight" then
 		property_ui:AddItem(text("st_zch_map_in_fight"))
-		property_ui:AddItem(text("st_zch_map_fight_note"))
 	elseif state == "cancel" then
 		property_ui:AddItem(cancel_label())
-		property_ui:AddItem(text("st_zch_map_cancel_note"))
 	else
-		-- Челленджей в меню нет (автор 2026-12-20: «только усложняют»): они всегда активны, правила —
-		-- во вкладке КПК «Зачистка». Вторая строка — подсказка (меню не меньше двух строк, см. выше).
+		-- челленджей в меню нет (автор 2026-12-20: «только усложняют»), они всегда активны
 		property_ui:AddItem(land_label())
-		property_ui:AddItem(text("st_zch_map_start_note"))
 	end
 end
 
@@ -186,26 +181,21 @@ local menu_exit = false           -- меню открыто на метке в�
 local NOOP = function() end
 EMPTY_MENU = setmetatable({}, { __index = function() return NOOP end })
 
--- Метка под курсором в режиме: стереть всё (заголовки движка, чужое), оставить «Начать зачистку».
+-- Метка под курсором в режиме: пункты только у нашей метки. Движок строит меню из всех меток под
+-- курсором (у каждой свой заголовок, пустые заголовки он убирает сам), чужие моды получают пустышку.
+-- menu_enc/menu_exit запоминаются для клика (страховка, если движок не восстановит id метки).
 function fill_menu(property_ui, id)
 	local now = time_global()
 	if now - menu_time > MENU_SESSION_MS then
 		menu_enc, menu_exit = nil, false
 	end
 	menu_time = now
-	-- метка выхода из зоны (шаг 4.2) липкая, как menu_enc: движок зовёт обёртку и для соседних меток
-	-- (костёр в 4 м от ящика), пустое меню после RemoveAll роняет игру
 	if zch_relocate.is_exit(id) then
 		menu_enc, menu_exit = nil, true
-	elseif encounter_at(id) then
-		menu_enc, menu_exit = encounter_at(id), false
-	end
-	pcall(property_ui.RemoveAll, property_ui)
-	if menu_exit then
-		-- переезд + пояснение (всегда две строки, см. add_items)
 		property_ui:AddItem(relocate_label())
 		property_ui:AddItem(text("st_zch_relocate_note"))
-	elseif menu_enc then
+	elseif encounter_at(id) then
+		menu_enc, menu_exit = encounter_at(id), false
 		add_items(property_ui, menu_enc)
 	end
 end

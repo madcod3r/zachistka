@@ -90,32 +90,45 @@ assert(M.update_hover == nil, "no hover polling")
 statuses.atp = nil
 local items = {}
 local box = { AddItem = function(_, t) items[#items + 1] = t end, AddWhatever = function() end,
-	RemoveAll = function() items = {} end }
+	RemoveAll = function() error("RemoveAll: the engine would remove its freed header (crash 2026-12-19)") end }
+-- как CUIMapWnd::ActivatePropertiesBox: заголовок метки, вызов, пустой заголовок движок убирает сам
+local function spot_menu(id)
+	local before = #items
+	items[#items + 1] = "header " .. id
+	pda.property_box_add_properties(box, id, "l01_escape", "")
+	if #items == before + 1 then
+		table.remove(items)
+	end
+end
+local function menu(...)
+	items = {}
+	for _, id in ipairs({ ... }) do spot_menu(id) end
+end
+active = false
 pda.property_box_add_properties(box, 101, "l01_escape", "")
 assert(#items == 1 and items[1] == "Fast travel", "mode off: other mods' items as before")
-active = true; items = { "engine header" }
+active = true
 now = 1000
-pda.property_box_add_properties(box, 999, "l01_escape", "")
-assert(#items == 0 and remembered == 999, "mode: other spot - header and items removed, id remembered")
-pda.property_box_add_properties(box, 101, "l01_escape", "")
-assert(#items == 2 and items[1] == "st_zch_map_land" and items[2] == "st_zch_map_start_note", "start + note, no challenges")
+menu(999)
+assert(#items == 0 and remembered == 999, "mode: other spot - no items, empty header dropped, id remembered")
+menu(101)
+assert(#items == 2 and items[1] == "header 101" and items[2] == "st_zch_map_land", "header + one item")
 for _, t in ipairs(items) do assert(not t:find("%c[", 1, true), "no colour codes: " .. t) end
-items[#items + 1] = "campfire header"
-pda.property_box_add_properties(box, 998, "l01_escape", "")
-assert(#items == 2 and items[1] == "st_zch_map_land" and remembered == 998, "ours kept after a campfire")
--- состояния: зачищен / идёт бой / портал открыт
+menu(101, 998)
+assert(#items == 2 and items[2] == "st_zch_map_land" and remembered == 998, "campfire under the cursor - ours only")
+-- состояния: зачищен / идёт бой / портал открыт — один пункт
 statuses.farm = "cleared"; now = 2000
-pda.property_box_add_properties(box, 102, "l01_escape", "")
-assert(#items == 2 and items[1] == "st_zch_enc_done" and items[2] == "st_zch_map_done_note", items[1])
+menu(102)
+assert(#items == 2 and items[2] == "st_zch_enc_done", items[2])
 statuses.farm = nil; fight = { group = "farm" }; now = 2500
-pda.property_box_add_properties(box, 102, "l01_escape", "")
-assert(#items == 2 and items[1] == "st_zch_map_in_fight")
+menu(102)
+assert(#items == 2 and items[2] == "st_zch_map_in_fight")
 fight = nil; task = { group = "farm", stage = "portal" }; now = 2800
-pda.property_box_add_properties(box, 102, "l01_escape", "")
-assert(#items == 2 and items[1] == "st_zch_map_cancel", "portal open - cancel + note (never one item)")
+menu(102)
+assert(#items == 2 and items[2] == "st_zch_map_cancel", "portal open - cancel")
 task = { group = "farm", stage = "fight" }; now = 2900
-pda.property_box_add_properties(box, 102, "l01_escape", "")
-assert(items[1] == "st_zch_map_land", "task not at portal stage - start")
+menu(102)
+assert(items[2] == "st_zch_map_land", "task not at portal stage - start")
 task = nil
 now = 3000; pda.property_box_add_properties(box, 101, "l01_escape", "")   -- меню снова над АТП
 
@@ -125,9 +138,6 @@ zch_ui = { try_choose = function(g, i) chosen = g .. ":" .. i; return nil end, c
 	try_cancel = function(g) cancelled = g; return nil end }
 actor_menu = { set_msg = function(_, t) msg = t end }
 callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", "fast travel")
-assert(chosen == nil)
--- клик по подсказке — ничего
-callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", "st_zch_map_start_note")
 assert(chosen == nil)
 callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", "st_zch_map_land")
 assert(chosen == "atp:1" and closed and msg == "st_zch_ui_opened")
@@ -143,17 +153,17 @@ pda.property_box_add_properties(box, 102, "l01_escape", "")
 zch_ui.try_choose = function() return "st_zch_key_fight" end
 callbacks.map_spot_menu_property_clicked(box, 102, "l01_escape", "st_zch_map_land")
 assert(not closed and msg == "st_zch_key_fight" and logged[#logged]:find("st_zch_key_fight"))
-now = 9000; items = {}
-pda.property_box_add_properties(box, 998, "l01_escape", "")
+now = 9000
+menu(998)
 assert(#items == 0, "new menu over a campfire only - nothing")
 
 -- 6. метка выхода из зоны (zch_relocate, шаг 4.2): «Переехать» + пояснение, клик — переезд
-now = 20000; items = {}; closed = false
-pda.property_box_add_properties(box, 900, "l01_escape", "")
-assert(#items == 2 and items[1] == "st_zch_relocate_go" and items[2] == "st_zch_relocate_note", "exit menu: 2 lines")
-pda.property_box_add_properties(box, 998, "l01_escape", "")
-assert(#items == 2 and items[1] == "st_zch_relocate_go", "campfire next to the stash - exit menu stays (never empty)")
-callbacks.map_spot_menu_property_clicked(box, 900, "l01_escape", items[1])
+now = 20000; closed = false
+menu(900)
+assert(#items == 3 and items[2] == "st_zch_relocate_go" and items[3] == "st_zch_relocate_note", "exit menu")
+menu(900, 998)
+assert(#items == 3 and items[2] == "st_zch_relocate_go", "campfire next to the stash - exit menu stays")
+callbacks.map_spot_menu_property_clicked(box, 900, "l01_escape", items[2])
 assert(relocate_started and closed, "click - relocation starts, the PDA closes")
 relocate_started = false; now = 40000; items = {}
 pda.property_box_add_properties(box, 101, "l01_escape", "")
