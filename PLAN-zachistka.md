@@ -500,21 +500,12 @@ farpost (путь A, пулемётчик на farpost есть). Ещё не п
 
 ---
 
-## После MVP — лавка Сидоровича у костра (отложено автором 2026-12-18)
+## После MVP — лавка Сидоровича у костра (отменено автором 2026-12-20)
 
-Идея: Сидорович не в бункере, а в уличной лавке рядом с костром Фаната (без маскировочных сетей —
-их нет отдельными объектами). Найдено, из чего собирать (моды мебели GAMMA, ставятся `alife_create`
-+ `se_obj.angle = vector():set(0, yaw, 0)`, как в `placeable_furniture.createObject`):
-- 349 Hideout Furniture Expansion: `placeable_counter_1` (прилавок, base_rotation -90), `placeable_table1`,
-  `placeable_table_2`, `placeable_shelf_1/2`, `placeable_chair`, `placeable_prop_ammo_box`, `placeable_lamp1/2`;
-- 385 Even More Hideout Furnitures: `placeable_barrel_metal`, `placeable_countertop`, `placeable_bidon`,
-  `placeable_gaz_balon`, `placeable_cabinet`, `placeable_radiola`, `placeable_fuel`.
-  Мод 245 (Aoldri) в профиле выключен — его факелы/лампы не брать.
-- Лампы мебели светят через `createLightData` мода — при своём спавне свет не включится сам.
-- Риски: анимации Сидоровича (класс `AI_TRD_S`, `mob_trader`, `desk_idle`) подогнаны под стол бункера;
-  переносить его можно только вне сети (`set_switch_offline` → `TeleportObject` → вернуть флаги).
-- Проверка — одной командой `zch test shop` (собрать лавку + перенести), `zch test shop clear`.
-- До этого торговец в MVP — Сидорович в бункере (в той же деревне).
+Не делаем. Сидорович в режиме вообще не нужен: он виден на миникарте как торговец и сбивает игроков. Торгует
+только торговец хайдаута зоны. С 2026-12-20 `zch_silence.static_npcs_sweep` удаляет сюжетных сталкеров вне
+отрядов (Сидорович в бункере и такие же на других зонах), кроме торговца хайдаута и компаньонов; в логе
+«silence: removed static NPC <story_id> (<имя>)». Сделано, в игре не проверено.
 
 ## Этап 2 — v0.2 «Лут и экономика»
 1. `zch_tiers.ltx` T1–T2: оружие и броня GAMMA по тирам и ролям (составляется по конфигам сборки,

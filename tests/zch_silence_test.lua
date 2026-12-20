@@ -4,7 +4,8 @@ local function engine_fmt(fmt, ...) local p, i = { ... }, 0; return (tostring(fm
 function printf(fmt, ...) print(engine_fmt(fmt, ...)) end
 USE_MARSHAL = true; DEV_DEBUG = true
 
-clsid = { online_offline_group_s = 1, online_offline_group = 2, smart_terrain = 3 }
+clsid = { online_offline_group_s = 1, online_offline_group = 2, smart_terrain = 3, script_stalker = 4, stalker = 5 }
+AC_ID = 0
 local now = 0
 function time_global() return now end
 
@@ -84,4 +85,18 @@ now = 61000; callbacks.actor_on_update(); assert(released[15])
 -- отладочная команда
 squad(16, "late")
 assert(zch("silence") == "zch silence := removed=1 kept=4 (companion=1 trader=1 zch=2)")
+-- статичные сюжетные NPC вне отрядов (Сидорович) удаляются, торговец хайдаута и NPC в отряде — нет
+local function npc(id, name, group)
+	local o = { id = id, group_id = group }
+	function o:clsid() return clsid.script_stalker end
+	function o:name() return name end
+	objects[id] = o
+	return o
+end
+npc(500, "sidorovich", 65535)
+npc(501, "hideout_trader", 65535)
+npc(502, "in_squad", 77)
+objects[503] = { id = 503, group_id = 65535, clsid = function() return clsid.smart_terrain end, name = function() return "item" end }
+story_objects = { object_id_by_story_id = { sidorovich = 500, [zch_encounters.hideout().trader] = 501, sq = 502, it = 503 } }
+assert(zch_silence.static_npcs_sweep() == 1 and released[500] and not released[501] and not released[502] and not released[503], "only Sidorovich")
 print("ALL OK")

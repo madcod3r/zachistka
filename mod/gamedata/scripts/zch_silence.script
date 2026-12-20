@@ -12,7 +12,8 @@
 	Остаются: отряды режима (state().squads), сюжетные (story_id у отряда или участника — торговцы,
 	механики, квестовые), компаньоны игрока. NPC вне отрядов (статичные сюжетные) не трогаются.
 	Сюжетные NPC тоже удаляются (решение автора 2026-12-18: в хайдауте только торговец зоны) — кроме
-	торговцев зон ([hideout] trader). Статичные NPC вне отрядов (Сидорович) не трогаются.
+	торговцев зон ([hideout] trader). Статичные сюжетные NPC вне отрядов (Сидорович в бункере) тоже удаляются
+	(автор 2026-12-20: он виден на миникарте как торговец и сбивает) — static_npcs_sweep.
 ]]
 
 local CHECK_PERIOD_MS = 1000
@@ -70,6 +71,31 @@ local function check_squad(id)
 	zch_main.dbg("silence: removed squad %s [%s]", id, squad:section_name())
 	alife_release(squad)
 	return true
+end
+
+local NO_SQUAD = 65535
+
+local function is_human(se)
+	local c = se and se:clsid()
+	return c ~= nil and (c == clsid.script_stalker or c == clsid.stalker)
+end
+
+-- Сюжетные NPC вне отрядов (Сидорович и подобные): удалить всех, кроме торговцев хайдаутов и компаньонов.
+-- Возвращает число удалённых.
+function static_npcs_sweep()
+	local registry = story_objects and story_objects.object_id_by_story_id or {}
+	local keep, victims = kept_story_ids(), {}
+	for sid, id in pairs(registry) do
+		local se = not keep[sid] and id ~= AC_ID and alife_object(id)
+		if se and is_human(se) and (se.group_id == nil or se.group_id == NO_SQUAD) then
+			victims[#victims + 1] = { se = se, sid = sid }
+		end
+	end
+	for _, v in ipairs(victims) do
+		zch_main.log("silence: removed static NPC %s (%s)", v.sid, v.se:name())
+		alife_release(v.se)
+	end
+	return #victims
 end
 
 -- Полный обход: удалить все посторонние отряды. Возвращает {removed, kept, by_reason}.
@@ -136,6 +162,10 @@ local function actor_on_update()
 	if now >= next_sweep then
 		next_sweep = now + SWEEP_PERIOD_MS
 		pending = {}
+		local ok, err = pcall(static_npcs_sweep)
+		if not ok then
+			zch_main.log("! silence: static NPCs: %s", tostring(err))
+		end
 		local r = sweep()
 		if r.removed > 0 then
 			zch_main.log("silence sweep: %s", format_result(r))
