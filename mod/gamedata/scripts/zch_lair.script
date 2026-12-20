@@ -12,7 +12,8 @@
 	Настройки — zch\lair.ltx.
 
 	Охота и бегство (проверка автора 2026-12-19: 3 собаки последней волны так и не пришли, логово не
-	закрылось): после контакта и для волн 2+ отряд получает цель «игрок» (scripted_target = "actor").
+	закрылось): игрок ближе aggro_dist к логову, контакт или волны 2+ — отряд получает цель «игрок»
+	(scripted_target = "actor") и знает, где он.
 	Мутант дальше escape_dist от логова и дальше escape_actor_dist от игрока escape_sec секунд подряд
 	считается сбежавшим: удаляется и засчитывается (zch_fight.mark_escaped) — логово закрывается.
 	Разделка туш ножом (ui_mutant_loot GAMMA) в режиме выключена для всех мутантов: мёртвый мутант
@@ -73,6 +74,7 @@ function config()
 		escape_dist = num("lair", "escape_dist", 150),
 		escape_actor_dist = num("lair", "escape_actor_dist", 60),
 		escape_sec = num("lair", "escape_sec", 30),
+		aggro_dist = num("lair", "aggro_dist", 80),
 		money_per_star = num("reward", "money_per_star", 1000),
 		items = parse_items(f:r_string_ex("reward", "items")),
 		gun_chance = num("reward", "gun_chance", 0),
@@ -260,9 +262,24 @@ function reveal_actor(f)
 	return n
 end
 
--- Отряд логова охотится на игрока: после контакта и со второй волны. -> true, если цель выставлена
+-- Игрок ближе aggro_dist к логову (проверка автора 2026-12-20: первая волна бродит и не агрится, её приходится
+-- искать) — с этого момента стая идёт на него; запоминается в бою.
+local function actor_close(f)
+	if f.aggro then
+		return true
+	end
+	local enc = zch_encounters.get(f.group)
+	local smart = enc and SIMBOARD.smarts_by_names[enc.smart]
+	if smart and db.actor and db.actor:position():distance_to(smart.position) <= config().aggro_dist then
+		f.aggro = true
+		zch_main.log("lair %s: the actor is close, the pack attacks", f.group)
+	end
+	return f.aggro == true
+end
+
+-- Отряд логова охотится на игрока: игрок подошёл, был контакт или вторая волна. -> true, если цель выставлена
 function hunt(f)
-	if not (f and f.lair and not f.cleared and (f.contact or (f.wave or 0) > 1)) then
+	if not (f and f.lair and not f.cleared and (f.contact or (f.wave or 0) > 1 or actor_close(f))) then
 		return false
 	end
 	local squad = alife_object(f.squad_id)

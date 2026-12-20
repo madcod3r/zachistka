@@ -3,7 +3,9 @@
 
 	На смарте каждого энкаунтера зоны — метка (выбор автора 2026-12-19). Форма — тип: квадрат с пистолетом —
 	отряд людей, шестигранник с лапой — логово мутантов. Цвет — состояние: красный — не начат, оранжевый
-	с пунктирным кольцом — начат (портал открыт или идёт бой), зелёный с галочкой в углу — зачищен. Звёзды сложности нарисованы под значком, в подсказке только название
+	с пунктирным кольцом — начат (портал открыт или идёт бой), зелёный с галочкой в углу — зачищен.
+	Бесплатный энкаунтер — квадрат с перечёркнутой монетой в углу; зачищен — зелёный, но запускается снова
+	(автор 2026-12-20: «зачистил, а он красный»). Звёзды сложности нарисованы под значком, в подсказке только название
 	(zch_enc_[lair_][active_|cleared_]<звёзды>_location, configs\ui\map_spots_zch.xml — генерирует
 	tools/icons/make_zch_icons.py). Подсветки под курсором нет: смена текстуры статика метки в игре
 	не работала (проверка автора 2026-12-19).
@@ -25,10 +27,10 @@ MAX_STARS = 5
 local MENU_SESSION_MS = 200   -- вызовы для меток под курсором идут подряд в одном кадре
 
 -- Префиксы типа метки: тип энкаунтера и статус (старые имена отряда сохранены — метки в сейвах).
-local KIND_PREFIX = { squad = "", lair = "lair_" }
+local KIND_PREFIX = { squad = "", lair = "lair_", free = "free_" }
 local STATE_PREFIX = { not_cleared = "", active = "active_", cleared = "cleared_" }
 STATES = { "not_cleared", "active", "cleared" }
-KINDS = { "squad", "lair" }
+KINDS = { "squad", "lair", "free" }
 
 local function clamp_stars(stars)
 	return math.max(1, math.min(MAX_STARS, math.floor(tonumber(stars) or 1)))
@@ -41,7 +43,10 @@ function spot_type(stars, state, kind)
 end
 
 function kind_of(enc)
-	return zch_encounters.is_lair(enc) and "lair" or "squad"
+	if zch_encounters.is_lair(enc) then
+		return "lair"
+	end
+	return zch_encounters.is_free(enc) and "free" or "squad"
 end
 
 local FIRST_ENTRY = 1
@@ -66,10 +71,6 @@ end
 -- бою (статус active).
 function display_state(enc)
 	local state = zch_encounters.status(enc.group)
-	-- бесплатный после зачистки снова доступен (этап 7): значок «не начат»
-	if state == zch_encounters.STATUS_CLEARED and zch_encounters.is_free(enc) then
-		state = zch_encounters.STATUS_NOT_CLEARED
-	end
 	if not STATE_PREFIX[state] then
 		state = zch_encounters.STATUS_NOT_CLEARED
 	end

@@ -32,6 +32,21 @@
 		<texture id="ui_zch_enc_lair_cleared_3" x="96" y="304" width="48" height="48" />
 		<texture id="ui_zch_enc_lair_cleared_4" x="144" y="304" width="48" height="48" />
 		<texture id="ui_zch_enc_lair_cleared_5" x="192" y="304" width="48" height="48" />
-		<texture id="ui_zch_relocate" x="0" y="352" width="48" height="48" />
+		<texture id="ui_zch_enc_free_1" x="0" y="352" width="48" height="48" />
+		<texture id="ui_zch_enc_free_2" x="48" y="352" width="48" height="48" />
+		<texture id="ui_zch_enc_free_3" x="96" y="352" width="48" height="48" />
+		<texture id="ui_zch_enc_free_4" x="144" y="352" width="48" height="48" />
+		<texture id="ui_zch_enc_free_5" x="192" y="352" width="48" height="48" />
+		<texture id="ui_zch_enc_free_active_1" x="0" y="400" width="48" height="48" />
+		<texture id="ui_zch_enc_free_active_2" x="48" y="400" width="48" height="48" />
+		<texture id="ui_zch_enc_free_active_3" x="96" y="400" width="48" height="48" />
+		<texture id="ui_zch_enc_free_active_4" x="144" y="400" width="48" height="48" />
+		<texture id="ui_zch_enc_free_active_5" x="192" y="400" width="48" height="48" />
+		<texture id="ui_zch_enc_free_cleared_1" x="0" y="448" width="48" height="48" />
+		<texture id="ui_zch_enc_free_cleared_2" x="48" y="448" width="48" height="48" />
+		<texture id="ui_zch_enc_free_cleared_3" x="96" y="448" width="48" height="48" />
+		<texture id="ui_zch_enc_free_cleared_4" x="144" y="448" width="48" height="48" />
+		<texture id="ui_zch_enc_free_cleared_5" x="192" y="448" width="48" height="48" />
+		<texture id="ui_zch_relocate" x="0" y="496" width="48" height="48" />
 	</file>
 </w>

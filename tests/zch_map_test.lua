@@ -143,11 +143,17 @@ task = { group = "farm", stage = "fight" }; now = 2900
 menu(102)
 assert(items[1] == L_FARM, "task not at portal stage - start")
 task = nil
--- бесплатный (этап 7): после зачистки снова «Начать — бесплатно», значок «не начат», в подсказке — пометка
+-- бесплатный (этап 7): после зачистки снова «Начать — бесплатно», значок зелёный (автор 2026-12-20), в подсказке — пометка
 statuses.dogs = "cleared"; now = 2950
 menu(103)
 assert(#items == 1 and items[1] == "st_zch_map_land - st_zch_map_land_free", tostring(items[1]))
-assert(M.display_state(encs[4]) == "not_cleared" and M.display_state(encs[1]) ~= "cleared")
+assert(M.display_state(encs[4]) == "cleared" and M.display_state(encs[1]) ~= "cleared")
+-- значок бесплатного отряда — свой (перечёркнутая монета), логово остаётся логовом
+local real_free = zch_encounters.is_free
+zch_encounters.is_free = function(e) return e.group == "farm" or e.group == "dogs" end
+assert(M.kind_of(encs[2]) == "free" and M.kind_of(encs[4]) == "lair" and M.kind_of(encs[1]) == "squad")
+assert(M.spot_type(1, "cleared", "free") == "zch_enc_free_cleared_1_location")
+zch_encounters.is_free = real_free
 assert(M.hint(encs[4]) == "T_dogs st_zch_map_free_tag" and M.hint(encs[1]) == "T_atp")
 statuses.dogs = nil
 -- campfire processed first, then ours: ours still alone; the click replay (no COnRightClickMap) leaves nothing

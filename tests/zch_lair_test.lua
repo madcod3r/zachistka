@@ -139,6 +139,14 @@ h.contact = true
 assert(L.hunt(h) == true and sq.scripted_target == "actor")
 h.contact, sq.scripted_target, h.wave = nil, nil, 2
 assert(L.hunt(h) == true and sq.scripted_target == "actor", "wave 2 hunts without contact")
+-- игрок подошёл к логову ближе aggro_dist (80) — стая атакует сразу, и дальше тоже
+h.wave, sq.scripted_target = 1, nil
+local real_pos = db.actor.position
+db.actor.position = function() return vec(50, 0, 0) end
+assert(L.hunt(h) == true and h.aggro and sq.scripted_target == "actor", "close actor - the pack attacks")
+db.actor.position = real_pos
+assert(L.hunt(h) == true, "aggro is remembered")
+h.aggro, h.wave = nil, 2
 -- мутантам в сети показан игрок (бегут к нему, а не бродят)
 local seen = {}
 h.npcs = { [41] = { alive = true }, [42] = { alive = true }, [43] = { alive = false } }

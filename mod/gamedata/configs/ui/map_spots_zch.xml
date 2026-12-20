@@ -182,6 +182,96 @@
 <zch_enc_lair_cleared_5_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
 	<texture>ui_zch_enc_lair_cleared_5</texture>
 </zch_enc_lair_cleared_5_spot>
+<zch_enc_free_1_location>
+	<level_map spot="zch_enc_free_1_spot"/>
+</zch_enc_free_1_location>
+<zch_enc_free_1_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_enc_free_1</texture>
+</zch_enc_free_1_spot>
+<zch_enc_free_2_location>
+	<level_map spot="zch_enc_free_2_spot"/>
+</zch_enc_free_2_location>
+<zch_enc_free_2_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_enc_free_2</texture>
+</zch_enc_free_2_spot>
+<zch_enc_free_3_location>
+	<level_map spot="zch_enc_free_3_spot"/>
+</zch_enc_free_3_location>
+<zch_enc_free_3_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_enc_free_3</texture>
+</zch_enc_free_3_spot>
+<zch_enc_free_4_location>
+	<level_map spot="zch_enc_free_4_spot"/>
+</zch_enc_free_4_location>
+<zch_enc_free_4_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_enc_free_4</texture>
+</zch_enc_free_4_spot>
+<zch_enc_free_5_location>
+	<level_map spot="zch_enc_free_5_spot"/>
+</zch_enc_free_5_location>
+<zch_enc_free_5_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_enc_free_5</texture>
+</zch_enc_free_5_spot>
+<zch_enc_free_active_1_location>
+	<level_map spot="zch_enc_free_active_1_spot"/>
+</zch_enc_free_active_1_location>
+<zch_enc_free_active_1_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_enc_free_active_1</texture>
+</zch_enc_free_active_1_spot>
+<zch_enc_free_active_2_location>
+	<level_map spot="zch_enc_free_active_2_spot"/>
+</zch_enc_free_active_2_location>
+<zch_enc_free_active_2_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_enc_free_active_2</texture>
+</zch_enc_free_active_2_spot>
+<zch_enc_free_active_3_location>
+	<level_map spot="zch_enc_free_active_3_spot"/>
+</zch_enc_free_active_3_location>
+<zch_enc_free_active_3_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_enc_free_active_3</texture>
+</zch_enc_free_active_3_spot>
+<zch_enc_free_active_4_location>
+	<level_map spot="zch_enc_free_active_4_spot"/>
+</zch_enc_free_active_4_location>
+<zch_enc_free_active_4_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_enc_free_active_4</texture>
+</zch_enc_free_active_4_spot>
+<zch_enc_free_active_5_location>
+	<level_map spot="zch_enc_free_active_5_spot"/>
+</zch_enc_free_active_5_location>
+<zch_enc_free_active_5_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_enc_free_active_5</texture>
+</zch_enc_free_active_5_spot>
+<zch_enc_free_cleared_1_location>
+	<level_map spot="zch_enc_free_cleared_1_spot"/>
+</zch_enc_free_cleared_1_location>
+<zch_enc_free_cleared_1_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_enc_free_cleared_1</texture>
+</zch_enc_free_cleared_1_spot>
+<zch_enc_free_cleared_2_location>
+	<level_map spot="zch_enc_free_cleared_2_spot"/>
+</zch_enc_free_cleared_2_location>
+<zch_enc_free_cleared_2_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_enc_free_cleared_2</texture>
+</zch_enc_free_cleared_2_spot>
+<zch_enc_free_cleared_3_location>
+	<level_map spot="zch_enc_free_cleared_3_spot"/>
+</zch_enc_free_cleared_3_location>
+<zch_enc_free_cleared_3_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_enc_free_cleared_3</texture>
+</zch_enc_free_cleared_3_spot>
+<zch_enc_free_cleared_4_location>
+	<level_map spot="zch_enc_free_cleared_4_spot"/>
+</zch_enc_free_cleared_4_location>
+<zch_enc_free_cleared_4_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_enc_free_cleared_4</texture>
+</zch_enc_free_cleared_4_spot>
+<zch_enc_free_cleared_5_location>
+	<level_map spot="zch_enc_free_cleared_5_spot"/>
+</zch_enc_free_cleared_5_location>
+<zch_enc_free_cleared_5_spot width="44" height="44" stretch="1" alignment="c" location_level="10">
+	<texture>ui_zch_enc_free_cleared_5</texture>
+</zch_enc_free_cleared_5_spot>
 <zch_lair_stash_location hint="st_zch_lair_stash_hint">
 	<level_map spot="zch_lair_stash_spot"/>
 	<mini_map spot="zch_lair_stash_spot_mini"/>

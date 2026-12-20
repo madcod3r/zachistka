@@ -27,19 +27,28 @@ local function feature_off(module_name)
 	return false
 end
 
+-- Сытость — каждый кадр (дёшево): аптечки и стимуляторы GAMMA снижают её разом, за CHECK_PERIOD_MS персонаж
+-- успевал «проголодаться» (проверка автора 2026-12-20).
+local function keep_fed()
+	if db.actor and db.actor.satiety < 1 then
+		db.actor.satiety = 1
+	end
+end
+
 -- Выключить выживание; true при первом выключении (для лога).
 function suppress_survival()
 	feature_off("actor_status_thirst")
 	feature_off("actor_status_sleep")
-	if db.actor and db.actor.satiety < 1 then
-		db.actor.satiety = 1
-	end
+	keep_fed()
 	local first = not survival_off
 	survival_off = true
 	return first
 end
 
 local function actor_on_update()
+	if survival_off and zch_main.is_active() then
+		keep_fed()
+	end
 	local now = time_global()
 	if now < next_check then
 		return

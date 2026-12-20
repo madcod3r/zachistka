@@ -8,8 +8,8 @@ Colour - state: red not cleared, orange active (+ white dashed ring), green clea
 type symbol stays visible).
 Rows from y=64: squad states, then lair states; x = (stars-1)*48. The script also writes the texture ids
 (configs/ui/textures_descr/ui_zch.xml) and the spot types (configs/ui/map_spots_zch.xml):
-zch_enc_[lair_][active_|cleared_]<stars>_location.
-Run: python3 tools/icons/make_zch_icons.py <ui_tisk_repair.dds> <mod/gamedata>
+zch_enc_[lair_|free_][active_|cleared_]<stars>_location. Free encounters: the squad icon with a crossed gold coin.
+Run: python3 tools/icons/make_zch_icons.py <ui_tisk_repair.dds | mod/gamedata/textures/ui/ui_zch_icons.dds> <mod/gamedata>
 """
 import sys
 from PIL import Image, ImageDraw
@@ -89,8 +89,18 @@ def check_badge(d):
     d.line([(S(28.5), S(32)), (S(31), S(34.5)), (S(35.5), S(29))], fill=(40, 160, 40, 255), width=S(2), joint="curve")
 
 
+def free_badge(d):
+    """Free encounter (stage 7, author 2026-12-20): a gold coin crossed out in red, top-left corner."""
+    d.ellipse([S(0.5), S(0.5), S(15.5), S(15.5)], fill=OUTLINE)
+    d.ellipse([S(2), S(2), S(14), S(14)], fill=(255, 205, 40, 255))
+    d.ellipse([S(4.5), S(4.5), S(11.5), S(11.5)], outline=(150, 105, 10, 255), width=S(1.2))
+    d.line([(S(2.5), S(13.5)), (S(13.5), S(2.5))], fill=OUTLINE, width=S(3.6))
+    d.line([(S(2.5), S(13.5)), (S(13.5), S(2.5))], fill=(230, 30, 30, 255), width=S(2))
+
+
 def spot_icon(state, kind):
-    """Squad - rounded square with a pistol, lair - hexagon with a paw; colour = state."""
+    """Squad - rounded square with a pistol, lair - hexagon with a paw, free - squad with a crossed coin;
+    colour = state."""
     img = Image.new("RGBA", (S(ICON), S(ICON)), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     fill = STATE_FILL[state]
@@ -101,6 +111,8 @@ def spot_icon(state, kind):
         d.rounded_rectangle([S(4), S(4), S(36), S(36)], S(6), fill=OUTLINE)
         d.rounded_rectangle([S(7), S(7), S(33), S(33)], S(4), fill=fill)
         pistol(d)
+        if kind == "free":
+            free_badge(d)
     if state == "active":
         active_ring(d)
     elif state == "cleared":
@@ -125,8 +137,8 @@ def relocate_icon():
 STARS = 5
 ICON_CELL = 48
 ICON_TOP = 64                     # first spot row; rows: squad states, then lair states (STATES order)
-KINDS = ("squad", "lair")
-KIND_PREFIX = {"squad": "", "lair": "lair_"}
+KINDS = ("squad", "lair", "free")
+KIND_PREFIX = {"squad": "", "lair": "lair_", "free": "free_"}
 STATE_PREFIX = {"not_cleared": "", "active": "active_", "cleared": "cleared_"}
 SPOT_SIZE = 44
 STAR_R = 4.6                      # outer radius of a star, px
@@ -221,11 +233,14 @@ def write_spots(path):
 
 def main(src, gamedata):
     atlas = Image.open(src).convert("RGBA")
-    x, y = SEWING_B
-    cell = atlas.crop((x * CELL, y * CELL, (x + 1) * CELL, (y + 1) * CELL))
-    for slot, ch in zip(DIGIT_SLOTS, "40"):
-        draw_digit(cell, slot, DIGIT_Y, ch)
-    tex = Image.new("RGBA", (256, 512), (0, 0, 0, 0))
+    if src.endswith("ui_zch_icons.dds"):
+        cell = atlas.crop((0, 0, CELL, CELL))   # rebuild from our own texture: the sewing kit cell is ready
+    else:
+        x, y = SEWING_B
+        cell = atlas.crop((x * CELL, y * CELL, (x + 1) * CELL, (y + 1) * CELL))
+        for slot, ch in zip(DIGIT_SLOTS, "40"):
+            draw_digit(cell, slot, DIGIT_Y, ch)
+    tex = Image.new("RGBA", (256, 1024), (0, 0, 0, 0))
     tex.paste(cell, (0, 0))
     for kind, state, stars in cells():
         tex.alpha_composite(spot_with_stars(state, kind, stars), ((stars - 1) * ICON_CELL, spot_row(state, kind)))
