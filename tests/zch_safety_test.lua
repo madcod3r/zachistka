@@ -44,6 +44,15 @@ thirst_on = true; db.actor.satiety = 0.5
 now = 2000; fire("actor_on_update"); assert(thirst_on, "throttled")
 now = 6000; fire("actor_on_update"); assert(not thirst_on and db.actor.satiety == 1)
 
+-- как в движке: db.actor.satiety при чтении всегда 1, настоящее значение — cast_Actor():conditions():GetSatiety()
+local real = 0.2
+local cond = { GetSatiety = function() return real end }
+db.actor = setmetatable({ cast_Actor = function() return { conditions = function() return cond end } end }, {
+	__index = function(_, k) if k == "satiety" then return 1 end end,
+	__newindex = function(_, k, v) if k == "satiety" then real = v end end })
+assert(zch_safety.actor_satiety(db.actor) == 0.2)
+now = 6001; fire("actor_on_update"); assert(real == 1, "engine actor fed despite satiety reading 1")
+
 -- DXML: всем диалогам gameplay\*.xml, кроме разрешённых, предусловие в начало
 local inserted = {}
 local dialogs = { "dm_init_trader", "dm_ordered_task_dialog", "drx_sl_mechanic_task_dialog", "dm_lifestyle", "dm_init_mechanic" }

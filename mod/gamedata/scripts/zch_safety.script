@@ -27,10 +27,22 @@ local function feature_off(module_name)
 	return false
 end
 
--- Сытость — каждый кадр (дёшево): аптечки и стимуляторы GAMMA снижают её разом, за CHECK_PERIOD_MS персонаж
--- успевал «проголодаться» (проверка автора 2026-12-20).
+-- Настоящая сытость актёра. db.actor.satiety в движке при чтении всегда 1: CActorCondition::GetSatiety() без const
+-- не перекрывает базовый CEntityCondition::GetSatiety() const { return 1.0f } (запись через SetSatiety работает).
+-- Читать как HUD GAMMA (actor_status.get_satienty) — через cast_Actor():conditions().
+function actor_satiety(actor)
+	local ok, v = pcall(function() return actor:cast_Actor():conditions():GetSatiety() end)
+	if ok and type(v) == "number" then
+		return v
+	end
+	return actor.satiety
+end
+
+-- Сытость — каждый кадр (дёшево): аптечки и стимуляторы GAMMA снижают её разом, перемотка часов модификатором
+-- «Ночь» — на полсуток (проверки автора 2026-12-20). Проверка через actor_satiety: прежняя по db.actor.satiety
+-- видела всегда 1 и не кормила никогда.
 local function keep_fed()
-	if db.actor and db.actor.satiety < 1 then
+	if db.actor and actor_satiety(db.actor) < 1 then
 		db.actor.satiety = 1
 	end
 end

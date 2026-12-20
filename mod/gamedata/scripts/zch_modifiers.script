@@ -129,10 +129,18 @@ RESTORE_SEC = 0.3
 local RAISE = { "health", "satiety", "power", "psy_health" }   -- больше — лучше
 local LOWER = { "radiation", "bleeding" }                       -- меньше — лучше
 
+-- Сытость читается через zch_safety.actor_satiety: db.actor.satiety в движке всегда 1.
+local function read(actor, k)
+	if k == "satiety" and zch_safety and zch_safety.actor_satiety then
+		return zch_safety.actor_satiety(actor)
+	end
+	return actor[k]
+end
+
 function condition_snapshot(actor)
 	local s = {}
-	for _, k in ipairs(RAISE) do s[k] = actor[k] end
-	for _, k in ipairs(LOWER) do s[k] = actor[k] end
+	for _, k in ipairs(RAISE) do s[k] = read(actor, k) end
+	for _, k in ipairs(LOWER) do s[k] = read(actor, k) end
 	return s
 end
 
@@ -147,10 +155,12 @@ function condition_restore(actor, snap)
 		end
 	end
 	for _, k in ipairs(RAISE) do
-		if snap[k] and actor[k] and actor[k] < snap[k] then fix(k, snap[k] - actor[k]) end
+		local v = read(actor, k)
+		if snap[k] and v and v < snap[k] then fix(k, snap[k] - v) end
 	end
 	for _, k in ipairs(LOWER) do
-		if snap[k] and actor[k] and actor[k] > snap[k] then fix(k, snap[k] - actor[k]) end
+		local v = read(actor, k)
+		if snap[k] and v and v > snap[k] then fix(k, snap[k] - v) end
 	end
 	return n
 end
