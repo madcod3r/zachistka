@@ -98,13 +98,11 @@ now = 1000
 pda.property_box_add_properties(box, 999, "l01_escape", "")
 assert(#items == 0 and remembered == 999, "mode: other spot - header and items removed, id remembered")
 pda.property_box_add_properties(box, 101, "l01_escape", "")
-local I = M.CHALLENGE_INDENT
-assert(#items == 4 and items[1] == "st_zch_map_land" and items[2] == "st_zch_map_challenges"
-	and items[3] == I .. "headshots +2" and items[4] == I .. "knife +2", "start + challenges, no colour codes")
+assert(#items == 2 and items[1] == "st_zch_map_land" and items[2] == "st_zch_map_start_note", "start + note, no challenges")
 for _, t in ipairs(items) do assert(not t:find("%c[", 1, true), "no colour codes: " .. t) end
 items[#items + 1] = "campfire header"
 pda.property_box_add_properties(box, 998, "l01_escape", "")
-assert(#items == 4 and items[1] == "st_zch_map_land" and remembered == 998, "ours kept after a campfire")
+assert(#items == 2 and items[1] == "st_zch_map_land" and remembered == 998, "ours kept after a campfire")
 -- состояния: зачищен / идёт бой / портал открыт
 statuses.farm = "cleared"; now = 2000
 pda.property_box_add_properties(box, 102, "l01_escape", "")
@@ -128,10 +126,8 @@ zch_ui = { try_choose = function(g, i) chosen = g .. ":" .. i; return nil end, c
 actor_menu = { set_msg = function(_, t) msg = t end }
 callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", "fast travel")
 assert(chosen == nil)
--- клик по челленджу (все активны): описание в сообщении, портал не открыт; подзаголовок — ничего
-callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", I .. "headshots +2")
-assert(msg == "st_zch_ch_headshots_desc" and chosen == nil)
-callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", "st_zch_map_challenges")
+-- клик по подсказке — ничего
+callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", "st_zch_map_start_note")
 assert(chosen == nil)
 callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", "st_zch_map_land")
 assert(chosen == "atp:1" and closed and msg == "st_zch_ui_opened")

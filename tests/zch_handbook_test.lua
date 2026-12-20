@@ -48,7 +48,7 @@ setfenv(assert(loadfile(SCRIPTS .. "/zch_handbook.script")), H)()
 for _, id in ipairs(H.ARTICLES) do
 	assert(RUS["st_zch_hb_" .. id] and RUS["st_zch_hb_" .. id .. "_text"], "article " .. id)
 	local t = H.text(id)
-	assert(not t:find("\\n", 1, true) and t:find("\n", 1, true) or #t > 0, id)
+	assert(t:find("\\n", 1, true) and not t:find("\n", 1, true), "line breaks as two chars \\n only: " .. id)
 	assert(not t:find("st_zch_hb_", 1, true), "untranslated id in " .. id .. ": " .. t)
 end
 assert(RUS.pda_btn_zch and RUS.st_zch_hb_caption)

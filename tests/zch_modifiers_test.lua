@@ -77,6 +77,22 @@ enter_fn({ kind = "out" })
 assert(moved == nil and logged[#logged]:find("weather false", 1, true), logged[#logged])
 wm.presets.rain = { w_rain1 = true }
 
+-- 5б. менеджер GAMMA (Atmospherics): нет reset_change_date, план дня заменяется одним сегментом
+local gwm = { presets = { storm = { w_storm2 = true } }, day_plan = { { minute = 1, cycle = "clear" } }, day_plan_index = 3,
+	abs_schedule_minute = function() return 1000 end, select_weather = function(self, now) self.selected = now end }
+level_weathers.get_weather_manager = function() return gwm end
+state.modifier = { group = "x", id = "storm", stars = 1 }
+enter_fn({ kind = "out" })
+assert(gwm.cycle == "storm" and gwm.preset == "w_storm2" and gwm.selected == true)
+assert(#gwm.day_plan == 1 and gwm.day_plan[1].minute == 1000 + M.HOLD_MINUTES and gwm.day_plan[1].cycle == "storm"
+	and gwm.day_plan_index == 1)
+-- менеджер падает — лог, вход в портал не падает
+gwm.select_weather = function() error("boom") end
+state.modifier = { group = "x", id = "storm", stars = 1 }
+enter_fn({ kind = "out" })
+assert(logged[#logged - 1]:find("! modifier: weather", 1, true), logged[#logged - 1])
+level_weathers.get_weather_manager = function() return wm end
+
 -- 6. бонус: только за зачистку своего боя, при возврате; money x звёзды
 state.modifier = { group = "atp", id = "night", stars = 3, applied = true }
 cleared_fn("farm"); enter_fn({ kind = "back" })

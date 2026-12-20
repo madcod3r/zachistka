@@ -12,12 +12,12 @@
 	рассылает map_spot_menu_add_property другим модам (быстрое перемещение, маркеры...) и стирает
 	заголовки меток, которые движок добавляет перед вызовом. Пункты по состоянию энкаунтера:
 	  не начат — «Начать зачистку (открыть портал)» (zch_ui.try_choose, первая точка высадки, КПК
-	             закрывается) и челленджи под подзаголовком, с отступом; клик отмечает/снимает
-	             челлендж (до двух);
+	             закрывается) и подсказка; челленджей в меню нет (автор 2026-12-20), они всегда
+	             активны и описаны во вкладке КПК «Зачистка»;
 	  портал открыт на него — «Отменить зачистку (закрыть портал)» (zch_ui.try_cancel: портал
 	             убран, задание провалено, значок снова красный);
 	  идёт бой — «Зачистка идёт» (без действия); зачищен — «Уже зачищен» (проходится один раз).
-	Цветовые коды %c[...] меню не понимает (проверка автора 2026-12-19) — челленджи отделены текстом.
+	Цветовые коды %c[...] меню не понимает (проверка автора 2026-12-19).
 	Метки обновляются после загрузки, при смене статуса энкаунтера и задания (zch_task.refresh_map),
 	только при закрытом КПК (иначе — после закрытия): см. pending.
 ]]
@@ -139,18 +139,6 @@ local function cancel_label()
 	return text("st_zch_map_cancel")
 end
 
--- Челленджи: подзаголовок и строки с отступом (цвет меню не понимает).
-CHALLENGE_INDENT = "      "
-
--- Строки челленджей для энкаунтера: { { id, text } } (по тексту узнаётся клик).
-function challenge_items(enc)
-	local out = {}
-	for _, id in ipairs(zch_challenges.config().list) do
-		out[#out + 1] = { id = id, text = CHALLENGE_INDENT .. zch_challenges.label(id, enc) }
-	end
-	return out
-end
-
 -- Что показать в меню энкаунтера: "done" | "fight" | "cancel" | "start".
 function menu_state(enc)
 	if zch_encounters.status(enc.group) == zch_encounters.STATUS_CLEARED then
@@ -182,11 +170,10 @@ local function add_items(property_ui, enc)
 		property_ui:AddItem(cancel_label())
 		property_ui:AddItem(text("st_zch_map_cancel_note"))
 	else
+		-- Челленджей в меню нет (автор 2026-12-20: «только усложняют»): они всегда активны, правила —
+		-- во вкладке КПК «Зачистка». Вторая строка — подсказка (меню не меньше двух строк, см. выше).
 		property_ui:AddItem(land_label())
-		property_ui:AddItem(text("st_zch_map_challenges"))
-		for _, item in ipairs(challenge_items(enc)) do
-			property_ui:AddItem(item.text)
-		end
+		property_ui:AddItem(text("st_zch_map_start_note"))
 	end
 end
 
@@ -259,12 +246,6 @@ local function on_property_clicked(property_ui, id, level_name, prop)
 	local enc = zch_main.is_active() and (encounter_at(id) or menu_enc)
 	if not enc then
 		return
-	end
-	for _, item in ipairs(challenge_items(enc)) do
-		if prop == item.text then
-			actor_menu.set_msg(1, zch_challenges.desc(item.id), MSG_SEC)   -- все активны: клик — описание
-			return
-		end
 	end
 	if prop == cancel_label() then
 		menu_enc = nil

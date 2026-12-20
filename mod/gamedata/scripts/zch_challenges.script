@@ -192,8 +192,7 @@ local function fail(run, id, why)
 		return false
 	end
 	run.result[id] = STATE_FAILED
-	zch_main.log("challenge %s: %s FAILED (%s)", run.group, id, why)
-	news(game.translate_string("st_zch_ch_failed") .. " " .. name(id))
+	zch_main.log("challenge %s: %s FAILED (%s)", run.group, id, why)   -- без сообщения (автор 2026-12-20)
 	return true
 end
 

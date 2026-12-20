@@ -17,7 +17,7 @@
 		<text>Encounters</text>
 	</string>
 	<string id="st_zch_hb_encounters_text">
-		<text>%c[0,170,170,170]An encounter is a squad of people at a smart terrain of the zone. Difficulty is 1 to 5 stars: more stars mean more enemies, better ranks and gear.\n\n%c[0,240,240,240]Before landing\n%c[0,170,170,170]The marker menu on the map shows landing points, expected loot and challenges with rewards. Until you step into the portal you can cancel for free.\n\n%c[0,240,240,240]The fight\n%c[0,170,170,170]The commander carries a next-tier gun - his body is the richest. With PDA 2.0 or better bodies show on the map, the commander with a skull.\n\n%c[0,240,240,240]Cleared\n%c[0,170,170,170]The fight ends when everyone is dead. A cleared encounter does not come back for the rest of the run.</text>
+		<text>%c[0,170,170,170]An encounter is a squad of people at a smart terrain of the zone. Difficulty is 1 to 5 stars: more stars mean more enemies, better ranks and gear.\n\n%c[0,240,240,240]Before landing\n%c[0,170,170,170]Until you step into the portal you can cancel: right-click the marker - "Cancel clearing". It is free.\n\n%c[0,240,240,240]The fight\n%c[0,170,170,170]The commander carries a next-tier gun - his body is the richest. With PDA 2.0 or better bodies show on the map, the commander with a skull.\n\n%c[0,240,240,240]Cleared\n%c[0,170,170,170]The fight ends when everyone is dead. A cleared encounter does not come back for the rest of the run.</text>
 	</string>
 	<string id="st_zch_hb_lairs">
 		<text>Mutant lairs</text>
@@ -29,7 +29,7 @@
 		<text>Challenges</text>
 	</string>
 	<string id="st_zch_hb_challenges_text">
-		<text>%c[0,170,170,170]Every challenge is active in every fight, nothing to pick. Complete one - get money on return to the hideout, sometimes an item too. Fail - just no reward, you are told at once.\n\n%c[0,170,170,170]The reward is per encounter star: three times more at 3 stars. Only enemies you kill yourself count.</text>
+		<text>%c[0,170,170,170]Every challenge is active in every fight, nothing to pick. Complete one - get money on return to the hideout, sometimes an item too. Fail - just no reward. You are told which ones you completed after the clear.\n\n%c[0,170,170,170]The reward is per encounter star: three times more at 3 stars. Only enemies you kill yourself count.</text>
 	</string>
 	<string id="st_zch_hb_ch_list">
 		<text>List</text>

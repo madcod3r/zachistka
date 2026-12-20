@@ -312,9 +312,6 @@
 	<string id="st_zch_ch_clutch_desc">
 		<text>Убей нескольких врагов за несколько секунд.</text>
 	</string>
-	<string id="st_zch_ch_failed">
-		<text>Челлендж провален:</text>
-	</string>
 	<string id="st_zch_ch_done">
 		<text>Челленджи выполнены:</text>
 	</string>
@@ -371,9 +368,6 @@
 	</string>
 	<string id="st_zch_map_in_fight">
 		<text>Зачистка идёт</text>
-	</string>
-	<string id="st_zch_map_challenges">
-		<text>--- Челленджи (все активны) ---</text>
 	</string>
 	<string id="st_zch_map_done_note">
 		<text>Энкаунтер проходится один раз</text>
@@ -905,5 +899,8 @@
 	</string>
 	<string id="ui_mcm_zch_dev_menu_desc">
 		<text>F8 открывает меню тестов: прыжок в любую зону с комплектом, зачистка, деньги. Для проверки мода, не для обычной игры.</text>
+	</string>
+	<string id="st_zch_map_start_note">
+		<text>Правила и челленджи — вкладка КПК «Зачистка»</text>
 	</string>
 </string_table>

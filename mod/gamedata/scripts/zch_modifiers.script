@@ -128,7 +128,13 @@ local function set_time(hour)
 	return d
 end
 
--- Погода цикла cycle через менеджер погоды Anomaly. -> true, если поставлена
+-- Сколько игровых минут держать погоду модификатора (менеджер GAMMA с планом дня).
+HOLD_MINUTES = 6 * 60
+
+-- Погода цикла cycle через менеджер погоды. Два менеджера (проверка автора 2026-12-20: вылет на
+-- reset_change_date): штатный Anomaly — цикл держится до смены периода (reset_change_date); Atmospherics
+-- GAMMA (мод 290) — погода по плану дня (day_plan: сегменты { minute, cycle }), план заменяется одним
+-- сегментом на HOLD_MINUTES, дальше менеджер сам строит план. -> true, если поставлена
 function set_weather(cycle)
 	local wm = level_weathers and level_weathers.get_weather_manager and level_weathers.get_weather_manager()
 	local presets = wm and wm.presets and wm.presets[cycle]
@@ -139,7 +145,13 @@ function set_weather(cycle)
 	end
 	wm.cycle = cycle
 	wm.preset = random_key_table(presets)
-	wm:reset_change_date(true)
+	if type(wm.reset_change_date) == "function" then
+		wm:reset_change_date(true)
+	end
+	if type(wm.day_plan) == "table" and type(wm.abs_schedule_minute) == "function" then
+		wm.day_plan = { { minute = wm:abs_schedule_minute() + HOLD_MINUTES, cycle = cycle } }
+		wm.day_plan_index = 1
+	end
 	wm:select_weather(true)
 	return true
 end
@@ -152,8 +164,17 @@ function apply()
 		return false
 	end
 	m.applied = true
-	local moved = mod.hour and set_time(mod.hour) or 0
-	local weather = mod.weather and set_weather(mod.weather) or false
+	-- Ошибка чужого менеджера погоды не должна ронять игру при входе в портал.
+	local ok_t, moved = pcall(function() return mod.hour and set_time(mod.hour) or 0 end)
+	if not ok_t then
+		zch_main.log("! modifier: time: %s", tostring(moved))
+		moved = 0
+	end
+	local ok_w, weather = pcall(function() return mod.weather and set_weather(mod.weather) or false end)
+	if not ok_w then
+		zch_main.log("! modifier: weather: %s", tostring(weather))
+		weather = false
+	end
 	zch_main.log("modifier %s: %s applied (clock +%d min, weather %s)", m.group, m.id, moved,
 		mod.weather and tostring(weather) or "-")
 	return true

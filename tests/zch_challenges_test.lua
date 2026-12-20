@@ -75,9 +75,9 @@ assert(#stats_ch == 1 and stats_ch[1][1] == 2 and stats_ch[1][2] == 2, "stats: 2
 money, news = 0, {}
 C.begin("farm", 1, { "headshots", "pistol" }); new_fight("farm", 2)
 kill(101, BODY, "wpn_mp5")
-assert(C.current().result.headshots == "failed" and C.current().result.pistol == "failed" and #news == 2)
+assert(C.current().result.headshots == "failed" and C.current().result.pistol == "failed" and #news == 0, "no fail message")
 kill(102, BODY, "wpn_mp5")
-assert(#news == 2, "failed once")
+assert(#news == 0)
 C.on_cleared("farm"); fight.cleared = true
 assert(C.pay() == 0 and money == 0, "nothing done - no reward")
 

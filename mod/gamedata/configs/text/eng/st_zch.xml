@@ -312,9 +312,6 @@
 	<string id="st_zch_ch_clutch_desc">
 		<text>Kill several enemies within a few seconds.</text>
 	</string>
-	<string id="st_zch_ch_failed">
-		<text>Challenge failed:</text>
-	</string>
 	<string id="st_zch_ch_done">
 		<text>Challenges done:</text>
 	</string>
@@ -371,9 +368,6 @@
 	</string>
 	<string id="st_zch_map_in_fight">
 		<text>Clearing in progress</text>
-	</string>
-	<string id="st_zch_map_challenges">
-		<text>--- Challenges (all active) ---</text>
 	</string>
 	<string id="st_zch_map_done_note">
 		<text>Each encounter is cleared only once</text>
@@ -905,5 +899,8 @@
 	</string>
 	<string id="ui_mcm_zch_dev_menu_desc">
 		<text>F8 opens the test menu: jump to any zone with a kit, clear, money. For testing the mod, not for normal play.</text>
+	</string>
+	<string id="st_zch_map_start_note">
+		<text>Rules and challenges: the "Clear-out" PDA tab</text>
 	</string>
 </string_table>
