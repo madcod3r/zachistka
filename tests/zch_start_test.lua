@@ -4,6 +4,8 @@ local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
 local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
 -- настройки MCM: без ui_mcm — значения по умолчанию
 zch_mcm = setmetatable({}, { __index = _G })
+local resynced = 0
+zch_stats = { resync_money = function() resynced = resynced + 1 end }
 setfenv(assert(loadfile(SCRIPTS .. "/zch_mcm.script")), zch_mcm)()
 local CONFIGS = ROOT .. "/mod/gamedata/configs"
 local function engine_fmt(fmt, ...) local p, i = { ... }, 0; return (tostring(fmt):gsub("%%s", function() i = i + 1; return tostring(p[i]) end)) end
@@ -267,4 +269,5 @@ now = 50000; fire("actor_on_update"); assert(#created == 0, "still waiting for c
 now = 110000; fire("actor_on_update")
 assert(#created == 12 and tp == nil and log_has("hideout campfire not online yet"))
 
+assert(resynced >= 1, "stats: start money is not earned")
 print("ALL OK")

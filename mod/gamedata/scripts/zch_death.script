@@ -105,6 +105,7 @@ function apply(reason)
 		return false
 	end
 	zch_saves.clear_contact("death: " .. tostring(reason))
+	zch_stats.on_death(zch_encounters.current_zone())
 	local group = reset_fight()
 	local removed, given = give_free_kit()
 	local home, why = zch_portal.hideout_point()

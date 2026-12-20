@@ -1,0 +1,126 @@
+--[[
+	Зачистка (zch) — окно «Зона пройдена» (этап 6, SPEC §3.16): итоги забега (zch_stats.rows), время и
+	смерти по зонам (zch_stats.zone_rows), кнопки «Новый забег» и «Остаться в Зоне».
+
+	Отдельный модуль без on_game_start: грузится только при первом открытии окна. Модули с UI-классами
+	нельзя загружать при старте игры — это роняло загрузку сейва (2026-12-18).
+]]
+
+local XML_FILE = "zch_stats.xml"
+local LEFT = 292              -- левый край содержимого
+local WIDTH = 440
+local VALUE_X = 560           -- колонка значений
+local ROW = 22
+local ZONE_ROW = 18
+local ZONE_TIME_X = 520
+local ZONE_DEATHS_X = 640
+local GAP = 10
+local BUTTON_GAP = 20
+local BOTTOM_PAD = 16
+
+GUI = nil
+
+class "UIStats" (CUIScriptWnd)
+
+function UIStats:__init() super()
+	self:InitControls()
+end
+
+function UIStats:__finalize()
+end
+
+local function text(id)
+	return game.translate_string(id)
+end
+
+function UIStats:Label(template, x, y, str)
+	local c = self.xml:InitStatic(template, self)
+	c:SetWndPos(vector2():set(x, y))
+	c:TextControl():SetText(str)
+	return c
+end
+
+function UIStats:Button(id, x, y, label, fn)
+	local btn = self.xml:Init3tButton("btn", self)
+	btn:SetWndPos(vector2():set(x, y))
+	btn:TextControl():SetText(text(label))
+	self:Register(btn, id)
+	self:AddCallback(id, ui_events.BUTTON_CLICKED, fn, self)
+	return btn
+end
+
+function UIStats:InitControls()
+	self:SetWndRect(Frect():set(0, 0, 1024, 768))
+	local xml = CScriptXmlInit()
+	xml:ParseFile(XML_FILE)
+	self.xml = xml
+	local bg = xml:InitStatic("background", self)
+	local title = xml:InitStatic("title", self)
+	local top = bg:GetWndPos().y
+	local y = title:GetWndPos().y + title:GetHeight() + GAP
+	local final = zch_stats.run_complete()
+	self:Label("subtitle", LEFT, y, text(final and "st_zch_stats_subtitle" or "st_zch_stats_subtitle_wip"))
+	y = y + ROW + GAP
+	for _, r in ipairs(zch_stats.rows()) do
+		self:Label("row", LEFT, y, text(r[1]))
+		self:Label("value", VALUE_X, y, r[2])
+		y = y + ROW
+	end
+	local zones = zch_stats.zone_rows()
+	if #zones > 0 then
+		y = y + GAP
+		self:Label("caption", LEFT, y, text("st_zch_stats_by_zone"))
+		self:Label("caption", ZONE_TIME_X, y, text("st_zch_stats_zone_time"))
+		self:Label("caption", ZONE_DEATHS_X, y, text("st_zch_stats_zone_deaths"))
+		y = y + ROW
+		for _, z in ipairs(zones) do
+			self:Label("zone", LEFT, y, zch_relocate.zone_title(z[1]))
+			self:Label("zone", ZONE_TIME_X, y, z[2])
+			self:Label("zone", ZONE_DEATHS_X, y, tostring(z[3]))
+			y = y + ZONE_ROW
+		end
+	end
+	y = y + GAP * 2
+	local w = 200
+	local x = LEFT + (WIDTH - (w * 2 + BUTTON_GAP)) / 2
+	self:Button("btn_new_run", x, y, "st_zch_stats_new_run", self.OnNewRun)
+	local stay = self:Button("btn_stay", x + w + BUTTON_GAP, y, final and "st_zch_stats_stay" or "st_zch_ui_close",
+		self.OnStay)
+	y = y + stay:GetHeight() + BOTTOM_PAD
+	bg:SetWndSize(vector2():set(bg:GetWidth(), y - top))
+	self.final = final
+end
+
+function UIStats:Close()
+	if self:IsShown() then
+		self:HideDialog()
+	end
+end
+
+function UIStats:OnNewRun()
+	self:Close()
+	zch_stats.new_run()
+end
+
+function UIStats:OnStay()
+	self:Close()
+	if self.final then
+		zch_stats.stay()
+	end
+end
+
+function UIStats:OnKeyboard(dik, keyboard_action)
+	local res = CUIScriptWnd.OnKeyboard(self, dik, keyboard_action)
+	if res == false and keyboard_action == ui_events.WINDOW_KEY_PRESSED and dik == DIK_keys.DIK_ESCAPE then
+		self:OnStay()
+	end
+	return res
+end
+
+function open()
+	if GUI and GUI:IsShown() then
+		return
+	end
+	GUI = UIStats()
+	GUI:ShowDialog(true)
+end

@@ -27,7 +27,7 @@ EQUIP_DELAY_SEC = 3   -- после загрузки уровня: предме�
 ZONE_ACTIONS = { "jump" }
 ENC_ACTIONS = { "enc_go", "enc_portal" }
 HIDEOUT_ACTIONS = { "portal_here", "trader_here", "workbench_here", "to_hideout" }
-OTHER_ACTIONS = { "clear_zone", "reset_zone", "relocate_test", "kill_fight", "money" }
+OTHER_ACTIONS = { "clear_zone", "reset_zone", "relocate_test", "kill_fight", "money", "stats" }
 
 -- Варианты выпадающих списков: { {id, текст}, ... }.
 function zone_choices()
@@ -102,6 +102,7 @@ local function give_tier_kit(to)
 	local kit = tier and cfg("kit_t" .. tier)
 	local ids = kit and zch_test.give_kit(zch_test.parse_kit(kit)) or {}
 	db.actor:give_money(tonumber(tier and cfg("money_t" .. tier)) or 0)
+	zch_stats.resync_money()   -- деньги F8 — не заработок
 	return ids, tier
 end
 
@@ -257,7 +258,14 @@ end
 function run.money()
 	local step = tonumber(cfg("money_step")) or 0
 	db.actor:give_money(step)
+	zch_stats.resync_money()
 	return string.format(text("st_zch_dev_money"), step)
+end
+
+-- Окно «Итоги забега» с текущей статистикой (то же, что в конце забега).
+function run.stats()
+	zch_stats.show()
+	return text("st_zch_dev_stats_opening")
 end
 
 -- Подпись кнопки действия: у денег в ней сумма шага (та же строка, что и в ответе).
@@ -283,6 +291,7 @@ function act(name, arg)
 	end
 	zch_main.log("dev: %s(%s) -> %s", name, tostring(arg), tostring(res))
 	local closes = res == text("st_zch_dev_relocating") or res == text("st_zch_dev_traveling")
+		or res == text("st_zch_dev_stats_opening")
 	return res, closes
 end
 

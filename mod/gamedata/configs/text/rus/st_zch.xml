@@ -654,6 +654,57 @@
 	<string id="st_zch_zone_pripyat">
 		<text>Припять</text>
 	</string>
+	<string id="st_zch_stats_title">
+		<text>Зона пройдена</text>
+	</string>
+	<string id="st_zch_stats_subtitle">
+		<text>Все зоны зачищены. Итоги забега:</text>
+	</string>
+	<string id="st_zch_stats_subtitle_wip">
+		<text>Забег ещё идёт. Итоги на сейчас:</text>
+	</string>
+	<string id="st_zch_stats_time">
+		<text>Время в забеге</text>
+	</string>
+	<string id="st_zch_stats_deaths">
+		<text>Смерти</text>
+	</string>
+	<string id="st_zch_stats_kills">
+		<text>Убийства</text>
+	</string>
+	<string id="st_zch_stats_headshots">
+		<text>Хедшоты</text>
+	</string>
+	<string id="st_zch_stats_challenges">
+		<text>Челленджи (выполнено / взято)</text>
+	</string>
+	<string id="st_zch_stats_encounters">
+		<text>Энкаунтеры (из них логова)</text>
+	</string>
+	<string id="st_zch_stats_money">
+		<text>Заработано</text>
+	</string>
+	<string id="st_zch_stats_by_zone">
+		<text>По зонам</text>
+	</string>
+	<string id="st_zch_stats_zone_time">
+		<text>Время</text>
+	</string>
+	<string id="st_zch_stats_zone_deaths">
+		<text>Смерти</text>
+	</string>
+	<string id="st_zch_stats_new_run">
+		<text>Новый забег</text>
+	</string>
+	<string id="st_zch_stats_stay">
+		<text>Остаться в Зоне</text>
+	</string>
+	<string id="st_zch_dev_stats">
+		<text>Итоги забега</text>
+	</string>
+	<string id="st_zch_dev_stats_opening">
+		<text>Окно итогов забега откроется через пару секунд.</text>
+	</string>
 	<string id="st_zch_relocate_title">
 		<text>Зачистка: переезд</text>
 	</string>

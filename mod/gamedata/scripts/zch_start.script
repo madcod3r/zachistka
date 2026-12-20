@@ -101,6 +101,7 @@ function give_start_kit(cfg)
 	local removed = zch_test.clear_inventory(cfg.keep)
 	local ids = zch_test.give_kit(cfg.kit)
 	db.actor:give_money(cfg.money - db.actor:money())
+	zch_stats.resync_money()   -- стартовые деньги — не заработок
 	CreateTimeEvent("zch_start", "equip", EQUIP_DELAY_SEC, function()
 		zch_test.equip(with_inventory(ids))
 		return true

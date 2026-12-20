@@ -384,6 +384,10 @@ local function mark_dead(id, by_actor)
 	if not ok then
 		zch_main.log("! fight %s: challenges: %s", f.group, tostring(err))
 	end
+	local ok_st, err_st = pcall(zch_stats.on_enemy_death, id, by_actor)
+	if not ok_st then
+		zch_main.log("! fight %s: stats: %s", f.group, tostring(err_st))
+	end
 	rec.alive = false
 	f.pending[id] = nil
 	local ok_lair, waves_left = pcall(zch_lair.after_death, f)   -- логово: волна назначена, зачистки ещё нет

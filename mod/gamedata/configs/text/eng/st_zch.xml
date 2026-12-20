@@ -654,6 +654,57 @@
 	<string id="st_zch_zone_pripyat">
 		<text>Pripyat</text>
 	</string>
+	<string id="st_zch_stats_title">
+		<text>Zone complete</text>
+	</string>
+	<string id="st_zch_stats_subtitle">
+		<text>Every zone is cleared. Run results:</text>
+	</string>
+	<string id="st_zch_stats_subtitle_wip">
+		<text>The run is still on. Results so far:</text>
+	</string>
+	<string id="st_zch_stats_time">
+		<text>Run time</text>
+	</string>
+	<string id="st_zch_stats_deaths">
+		<text>Deaths</text>
+	</string>
+	<string id="st_zch_stats_kills">
+		<text>Kills</text>
+	</string>
+	<string id="st_zch_stats_headshots">
+		<text>Headshots</text>
+	</string>
+	<string id="st_zch_stats_challenges">
+		<text>Challenges (done / taken)</text>
+	</string>
+	<string id="st_zch_stats_encounters">
+		<text>Encounters (lairs among them)</text>
+	</string>
+	<string id="st_zch_stats_money">
+		<text>Money earned</text>
+	</string>
+	<string id="st_zch_stats_by_zone">
+		<text>By zone</text>
+	</string>
+	<string id="st_zch_stats_zone_time">
+		<text>Time</text>
+	</string>
+	<string id="st_zch_stats_zone_deaths">
+		<text>Deaths</text>
+	</string>
+	<string id="st_zch_stats_new_run">
+		<text>New run</text>
+	</string>
+	<string id="st_zch_stats_stay">
+		<text>Stay in the Zone</text>
+	</string>
+	<string id="st_zch_dev_stats">
+		<text>Run results</text>
+	</string>
+	<string id="st_zch_dev_stats_opening">
+		<text>The run results window opens in a couple of seconds.</text>
+	</string>
 	<string id="st_zch_relocate_title">
 		<text>Zachistka: relocation</text>
 	</string>

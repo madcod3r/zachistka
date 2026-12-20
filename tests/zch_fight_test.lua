@@ -2,6 +2,8 @@
 local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
 -- челленджи (этап 3) — в zch_challenges_test; здесь заглушка
 zch_challenges = { on_enemy_death = function() end, drop = function() end, begin = function() end }
+local stats_kills = {}
+zch_stats = { on_enemy_death = function(id, by_actor) stats_kills[#stats_kills + 1] = { id, by_actor } end }
 local skip_result = false
 zch_lair = { after_death = function() return false end, skip_waves = function() return skip_result end, SQUAD_SECTION = "zch_enc_monster_squad" }
 local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
@@ -338,4 +340,5 @@ assert(roles(zch_fight.scaled_npcs(comp, 0.5)) == "assault,commander")
 assert(roles(zch_fight.scaled_npcs({ { role = "assault" } }, 0.1)) == "assault", "at least one")
 assert(zch_fight.npc_section("bandit", "trainee", 2) == "zch_enc_bandit_3")
 assert(zch_fight.npc_section("bandit", "master", 1) == "zch_enc_bandit_4" and zch_fight.npc_section("bandit", "novice", -2) == "zch_enc_bandit_0")
+assert(#stats_kills >= 1, "stats: enemy deaths reported")
 print("ALL OK")

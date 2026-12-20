@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zachistka (zch): "Zone complete" window (stage 6, zch_stats_ui). Elements are templates: the script places
+     the rows, the per-zone table and the buttons. Coordinates are 1024x768. -->
+<zch_stats>
+	<background x="272" y="110" width="480" height="520" stretch="1">
+		<texture>ui_inGame2_message_box</texture>
+	</background>
+	<title x="292" y="122" width="440" height="36">
+		<text font="graffiti32" r="240" g="220" b="160" align="c">st_zch_stats_title</text>
+	</title>
+	<subtitle x="0" y="0" width="440" height="20">
+		<text font="letterica16" r="200" g="190" b="150" align="c">st_zch_stats_subtitle</text>
+	</subtitle>
+	<row x="0" y="0" width="260" height="20">
+		<text font="letterica18" r="220" g="220" b="220" align="l"/>
+	</row>
+	<value x="0" y="0" width="170" height="20">
+		<text font="letterica18" r="240" g="220" b="160" align="r"/>
+	</value>
+	<caption x="0" y="0" width="200" height="20">
+		<text font="letterica16" r="200" g="190" b="150" align="l"/>
+	</caption>
+	<zone x="0" y="0" width="200" height="18">
+		<text font="letterica16" r="210" g="210" b="210" align="l"/>
+	</zone>
+	<btn x="0" y="0" width="200" height="26" check_mode="0">
+		<text font="letterica16" align="c"/>
+		<texture>ui_button_ordinary</texture>
+	</btn>
+</zch_stats>

@@ -24,6 +24,8 @@ local hp = 50
 zch_mcm = { get = function(k) if k == "challenge_min_hp" then return hp end end }
 local fight
 zch_fight = { current = function() return fight end, on_cleared = function() end }
+local stats_ch = {}
+zch_stats = { on_challenges = function(d, t) stats_ch[#stats_ch + 1] = { d, t } end }
 zch_portal = { on_enter = function() end }
 local money, given = 0, {}
 db = { actor = { give_money = function(_, n) money = money + n end, id = function() return 0 end,
@@ -68,6 +70,7 @@ assert(#out.done == 2 and #out.failed == 0)
 fight.cleared = true
 local m, item = C.pay(function(n) return n == 100 and 99 or 1 end)   -- предмет не выпал
 assert(m == (800 + 600) * 2 and item == nil and money == 2800 and C.current() == nil)
+assert(#stats_ch == 1 and stats_ch[1][1] == 2 and stats_ch[1][2] == 2, "stats: 2 of 2 challenges")
 
 -- 3. провал сразу: тело / не пистолет; сообщение один раз
 money, news = 0, {}

@@ -239,6 +239,11 @@ local function done(run, id, why)
 	return true
 end
 
+-- Кость попадания — голова (head_bones из challenges.ltx): для статистики хедшотов (zch_stats).
+function is_head_bone(bone)
+	return config().head[bone] == true
+end
+
 ---------------------------------------------------------------- события (вызываются колбэками и тестами)
 
 -- Попадание игрока по участнику боя: кость, оружие (секция, объект для IsMelee).
@@ -354,9 +359,10 @@ function pay(roll)
 	end
 	roll = roll or math.random
 	local c = config()
-	local money, item = 0, nil
+	local money, item, done_n = 0, nil, 0
 	for _, id in ipairs(run.ids) do
 		if run.result[id] == STATE_DONE then
+			done_n = done_n + 1
 			money = money + reward_money(id, run.stars)
 			if not item and #c.items > 0 and roll(PERCENT) <= c.item_chance then
 				item = c.items[roll(#c.items)]
@@ -364,6 +370,7 @@ function pay(roll)
 		end
 	end
 	st().challenges = nil
+	zch_stats.on_challenges(done_n, #run.ids)
 	if money > 0 then
 		db.actor:give_money(money)
 	end

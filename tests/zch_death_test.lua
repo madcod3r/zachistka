@@ -12,6 +12,9 @@ zch_main = { is_active = function() return active end, log = function() end, sta
 zch_saves = { clear_contact = rec("clear_contact"), autosave = rec("autosave") }
 local fight = { group = "atp" }
 zch_fight = { current = function() return fight end, stop = rec("fight_stop") }
+local stats_deaths = {}
+zch_encounters = { current_zone = function() return "cordon" end }
+zch_stats = { on_death = function(z) stats_deaths[#stats_deaths + 1] = z end }
 zch_task = { finish = rec("task_finish") }
 local home = { x = 1, y = 2, z = 3 }
 local enter_fns = {}
@@ -121,4 +124,5 @@ assert(zzz_player_injuries.timedhp.leftleg == 0 and saved["health.leftarm"] == 5
 assert(db.actor.health == 1)
 zzz_player_injuries = nil
 assert(zch_death.heal_limbs() == false, "no BHS - skipped")
+assert(#stats_deaths >= 1 and stats_deaths[1] == "cordon", "stats: death counted in the zone")
 print("ALL OK")

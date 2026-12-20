@@ -1,0 +1,264 @@
+--[[
+	Зачистка (zch) — статистика забега и конец забега (этап 6, SPEC §3.16; решения автора 2026-12-20).
+
+	Копится в сейве (state().stats) с начала забега; в сейвах до этапа 6 — с первой загрузки:
+	  play_ms     — реальное время игры: сумма шагов time_global() между апдейтами игрока (пауза,
+	                меню и загрузка не идут: шаг больше MAX_TICK_MS не считается);
+	  deaths      — смерти по правилам режима (zch_death.apply: смерть и откат на сейв после контакта);
+	  kills       — убийства игрока среди участников боёв (zch_fight.mark_dead, by_actor);
+	  headshots   — из них последнее попадание игрока — в голову (кости head_bones из challenges.ltx);
+	  ch_done / ch_total — выполнено челленджей / взято в бой (итог при возврате, zch_challenges.pay);
+	  encounters / lairs — зачищено энкаунтеров / из них логов мутантов;
+	  money       — заработано: рост денег игрока (продажи, деньги с тел, награды); деньги стартового
+	                комплекта и F8 не считаются (resync_money после выдачи);
+	  zones[zone] = { ms, deaths } — время и смерти по зонам.
+
+	Конец забега: возврат в хайдаут через портал (on_arrive, kind back) в последней зоне (next_zone() нет),
+	где зачищены все энкаунтеры, — finish_pending, окно «Зона пройдена» (zch_stats_ui) через
+	SHOW_DELAY_SEC. Флаг в сейве: автосейв после возврата его сохраняет, окно покажется и после загрузки.
+	«Остаться в Зоне» — finished, окно больше само не появляется (F8 «Итоги забега» — всегда).
+	«Новый забег» — флаг zch_new_run в axr_main.config (галочка режима в «Новой игре» уже стоит,
+	zch_gamemode_injector_mcm) и выход в главное меню.
+]]
+
+MAX_TICK_MS = 1000
+local MONEY_CHECK_MS = 1000
+local SHOW_DELAY_SEC = 2
+local CONFIG_SECTION = "character_creation"
+NEW_RUN_KEY = "zch_new_run"
+local MS_PER_SEC, SEC_PER_MIN, MIN_PER_HOUR = 1000, 60, 60
+
+local last_tick = nil      -- time_global() прошлого апдейта
+local next_money = 0
+local last_money = nil     -- деньги игрока на прошлой проверке
+local head_hit = {}        -- [npc_id] = true/false — последнее попадание игрока в голову (в памяти)
+
+---------------------------------------------------------------- состояние
+
+function get()
+	local st = zch_main.state()
+	if not st.stats then
+		st.stats = { play_ms = 0, deaths = 0, kills = 0, headshots = 0, ch_done = 0, ch_total = 0,
+			encounters = 0, lairs = 0, money = 0, zones = {} }
+	end
+	return st.stats
+end
+
+local function zone_entry(s, zone)
+	zone = zone or "?"
+	local z = s.zones[zone]
+	if not z then
+		z = { ms = 0, deaths = 0 }
+		s.zones[zone] = z
+	end
+	return z
+end
+
+---------------------------------------------------------------- события (колбэки и тесты)
+
+-- Шаг времени игры dt (мс) в зоне zone; шаги больше MAX_TICK_MS (загрузка, пауза) не считаются.
+function tick(dt, zone)
+	if not dt or dt <= 0 or dt > MAX_TICK_MS then
+		return false
+	end
+	local s = get()
+	s.play_ms = s.play_ms + dt
+	local z = zone_entry(s, zone)
+	z.ms = z.ms + dt
+	return true
+end
+
+function on_death(zone)
+	local s = get()
+	s.deaths = s.deaths + 1
+	local z = zone_entry(s, zone)
+	z.deaths = z.deaths + 1
+end
+
+-- Попадание игрока по участнику боя: в голову ли (последнее попадание решает).
+function on_actor_hit(npc_id, head)
+	head_hit[npc_id] = head == true
+end
+
+-- Смерть участника боя (zch_fight.mark_dead); by_actor — убил игрок.
+function on_enemy_death(npc_id, by_actor)
+	local head = head_hit[npc_id]
+	head_hit[npc_id] = nil
+	if not by_actor then
+		return
+	end
+	local s = get()
+	s.kills = s.kills + 1
+	if head then
+		s.headshots = s.headshots + 1
+	end
+end
+
+function on_challenges(done, total)
+	local s = get()
+	s.ch_done = s.ch_done + (done or 0)
+	s.ch_total = s.ch_total + (total or 0)
+end
+
+function on_cleared(group)
+	local s = get()
+	s.encounters = s.encounters + 1
+	if zch_encounters.is_lair(zch_encounters.get(group)) then
+		s.lairs = s.lairs + 1
+	end
+end
+
+-- Деньги игрока сейчас: рост с прошлой проверки — заработано; трата не считается.
+function on_money(now)
+	if last_money and now > last_money then
+		local s = get()
+		s.money = s.money + (now - last_money)
+	end
+	last_money = now
+end
+
+-- Деньги выданы не заработком (стартовый комплект, F8): не считать их.
+function resync_money()
+	last_money = db.actor and db.actor:money() or nil
+end
+
+---------------------------------------------------------------- конец забега
+
+-- Забег пройден: последняя зона, все энкаунтеры зачищены.
+function run_complete()
+	return zch_encounters.next_zone() == nil and zch_encounters.all_cleared()
+end
+
+function on_return()
+	local s = get()
+	if s.finished or not run_complete() then
+		return false
+	end
+	s.finish_pending = true
+	zch_main.log("RUN COMPLETE: %s", summary())
+	return true
+end
+
+-- «Остаться в Зоне»: окно само больше не появляется.
+function stay()
+	local s = get()
+	s.finish_pending = nil
+	s.finished = true
+	zch_main.log("run complete: staying in the Zone")
+end
+
+-- «Новый забег»: галочка режима в «Новой игре» уже стоит; выход в главное меню.
+function new_run()
+	local s = get()
+	s.finish_pending = nil
+	s.finished = true
+	if axr_main and axr_main.config then
+		axr_main.config:w_value(CONFIG_SECTION, NEW_RUN_KEY, true)
+		axr_main.config:save()
+	end
+	zch_main.log("run complete: new run, to the main menu")
+	exec_console_cmd("main_menu on")
+end
+
+---------------------------------------------------------------- текст
+
+-- 3723000 мс -> "1:02:03".
+function format_time(ms)
+	local sec = math.floor((ms or 0) / MS_PER_SEC)
+	local h = math.floor(sec / (SEC_PER_MIN * MIN_PER_HOUR))
+	local m = math.floor(sec / SEC_PER_MIN) % MIN_PER_HOUR
+	return string.format("%d:%02d:%02d", h, m, sec % SEC_PER_MIN)
+end
+
+-- Строки итогов: { {id строки, значение}, ... } — в порядке окна.
+function rows(s)
+	s = s or get()
+	return {
+		{ "st_zch_stats_time", format_time(s.play_ms) },
+		{ "st_zch_stats_deaths", tostring(s.deaths) },
+		{ "st_zch_stats_kills", tostring(s.kills) },
+		{ "st_zch_stats_headshots", string.format("%d (%d%%)", s.headshots,
+			s.kills > 0 and math.floor(s.headshots * 100 / s.kills + 0.5) or 0) },
+		{ "st_zch_stats_challenges", string.format("%d / %d", s.ch_done, s.ch_total) },
+		{ "st_zch_stats_encounters", string.format("%d (%d)", s.encounters, s.lairs) },
+		{ "st_zch_stats_money", string.format("%d RU", s.money) },
+	}
+end
+
+-- По зонам в порядке забега: { {зона, время, смерти}, ... } — только зоны, где игрок был.
+function zone_rows(s)
+	s = s or get()
+	local out = {}
+	for _, z in ipairs(zch_encounters.zones()) do
+		local e = s.zones[z.name]
+		if e then
+			out[#out + 1] = { z.name, format_time(e.ms), e.deaths }
+		end
+	end
+	return out
+end
+
+function summary(s)
+	s = s or get()
+	return string.format("time %s, deaths %d, kills %d, headshots %d, challenges %d/%d, encounters %d (lairs %d), money %d",
+		format_time(s.play_ms), s.deaths, s.kills, s.headshots, s.ch_done, s.ch_total, s.encounters, s.lairs, s.money)
+end
+
+---------------------------------------------------------------- окно
+
+function show()
+	CreateTimeEvent("zch_stats", "show", SHOW_DELAY_SEC, function()
+		local ok, err = pcall(function() zch_stats_ui.open() end)
+		if not ok then
+			zch_main.log("! stats: window failed: %s", tostring(err))
+		end
+		return true
+	end)
+end
+
+---------------------------------------------------------------- колбэки движка
+
+local function actor_on_update()
+	if not zch_main.is_active() then
+		return
+	end
+	local now = time_global()
+	if last_tick then
+		tick(now - last_tick, zch_encounters.current_zone())
+	end
+	last_tick = now
+	if now >= next_money and db.actor then
+		next_money = now + MONEY_CHECK_MS
+		on_money(db.actor:money())
+	end
+end
+
+local function on_before_hit(npc, shit, bone_id)
+	local who = shit and shit.draftsman
+	if not (npc and who and db.actor and who:id() == db.actor:id() and zch_main.is_active()) then
+		return
+	end
+	on_actor_hit(npc:id(), zch_challenges.is_head_bone(bone_id))
+end
+
+local function on_game_load()
+	last_tick, last_money, next_money, head_hit = nil, nil, 0, {}
+	if zch_main.is_active() and get().finish_pending then
+		show()
+	end
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("npc_on_before_hit", on_before_hit)
+	RegisterScriptCallback("monster_on_before_hit", on_before_hit)
+	RegisterScriptCallback("on_game_load", on_game_load)
+	zch_fight.on_cleared(function(group)
+		on_cleared(group)
+	end)
+	zch_portal.on_arrive(function(portal)
+		if portal.kind == "back" and on_return() then
+			show()
+		end
+	end)
+end
