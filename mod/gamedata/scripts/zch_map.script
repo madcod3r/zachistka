@@ -262,8 +262,7 @@ local function on_property_clicked(property_ui, id, level_name, prop)
 	end
 	for _, item in ipairs(challenge_items(enc)) do
 		if prop == item.text then
-			local why = zch_challenges.toggle(item.id)
-			actor_menu.set_msg(1, game.translate_string(why or ("st_zch_ch_" .. item.id .. "_desc")), MSG_SEC)
+			actor_menu.set_msg(1, zch_challenges.desc(item.id), MSG_SEC)   -- все активны: клик — описание
 			return
 		end
 	end

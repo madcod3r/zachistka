@@ -48,18 +48,17 @@ local function kill(id, bone, wpn, melee)
 end
 local HEAD, BODY = 15, 12
 
--- 1. выбор: до двух, повторный клик снимает, неизвестный — отказ; строка окна
-assert(C.toggle("headshots") == nil and C.toggle("pistol") == nil)
-assert(C.toggle("knife") == "st_zch_ch_max", "max 2")
-assert(C.toggle("pistol") == nil and not C.is_picked("pistol"), "toggle off")
-assert(C.toggle("nope") == "st_zch_ch_unknown")
-assert(C.label("headshots", { difficulty = 2 }) == "[x] st_zch_ch_headshots +1600", C.label("headshots", { difficulty = 2 }))
-assert(C.label("knife", { difficulty = 1 }) == "[ ] st_zch_ch_knife +1500")
+-- 1. все челленджи активны, выбора нет; строка окна и описание
+assert(C.toggle == nil and C.picks == nil, "no picking any more")
+assert(C.label("headshots", { difficulty = 2 }) == "st_zch_ch_headshots +800", C.label("headshots", { difficulty = 2 }))
+assert(C.label("knife", { difficulty = 1 }) == "st_zch_ch_knife +750")
+assert(C.desc("knife") == "st_zch_ch_knife_desc")
 assert(C.name("min_hp") == "st_zch_ch_min_hp", "format leaves text without %s as is")
+assert(C.begin("all", 1) == #C.config().list and C.current().result.clutch == "active", "begin: all of the list")
+C.drop("test")
 
 -- 2. в голову + пистолет: всё в голову из ПМ -> оба выполнены; награда при возврате
-C.toggle("pistol")
-assert(C.begin("atp", 2) == 2)
+assert(C.begin("atp", 2, { "headshots", "pistol" }) == 2)
 C.on_item_use("medkit")                       -- боя ещё нет: не считается
 new_fight("atp", 3)
 kill(101, HEAD, "wpn_pm"); kill(102, HEAD, "wpn_pm")
@@ -69,12 +68,12 @@ local out = C.on_cleared("atp")
 assert(#out.done == 2 and #out.failed == 0)
 fight.cleared = true
 local m, item = C.pay(function(n) return n == 100 and 99 or 1 end)   -- предмет не выпал
-assert(m == (800 + 600) * 2 and item == nil and money == 2800 and C.current() == nil)
+assert(m == (400 + 300) * 2 and item == nil and money == 1400 and C.current() == nil)
 assert(#stats_ch == 1 and stats_ch[1][1] == 2 and stats_ch[1][2] == 2, "stats: 2 of 2 challenges")
 
 -- 3. провал сразу: тело / не пистолет; сообщение один раз
 money, news = 0, {}
-C.begin("farm", 1); new_fight("farm", 2)
+C.begin("farm", 1, { "headshots", "pistol" }); new_fight("farm", 2)
 kill(101, BODY, "wpn_mp5")
 assert(C.current().result.headshots == "failed" and C.current().result.pistol == "failed" and #news == 2)
 kill(102, BODY, "wpn_mp5")
@@ -83,8 +82,7 @@ C.on_cleared("farm"); fight.cleared = true
 assert(C.pay() == 0 and money == 0, "nothing done - no reward")
 
 -- 4. нож, без медицины, HP не ниже, без тревоги, клатч
-state.challenge_picks = { "knife", "no_meds" }
-C.begin("x", 1); new_fight("x", 1)
+C.begin("x", 1, { "knife", "no_meds" }); new_fight("x", 1)
 C.on_item_use("bread")                         -- еда — можно
 kill(101, BODY, "wpn_knife", true)
 C.on_cleared("x")
@@ -92,45 +90,38 @@ assert(C.current().result.knife == "done" and C.current().result.no_meds == "don
 fight.cleared = true; C.pay(function() return 1 end)   -- предмет выпал: первый из списка
 assert(given[1] == "toolkit_p")
 
-state.challenge_picks = { "no_meds", "min_hp" }
-C.begin("x", 1); new_fight("x", 1)
+C.begin("x", 1, { "no_meds", "min_hp" }); new_fight("x", 1)
 C.on_health(0.6); assert(C.current().result.min_hp == "active")
 C.on_health(0.4); assert(C.current().result.min_hp == "failed")
 C.on_item_use("bandage"); assert(C.current().result.no_meds == "failed")
 
-state.challenge_picks = { "silent", "clutch" }
-C.begin("x", 1); new_fight("x", 4)
+C.begin("x", 1, { "silent", "clutch" }); new_fight("x", 4)
 kill(101, HEAD, "wpn_pm")                      -- удар до тревоги
 assert(C.current().result.silent == "done")
 fight.contact = true
 now = 0; kill(102, BODY, "wpn_mp5"); now = 6000; kill(103, BODY, "wpn_mp5")
 assert(C.current().result.clutch == "done", "3 kills within 10 s (0, 0, 6)")
 
-state.challenge_picks = { "silent", "clutch" }
-C.begin("y", 1); new_fight("y", 3); fight.contact = true
+C.begin("y", 1, { "silent", "clutch" }); new_fight("y", 3); fight.contact = true
 now = 0; kill(101, BODY, "wpn_mp5")
 assert(C.current().result.silent == "failed", "alarm before the first kill")
 now = 20000; kill(102, BODY, "wpn_mp5"); now = 40000; kill(103, BODY, "wpn_mp5")
 C.on_cleared("y"); assert(C.current().result.clutch == "failed", "kills too far apart")
 
-state.challenge_picks = { "silent" }
-C.begin("z", 1); new_fight("z", 2)
+C.begin("z", 1, { "silent" }); new_fight("z", 2)
 kill(101)                                      -- первое убийство не игроком
 assert(C.current().result.silent == "failed")
 
 -- задел игрок, добил не он — не убийство игрока
-state.challenge_picks = { "headshots" }
-C.begin("w", 1); new_fight("w", 1)
+C.begin("w", 1, { "headshots" }); new_fight("w", 1)
 C.on_actor_hit(101, BODY, "wpn_mp5"); C.on_enemy_death(101, false)
 C.on_cleared("w")
 assert(C.current().actor_kills == 0 and C.current().result.headshots == "failed", "no own kills")
 
--- 5. сброс (смерть) и пустой выбор
+-- 5. сброс (смерть) и пустой список
 C.drop("death"); assert(C.current() == nil)
-state.challenge_picks = {}
-assert(C.begin("atp", 1) == 0 and C.current() == nil)
+assert(C.begin("atp", 1, {}) == 0 and C.current() == nil)
 -- 6. чужой бой не проверяется
-state.challenge_picks = { "no_meds" }
-C.begin("atp", 1); new_fight("farm", 1)
+C.begin("atp", 1, { "no_meds" }); new_fight("farm", 1)
 C.on_item_use("medkit"); assert(C.current().result.no_meds == "active")
 print("ALL OK")

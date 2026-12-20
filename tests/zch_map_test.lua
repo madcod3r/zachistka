@@ -36,11 +36,10 @@ local task, fight = nil, nil
 zch_task = { current = function() return task end }
 zch_relocate = { is_exit = function(id) return id == 900 end, start = function() relocate_started = true end, zone_title = function(z) return "Z:" .. tostring(z) end }
 zch_fight = { current = function() return fight end }
-local picked = {}
 zch_challenges = {
 	config = function() return { list = { "headshots", "knife" } } end,
-	label = function(id, enc) return (picked[id] and "[x] " or "[ ] ") .. id .. " +" .. enc.difficulty end,
-	toggle = function(id) picked[id] = not picked[id] or nil; return nil end,
+	label = function(id, enc) return id .. " +" .. enc.difficulty end,
+	desc = function(id) return "st_zch_ch_" .. id .. "_desc" end,
 }
 local callbacks = {}
 RegisterScriptCallback = function(n, f) callbacks[n] = f end
@@ -101,7 +100,7 @@ assert(#items == 0 and remembered == 999, "mode: other spot - header and items r
 pda.property_box_add_properties(box, 101, "l01_escape", "")
 local I = M.CHALLENGE_INDENT
 assert(#items == 4 and items[1] == "st_zch_map_land" and items[2] == "st_zch_map_challenges"
-	and items[3] == I .. "[ ] headshots +2" and items[4] == I .. "[ ] knife +2", "start + challenges, no colour codes")
+	and items[3] == I .. "headshots +2" and items[4] == I .. "knife +2", "start + challenges, no colour codes")
 for _, t in ipairs(items) do assert(not t:find("%c[", 1, true), "no colour codes: " .. t) end
 items[#items + 1] = "campfire header"
 pda.property_box_add_properties(box, 998, "l01_escape", "")
@@ -129,13 +128,11 @@ zch_ui = { try_choose = function(g, i) chosen = g .. ":" .. i; return nil end, c
 actor_menu = { set_msg = function(_, t) msg = t end }
 callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", "fast travel")
 assert(chosen == nil)
--- клик по челленджу: отметка, описание в сообщении, портал не открыт; подзаголовок — ничего
-callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", I .. "[ ] headshots +2")
-assert(picked.headshots and msg == "st_zch_ch_headshots_desc" and chosen == nil)
+-- клик по челленджу (все активны): описание в сообщении, портал не открыт; подзаголовок — ничего
+callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", I .. "headshots +2")
+assert(msg == "st_zch_ch_headshots_desc" and chosen == nil)
 callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", "st_zch_map_challenges")
 assert(chosen == nil)
-callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", I .. "[x] headshots +2")
-assert(not picked.headshots, "toggled off")
 callbacks.map_spot_menu_property_clicked(box, 998, "l01_escape", "st_zch_map_land")
 assert(chosen == "atp:1" and closed and msg == "st_zch_ui_opened")
 -- отмена: zch_ui.try_cancel, сообщение

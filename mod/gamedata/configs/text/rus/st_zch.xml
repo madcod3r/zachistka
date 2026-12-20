@@ -268,7 +268,7 @@
 		<text>Челленджи</text>
 	</string>
 	<string id="st_zch_ui_challenges">
-		<text>Челленджи (до 2):</text>
+		<text>Челленджи (все активны):</text>
 	</string>
 	<string id="st_zch_ch_headshots">
 		<text>В голову</text>
@@ -324,12 +324,6 @@
 	<string id="st_zch_ch_paid">
 		<text>Награда за челленджи:</text>
 	</string>
-	<string id="st_zch_ch_max">
-		<text>Не больше двух челленджей на бой.</text>
-	</string>
-	<string id="st_zch_ch_unknown">
-		<text>Неизвестный челлендж.</text>
-	</string>
 	<string id="st_zch_ch_state_done">
 		<text>(выполнен)</text>
 	</string>
@@ -379,7 +373,7 @@
 		<text>Зачистка идёт</text>
 	</string>
 	<string id="st_zch_map_challenges">
-		<text>--- Челленджи (до 2) ---</text>
+		<text>--- Челленджи (все активны) ---</text>
 	</string>
 	<string id="st_zch_map_done_note">
 		<text>Энкаунтер проходится один раз</text>
@@ -676,7 +670,7 @@
 		<text>Хедшоты</text>
 	</string>
 	<string id="st_zch_stats_challenges">
-		<text>Челленджи (выполнено / взято)</text>
+		<text>Челленджи (выполнено / всего)</text>
 	</string>
 	<string id="st_zch_stats_encounters">
 		<text>Энкаунтеры (из них логова)</text>

@@ -1,9 +1,10 @@
 --[[
 	Зачистка (zch) — челленджи энкаунтера (этап 3, SPEC §3.12; решения автора 2026-12-18).
 
-	Игрок отмечает до max_picked челленджей в меню метки энкаунтера на карте КПК — выбор помнится
-	(state().challenge_picks) и уходит в забег при открытии портала (begin из zch_ui.choose; высадка с
-	карты берёт тот же выбор). Проверка идёт, пока идёт бой этого энкаунтера. Провал — сразу сообщение,
+	Все челленджи из [challenges] list активны в каждом бою — выбора нет (автор 2026-12-20: «пусть всегда
+	все будут активны, игрок пытается закрыть, если нужны доп. деньги»); в меню метки на карте они
+	перечислены с наградой, клик — описание. Забег начинается при открытии портала (begin из
+	zch_ui.choose). Проверка идёт, пока идёт бой этого энкаунтера. Провал — сразу сообщение,
 	награды за него нет. Итог — после зачистки, награда — при возврате в хайдаут: деньги
 	(money × звёзды энкаунтера) и с шансом предмет. Смерть до возврата — забег сброшен (drop из
 	zch_fight.stop).
@@ -67,7 +68,6 @@ function config()
 	end
 	local f = ini_file(CHALLENGES_LTX)
 	local c = { list = split(f:r_string_ex("challenges", "list")), money = {}, head = {} }
-	c.max_picked = num(f, "challenges", "max_picked", 2)
 	c.clutch_kills = num(f, "challenges", "clutch_kills", 3)
 	c.clutch_window_ms = num(f, "challenges", "clutch_window_sec", 10) * 1000
 	for _, b in ipairs(split(f:r_string_ex("challenges", "head_bones"))) do
@@ -90,47 +90,15 @@ local function known(id)
 	return config().money[id] ~= nil
 end
 
----------------------------------------------------------------- выбор в окне
+---------------------------------------------------------------- описание
 
 local function st()
 	return zch_main.state()
 end
 
-function picks()
-	local p = st().challenge_picks
-	if not p then
-		p = {}
-		st().challenge_picks = p
-	end
-	return p
-end
-
-function is_picked(id)
-	for _, v in ipairs(picks()) do
-		if v == id then
-			return true
-		end
-	end
-	return false
-end
-
--- Отметить/снять челлендж. -> nil или id строки с причиной отказа.
-function toggle(id)
-	if not known(id) then
-		return "st_zch_ch_unknown"
-	end
-	local p = picks()
-	for i, v in ipairs(p) do
-		if v == id then
-			table.remove(p, i)
-			return nil
-		end
-	end
-	if #p >= config().max_picked then
-		return "st_zch_ch_max"
-	end
-	p[#p + 1] = id
-	return nil
+-- Описание челленджа (меню метки, окно отладки).
+function desc(id)
+	return game.translate_string("st_zch_ch_" .. id .. "_desc")
 end
 
 function min_hp_percent()
@@ -156,11 +124,10 @@ function current()
 	return st().challenges
 end
 
--- Строка окна: "[x] В голову +800" (для энкаунтера enc); в идущем забеге — со статусом.
+-- Строка окна: "В голову +800" (для энкаунтера enc); в идущем забеге — со статусом.
 function label(id, enc)
 	local run = current()
-	local mark = is_picked(id) and "[x] " or "[ ] "
-	local text = mark .. name(id) .. " +" .. reward_money(id, enc and enc.difficulty)
+	local text = name(id) .. " +" .. reward_money(id, enc and enc.difficulty)
 	local res = run and run.result[id]
 	if res and res ~= STATE_ACTIVE then
 		text = text .. " " .. game.translate_string("st_zch_ch_state_" .. res)
@@ -170,11 +137,11 @@ end
 
 ---------------------------------------------------------------- забег
 
--- Портал на энкаунтер открыт (zch_ui.choose): забег с текущим выбором. -> число челленджей
-function begin(group, stars)
+-- Портал на энкаунтер открыт (zch_ui.choose): забег со всеми челленджами (ids — только тесты). -> число
+function begin(group, stars, only)
 	last_hit, kill_times = {}, {}
 	local ids = {}
-	for _, id in ipairs(picks()) do
+	for _, id in ipairs(only or config().list) do
 		if known(id) then
 			ids[#ids + 1] = id
 		end

@@ -6,8 +6,8 @@
 	в постоянном месте хайдаута (zch_portal.hideout_point) и выдаёт задание «Зачистить: …».
 	Окно — только отладка: команда `zch ui` (игрок выбирает энкаунтеры и челленджи на карте КПК, zch_map). В списке у энкаунтера звёзды сложности, зачищенные —
 	зелёным с пометкой (решение автора 2026-12-18).
-	Под точками высадки — челленджи (этап 3, zch_challenges): клик отмечает/снимает (до двух), в строке
-	награда за выбранный энкаунтер, в подсказке — описание; выбор уходит в забег при открытии портала.
+	Под точками высадки — челленджи (этап 3, zch_challenges): все активны в каждом бою, в строке награда за
+	выбранный энкаунтер, клик — описание в подсказке.
 ]]
 
 -- Разметка окна (отладка, `zch ui`).
@@ -208,9 +208,7 @@ function UIEncounters:Refresh()
 end
 
 function UIEncounters:ToggleChallenge(id)
-	local why = zch_challenges.toggle(id)
-	self.info:TextControl():SetText(game.translate_string(why or ("st_zch_ch_" .. id .. "_desc")))
-	self:Refresh()
+	self.info:TextControl():SetText(zch_challenges.desc(id))   -- все активны: клик — описание
 end
 
 function UIEncounters:SelectEncounter(group)

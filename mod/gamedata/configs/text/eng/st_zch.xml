@@ -268,7 +268,7 @@
 		<text>Challenges</text>
 	</string>
 	<string id="st_zch_ui_challenges">
-		<text>Challenges (up to 2):</text>
+		<text>Challenges (all active):</text>
 	</string>
 	<string id="st_zch_ch_headshots">
 		<text>Headshots</text>
@@ -324,12 +324,6 @@
 	<string id="st_zch_ch_paid">
 		<text>Challenge reward:</text>
 	</string>
-	<string id="st_zch_ch_max">
-		<text>No more than two challenges per fight.</text>
-	</string>
-	<string id="st_zch_ch_unknown">
-		<text>Unknown challenge.</text>
-	</string>
 	<string id="st_zch_ch_state_done">
 		<text>(done)</text>
 	</string>
@@ -379,7 +373,7 @@
 		<text>Clearing in progress</text>
 	</string>
 	<string id="st_zch_map_challenges">
-		<text>--- Challenges (up to 2) ---</text>
+		<text>--- Challenges (all active) ---</text>
 	</string>
 	<string id="st_zch_map_done_note">
 		<text>Each encounter is cleared only once</text>
@@ -676,7 +670,7 @@
 		<text>Headshots</text>
 	</string>
 	<string id="st_zch_stats_challenges">
-		<text>Challenges (done / taken)</text>
+		<text>Challenges (done / total)</text>
 	</string>
 	<string id="st_zch_stats_encounters">
 		<text>Encounters (lairs among them)</text>
