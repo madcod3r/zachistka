@@ -17,8 +17,6 @@
 	  • OnStartGame — при включённой галочке: фракция Одиночки, старт «Деревня новичков», конфликтующие
 	    режимы сняты; флаг new_game_zch_mode пишется в axr_main.config до старта (его переносит в сейв
 	    zch_main при первой загрузке).
-	«Новый забег» из окна «Зона пройдена» (zch_stats.new_run) пишет [character_creation] zch_new_run:
-	тогда галочка уже стоит при открытии меню; флаг стирается при старте игры.
 	Подсказка при наведении — стандартная: ck_states["ck_zch_mode"] → st_mm_ck_zch_mode_desc.
 ]]
 
@@ -27,7 +25,6 @@ local CK = "ck_zch_mode"
 local CK_ID = "check_zch_mode"
 local CONFIG_SECTION = "character_creation"
 local CONFIG_KEY = "new_game_zch_mode"
-local NEW_RUN_KEY = "zch_new_run"   -- zch_stats.NEW_RUN_KEY
 
 START_FACTION = "stalker"
 START_MAP = "zch_fanat_fire"   -- configs\plugins\mod_new_game_start_locations_zch.ltx
@@ -191,15 +188,6 @@ local function patch(UI)
 		if self.ck_states then
 			self.ck_states[CK] = false
 		end
-		-- «Новый забег» из окна итогов: галочка уже стоит
-		local config = axr_main and axr_main.config
-		if self.access and config and config:r_value(CONFIG_SECTION, NEW_RUN_KEY, 1) == true then
-			self[CK]:SetCheck(true)
-			for name in pairs(CONFLICTS) do   -- фракцию не трогаем: окна выбора ещё нет, её ставит OnStartGame
-				set_check(self, name, false)
-			end
-			sync_visibility(self)
-		end
 	end
 
 	function UI.Main_CallBacks(self)
@@ -253,7 +241,6 @@ local function patch(UI)
 			else
 				axr_main.config:w_value(CONFIG_SECTION, CONFIG_KEY)
 			end
-			axr_main.config:w_value(CONFIG_SECTION, NEW_RUN_KEY)
 		end
 		return base_start(self)
 	end

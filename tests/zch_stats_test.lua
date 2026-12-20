@@ -20,8 +20,6 @@ function RegisterScriptCallback(name, fn) callbacks[name] = fn end
 function CreateTimeEvent(a, b, sec, fn) events[#events + 1] = fn end
 local opened = 0
 zch_stats_ui = { open = function() opened = opened + 1 end }
-local cfg = {}
-axr_main = { config = { w_value = function(_, sec, k, v) cfg[sec .. "." .. k] = v end, save = function() end } }
 function exec_console_cmd(c) console[#console + 1] = c end
 local now, money = 0, 0
 function time_global() return now end
@@ -106,8 +104,8 @@ S.stay()
 assert(s.finished and not s.finish_pending)
 arrive_fn({ kind = "back" }); callbacks.on_game_load()
 assert(#events == 2, "finished -> no window")
--- «Новый забег»: флаг галочки и главное меню
+-- «Новый забег»: главное меню, без флагов в axr_main.config
 S.new_run()
-assert(cfg["character_creation.zch_new_run"] == true and console[#console] == "main_menu on")
+assert(console[#console] == "main_menu on")
 
 print("ALL OK")

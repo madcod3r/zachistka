@@ -17,15 +17,13 @@
 	где зачищены все энкаунтеры, — finish_pending, окно «Зона пройдена» (zch_stats_ui) через
 	SHOW_DELAY_SEC. Флаг в сейве: автосейв после возврата его сохраняет, окно покажется и после загрузки.
 	«Остаться в Зоне» — finished, окно больше само не появляется (F8 «Итоги забега» — всегда).
-	«Новый забег» — флаг zch_new_run в axr_main.config (галочка режима в «Новой игре» уже стоит,
-	zch_gamemode_injector_mcm) и выход в главное меню.
+	«Новый забег» — выход в главное меню; режим в «Новой игре» игрок выбирает сам (автор 2026-12-20:
+	галочку заранее не ставим, играть в режим дальше не навязываем).
 ]]
 
 MAX_TICK_MS = 1000
 local MONEY_CHECK_MS = 1000
 local SHOW_DELAY_SEC = 2
-local CONFIG_SECTION = "character_creation"
-NEW_RUN_KEY = "zch_new_run"
 local MS_PER_SEC, SEC_PER_MIN, MIN_PER_HOUR = 1000, 60, 60
 
 local last_tick = nil      -- time_global() прошлого апдейта
@@ -147,15 +145,11 @@ function stay()
 	zch_main.log("run complete: staying in the Zone")
 end
 
--- «Новый забег»: галочка режима в «Новой игре» уже стоит; выход в главное меню.
+-- «Новый забег»: выход в главное меню, новую игру игрок начинает сам.
 function new_run()
 	local s = get()
 	s.finish_pending = nil
 	s.finished = true
-	if axr_main and axr_main.config then
-		axr_main.config:w_value(CONFIG_SECTION, NEW_RUN_KEY, true)
-		axr_main.config:save()
-	end
 	zch_main.log("run complete: new run, to the main menu")
 	exec_console_cmd("main_menu on")
 end
