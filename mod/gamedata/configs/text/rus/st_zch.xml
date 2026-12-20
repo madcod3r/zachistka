@@ -900,4 +900,10 @@
 	<string id="ui_mcm_zch_modifier_chance_desc">
 		<text>Ўанс погодного модификатора бо€ за каждую звезду энкаунтера: 15 Ч на 1 звезде 15 %, на 5 звЄздах 75 %. 0 Ч модификаторов нет.</text>
 	</string>
+	<string id="ui_mcm_zch_dev_menu">
+		<text>ћеню тестов (F8)</text>
+	</string>
+	<string id="ui_mcm_zch_dev_menu_desc">
+		<text>F8 открывает меню тестов: прыжок в любую зону с комплектом, зачистка, деньги. ƒл€ проверки мода, не дл€ обычной игры.</text>
+	</string>
 </string_table>

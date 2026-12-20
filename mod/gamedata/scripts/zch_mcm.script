@@ -11,6 +11,8 @@
 	  charged_chance — шанс «заряженного» ствола (прицел, апгрейды), % (шаг 2.8; роли — [charged] tiers.ltx).
 	  challenge_min_hp — порог здоровья челленджа «HP не ниже», % (этап 3, zch_challenges).
 	  modifier_chance — шанс модификатора энкаунтера, % за звезду (zch_modifiers).
+	  dev_menu — меню тестов F8 (zch_dev). По умолчанию включено в разработке и выключено в архиве
+	  релиза (configs\zch\build.ltx, release пишет tools/package.sh).
 	Цены (шаг 2.6, zch_economy.mcm_factor, ×, по умолчанию 1): price_buy — сколько торговец хайдаута
 	  платит за лут; price_sell — цены его товаров (и ремнаборов); price_gear — продажа стволов и брони
 	  любому торговцу.
@@ -44,6 +46,32 @@ defaults = {
 	debug_log = true,
 }
 
+BUILD_LTX = "zch\\build.ltx"
+local build = nil
+
+-- Сборка: { release = bool, version = строка } из build.ltx (нет файла / ini_file — разработка).
+function build_info()
+	if build then
+		return build
+	end
+	build = { release = false, version = "dev" }
+	local ok, f = pcall(function() return ini_file(BUILD_LTX) end)
+	if ok and f then
+		build.release = f:r_string_ex("build", "release") == "true"
+		build.version = f:r_string_ex("build", "version") or build.version
+	end
+	return build
+end
+
+-- Меню тестов F8 включено? Своё значение по умолчанию: в релизе выключено.
+function dev_menu()
+	local v = get("dev_menu")
+	if v == nil then
+		return not build_info().release
+	end
+	return v == true
+end
+
 function get(key)
 	if ui_mcm and ui_mcm.get then
 		local ok, v = pcall(ui_mcm.get, MENU .. "/" .. key)
@@ -56,8 +84,9 @@ end
 
 ---------------------------------------------------------------- кнопки отладки
 
+-- Кнопки отладки — как меню F8: только когда меню тестов включено (в релизе по умолчанию нет).
 local function in_mode()
-	return level.present() and zch_main.is_active()
+	return level.present() and zch_main.is_active() and dev_menu()
 end
 
 local function btn_clear()
@@ -93,6 +122,7 @@ function on_mcm_load()
 		{ id = "price_gear", type = "track", val = 2, min = 0.1, max = 3, step = 0.05, prec = 2, def = defaults.price_gear },
 		{ id = "line_debug", type = "line" },
 		{ id = "debug_log", type = "check", val = 1, def = defaults.debug_log },
+		{ id = "dev_menu", type = "check", val = 1, def = not build_info().release },
 		{ id = "btn_clear", type = "button", functor = { btn_clear }, precondition = { in_mode } },
 		{ id = "btn_to_encounter", type = "button", functor = { btn_to_encounter }, precondition = { in_mode } },
 	} }

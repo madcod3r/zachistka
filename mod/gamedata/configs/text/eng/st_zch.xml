@@ -900,4 +900,10 @@
 	<string id="ui_mcm_zch_modifier_chance_desc">
 		<text>Chance of a weather fight modifier per encounter star: 15 means 15 % at 1 star, 75 % at 5 stars. 0 - no modifiers.</text>
 	</string>
+	<string id="ui_mcm_zch_dev_menu">
+		<text>Test menu (F8)</text>
+	</string>
+	<string id="ui_mcm_zch_dev_menu_desc">
+		<text>F8 opens the test menu: jump to any zone with a kit, clear, money. For testing the mod, not for normal play.</text>
+	</string>
 </string_table>

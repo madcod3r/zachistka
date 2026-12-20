@@ -4,3 +4,5 @@ mod/meta.ini
 anomaly-unpacked/
 *.log
 .DS_Store
+# Архивы релиза (tools/package.sh)
+dist/

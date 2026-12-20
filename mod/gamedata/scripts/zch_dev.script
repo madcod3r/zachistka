@@ -325,6 +325,10 @@ local function on_key_press(dik)
 		zch_main.log("dev: F8 ignored - the mode is off in this game")
 		return
 	end
+	if not zch_mcm.dev_menu() then
+		zch_main.dbg("dev: F8 ignored - the test menu is off in MCM")
+		return
+	end
 	if not (db.actor and db.actor:alive()) then
 		return
 	end
