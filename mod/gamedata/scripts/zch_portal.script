@@ -172,9 +172,13 @@ local function anchor_position(name)
 	return vector():set(a.x, a.y, a.z)
 end
 
--- Центр хайдаута: [hideout] anchor (объект all.spawn или патрульный путь; "smart" — сам смарт хайдаута,
--- когда у него нет костров), иначе костёр смарта, ближайший к center (или к смарту).
+-- Центр хайдаута: [hideout] anchor (объект all.spawn или патрульный путь; "smart" — сам смарт), иначе костёр
+-- смарта, ближайший к center (или к смарту): он светит ночью. Костра нет — центр сам смарт, без ожидания
+-- (автор 2026-12-20: «зачем привязка к кострам» — Прачечная в Припяти, комната со светом). Костры видны только
+-- в сети (игрок ближе CAMPFIRE_SEEN_DIST): вторым значением true, если центр — временный (игрок далеко, костёр
+-- мог не загрузиться) — такой результат не запоминать.
 ANCHOR_SMART = "smart"
+CAMPFIRE_SEEN_DIST = 100
 
 function hideout_center(h, smart)
 	if h.anchor == ANCHOR_SMART then
@@ -182,6 +186,9 @@ function hideout_center(h, smart)
 	end
 	if h.anchor then
 		return anchor_position(h.anchor)
+	end
+	if not smart then
+		return nil
 	end
 	local base = h.center and vector():set(h.center.x, h.center.y, h.center.z) or smart.position
 	local best, best_d = nil, nil
@@ -192,10 +199,11 @@ function hideout_center(h, smart)
 			best, best_d = p, d
 		end
 	end
-	if not best and zch_hideout and zch_hideout.use_smart_center and smart then
-		return smart.position   -- костра нет (zch_hideout: ждали CAMPFIRE_WAIT_MS)
+	if best then
+		return best
 	end
-	return best
+	local near = db.actor and db.actor:position():distance_to(base) <= CAMPFIRE_SEEN_DIST
+	return base, not near
 end
 
 -- Автовыбор: первая вершина сетки на заданных расстояниях от точки c (по умолчанию 10-14 м, по кругу
@@ -299,9 +307,9 @@ function hideout_point()
 	if alife():level_name(game_graph():vertex(smart.m_game_vertex_id):level_id()) ~= level.name() then
 		return nil, "go to the hideout level first"
 	end
-	local center = hideout_center(h, smart)
+	local center, provisional = hideout_center(h, smart)
 	if not center then
-		return nil, "come to the hideout campfire first (" .. h.smart .. ")"
+		return nil, "hideout center not found (" .. h.smart .. ")"
 	end
 	local p = pick_near(center, smart.m_game_vertex_id, HIDEOUT_PORTAL_RADII, HIDEOUT_PORTAL_DIRECTIONS,
 		HIDEOUT_PORTAL_MAX_DY, true)
@@ -309,6 +317,9 @@ function hideout_point()
 		return nil, "no open-sky place for the portal near " .. h.smart .. " (set [hideout] portal)"
 	end
 	p.sky = true
+	if provisional then
+		return p   -- игрок далеко от хайдаута: костёр мог не загрузиться, точку не запоминаем
+	end
 	st().hideout_portal = p
 	zch_main.log("hideout portal point picked: %s", zch_travel.format_point(p))
 	return p

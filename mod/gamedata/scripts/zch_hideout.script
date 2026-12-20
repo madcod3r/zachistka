@@ -24,9 +24,6 @@ local TRADER_RADIUS = 2.5        -- trader_point = auto: столько от ц�
 local TRADER_ANGLES = { 0, 180, 60, 300 }
 local TRADER_HOLD_DIST = 2       -- м: дальше от своей точки — торговец возвращается на неё
 local next_check = 0
-CAMPFIRE_WAIT_MS = 10000          -- столько ждать костёр хайдаута, потом центр — смарт
-campfire_wait_since = nil
-use_smart_center = false          -- костра так и не нашлось: центр хайдаута — смарт
 local last_reason = nil
 
 local function hs()
@@ -167,8 +164,11 @@ function trader_point()
 		return st.trader_point
 	end
 	local smart = h.smart and SIMBOARD.smarts_by_names[h.smart]
-	local c = smart and zch_portal.hideout_center(h, smart)
-	if not c then
+	if not smart then
+		return nil
+	end
+	local c, provisional = zch_portal.hideout_center(h, smart)
+	if not c or provisional then
 		return nil
 	end
 	st.trader_point = first_point(c, smart.m_game_vertex_id, TRADER_RADIUS, TRADER_ANGLES, {})
@@ -217,20 +217,9 @@ function setup()
 	if alife():level_name(game_graph():vertex(smart.m_game_vertex_id):level_id()) ~= level.name() then
 		return nil, "not on the hideout level"
 	end
-	local c = zch_portal.hideout_center(h, smart)
-	if not c then
-		-- костра нет или движок его не видит (Припять, Прачечная: проверка автора 2026-12-20 — хайдаут не
-		-- появился, переезд ждал 120 с) — через CAMPFIRE_WAIT_MS центр по смарту, игрок переставит из F8
-		local now = time_global()
-		campfire_wait_since = campfire_wait_since or now
-		if now - campfire_wait_since < CAMPFIRE_WAIT_MS then
-			return nil, "hideout campfire not online yet"
-		end
-		c = smart.position
-		if not use_smart_center then
-			use_smart_center = true   -- и для портала, точки торговца (zch_portal.hideout_center)
-			zch_main.log("! hideout: no campfire at %s, center = the smart", h.smart)
-		end
+	local c, provisional = zch_portal.hideout_center(h, smart)
+	if not c or provisional then
+		return nil, "hideout center not found"
 	end
 	place_workbench(h, c, smart.m_game_vertex_id)
 	place_trader(h, smart)
@@ -265,7 +254,7 @@ end
 
 local function on_game_load()
 	next_check = 0
-	campfire_wait_since, use_smart_center, last_reason = nil, false, nil
+	last_reason = nil
 end
 
 function on_game_start()

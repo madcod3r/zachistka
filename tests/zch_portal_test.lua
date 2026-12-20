@@ -151,7 +151,18 @@ local real_name = level.name
 level.name = function() return "l02_garbage" end
 local hp, herr = zch_portal.hideout_point(); assert(hp == nil and herr == "go to the hideout level first")
 level.name = real_name
-hp, herr = zch_portal.hideout_point(); assert(hp == nil and herr:find("come to the hideout campfire"), herr)
+-- костра нет (автор 2026-12-20: без привязки к кострам) — центр сам смарт; игрок далеко — точка не запоминается
+local real_ray = ray_pick
+ray_pick = function() return { set_position = function() end, set_direction = function() end,
+	set_flags = function() end, set_range = function() end, query = function() return false end } end
+actor_pos = vector():set(500, 0, 500)
+hp = zch_portal.hideout_point(); assert(hp and hp.sky and zch_main.state().hideout_portal == nil, "far: provisional")
+local hc = real_hideout().center
+actor_pos = vector():set(hc.x, hc.y, hc.z)
+hp = zch_portal.hideout_point(); assert(hp and zch_main.state().hideout_portal == hp, "near, no campfire: the smart center")
+zch_main.state().hideout_portal = nil
+actor_pos = vector():set(0, 0, 0)
+ray_pick = real_ray
 -- два костра деревни; Фанат у костра (20, 0) -> центр там; пока Фанат не в сети — центра нет
 db.campfire_table_by_smart_names.esc_smart_terrain_2_12 = { [1] = fire_at(-5, 0), [2] = fire_at(20, 0) }
 local h = zch_encounters.hideout()
@@ -159,7 +170,8 @@ assert(h.center and h.center.x == -206.6 and h.trader == "zch_hideout_trader" an
 -- центр — костёр, ближайший к точке center из конфига (без NPC); костров в сети нет — nil
 local saved_fires = db.campfire_table_by_smart_names
 db.campfire_table_by_smart_names = {}
-assert(zch_portal.hideout_center(h, SIMBOARD.smarts_by_names.esc_smart_terrain_2_12) == nil, "no campfire online")
+local nc, prov = zch_portal.hideout_center(h, SIMBOARD.smarts_by_names.esc_smart_terrain_2_12)
+assert(nc.x == h.center.x and prov == true, "no campfire online: the configured point, provisional while far")
 db.campfire_table_by_smart_names = saved_fires
 h.center = { x = 22, y = 0, z = 1 }
 assert(zch_portal.hideout_center(h, SIMBOARD.smarts_by_names.esc_smart_terrain_2_12).x == 20, "fire nearest to the point")

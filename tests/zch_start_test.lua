@@ -259,15 +259,16 @@ fire("on_game_load"); now = 30000; fire("actor_on_update"); now = 34000; fire("a
 assert(tp == nil and turned == nil and zch_main.state().start_pending == nil, "no teleport, no turn near the fire")
 assert(log_has("already at the campfire"))
 
--- костра нет -> ждём, потом выдаём комплект без переноса
+-- костра нет, игрок далеко -> ждём, потом выдаём комплект без переноса
 zch_main.state().start_pending = true
 db.campfire_table_by_smart_names = {}
 created = {}
+actor_pos = vector():set(5000, 0, 5000)
 fire("on_game_load")
 now = 40000; fire("actor_on_update")
-now = 50000; fire("actor_on_update"); assert(#created == 0, "still waiting for campfire")
+now = 50000; fire("actor_on_update"); assert(#created == 0, "still waiting for the hideout center")
 now = 110000; fire("actor_on_update")
-assert(#created == 12 and tp == nil and log_has("hideout campfire not online yet"))
+assert(#created == 12 and tp == nil and log_has("hideout center not known yet"))
 
 assert(resynced >= 1, "stats: start money is not earned")
 print("ALL OK")
