@@ -34,14 +34,16 @@ end
 local ids = { "eptTasks", "eptTaskboard", "eptRanking", "eptRelations", "eptContacts", "eptEncyclopedia",
 	"eptRadio", "eptLogs" }
 local xml, buttons = fake_xml(ids)
-assert(X.patch_pda_tabs(xml) == 4)
+assert(X.patch_pda_tabs(xml) == 5)
 local got = {}
 for i, b in ipairs(buttons) do got[i] = b.attr.id; assert(tonumber(b.attr.x) == (i - 1) * 68, b.attr.id .. " " .. b.attr.x) end
-assert(table.concat(got, ",") == "eptTasks,eptEncyclopedia,eptRadio,eptLogs", table.concat(got, ","))
-assert(X.patch_pda_tabs(xml) == nil and #buttons == 4, "not patched twice")
+assert(table.concat(got, ",") == "eptTasks,eptZch,eptEncyclopedia,eptRadio,eptLogs", table.concat(got, ","))
+assert(X.patch_pda_tabs(xml) == nil and #buttons == 5, "not patched twice")
+assert(X.zch_tab_button(79, 27):find('id="eptZch"', 1, true) and X.zch_tab_button(79, 27):find("pda_btn_zch", 1, true))
 assert(X.PDA_FILES[ [[ui\pda_16.xml]] ] and X.PDA_FILES[ [[ui\pda.xml]] ])
 local xml2, buttons2 = fake_xml({ "eptTasks", "eptLogs" })
-assert(X.patch_pda_tabs(xml2) == nil and #buttons2 == 2, "nothing to remove")
+assert(X.patch_pda_tabs(xml2) == 3 and buttons2[2].attr.id == "eptZch", "nothing to remove - only our tab added")
+assert(X.patch_pda_tabs(xml2) == nil and #buttons2 == 3, "our tab once")
 
 -- клавиша Taskboard снимается на первом апдейте
 local callbacks, unregistered = {}, {}

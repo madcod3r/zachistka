@@ -1,0 +1,44 @@
+<!-- Zachistka: PDA tab "Clear-out" (mode handbook, zch_handbook_ui). Layout of the PDA Encyclopedia tab
+     (pda_encyclopedia_16.xml): PDA tabs use one layout for 4:3 and widescreen, so zch_handbook.xml only
+     includes this file (like pda_encyclopedia.xml). No xml declaration: this file is #included. Left - article list, right - text with a scrollbar. -->
+<w>
+	<frame1 x="28" y="41" width="764" height="90" stretch="1">
+		<texture>ui_inGame2_pda_buttons_background</texture>
+		<caption x="28" y="100" width="764" height="30">
+			<text font="letterica18" align="c" x="0" y="0" r="170" g="170" b="170">st_zch_hb_caption</text>
+		</caption>
+	</frame1>
+
+	<frame2 x="28" y="137" width="764" height="571" stretch="1">
+		<texture>ui_inGame2_pda_buttons_background</texture>
+	</frame2>
+
+	<border x="42" y="162" width="738" height="520" stretch="1">
+		<auto_frameline x="0" y="0" width="738" height="1" vertical="0">
+			<texture>ui_inGame2_pda_line_horizontal</texture>
+		</auto_frameline>
+		<auto_frameline x="0" y="520" width="738" height="1" vertical="0">
+			<texture>ui_inGame2_pda_line_horizontal</texture>
+		</auto_frameline>
+		<auto_frameline x="0" y="1" width="1" height="519" vertical="1">
+			<texture>ui_inGame2_pda_line_vertical</texture>
+		</auto_frameline>
+		<auto_frameline x="739" y="1" width="1" height="519" vertical="1">
+			<texture>ui_inGame2_pda_line_vertical</texture>
+		</auto_frameline>
+		<auto_frameline x="200" y="1" width="1" height="519" vertical="1">
+			<texture>ui_inGame2_pda_line_vertical</texture>
+		</auto_frameline>
+	</border>
+
+	<article_list x="43" y="163" width="199" height="519" item_height="22" can_select="1" always_show_scroll="0">
+		<font font="letterica16" r="210" g="210" b="210"/>
+	</article_list>
+
+	<description>
+		<scrollbar x="244" y="163" width="537" height="519" right_ident="0" left_ident="0" top_indent="0" bottom_indent="0" vert_interval="0" always_show_scroll="0"/>
+		<information width="519" height="1">
+			<text font="letterica16" color="ui_6" complex_mode="1" align="l" vert_align="t" x="8" y="6"/>
+		</information>
+	</description>
+</w>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zachistka: mode handbook (PDA tab, zch_handbook). -->
+<string_table>
+	<string id="pda_btn_zch">
+		<text>Clear-out</text>
+	</string>
+	<string id="st_zch_hb_caption">
+		<text>Clear-out: mode handbook</text>
+	</string>
+	<string id="st_zch_hb_intro">
+		<text>How to play</text>
+	</string>
+	<string id="st_zch_hb_intro_text">
+		<text>%c[0,170,170,170]There is no free roaming Zone. You live in a hideout and go out through a portal to clear one encounter at a time. Gear comes from enemies - that is your progression.\n\n%c[0,240,240,240]The loop\n%c[0,170,170,170]1. Open the PDA map and right-click an encounter marker.\n2. "Start clearing" - a portal opens in the hideout.\n3. Step into the portal to reach the target.\n4. Kill everyone. A return portal appears nearby.\n5. Go back to the hideout: you are healed, challenges and the modifier are paid.\n\n%c[0,240,240,240]Zones\n%c[0,170,170,170]A run goes through 11 zones from Cordon to Pripyat. When every encounter of a zone is cleared, a blue arrow appears at the trader on the map - "Move" to the next zone. Your boxes and the workbench move with you.\n\n%c[0,240,240,240]The world\n%c[0,170,170,170]No A-Life, emissions, thirst, sleep or tasks. Radiation fields are off, anomalies near landing points are removed. You cannot save during an encounter.</text>
+	</string>
+	<string id="st_zch_hb_encounters">
+		<text>Encounters</text>
+	</string>
+	<string id="st_zch_hb_encounters_text">
+		<text>%c[0,170,170,170]An encounter is a squad of people at a smart terrain of the zone. Difficulty is 1 to 5 stars: more stars mean more enemies, better ranks and gear.\n\n%c[0,240,240,240]Before landing\n%c[0,170,170,170]The marker menu on the map shows landing points, expected loot and challenges with rewards. Until you step into the portal you can cancel for free.\n\n%c[0,240,240,240]The fight\n%c[0,170,170,170]The commander carries a next-tier gun - his body is the richest. With PDA 2.0 or better bodies show on the map, the commander with a skull.\n\n%c[0,240,240,240]Cleared\n%c[0,170,170,170]The fight ends when everyone is dead. A cleared encounter does not come back for the rest of the run.</text>
+	</string>
+	<string id="st_zch_hb_lairs">
+		<text>Mutant lairs</text>
+	</string>
+	<string id="st_zch_hb_lairs_text">
+		<text>%c[0,170,170,170]A lair is 2-3 waves of mutants. The first sits in the lair, the next one runs in when few of the current wave are left. The top of the screen shows "Wave N of M".\n\n%c[0,240,240,240]Reward\n%c[0,170,170,170]Mutants drop no guns or armour. After the last wave a dead stalker's backpack lies in the lair: money, medicine, a repair kit and sometimes a next-tier gun.\n\n%c[0,240,240,240]Runaways\n%c[0,170,170,170]A mutant that ran far away and stays away counts as killed - the lair still closes.</text>
+	</string>
+	<string id="st_zch_hb_challenges">
+		<text>Challenges</text>
+	</string>
+	<string id="st_zch_hb_challenges_text">
+		<text>%c[0,170,170,170]Every challenge is active in every fight, nothing to pick. Complete one - get money on return to the hideout, sometimes an item too. Fail - just no reward, you are told at once.\n\n%c[0,170,170,170]The reward is per encounter star: three times more at 3 stars. Only enemies you kill yourself count.</text>
+	</string>
+	<string id="st_zch_hb_ch_list">
+		<text>List</text>
+	</string>
+	<string id="st_zch_hb_ch_line">
+		<text>+%d RU per star</text>
+	</string>
+	<string id="st_zch_hb_modifiers">
+		<text>Modifiers</text>
+	</string>
+	<string id="st_zch_hb_modifiers_text">
+		<text>%c[0,170,170,170]Sometimes an encounter comes with a modifier - weather or time of day that changes the fight. You learn it after landing: a message in the centre of the screen and in the PDA news.\n\n%c[0,170,170,170]Clearing with a modifier pays a bonus on return to the hideout (per star). Die or cancel - no bonus.</text>
+	</string>
+	<string id="st_zch_hb_mod_chance">
+		<text>Chance: %d%% per encounter star (%d%% at 5 stars). Set in MCM.</text>
+	</string>
+	<string id="st_zch_hb_mod_min_stars">
+		<text>%d stars and up only</text>
+	</string>
+	<string id="st_zch_hb_death">
+		<text>Death</text>
+	</string>
+	<string id="st_zch_hb_death_text">
+		<text>%c[0,240,240,240]What you lose\n%c[0,170,170,170]Everything you carry: weapons, armour, the backpack and its contents. Hideout boxes and money stay.\n\n%c[0,240,240,240]What next\n%c[0,170,170,170]You are in the hideout with a free basic kit: PM, jacket, bandages, medkits. The encounter is not cleared again, the fight is reset.\n\n%c[0,240,240,240]Reloading\n%c[0,170,170,170]Loading a save made before the fight once the enemy has spotted you also counts as death.\n\n%c[0,170,170,170]Tip: keep valuables in the hideout boxes, not in your backpack.</text>
+	</string>
+	<string id="st_zch_hb_hideout">
+		<text>Hideout and trader</text>
+	</string>
+	<string id="st_zch_hb_hideout_text">
+		<text>%c[0,240,240,240]Trader\n%c[0,170,170,170]Buys all loot, guns and armour too. Sells consumables, ammo for the zone's guns (and the main type for next-tier guns), attachments, backpacks and PDAs. Stock is refilled after every clear.\n\n%c[0,240,240,240]Workbench\n%c[0,170,170,170]Repair and upgrades. You can move it; it moves with you to the next zone with its contents.\n\n%c[0,240,240,240]Boxes\n%c[0,170,170,170]Storage you do not lose on death; it moves with the hideout.\n\n%c[0,240,240,240]Healing\n%c[0,170,170,170]Returning through the portal heals you fully, limbs too.</text>
+	</string>
+	<string id="st_zch_hb_zones">
+		<text>Zones and tiers</text>
+	</string>
+	<string id="st_zch_hb_zones_text">
+		<text>%c[0,170,170,170]The zone tier sets enemy gear and the trader's stock: T1 - pistols and jackets, T5 - exoskeletons and top guns. Commanders and machine gunners carry guns one tier higher.</text>
+	</string>
+	<string id="st_zch_hb_zones_list">
+		<text>Zone order</text>
+	</string>
+	<string id="st_zch_hb_zone_line">
+		<text>%d. %s - T%d</text>
+	</string>
+	<string id="st_zch_hb_zone_current">
+		<text>  (you are here)</text>
+	</string>
+	<string id="st_zch_hb_results">
+		<text>Run results</text>
+	</string>
+	<string id="st_zch_hb_results_text">
+		<text>%c[0,170,170,170]When the last encounter of Pripyat is cleared and you are back in the hideout, the "Zone cleared" window opens: time, deaths, kills, headshots, challenges, encounters, earnings and a table by zone.\n\n%c[0,170,170,170]"New run" - to the main menu, "Stay in the Zone" - keep playing.</text>
+	</string>
+</string_table>

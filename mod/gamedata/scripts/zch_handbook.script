@@ -1,0 +1,116 @@
+--[[
+	Зачистка (zch) — справочник режима: вкладка КПК «Зачистка» (решение автора 2026-12-20: «отдельная
+	вкладка, как в Энциклопедии — не каждый додумается заглянуть в Энциклопедию, и там много лишнего»).
+
+	Здесь — только данные: список статей и их текст (строки st_zch_hb_*, configs\text\*\st_zch_handbook.xml).
+	Списки, которые зависят от конфигов, собираются из них: челленджи (challenges.ltx + MCM), модификаторы
+	(modifiers.ltx + MCM), зоны и тиры (zones.ltx). Окно — zch_handbook_ui (UI-модуль, грузится лениво).
+	Кнопку вкладки добавляет DXML (modxml_zch.patch_pda_tabs, id eptZch); вкладку отдаёт подмена
+	pda.set_active_subdialog на on_game_load — как Taskboard GAMMA (z_taskboard_overrides).
+]]
+
+TAB_ID = "eptZch"
+ARTICLES = { "intro", "encounters", "lairs", "challenges", "modifiers", "death", "hideout", "zones", "results" }
+local HEAD = "%c[0,240,240,240]"
+local TEXT = "%c[0,170,170,170]"
+local NOTE = "%c[0,130,130,130]"
+local MAX_STARS = 5
+
+local function tr(id)
+	return game.translate_string(id)
+end
+
+function title(id)
+	return tr("st_zch_hb_" .. id)
+end
+
+local function challenges_list()
+	local out = {}
+	for _, id in ipairs(zch_challenges.config().list) do
+		out[#out + 1] = HEAD .. zch_challenges.name(id) .. "  " .. NOTE
+			.. string.format(tr("st_zch_hb_ch_line"), zch_challenges.reward_money(id, 1))
+			.. "\\n" .. TEXT .. zch_challenges.desc(id)
+	end
+	return out
+end
+
+local function modifiers_list()
+	local per_star = zch_modifiers.chance(1)
+	local out = { TEXT .. string.format(tr("st_zch_hb_mod_chance"), per_star, zch_modifiers.chance(MAX_STARS)) }
+	for _, m in ipairs(zch_modifiers.config().list) do
+		local extra = m.min_stars > 1 and (", " .. string.format(tr("st_zch_hb_mod_min_stars"), m.min_stars)) or ""
+		out[#out + 1] = HEAD .. zch_modifiers.name(m.id) .. "  " .. NOTE
+			.. string.format(tr("st_zch_hb_ch_line"), m.money) .. extra
+			.. "\\n" .. TEXT .. zch_modifiers.desc(m.id)
+	end
+	return out
+end
+
+local function zones_list()
+	local cur = zch_main.is_active() and zch_encounters.current_zone() or nil
+	local lines = {}
+	for i, z in ipairs(zch_encounters.zones()) do
+		local line = string.format(tr("st_zch_hb_zone_line"), i, zch_relocate.zone_title(z.name),
+			zch_encounters.zone_tier_of(z.name) or 1)
+		if z.name == cur then
+			line = line .. tr("st_zch_hb_zone_current")
+		end
+		lines[#lines + 1] = line
+	end
+	return { HEAD .. tr("st_zch_hb_zones_list") .. "\\n" .. TEXT .. table.concat(lines, "\\n") }
+end
+
+local EXTRA = {
+	challenges = function()
+		local l = challenges_list()
+		table.insert(l, 1, HEAD .. tr("st_zch_hb_ch_list"))
+		return l
+	end,
+	modifiers = modifiers_list,
+	zones = zones_list,
+}
+
+-- Текст статьи; ошибка в данных не роняет окно. -> строка (с переводами строк "\n" и цветами)
+function text(id)
+	local parts = { tr("st_zch_hb_" .. id .. "_text") }
+	local extra = EXTRA[id]
+	if extra then
+		local ok, res = pcall(extra)
+		if ok then
+			for _, p in ipairs(res) do
+				parts[#parts + 1] = p
+			end
+		else
+			zch_main.log("! handbook %s: %s", id, tostring(res))
+		end
+	end
+	return (string.gsub(table.concat(parts, "\\n\\n"), "\\n", "\n"))
+end
+
+---------------------------------------------------------------- вкладка КПК
+
+local patched = false
+
+-- Подменить pda.set_active_subdialog: вкладка eptZch -> окно справочника. -> true, если подменено
+function patch_pda()
+	if patched then
+		return false
+	end
+	local p = rawget(_G, "pda") or pda
+	if not (p and p.set_active_subdialog) then
+		return false
+	end
+	local original = p.set_active_subdialog
+	p.set_active_subdialog = function(section)
+		if section == TAB_ID then
+			return zch_handbook_ui.get_ui()
+		end
+		return original(section)
+	end
+	patched = true
+	return true
+end
+
+function on_game_start()
+	RegisterScriptCallback("on_game_load", patch_pda)
+end

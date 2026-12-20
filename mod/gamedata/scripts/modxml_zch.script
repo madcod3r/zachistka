@@ -99,18 +99,59 @@ function patch_dialogs(xml_obj)
 end
 
 -- Вкладки КПК (этап 3; решения автора 2026-12-18/19). Убираются: Доска заданий (Taskboard GAMMA),
--- Рейтинг, Отношения, Контакты (правка XML — для всех игр профиля). Своей вкладки нет: энкаунтеры и
--- челленджи — на карте КПК (zch_map). Клавишу Taskboard (J открывает вкладку eptTaskboard по id, без
+-- Рейтинг, Отношения, Контакты (правка XML — для всех игр профиля). Добавляется своя вкладка
+-- «Зачистка» (справочник режима, zch_handbook; решение автора 2026-12-20) — второй, сразу после
+-- «Задания», чтобы её видел каждый. Клавишу Taskboard (J открывает вкладку eptTaskboard по id, без
 -- кнопки движок мог бы упасть) снимает zch_pda. Оставшиеся кнопки — подряд с прежним шагом.
 PDA_FILES = { [ [[ui\pda_16.xml]] ] = true, [ [[ui\pda.xml]] ] = true }
 REMOVED_TABS = { eptTaskboard = true, eptRanking = true, eptRelations = true, eptContacts = true }
+ZCH_TAB = "eptZch"
 local DEFAULT_TAB_STEP = 68
+local DEFAULT_TAB_W, DEFAULT_TAB_H = 79, 27
+local ZCH_TAB_AFTER = "eptTasks"
 
 local function attr(xml_obj, el)
 	return xml_obj:getElementAttr(el) or {}
 end
 
--- -> число кнопок после правки или nil (нет <tab> / убирать нечего)
+-- Кнопка вкладки «Зачистка» — как штатные кнопки КПК.
+function zch_tab_button(width, height)
+	return string.format([[
+<button x="0" y="0" width="%s" height="%s" id="%s" frame_mode="0">
+	<text align="c" vert_align="c" x="0" y="0" font="letterica16">pda_btn_zch</text>
+	<texture>ui_inGame2_pda_button</texture>
+	<text_color>
+		<t r="255" g="255" b="255"/>
+		<d r="255" g="255" b="255"/>
+		<e r="200" g="200" b="200"/>
+		<h r="170" g="170" b="170"/>
+	</text_color>
+</button>
+]], width, height, ZCH_TAB)
+end
+
+-- Вставить кнопку «Зачистка» после «Задания» (или первой). -> true, если вставлена
+local function add_zch_tab(xml_obj, buttons)
+	local pos = 0
+	for i, el in ipairs(buttons) do
+		local a = attr(xml_obj, el)
+		if a.id == ZCH_TAB then
+			return false
+		end
+		if a.id == ZCH_TAB_AFTER then
+			pos = i
+		end
+	end
+	local tab = xml_obj:query("tab")
+	if not (tab and tab[1]) then
+		return false
+	end
+	local first = attr(xml_obj, buttons[1])
+	xml_obj:insertFromXMLString(zch_tab_button(first.width or DEFAULT_TAB_W, first.height or DEFAULT_TAB_H), tab[1], pos)
+	return true
+end
+
+-- -> число кнопок после правки или nil (нет <tab> / править нечего)
 function patch_pda_tabs(xml_obj)
 	local buttons = xml_obj:query("tab button")
 	if not (buttons and buttons[1]) then
@@ -127,7 +168,8 @@ function patch_pda_tabs(xml_obj)
 			removed = removed + 1
 		end
 	end
-	if removed == 0 then
+	local added = add_zch_tab(xml_obj, xml_obj:query("tab button"))
+	if removed == 0 and not added then
 		return nil
 	end
 	buttons = xml_obj:query("tab button")

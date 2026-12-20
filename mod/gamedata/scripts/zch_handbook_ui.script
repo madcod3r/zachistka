@@ -1,0 +1,83 @@
+--[[
+	Зачистка (zch) — окно вкладки КПК «Зачистка» (справочник, zch_handbook): как Энциклопедия —
+	слева список статей, справа текст с прокруткой. UI-модуль: без on_game_start, грузится при первом
+	открытии вкладки (pda.set_active_subdialog).
+]]
+
+XML = "zch_handbook.xml"
+local ITEM_H = 22
+local ITEM_TEXT_X = 5
+
+local SINGLETON = nil
+
+function get_ui()
+	if not SINGLETON then
+		SINGLETON = UIZchHandbook()
+	end
+	SINGLETON:Refresh()
+	return SINGLETON
+end
+
+class "UIZchHandbookItem" (CUIListBoxItem)
+
+function UIZchHandbookItem:__init(id, height) super(height)
+	self.id = id
+	local t = self:GetTextItem()
+	t:SetWndRect(Frect():set(ITEM_TEXT_X, 0, 300, height))
+	t:SetFont(GetFontLetterica18Russian())
+	t:SetEllipsis(true)
+	t:SetText(zch_handbook.title(id))
+end
+
+class "UIZchHandbook" (CUIScriptWnd)
+
+function UIZchHandbook:__init() super()
+	self.selected = zch_handbook.ARTICLES[1]
+	local xml = CScriptXmlInit()
+	xml:ParseFile(XML)
+	self:SetWndRect(Frect():set(0, 0, 1024, 768))
+	xml:InitFrame("frame1", self)
+	xml:InitFrame("frame2", self)
+	xml:InitFrame("border", self)
+	xml:InitStatic("frame1:caption", self)
+	self.list = xml:InitListBox("article_list", self)
+	self:Register(self.list, "article_list")
+	self.info = xml:InitTextWnd("description:information", nil)
+	self.scroll = xml:InitScrollView("description:scrollbar", self)
+	self.scroll:AddWindow(self.info, true)
+	self.info:SetAutoDelete(false)
+	self:AddCallback("article_list", ui_events.LIST_ITEM_CLICKED, self.OnSelect, self)
+	for _, id in ipairs(zch_handbook.ARTICLES) do
+		self.list:AddExistingItem(UIZchHandbookItem(id, ITEM_H))
+	end
+end
+
+function UIZchHandbook:__finalize()
+end
+
+-- Каждое открытие вкладки: текст выбранной статьи заново (MCM и текущая зона могли измениться).
+function UIZchHandbook:Refresh()
+	for i, id in ipairs(zch_handbook.ARTICLES) do
+		if id == self.selected then
+			self.list:SetSelectedIndex(i - 1)
+		end
+	end
+	self:ShowArticle(self.selected)
+end
+
+function UIZchHandbook:OnSelect()
+	local item = self.list:GetSelectedItem()
+	if item and item.id then
+		self.selected = item.id
+		self:ShowArticle(item.id)
+	end
+end
+
+function UIZchHandbook:ShowArticle(id)
+	self.info:SetText(zch_handbook.text(id))
+	self.info:AdjustHeightToText()
+	self.scroll:Clear()
+	self.scroll:AddWindow(self.info, true)
+	self.info:SetAutoDelete(false)
+	self.scroll:ScrollToBegin()
+end
