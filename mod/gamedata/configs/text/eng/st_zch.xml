@@ -811,13 +811,13 @@
 		<text>You are not on this zone's hideout level</text>
 	</string>
 	<string id="st_zch_dlg_relocate_0">
-		<text>I've cleared everything here. Time to move on.</text>
+		<text>I've cleared everything here. Time to move on. %c[d_orange][Move]</text>
 	</string>
 	<string id="st_zch_dlg_relocate_1">
 		<text>Then let's pack up. The things in the workbench come along. Move to the next zone?</text>
 	</string>
 	<string id="st_zch_dlg_relocate_yes">
-		<text>Let's go.</text>
+		<text>Let's go. %c[d_orange][Move]</text>
 	</string>
 	<string id="st_zch_dlg_relocate_no">
 		<text>Wait, not yet.</text>
@@ -901,13 +901,13 @@
 		<text>free</text>
 	</string>
 	<string id="st_zch_dlg_heal_0">
-		<text>Patch me up - %d RU.</text>
+		<text>Patch me up. %c[d_orange][Healing: $price RU]</text>
 	</string>
 	<string id="st_zch_dlg_heal_yes">
 		<text>Sit down, I'll stitch you up. Good as new.</text>
 	</string>
 	<string id="st_zch_dlg_heal_short">
-		<text>%d RU and I'll patch you up. You don't have that much now.</text>
+		<text>$price RU and I'll patch you up. You don't have that much now.</text>
 	</string>
 	<string id="st_zch_stats_spent">
 		<text>Spent on services</text>

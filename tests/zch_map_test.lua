@@ -33,7 +33,11 @@ zch_encounters = {
 	next_zone = function() return "garbage" end,
 	is_free = function(e) return e ~= nil and e.group == "dogs" end,
 	is_done = function(g) return statuses[g] == "cleared" and g ~= "dogs" end,
+	foreign_smarts = function() return { "s_old", "s_missing" } end,
 }
+-- смарт прошлой зоны (s_old): его метка убирается при refresh
+SIMBOARD = { smarts_by_names = { s_old = { id = 777 } } }
+spots[777] = { zch_enc_2_location = "old zone" }
 -- этап 7: цена запуска — звёзды x 200, бесплатный (dogs) — 0
 zch_services = { launch_price = function(e) return e.group == "dogs" and 0 or e.difficulty * 200 end }
 local L_ATP, L_FARM = "st_zch_map_land - 400 RU", "st_zch_map_land - 200 RU"
@@ -191,4 +195,5 @@ relocate_started = false; now = 40000; items = {}
 pda.property_box_add_properties(box, 101, "l01_escape", "")
 callbacks.map_spot_menu_property_clicked(box, 101, "l01_escape", "st_zch_relocate_go")
 assert(not relocate_started, "encounter menu - no relocation")
+assert(next(spots[777]) == nil, "spots of other zones are removed")
 print("ALL OK")

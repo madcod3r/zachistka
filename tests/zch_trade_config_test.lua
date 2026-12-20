@@ -31,6 +31,7 @@ assert(sell, "no [zch_sell] in the trade config")
 local function needs_opening(sec)
 	return sec:match("^toolkit_") or sec:match("^sewing_kit") or sec:match("^upgr_") or sec:match("^device_")
 		or sec:match("^equ_")   -- рюкзаки GAMMA (в пресетах их нет)
+		or sec:match("^af_kevlar") or sec:match("^af_plates") or sec:match("^batteries_exo") or sec:match("^exo_power")
 end
 
 local checked, kits = 0, {}

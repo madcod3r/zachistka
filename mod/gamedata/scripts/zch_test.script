@@ -99,6 +99,16 @@ function equip(ids)
 			end
 		end
 	end
+	-- экзоскелет комплекта — сразу заряжен (Powered Exos: без заряда игрок еле идёт, проверка автора 2026-12-20)
+	local suit = db.actor:item_in_slot(7)
+	if suit and item_exo_device and item_exo_device.is_exo and item_exo_device.is_exo(suit) then
+		local ok, err = pcall(function()
+			local data = item_exo_device.get_data(suit:id()) or {}
+			data.power = 100
+			item_exo_device.set_data(suit:id(), data)
+		end)
+		zch_main.log(ok and "test kit: exoskeleton charged" or "! test kit: exo charge: %s", tostring(err))
+	end
 	local active = taken[3] and 3 or (taken[2] and 2 or nil)
 	if active and db.actor:active_slot() ~= active then
 		db.actor:activate_slot(active)

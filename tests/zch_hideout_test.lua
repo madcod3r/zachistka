@@ -165,4 +165,18 @@ assert(math.abs(math.sqrt((bp.x - fire_pos.x)^2 + (bp.z - fire_pos.z)^2) - 3) < 
 zch_encounters.hideout = real_hideout
 -- zch_portal ищет якорь хайдаута (Свалка) через zch_hideout.find_id_by_name
 assert(zch_hideout.find_id_by_name("squad") == SQUAD and zch_hideout.find_id_by_name("nope") == nil, "find_id_by_name")
+-- костра нет (Припять, 2026-12-20): ждём CAMPFIRE_WAIT_MS, потом центр — смарт, и для портала тоже
+fire("on_game_load")
+zch_main.state().hideout = {}
+db.campfire_table_by_smart_names = {}
+local made = #bench_calls
+tick(); assert(#bench_calls == made and log_has("not ready: hideout campfire not online yet"), "waits first")
+for _ = 1, 5 do tick() end
+assert(#bench_calls == made + 1 and zch_hideout.use_smart_center and log_has("center = the smart"), "falls back to the smart")
+local h = zch_encounters.hideout()
+local smart = SIMBOARD.smarts_by_names[h.smart]
+local c = zch_portal.hideout_center(h, smart)
+assert(c and c.x == smart.position.x and c.z == smart.position.z, "portal uses the smart center too")
+fire("on_game_load"); assert(not zch_hideout.use_smart_center, "reset on load")
+db.campfire_table_by_smart_names = fires
 print("ALL OK")

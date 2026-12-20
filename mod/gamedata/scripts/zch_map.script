@@ -96,6 +96,16 @@ end
 pending = false
 
 -- Поставить/обновить метки всех энкаунтеров зоны. -> число меток (0 — нет или отложено)
+local function remove_all_spots(id)
+	for stars = 1, MAX_STARS do
+		for _, kind in ipairs(KINDS) do
+			for _, state in ipairs(STATES) do
+				remove_spot(id, spot_type(stars, state, kind))
+			end
+		end
+	end
+end
+
 function refresh()
 	if not (level.present() and zch_main.is_active()) then
 		return 0
@@ -105,17 +115,19 @@ function refresh()
 		return 0
 	end
 	pending = false
+	-- метки других зон (прошлая зона после переезда или «Прыжка» назад) — убрать
+	local ok, foreign = pcall(zch_encounters.foreign_smarts)
+	for _, name in ipairs(ok and foreign or {}) do
+		local smart = SIMBOARD and SIMBOARD.smarts_by_names[name]
+		if smart then
+			remove_all_spots(smart.id)
+		end
+	end
 	local n = 0
 	for _, enc in ipairs(zch_encounters.list()) do
 		local id = zch_encounters.smart_id(enc)
 		if id then
-			for stars = 1, MAX_STARS do
-				for _, kind in ipairs(KINDS) do
-					for _, state in ipairs(STATES) do
-						remove_spot(id, spot_type(stars, state, kind))
-					end
-				end
-			end
+			remove_all_spots(id)
 			level.map_add_object_spot_ser(id, spot_type(enc.difficulty, display_state(enc), kind_of(enc)), hint(enc))
 			n = n + 1
 		end

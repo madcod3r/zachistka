@@ -192,6 +192,9 @@ function hideout_center(h, smart)
 			best, best_d = p, d
 		end
 	end
+	if not best and zch_hideout and zch_hideout.use_smart_center and smart then
+		return smart.position   -- костра нет (zch_hideout: ждали CAMPFIRE_WAIT_MS)
+	end
 	return best
 end
 

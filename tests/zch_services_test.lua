@@ -72,7 +72,9 @@ db.actor.health = 0.6
 assert(S.heal_dialog_open(actor, trader) == true and S.heal_dialog_open(actor, other) == false and S.heal_not_needed() == false)
 db.actor.health = 1; hurt_limbs = true
 assert(S.heal_dialog_open(trader, actor) == true, "a hurt GAMMA limb - dialog")
-assert(S.heal_ask_text() == "st_zch_dlg_heal_0")
+game.translate_string = function(id) return id == "st_zch_dlg_heal_0" and "Heal %c[d_orange][$price RU]" or id end
+assert(S.heal_ask_text() == "Heal %c[d_orange][" .. S.heal_price() .. " RU]", S.heal_ask_text())
+game.translate_string = function(id) return id end
 money = 100
 assert(S.heal_can_pay() == false and S.heal_cannot_pay() == true)
 S.heal_do(actor, trader); assert(healed == 0 and money == 100, "no money - no heal")
@@ -110,4 +112,17 @@ for name in io.popen('ls "' .. CONFIGS .. '/zch"'):lines() do
 	end
 end
 assert(checked == 11, "11 zones, got " .. checked)
+-- ошибка проверки — «лечить нечего», ровно один ответ доступен всегда
+local real = zch_death.limbs_hurt
+db.actor.health = 1
+zch_death.limbs_hurt = function() error("boom") end
+assert(S.heal_state() == "none" and S.heal_not_needed() and not S.heal_can_pay() and not S.heal_cannot_pay())
+zch_death.limbs_hurt = real
+for _, hp in ipairs({ 1, 0.5 }) do
+	for _, m in ipairs({ 0, 100000 }) do
+		db.actor.health, money = hp, m
+		local n = (S.heal_not_needed() and 1 or 0) + (S.heal_can_pay() and 1 or 0) + (S.heal_cannot_pay() and 1 or 0)
+		assert(n == 1, "exactly one trader reply")
+	end
+end
 print("ALL OK")

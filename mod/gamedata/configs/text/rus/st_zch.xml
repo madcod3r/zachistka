@@ -811,13 +811,13 @@
 		<text>Ты не на уровне хайдаута этой зоны</text>
 	</string>
 	<string id="st_zch_dlg_relocate_0">
-		<text>Я тут всё зачистил. Пора двигаться дальше.</text>
+		<text>Я тут всё зачистил. Пора двигаться дальше. %c[d_orange][Переезд]</text>
 	</string>
 	<string id="st_zch_dlg_relocate_1">
 		<text>Раз так — собираемся. Вещи из верстака поедут с нами. Выдвигаемся в следующую зону?</text>
 	</string>
 	<string id="st_zch_dlg_relocate_yes">
-		<text>Едем.</text>
+		<text>Едем. %c[d_orange][Переезд]</text>
 	</string>
 	<string id="st_zch_dlg_relocate_no">
 		<text>Погоди, ещё не всё.</text>
@@ -901,13 +901,13 @@
 		<text>бесплатно</text>
 	</string>
 	<string id="st_zch_dlg_heal_0">
-		<text>Подлечи меня — %d RU.</text>
+		<text>Подлечи меня. %c[d_orange][Лечение: $price RU]</text>
 	</string>
 	<string id="st_zch_dlg_heal_yes">
 		<text>Садись, заштопаю. Будешь как новенький.</text>
 	</string>
 	<string id="st_zch_dlg_heal_short">
-		<text>За %d RU — подлатаю. А сейчас у тебя столько нет.</text>
+		<text>За $price RU — подлатаю. А сейчас у тебя столько нет.</text>
 	</string>
 	<string id="st_zch_stats_spent">
 		<text>Потрачено на услуги</text>

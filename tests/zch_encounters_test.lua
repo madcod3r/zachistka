@@ -212,6 +212,12 @@ assert(#zs >= 4 and zs[1].name == "cordon" and zs[2].name == "garbage" and zs[3]
 	and zs[4].name == "darkvalley" and zs[5].name == "bar" and zs[6].name == "rostok" and zs[7].name == "yantar" and zs[8].name == "military" and zs[9].name == "red_forest" and zs[10].name == "radar" and zs[11].name == "pripyat" and #zs == 11, "zones in order")
 assert(E.current_zone() == "cordon" and E.next_zone() == "garbage" and E.zone_tier() == 1)
 assert(E.get("atp") and not E.get("gar_flea"), "cordon data first")
+-- метки чужих зон (zch_map убирает): все смарты других зон, своих нет
+local fs, own = {}, {}
+for _, n in ipairs(E.foreign_smarts()) do fs[n] = true end
+for _, e in ipairs(E.list()) do own[e.smart] = true end
+assert(fs.agr_smart_terrain_2_2 and #E.foreign_smarts() > 70, "other zones' smarts")
+for n in pairs(own) do assert(not fs[n], "own smart is not foreign: " .. n) end
 -- этап 7: бесплатный энкаунтер Кордона (Хутор) — повторяемый, для «всё зачищено» не нужен
 assert(E.is_free(E.get("khutor")) and not E.is_free(E.get("atp")) and not E.is_free(nil))
 for _, enc in ipairs(E.list()) do

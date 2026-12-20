@@ -486,6 +486,24 @@ function groups_of(zone)
 	return groups
 end
 
+-- Смарты энкаунтеров всех зон, кроме текущей (zch_map убирает их метки: после переезда или F8 «Прыжок»
+-- назад метки прошлой зоны оставались на карте — проверка автора 2026-12-20).
+function foreign_smarts()
+	local out, cur = {}, current_zone()
+	for _, z in ipairs(zones()) do
+		if z.name ~= cur then
+			local f = ini_file(z.file)
+			for _, group in ipairs(groups_of(z.name)) do
+				local smart = f:r_string_ex(group, "smart")
+				if smart then
+					out[#out + 1] = smart
+				end
+			end
+		end
+	end
+	return out
+end
+
 -- Ошибки конфига при загрузке (строки как в логе).
 function errors()
 	return data().errors

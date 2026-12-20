@@ -116,29 +116,53 @@ local function is_hideout_trader(a, b)
 end
 
 -- Строка видна всегда (проверка автора 2026-12-20: «нет пункта полечиться» — был цел); цел — торговец
--- так и отвечает.
+-- так и отвечает. Ответы торговца взаимоисключающие (heal_state): без единого доступного ответа движок
+-- падает («No available phrase to say», вылет 2026-12-20); ошибка проверки — «лечить нечего».
 function heal_dialog_open(a, b)
 	return zch_main.is_active() and is_hideout_trader(a, b)
 end
 
+-- "none" | "pay" | "short"
+function heal_state()
+	local ok, hurt = pcall(needs_heal)
+	if not (ok and hurt) then
+		if not ok then
+			zch_main.log("! services: heal check: %s", tostring(hurt))
+		end
+		return "none"
+	end
+	local ok2, price = pcall(heal_price)
+	if not ok2 then
+		zch_main.log("! services: heal price: %s", tostring(price))
+		return "none"
+	end
+	return money() >= price and "pay" or "short"
+end
+
 function heal_not_needed(a, b)
-	return not needs_heal()
+	return heal_state() == "none"
 end
 
 function heal_can_pay(a, b)
-	return needs_heal() and money() >= heal_price()
+	return heal_state() == "pay"
 end
 
 function heal_cannot_pay(a, b)
-	return needs_heal() and money() < heal_price()
+	return heal_state() == "short"
+end
+
+-- В строках цена — $price (в тексте есть %c[d_orange] — string.format его бы съел).
+local function with_price(id)
+	local ok, price = pcall(heal_price)
+	return (string.gsub(game.translate_string(id), "%$price", tostring(ok and price or "?")))
 end
 
 function heal_ask_text()
-	return string.format(game.translate_string("st_zch_dlg_heal_0"), heal_price())
+	return with_price("st_zch_dlg_heal_0")
 end
 
 function heal_short_text()
-	return string.format(game.translate_string("st_zch_dlg_heal_short"), heal_price())
+	return with_price("st_zch_dlg_heal_short")
 end
 
 function heal_do(a, b)
