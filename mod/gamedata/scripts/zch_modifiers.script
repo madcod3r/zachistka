@@ -3,7 +3,8 @@
 	случайно; данные — configs\zch\modifiers.ltx.
 
 	  • roll — при открытии портала на энкаунтер (zch_ui.choose): шанс MCM modifier_chance % за звезду, один
-	    модификатор из подходящих по звёздам (min_stars). state().modifier = { group, id, stars }.
+	    модификатор из подходящих по звёздам (min_stars) и тиру зоны (min_tier: «Ночь» не на Кордоне — там
+	    нет налобного фонаря, автор 2026-12-20). state().modifier = { group, id, stars }.
 	  • apply — при входе в портал на энкаунтер: часы вперёд до hour (состояние персонажа после скачка
 	    возвращается, см. condition_restore), затем погода weather (set_weather: Anomaly или Atmospherics GAMMA).
 	  • announce — после высадки: сообщение по центру экрана и в новостях КПК.
@@ -42,6 +43,7 @@ function config()
 		if id ~= "" then
 			local m = { id = id, hour = tonumber(f:r_string_ex(id, "hour") or ""),
 				weather = f:r_string_ex(id, "weather"), min_stars = tonumber(f:r_string_ex(id, "min_stars") or "") or 1,
+				min_tier = tonumber(f:r_string_ex(id, "min_tier") or "") or 1,
 				money = tonumber(f:r_string_ex(id, "money") or "") or 0 }
 			c.list[#c.list + 1] = m
 			c.by_id[id] = m
@@ -80,11 +82,11 @@ function chance(stars)
 	return math.min(PERCENT, per_star * math.max(1, stars or 1))
 end
 
--- Подходящие по звёздам.
-function eligible(stars)
+-- Подходящие по звёздам и тиру зоны.
+function eligible(stars, tier)
 	local out = {}
 	for _, m in ipairs(config().list) do
-		if (stars or 1) >= m.min_stars then
+		if (stars or 1) >= m.min_stars and (tier or 1) >= m.min_tier then
 			out[#out + 1] = m
 		end
 	end
@@ -103,7 +105,8 @@ function roll(group, stars, rnd)
 	if forced and config().by_id[forced] then
 		pick = config().by_id[forced]
 	else
-		local pool = eligible(stars)
+		local ok, tier = pcall(function() return zch_encounters.zone_tier() end)
+		local pool = eligible(stars, ok and tier or 1)
 		if #pool == 0 or rnd(PERCENT) > chance(stars) then
 			zch_main.dbg("modifier %s: none (chance %d%%)", group, chance(stars))
 			return nil

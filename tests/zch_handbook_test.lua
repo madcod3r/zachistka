@@ -28,7 +28,7 @@ zch_challenges = {
 }
 zch_modifiers = {
 	chance = function(stars) return 15 * stars end,
-	config = function() return { list = { { id = "night", money = 300, min_stars = 1 }, { id = "night_fog", money = 500, min_stars = 5 } } } end,
+	config = function() return { list = { { id = "night", money = 300, min_stars = 1, min_tier = 2 }, { id = "night_fog", money = 500, min_stars = 5 } } } end,
 	name = function(id) return "M_" .. id end,
 	desc = function(id) return "MD_" .. id end,
 }
@@ -59,6 +59,7 @@ assert(ch:find("N_knife", 1, true) and ch:find("+750 RU per star", 1, true) and 
 local md = H.text("modifiers")
 assert(md:find("15% per encounter star (75% at 5 stars)", 1, true), md)
 assert(md:find("M_night_fog", 1, true) and md:find("5 stars and up only", 1, true) and md:find("+300 RU", 1, true))
+assert(md:find("zones of tier T2 and up", 1, true), "night: not in Cordon")
 local zn = H.text("zones")
 assert(zn:find("1. Z_cordon - T1", 1, true) and zn:find("2. Z_garbage - T2  (you are here)", 1, true), zn)
 active = false

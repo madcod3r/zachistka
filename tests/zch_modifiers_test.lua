@@ -45,7 +45,19 @@ M.on_game_start()
 local ids = {}
 for _, m in ipairs(M.config().list) do ids[#ids + 1] = m.id end
 assert(table.concat(ids, ",") == "night,fog,storm,rain,night_fog", table.concat(ids, ","))
-assert(#M.eligible(4) == 4 and #M.eligible(5) == 5, "night_fog at 5 stars only")
+assert(#M.eligible(4, 2) == 4 and #M.eligible(5, 2) == 5, "night_fog at 5 stars only")
+-- «Ночь» не на Кордоне (T1): нет налобного фонаря (автор 2026-12-20)
+local function has(list, id) for _, m in ipairs(list) do if m.id == id then return true end end end
+assert(not has(M.eligible(5, 1), "night") and not has(M.eligible(5, 1), "night_fog") and #M.eligible(5, 1) == 3)
+assert(not has(M.eligible(3), "night"), "no tier - T1")
+zch_encounters = { zone_tier = function() return 1 end }
+for i = 1, 3 do assert(M.roll("x", 5, function(n) return n == 100 and 1 or i end) ~= "night") end
+zch_encounters.zone_tier = function() return 2 end
+assert(M.roll("x", 5, function(n) return n == 100 and 1 or 1 end) == "night", "T2 - night allowed")
+M.force_next(); assert(state.modifier_force == "night")
+zch_encounters.zone_tier = function() return 1 end
+assert(M.roll("x", 1, function() return 100 end) == "night", "F8 forced ignores the tier")
+zch_encounters.zone_tier = function() return 2 end; state.modifier = nil
 assert(M.chance(1) == 15 and M.chance(5) == 75 and M.chance(9) == 100, "chance grows with stars, capped")
 
 -- 2. бросок: выше шанса — нет; ниже — модификатор из пула

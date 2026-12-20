@@ -10,6 +10,7 @@
 ;   hour        - set the clock forward to this hour (0-23); no key - time is not changed
 ;   weather     - weather cycle of the Anomaly weather manager (clear, partly, cloudy, rain, storm, foggy)
 ;   min_stars   - only on encounters with at least this many stars (default 1)
+;   min_tier    - only in zones of at least this gear tier (default 1; the F8 forced modifier ignores it)
 ;   money       - bonus per difficulty star, RU
 
 ; [normal]  - normal conditions: on return to the hideout and on landing without a modifier (a modifier changes
@@ -29,6 +30,7 @@ list        = night, fog, storm, rain, night_fog
 
 [night]
 hour        = 23
+min_tier    = 2     ; not in Cordon (author 2026-12-20: no headlamp there, only a pistol with a hand flashlight)
 money       = 300
 
 [fog]
@@ -47,4 +49,5 @@ money       = 150
 hour        = 23
 weather     = foggy
 min_stars   = 5
+min_tier    = 2
 money       = 500

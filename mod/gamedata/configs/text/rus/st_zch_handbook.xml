@@ -49,6 +49,9 @@
 	<string id="st_zch_hb_mod_min_stars">
 		<text>только от %d звЄзд</text>
 	</string>
+	<string id="st_zch_hb_mod_min_tier">
+		<text>в зонах от тира T%d</text>
+	</string>
 	<string id="st_zch_hb_death">
 		<text>—мерть</text>
 	</string>

@@ -49,6 +49,9 @@
 	<string id="st_zch_hb_mod_min_stars">
 		<text>%d stars and up only</text>
 	</string>
+	<string id="st_zch_hb_mod_min_tier">
+		<text>zones of tier T%d and up</text>
+	</string>
 	<string id="st_zch_hb_death">
 		<text>Death</text>
 	</string>
