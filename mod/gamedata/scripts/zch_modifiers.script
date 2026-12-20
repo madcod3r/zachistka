@@ -8,6 +8,10 @@
 	    возвращается, см. condition_restore), затем погода weather (set_weather: Anomaly или Atmospherics GAMMA).
 	  • announce — после высадки: сообщение по центру экрана и в новостях КПК.
 	  • бой зачищен (zch_fight.on_cleared) — бонус при возврате в хайдаут (вход в портал back): money × звёзды.
+	  • обычные условия ([normal]: день и ясно) — при входе в портал на энкаунтер без модификатора (модификатор
+	    меняет только своё: «Гроза» — днём, «Ночь» — без грозы) и при возврате в хайдаут (проверка автора
+	    2026-12-20: после «Ночи» ночь оставалась везде, следующая «Гроза» ложилась на неё — ночь + гроза за бонус
+	    одной грозы).
 	  • смерть, отмена, сброс боя (drop из zch_fight.stop, zch_ui.cancel) — без бонуса.
 	F8 «Модификатор» (force_next) — следующая высадка с выбранным модификатором (по кругу по списку).
 ]]
@@ -43,6 +47,10 @@ function config()
 			c.by_id[id] = m
 		end
 	end
+	c.normal = { day_from = tonumber(f:r_string_ex("normal", "day_from") or "") or 7,
+		day_to = tonumber(f:r_string_ex("normal", "day_to") or "") or 20,
+		hour = tonumber(f:r_string_ex("normal", "hour") or "") or 10,
+		weather = f:r_string_ex("normal", "weather") or "clear" }
 	cache = c
 	return c
 end
@@ -210,27 +218,51 @@ function set_weather(cycle)
 	return true
 end
 
--- Вход в портал на энкаунтер: время и погода.
-function apply()
-	local m = current()
-	local mod = m and not m.applied and config().by_id[m.id]
-	if not mod then
-		return false
-	end
-	m.applied = true
-	-- Ошибка чужого менеджера погоды не должна ронять игру при входе в портал.
-	local ok_t, moved = pcall(function() return mod.hour and set_time(mod.hour) or 0 end)
+function is_day(hour)
+	local n = config().normal
+	return hour >= n.day_from and hour < n.day_to
+end
+
+-- Часы и погода; hour/weather nil — обычные условия: ночью часы до normal.hour, погода normal.weather.
+-- Ошибка чужого менеджера погоды не должна ронять игру при входе в портал. -> минуты перемотки, погода
+local function set_conditions(hour, weather)
+	local n = config().normal
+	local ok_t, moved = pcall(function()
+		if hour then
+			return set_time(hour)
+		end
+		return is_day(level.get_time_hours()) and 0 or set_time(n.hour)
+	end)
 	if not ok_t then
 		zch_main.log("! modifier: time: %s", tostring(moved))
 		moved = 0
 	end
-	local ok_w, weather = pcall(function() return mod.weather and set_weather(mod.weather) or false end)
+	local ok_w, done = pcall(set_weather, weather or n.weather)
 	if not ok_w then
-		zch_main.log("! modifier: weather: %s", tostring(weather))
-		weather = false
+		zch_main.log("! modifier: weather: %s", tostring(done))
+		done = false
 	end
-	zch_main.log("modifier %s: %s applied (clock +%d min, weather %s)", m.group, m.id, moved,
-		mod.weather and tostring(weather) or "-")
+	return moved, done
+end
+
+-- Обычные условия (день, ясно): возврат в хайдаут, высадка без модификатора.
+function normalize(why)
+	local moved, weather = set_conditions(nil, nil)
+	zch_main.log("modifier: normal conditions (%s): clock +%d min, weather %s", tostring(why), moved, tostring(weather))
+	return moved, weather
+end
+
+-- Вход в портал на энкаунтер: время и погода модификатора, остальное — обычное. -> true, если модификатор
+function apply()
+	local m = current()
+	local mod = m and not m.applied and config().by_id[m.id]
+	if not mod then
+		normalize("no modifier")
+		return false
+	end
+	m.applied = true
+	local moved, weather = set_conditions(mod.hour, mod.weather)
+	zch_main.log("modifier %s: %s applied (clock +%d min, weather %s)", m.group, m.id, moved, tostring(weather))
 	return true
 end
 
@@ -312,6 +344,7 @@ function on_game_start()
 		end
 		if portal.kind == "back" then
 			pay()
+			normalize("hideout")
 		else
 			apply()
 		end

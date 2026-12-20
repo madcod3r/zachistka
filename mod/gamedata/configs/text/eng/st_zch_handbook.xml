@@ -41,7 +41,7 @@
 		<text>Modifiers</text>
 	</string>
 	<string id="st_zch_hb_modifiers_text">
-		<text>%c[0,170,170,170]Sometimes an encounter comes with a modifier - weather or time of day that changes the fight. You learn it after landing: a message in the centre of the screen and in the PDA news.\n\n%c[0,170,170,170]Clearing with a modifier pays a bonus on return to the hideout (per star). Die or cancel - no bonus.</text>
+		<text>%c[0,170,170,170]Sometimes an encounter comes with a modifier - weather or time of day that changes the fight. You learn it after landing: a message in the centre of the screen and in the PDA news.\n\n%c[0,170,170,170]Clearing with a modifier pays a bonus on return to the hideout (per star). Die or cancel - no bonus.\n\n%c[0,170,170,170]Without a modifier, an encounter is fought by day in clear weather, and the hideout is the same after you return.</text>
 	</string>
 	<string id="st_zch_hb_mod_chance">
 		<text>Chance: %d%% per encounter star (%d%% at 5 stars). Set in MCM.</text>

@@ -29,7 +29,7 @@ actor_menu = { set_msg = function(_, t) msg = t end }
 local hh, mm, moved = 14, 30, nil
 level = { get_time_hours = function() return hh end, get_time_minutes = function() return mm end,
 	change_game_time = function(d, h, m) moved = { d, h, m } end }
-local wm = { presets = { foggy = { w_foggy1 = true }, storm = { w_storm1 = true }, rain = { w_rain1 = true } },
+local wm = { presets = { clear = { w_clear1 = true }, foggy = { w_foggy1 = true }, storm = { w_storm1 = true }, rain = { w_rain1 = true } },
 	weatherType = "atmosfear", reset_change_date = function(self, c) self.reset = c end,
 	select_weather = function(self, now) self.selected = now end }
 level_weathers = { get_weather_manager = function() return wm end }
@@ -80,7 +80,7 @@ assert(moved == nil and logged[#logged]:find("weather false", 1, true), logged[#
 wm.presets.rain = { w_rain1 = true }
 
 -- 5б. менеджер GAMMA (Atmospherics): нет reset_change_date, план дня заменяется одним сегментом
-local gwm = { presets = { storm = { w_storm2 = true } }, day_plan = { { minute = 1, cycle = "clear" } }, day_plan_index = 3,
+local gwm = { presets = { clear = { w_clear2 = true }, storm = { w_storm2 = true } }, day_plan = { { minute = 1, cycle = "clear" } }, day_plan_index = 3,
 	abs_schedule_minute = function() return 1000 end, select_weather = function(self, now) self.selected = now end }
 level_weathers.get_weather_manager = function() return gwm end
 state.modifier = { group = "x", id = "storm", stars = 1 }
@@ -101,6 +101,29 @@ cleared_fn("farm"); enter_fn({ kind = "back" })
 assert(money == 0 and M.current() ~= nil, "other fight cleared - no bonus")
 cleared_fn("atp"); enter_fn({ kind = "back" })
 assert(money == 300 * 3 and M.current() == nil and news[#news] == "st_zch_mod_paid")
+-- 6б. обычные условия (проверка автора: после «Ночи» ночь везде, «Гроза» ложилась на ночь)
+-- возврат в хайдаут ночью: часы до 10:00, ясно
+hh, mm, moved = 23, 30, nil; wm.cycle = "storm"
+enter_fn({ kind = "back" })
+assert(moved and moved[2] == 10 and moved[3] == 30 and wm.cycle == "clear", "hideout: morning and clear")
+-- днём часы не трогаются, погода — ясно
+hh, mm, moved = 14, 0, nil; wm.cycle = "rain"
+enter_fn({ kind = "back" }); assert(moved == nil and wm.cycle == "clear")
+-- высадка без модификатора ночью — утро и ясно
+state.modifier = nil; hh, mm, moved = 2, 0, nil; wm.cycle = "storm"
+enter_fn({ kind = "out" })
+assert(moved and moved[2] == 8 and moved[3] == 0 and wm.cycle == "clear", "no modifier: morning and clear")
+-- «Гроза» ночью — гроза днём, а не ночь + гроза
+state.modifier = { group = "atp", id = "storm", stars = 1 }; hh, mm, moved = 23, 0, nil
+enter_fn({ kind = "out" })
+assert(moved and moved[2] == 11 and wm.cycle == "storm", "storm in daytime")
+-- «Ночь» в грозу — ночь без грозы
+state.modifier = { group = "atp", id = "night", stars = 1 }; hh, mm, moved = 14, 0, nil; wm.cycle = "storm"
+enter_fn({ kind = "out" })
+assert(moved and moved[2] == 9 and wm.cycle == "clear", "night without storm")
+assert(M.is_day(7) and M.is_day(19) and not M.is_day(20) and not M.is_day(3))
+state.modifier = nil; hh, mm = 14, 30
+
 -- сброс (смерть/отмена) — без бонуса
 state.modifier = { group = "atp", id = "fog", stars = 1 }
 M.drop("death"); cleared_fn("atp"); assert(M.pay() == 0 and money == 900)

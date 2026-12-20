@@ -12,6 +12,18 @@
 ;   min_stars   - only on encounters with at least this many stars (default 1)
 ;   money       - bonus per difficulty star, RU
 
+; [normal]  - normal conditions: on return to the hideout and on landing without a modifier (a modifier changes
+;             only its own part: storm - in daytime, night - without a storm)
+;   day_from, day_to - daytime hours [day_from, day_to): outside them the clock goes forward to hour
+;   hour        - morning hour to jump to at night
+;   weather     - weather cycle
+
+[normal]
+day_from    = 7
+day_to      = 20
+hour        = 10
+weather     = clear
+
 [modifiers]
 list        = night, fog, storm, rain, night_fog
 
