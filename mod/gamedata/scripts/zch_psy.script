@@ -1,0 +1,57 @@
+--[[
+	Зачистка (zch) — пси-блокада против контролёров (прогон 2026-12-22: логово контролёров в Рыжем лесу).
+
+	Мод Gunslinger Controller Suicide (активна версия из мода 479): ближе 10 м от контролёра оружие тянется к
+	голове. Через 12% анимации стрелять нельзя (без защиты ~0.7 с), через ~6 с — смерть. Скорость делится на
+	gunslinger_controller.get_psy_protection(): броня, шлем, артефакты, препараты. Одна пси-блокада GAMMA даёт
+	×2.6 — около 1.7 с на стрельбу, мало. В режиме, пока она действует, защита ещё × [psy] blockade_mult
+	(zch\lair.ltx). Вне режима и без препарата — как в GAMMA.
+	Препарат продаёт торговец хайдаута с T2 (economy.ltx) — с первой зоны, где есть контролёр.
+]]
+
+PSY_LTX = "zch\\lair.ltx"
+local mult = nil
+
+function blockade_mult()
+	if not mult then
+		mult = math.max(1, tonumber((ini_file(PSY_LTX):r_string_ex("psy", "blockade_mult"))) or 1)
+	end
+	return mult
+end
+
+-- Действует ли препарат с пси-защитой.
+function blockade_active()
+	local found = false
+	db.actor:cast_Actor():conditions():BoosterForEach(function(booster_type, _, value)
+		if booster_type == BoosterID["TelepaticProtection"] and value > 0 then
+			found = true
+		end
+	end)
+	return found
+end
+
+-- update_controller_state берёт get_psy_protection из окружения модуля при вызове — подмена поля действует.
+function patch_controller()
+	local gc = gunslinger_controller
+	if not (gc and type(gc.get_psy_protection) == "function") or gc.zch_patched then
+		return false
+	end
+	local orig = gc.get_psy_protection
+	gc.get_psy_protection = function(...)
+		local protection = orig(...)
+		if zch_main.is_active() and blockade_active() then
+			return protection * blockade_mult()
+		end
+		return protection
+	end
+	gc.zch_patched = true
+	return true
+end
+
+local function actor_on_first_update()
+	zch_main.dbg("psy: controller protection patched: %s", tostring(patch_controller()))
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_first_update", actor_on_first_update)
+end

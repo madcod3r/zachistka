@@ -23,3 +23,9 @@ money_per_star = 5000       ; RU per difficulty star, given when the backpack is
 items          = medkit:2, bandage:2, toolkit_r5:1   ; kit C: the tier+1 gun is mostly AK-class (C parts)
 gun_chance     = 35         ; %, a gun of the zone tier + 1 (configs\zch\tiers.ltx)
 gun_classes    = rifle, shotgun, smg, pistol
+
+[psy]
+; Controllers (Gunslinger Controller Suicide): within 10 m the gun turns to the player's head - no shooting
+; after ~0.7 s, death after ~6 s. GAMMA's psi-block alone makes it x2.6 slower; in the mode, while a psi
+; drug works, x blockade_mult on top (2: ~3.5 s to shoot, ~29 s to death). 1 - as in GAMMA.
+blockade_mult = 2

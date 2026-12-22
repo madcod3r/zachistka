@@ -451,7 +451,7 @@
 		<text>Pseudodogs made their den in the camp under the ravine. The last wave brings a psy-dog with its phantoms.</text>
 	</string>
 	<string id="st_zch_enc_val_lair_zombies_descr">
-		<text>Zombies crawl out of the factory over X18, wave after wave. A controller drives them - he comes last.</text>
+		<text>Zombies crawl out of the factory over X18, wave after wave. A controller drives them - he comes last. Take a psi-block and keep the controller farther than 10 metres: he turns your gun to your own head.</text>
 	</string>
 	<string id="st_zch_zone_darkvalley">
 		<text>Dark Valley</text>
@@ -517,7 +517,7 @@
 		<text>The Yantar factory checkpoint is Monolith's stronghold. Veterans, a sniper, a machine gun and a master commander. The main fight of the zone.</text>
 	</string>
 	<string id="st_zch_enc_yan_lair_zombies_descr">
-		<text>Zombies crawl out of the pipe, wave after wave. Two controllers drive them - they come last.</text>
+		<text>Zombies crawl out of the pipe, wave after wave. Two controllers drive them - they come last. Take a psi-block and keep the controller farther than 10 metres: he turns your gun to your own head.</text>
 	</string>
 	<string id="st_zch_enc_yan_lair_psysuckers_descr">
 		<text>Bloodsuckers and psysuckers hunt on the island in the swamp. Psysuckers strike the mind and send phantoms.</text>
@@ -574,7 +574,7 @@
 		<text>A pack of pseudodogs in the Witch circle. Psy-dogs send phantoms - hit the real one.</text>
 	</string>
 	<string id="st_zch_enc_red_lair_controllers_descr">
-		<text>The forest lair: zombies and controllers, a chimera in the last wave. Stay out of the controller's sight.</text>
+		<text>The forest lair: zombies and controllers, a chimera in the last wave. Stay out of the controller's sight. Take a psi-block and keep the controller farther than 10 metres: he turns your gun to your own head.</text>
 	</string>
 	<string id="st_zch_zone_red_forest">
 		<text>Red Forest</text>
