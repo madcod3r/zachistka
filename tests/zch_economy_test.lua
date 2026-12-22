@@ -8,7 +8,7 @@ local ltx = {
 	stock_t1 = { { "bandage", "8" }, { "medkit", "4" }, { "grenade_f1", "2" }, { "no_such_item", "1" }, { "medkit_bad", "x" } },
 	stock_t2 = { { "medkit", "5" }, { "medkit_army", "2" }, { "bandage", "0" } },
 	ammo = { { "main", "5" }, { "other", "2" }, { "skip", "_bad, _verybad" } },
-	prices = { { "weapon", "0.5" }, { "armor", "0.25" } },
+	prices = { { "weapon", "0.5" }, { "armor", "0.25" }, { "resale", "1" } },
 	addons = { { "count", "1" }, { "dot", "6000, 8000" }, { "optic", "0, 12000" }, { "silencer", "999999" },
 		{ "launcher", "0, 999999" } },
 }
@@ -198,7 +198,16 @@ assert(utils_item.get_item_trade_status(gun, sell) == 4 and utils_item.get_item_
 local cxv = zzz_cxv_wpn_armor_selling
 assert(cxv.process_trade_status(gun, sell) == 4 and math.abs(cxv.get_new_cost(gun, sell) - 151.25) < 1e-6,
 	"trade window (mod 495) sees the mode's rules")
-assert(cxv.process_trade_status(knife, sell) == 1 and cxv.get_new_cost(knife, sell) == 222, "not gear -> mod 495")
+assert(cxv.process_trade_status(knife, sell) == 1 and cxv.get_new_cost(knife, sell) == 222, "not gear -> mod 495 x resale")
+assert(utils_item.get_item_cost(knife, sell) == 111 and cxv.get_new_cost(knife, { mode = 2 }) == 222, "resale: only the player's side")
+-- экономика GAMMA: лёгкая (скупка 1.25, продажа 0.75) -> 0.75 / 1.25 = 0.6: игрок получает 1.25 * 0.6 = 0.75,
+-- ровно цену торговца; тяжёлая (0.5 / 2) -> 4: 0.5 * 4 = 2, тоже цена торговца
+local eco = { buy = 1.25, sell = 0.75 }
+game_difficulties = { get_eco_factor = function(k) return eco[k] end }
+assert(math.abs(E.resale_factor() - 0.6) < 1e-9 and math.abs(cxv.get_new_cost(knife, sell) - 133.2) < 1e-6, "easy economy")
+eco = { buy = 0.5, sell = 2 }
+assert(E.resale_factor() == 4, "hard economy: sell back at the trader's price too")
+game_difficulties = nil
 assert(utils_item.get_item_trade_status(item("helm", "helmet", 0.2, 10), sell) == 2, "too damaged")
 assert(utils_item.get_item_trade_status(item("quest_gun", "gun", 1, 10), sell) == 1, "quest item")
 assert(prev_status == 0, "gear doesn't reach GAMMA's ban")

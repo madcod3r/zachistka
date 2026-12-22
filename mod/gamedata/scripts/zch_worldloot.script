@@ -10,6 +10,13 @@
 	(zch_stash), хранилища верстаков и тайники, поставленные игроком (Hideout Furniture).
 	Разбиваемые деревянные ящики остаются, но в режиме из них ничего не выпадает (xr_box).
 	Позже появившиеся вещи (стволы врагов боя, рюкзак логова) не трогаются: проход один, в начале забега.
+
+	Тайники GAMMA в режиме выключены совсем (прогон 2026-12-20): treasure_manager помнит тайники по id
+	ящика (caches). Удалённые при чистке тайники оставались в caches, их id движок отдавал новым объектам —
+	рюкзаку логова, хранилищу верстака. Мод 60 (grok_stashes_on_corpses) при обыске трупа «находил» такой
+	тайник (сообщение про тайник на Кордоне), а при первом открытии нашего ящика GAMMA досыпала в него лут
+	тайника: радио, водку, клей, пружину, ржавые стволы. В режиме create_random_stash / set_random_stash /
+	try_spawn_treasure ничего не делают, записи удалённых тайников из caches стираются.
 ]]
 
 MAX_OBJECT_ID = 65534
@@ -73,6 +80,8 @@ function clean()
 		if tm and tm.release_stash_by_id then
 			pcall(tm.release_stash_by_id, se.id)
 		end
+		-- release_stash_by_id стирает только заполненные (caches[id] = false остаётся): id освободится
+		caches[se.id] = nil
 		alife_release(se)
 	end
 	zch_main.log("world loot: %d items on the ground and %d stashes removed", #items, #boxes)
@@ -95,6 +104,30 @@ function patch_boxes()
 		return orig(...)
 	end
 	xb.zch_patched = true
+	return true
+end
+
+-- Тайники GAMMA: в режиме не создаются и не наполняются. Функции модуля зовут друг друга через его
+-- окружение (physic_object_on_use_callback -> try_spawn_treasure), поэтому подмена поля действует.
+TREASURE_FUNCS = { "create_random_stash", "set_random_stash", "try_spawn_treasure" }
+
+function patch_treasure()
+	local tm = treasure_manager
+	if not tm or tm.zch_patched then
+		return false
+	end
+	for _, name in ipairs(TREASURE_FUNCS) do
+		local orig = tm[name]
+		if type(orig) == "function" then
+			tm[name] = function(...)
+				if zch_main.is_active() then
+					return nil
+				end
+				return orig(...)
+			end
+		end
+	end
+	tm.zch_patched = true
 	return true
 end
 
@@ -124,6 +157,7 @@ end
 
 local function actor_on_first_update()
 	patch_boxes()
+	patch_treasure()
 	next_check = 0
 end
 

@@ -28,6 +28,13 @@
 	торговца; цена — обычная формула Anomaly (стоимость × скидка торговца × состояние^exponent) без
 	списка торговца, × множитель [prices] weapon / armor из economy.ltx × MCM price_gear.
 
+	Перепродажа (прогон 2026-12-20: прицел дешевле купить, чем продать): за всё, кроме снаряжения, торговец
+	платит [prices] resale от своей цены (автор 2026-12-21: 1 — продать обратно по цене покупки, чтобы
+	перебрать прицелы и вернуть случайную покупку). Экономика GAMMA (сложность) множит скупку и продажу
+	по-разному (лёгкая: игрок продаёт ×1.25, покупает ×0.75) — купил-продал давало деньги, на тяжёлой —
+	наоборот. Множитель resale_factor() = resale × продажа / скупка, со множителями сложности и MCM:
+	целая вещь продаётся ровно за resale от цены торговца на любой сложности, поношенная — дешевле.
+
 	Множители цен в MCM (шаг 2.6): price_buy / price_sell — скидки торговца хайдаута (что он платит за
 	лут и сколько просит за товар), price_gear — продажа стволов и брони. Все по умолчанию 1.
 
@@ -115,6 +122,7 @@ local function read_config()
 	end
 	cfg.price_weapon = tonumber((f:r_string_ex("prices", "weapon"))) or 1
 	cfg.price_armor = tonumber((f:r_string_ex("prices", "armor"))) or 1
+	cfg.resale = tonumber((f:r_string_ex("prices", "resale"))) or 1
 	return cfg
 end
 
@@ -346,6 +354,35 @@ local function selling_gear(obj, profile)
 	return gear_kind(obj)
 end
 
+-- Игрок продаёт не снаряжение (прицел, аптечку, патроны) в режиме?
+local function selling_loot(obj, profile)
+	return obj ~= nil and profile ~= nil and profile.mode == 1 and zch_main.is_active() and gear_kind(obj) == nil
+end
+
+local function eco_factor(key)
+	local gd = game_difficulties
+	local v = gd and gd.get_eco_factor and tonumber(gd.get_eco_factor(key))
+	if not v or v <= 0 then
+		return 1
+	end
+	return v
+end
+
+-- Множитель скупки не-снаряжения: торговец платит resale от того, что просит сам.
+function resale_factor()
+	local buy = eco_factor("buy") * mcm_factor("price_buy")
+	local sell = eco_factor("sell") * mcm_factor("price_sell")
+	return config().resale * sell / buy
+end
+
+-- Цена вещи игрока с потолком перепродажи.
+local function loot_cost(cost, obj, profile)
+	if type(cost) == "number" and selling_loot(obj, profile) then
+		return cost * resale_factor()
+	end
+	return cost
+end
+
 -- Мод 495 (zzz_cxv_wpn_armor_selling) сам переопределяет методы окна торговли (UICellItem.Check_TradeMode,
 -- UICellContainer.IsTradable/GetCellCost) и зовёт из них свои функции модуля process_trade_status /
 -- get_new_cost — их и оборачиваем (они берутся из окружения модуля при вызове). К utils_ui не
@@ -368,7 +405,7 @@ local function patch_cxv()
 		if kind then
 			return gear_cost(obj, profile, kind)
 		end
-		return cost_prev(obj, profile)
+		return loot_cost(cost_prev(obj, profile), obj, profile)
 	end
 	return true
 end
@@ -391,7 +428,7 @@ local function patch_trade()
 		if kind then
 			return gear_cost(obj, profile, kind)
 		end
-		return cost_prev(obj, profile)
+		return loot_cost(cost_prev(obj, profile), obj, profile)
 	end
 	patch_cxv()
 	utils_item.zch_trade_patched = true

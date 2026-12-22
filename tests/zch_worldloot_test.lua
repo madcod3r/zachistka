@@ -23,7 +23,11 @@ obj(10, "placeable_workshop", CLS.item)    -- верстак HF хайдаута
 function alife() return { object = function(_, id) return objects[id] end } end
 local released, tm_released = {}, {}
 function alife_release(se) released[se.id] = true; objects[se.id] = nil end
-treasure_manager = { caches = { [4] = false, [6] = false, [7] = false }, release_stash_by_id = function(id) tm_released[id] = true end }
+local tm_calls = {}
+treasure_manager = { caches = { [4] = false, [6] = false, [7] = false }, release_stash_by_id = function(id) tm_released[id] = true end,
+	create_random_stash = function() tm_calls[#tm_calls + 1] = "create"; return "id" end,
+	set_random_stash = function() tm_calls[#tm_calls + 1] = "set"; return true end,
+	try_spawn_treasure = function() tm_calls[#tm_calls + 1] = "spawn" end }
 alife_storage_manager = { get_state = function() return { workshop_stashes = { [100] = 6 } } end }
 local active, state = true, {}
 zch_main = { is_active = function() return active end, state = function() return state end, log = function() end }
@@ -41,6 +45,7 @@ setfenv(assert(loadfile(SCRIPTS .. "/zch_worldloot.script")), env)(); env.on_gam
 active = false; cb.actor_on_first_update(); tick(); assert(not released[1], "mode off - nothing")
 active = true; tick()
 assert(released[1] and released[4] and tm_released[4], "ground item and GAMMA stash removed")
+assert(treasure_manager.caches[4] == nil and treasure_manager.caches[6] == false, "released stash id forgotten by GAMMA")
 for _, id in ipairs({ 2, 3, 5, 6, 7, 8, 9, 10 }) do assert(not released[id], "kept " .. id) end
 assert(state.world_cleaned, "once per run")
 obj(10, "medkit", CLS.item); tick(); cb.actor_on_first_update(); tick(); assert(not released[10], "later items are kept")
@@ -48,4 +53,14 @@ obj(10, "medkit", CLS.item); tick(); cb.actor_on_first_update(); tick(); assert(
 assert(xr_box.get_box_manager():spawn_items() == nil)
 active = false; assert(xr_box.get_box_manager():spawn_items() == "loot")
 assert(env.patch_boxes() == false, "patched once")
+-- тайники GAMMA (тайник с трупа, лут тайника в нашем ящике): в режиме ничего, вне режима — как было
+active = true
+assert(treasure_manager.create_random_stash() == nil and treasure_manager.set_random_stash() == nil)
+treasure_manager.try_spawn_treasure({})
+assert(#tm_calls == 0, "no GAMMA stashes in the mode")
+active = false
+assert(treasure_manager.create_random_stash() == "id" and treasure_manager.set_random_stash() == true)
+treasure_manager.try_spawn_treasure({})
+assert(table.concat(tm_calls, ",") == "create,set,spawn", table.concat(tm_calls, ","))
+assert(env.patch_treasure() == false, "treasure patched once")
 print("ALL OK")

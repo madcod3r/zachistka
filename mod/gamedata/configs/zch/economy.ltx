@@ -138,6 +138,10 @@ skip  = _bad, _verybad
 ; medkits at once. Now a full clear is about one repair kit plus small things.
 weapon = 0.12
 armor  = 0.20
+resale = 1      ; everything but gear: the trader pays this share of his own price, on any economy difficulty
+                ; (author 2026-12-21: sell back at the purchase price - try every scope, return a wrong buy;
+                ; GAMMA's easy economy bought x1.25 and sold x0.75 - scopes were cheaper to buy than to sell).
+                ; Worn items (condition < 100%) fetch less. Above 1 buy-and-sell makes money.
 
 
 ; [junk] - items removed from the player's inventory in the mode as soon as they get there
