@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Вернуть правки MO2 после `stalker-gamma update apply` (обновление перезаписывает оба файла):
 #   - строка "+Zachistka Gamemode (dev)" в modlist.txt профиля (вверху = наивысший приоритет);
-#   - ярлык "Anomaly (DX11-AVX) dbg" (ключ -dbg) в ModOrganizer.ini.
+#   - ярлык "Anomaly (DX11-AVX) dbg" (ключ -dbg) в ModOrganizer.ini;
+#   - плагин MO2 zch_log_keeper: прошлый лог движка -> appdata/logs/xray_history (10 последних).
 # Повторный запуск ничего не дублирует. Перед изменением делает копии *.bak-zch-<дата>.
 set -euo pipefail
 
@@ -20,6 +21,9 @@ if [ ! -L "$link" ]; then
 	ln -s "$MOD_SRC" "$link"
 	echo "симлинк создан: $link -> $MOD_SRC"
 fi
+
+install -m 644 "$(dirname "$0")/mo2/zch_log_keeper.py" "$GAMMA/plugins/zch_log_keeper.py"
+echo "плагин MO2: zch_log_keeper"
 
 for f in "$GAMMA/profiles/G.A.M.M.A/modlist.txt" "$GAMMA/ModOrganizer.ini"; do
 	[ -f "$f.bak-zch-$STAMP" ] || cp "$f" "$f.bak-zch-$STAMP"

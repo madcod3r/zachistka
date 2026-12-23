@@ -1,0 +1,144 @@
+--[[
+	Зачистка (zch) — диагностика живых врагов боя (прогон 2026-12-22: командир red_road стоял в упор и не
+	стрелял, а в логе не было ни его цели, ни оружия, ни действия AI).
+
+	С момента контакта и до зачистки раз в PERIOD_MS в zch.log пишется строка по каждому живому NPC боя
+	(только при включённом подробном логе — zch_main.is_debug()):
+	  sees    — видит ли игрока прямо сейчас;          mem  — сколько секунд назад AI последний раз заметил игрока;
+	  enemy   — лучший враг AI (actor / id / none);    fight — последнее решение xr_combat_ignore: игрок — враг
+	            (сам is_enemy не зовём: он меняет st.enemy_id и мог бы сдвинуть AI);
+	  wpn     — что в руках, патроны в магазине/состояние/номер состояния оружия; best — лучшее оружие по AI;
+	  act     — действие AI, combat — действие внутри боя; facer — цель рукопашной xrs_facer.
+	Мутанты логова не пишутся: у них другой AI. Каждое поле читается отдельно: ошибка даёт «?» только в нём.
+]]
+
+PERIOD_MS = 5000
+
+-- Номера действий планировщика (stalker_ids из lua_help + схемы Anomaly).
+local ACTIONS = {
+	[2] = "gather_items", [12] = "get_item_to_kill", [13] = "find_item_to_kill", [14] = "make_item_killing",
+	[15] = "find_ammo", [16] = "aim_enemy", [17] = "get_ready_to_kill", [19] = "kill_enemy",
+	[20] = "retreat", [21] = "take_cover", [22] = "look_out", [23] = "hold_position", [24] = "get_distance",
+	[25] = "detour", [26] = "search_enemy", [28] = "sudden_attack", [29] = "kill_not_visible",
+	[34] = "post_combat_wait", [36] = "critically_wounded", [88] = "alife", [89] = "combat",
+	[90] = "anomaly", [91] = "danger", [92] = "script", [18815] = "facer_punch", [18816] = "facer_steal_up",
+	[188111] = "beh_post",
+}
+
+local next_dump = 0
+
+local function read(fn, ...)
+	local ok, v = pcall(fn, ...)
+	if ok and v ~= nil then
+		return tostring(v)
+	end
+	return "?"
+end
+
+function action_name(id)
+	if id == nil then
+		return "none"
+	end
+	return ACTIONS[id] or tostring(id)
+end
+
+local function weapon_text(npc)
+	local w = npc:active_item()
+	if not w then
+		return "NONE"
+	end
+	if not IsWeapon(w) then
+		return w:section()
+	end
+	return string.format("%s(%s/%s/st%s)", w:section(), read(function() return w:get_ammo_in_magazine() end),
+		read(function() return string.format("%.0f%%", w:condition() * 100) end),
+		read(function() return w:get_state() end))
+end
+
+local function enemy_text(npc)
+	local e = npc:best_enemy()
+	if not e then
+		return "none"
+	end
+	return e:id() == db.actor:id() and "actor" or e:id()
+end
+
+local function main_action(npc)
+	local mgr = npc:motivation_action_manager()
+	if not (mgr and mgr:initialized()) then
+		return "not_ready"
+	end
+	return action_name(mgr:current_action_id())
+end
+
+local function combat_action(npc)
+	local mgr = npc:motivation_action_manager()
+	if not (mgr and mgr:initialized()) or mgr:current_action_id() ~= stalker_ids.action_combat_planner then
+		return "-"
+	end
+	local planner = cast_planner(mgr:action(stalker_ids.action_combat_planner))
+	if not (planner and planner:initialized()) then
+		return "not_ready"
+	end
+	return action_name(planner:current_action_id())
+end
+
+function describe(npc, role)
+	local actor = db.actor
+	return string.format("%s %s %sm hp=%s sees=%s mem=%s enemy=%s fight=%s wpn=%s best=%s act=%s combat=%s scheme=%s facer=%s",
+		tostring(role), npc:id(),
+		read(function() return string.format("%.0f", npc:position():distance_to(actor:position())) end),
+		read(function() return string.format("%.2f", npc.health) end),
+		read(function() return npc:see(actor) and "yes" or "no" end),
+		read(function() return string.format("%.0f", (time_global() - npc:memory_time(actor)) / 1000) end),
+		read(enemy_text, npc),
+		read(function() return xr_combat_ignore.fighting_with_actor_npcs[npc:id()] and "yes" or "no" end),
+		read(weapon_text, npc),
+		read(function() local b = npc:best_weapon(); return b and b:section() or "NONE" end),
+		read(main_action, npc), read(combat_action, npc),
+		read(function() return db.storage[npc:id()].active_scheme or "none" end),
+		read(function() return load_var(npc, "facer_target", nil) or "-" end))
+end
+
+-- Строки по всем живым врагам текущего боя. -> число строк
+function dump()
+	local f = zch_fight.current()
+	if not (f and f.contact) or f.cleared or not db.actor then
+		return 0
+	end
+	local ids = {}
+	for id, rec in pairs(f.npcs or {}) do
+		if rec.alive then
+			ids[#ids + 1] = id
+		end
+	end
+	table.sort(ids)
+	local n = 0
+	for _, id in ipairs(ids) do
+		local npc = level.object_by_id(id)
+		if not npc then
+			zch_main.dbg("diag: %s %s offline", tostring(f.npcs[id].role), id)
+			n = n + 1
+		elseif IsStalker(npc) and npc:alive() then
+			zch_main.dbg("diag: %s", describe(npc, f.npcs[id].role))
+			n = n + 1
+		end
+	end
+	return n
+end
+
+local function actor_on_update()
+	local now = time_global()
+	if now < next_dump then
+		return
+	end
+	next_dump = now + PERIOD_MS
+	if zch_main.is_debug() and zch_main.is_active() then
+		dump()
+	end
+end
+
+function on_game_start()
+	next_dump = 0
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+end

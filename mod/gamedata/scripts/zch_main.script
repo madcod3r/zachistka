@@ -138,6 +138,10 @@ function set_debug(on)
 	debug_logging = on and true or false
 end
 
+function is_debug()
+	return debug_logging
+end
+
 function dbg(fmt, ...)
 	if debug_logging then
 		emit(LOG_PREFIX .. "[dbg] " .. format(fmt, ...))
