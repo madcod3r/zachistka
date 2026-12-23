@@ -205,6 +205,34 @@ local function on_console_execute(name, ...)
 	delete_later(file, "foreign save")
 end
 
+-- YACS («Сохранения у костра», мод 203) в режиме молчит: слот один и пишет его режим, а экстренный сейв
+-- SHIFT+F5 всё равно удалялся как чужой. Обработчики мода подменяются обёртками: режим выключен — работают
+-- как обычно. Порядок on_game_start не важен: обёртка стоит и в реестре колбэков, и в самом модуле.
+local YACS_HANDLERS = { "on_before_save_input", "on_key_release" }
+
+function mute_yacs()
+	local m = ish_campfire_saving
+	if not m or m.zch_patched then
+		return false
+	end
+	for _, name in ipairs(YACS_HANDLERS) do
+		local base = m[name]
+		if type(base) == "function" then
+			local function wrapped(...)
+				if not zch_main.is_active() then
+					return base(...)
+				end
+			end
+			UnregisterScriptCallback(name, base)
+			m[name] = wrapped
+			RegisterScriptCallback(name, wrapped)
+		end
+	end
+	m.zch_patched = true
+	zch_main.log("saves: campfire saves mod is silent in the mode")
+	return true
+end
+
 local function on_game_load()
 	if is_rollback() then
 		CreateTimeEvent("zch_saves", "rollback", 1, function()
@@ -215,6 +243,7 @@ local function on_game_load()
 end
 
 function on_game_start()
+	mute_yacs()
 	RegisterScriptCallback("on_before_save_input", on_before_save_input)
 	RegisterScriptCallback("on_console_execute", on_console_execute)
 	RegisterScriptCallback("on_game_load", on_game_load)

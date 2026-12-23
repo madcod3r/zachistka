@@ -46,7 +46,15 @@ zch_encounters = { zone_name = function() return zone end }
 local fight, task = nil, nil
 zch_fight = { current = function() return fight end }
 zch_task = { current = function() return task end }
+local unregistered, yacs_calls = {}, 0
+function UnregisterScriptCallback(name, fn) unregistered[name] = fn end
+local function yacs_key() yacs_calls = yacs_calls + 1 end
+ish_campfire_saving = { on_before_save_input = function() yacs_calls = yacs_calls + 1 end, on_key_release = yacs_key }
 load_mod("zch_main"); load_mod("zch_saves")
+-- YACS: вне режима работает как обычно, исходный обработчик снят
+assert(unregistered.on_key_release == yacs_key and callbacks.on_key_release == ish_campfire_saving.on_key_release)
+callbacks.on_key_release(1); ish_campfire_saving.on_before_save_input({}); assert(yacs_calls == 2)
+assert(zch_saves.mute_yacs() == false, "patched once")
 
 -- режим выключен: ничего не блокируется, чужие сейвы не трогаем, автосейва нет
 local f = { ret = false }; callbacks.on_before_save_input(f, 2, "save"); assert(f.ret == false)
@@ -56,6 +64,8 @@ assert(zch_saves.autosave("x") == nil)
 -- режим включён: во время энкаунтера (бой / задание с порталом) ручной сейв запрещён
 zch_main.enable("test")
 local run = zch_main.state().run_id
+callbacks.on_key_release(1); ish_campfire_saving.on_before_save_input({})
+assert(yacs_calls == 2, "campfire saves are silent in the mode")
 fight = {}
 callbacks.on_before_save_input(f, 2, "save")
 assert(f.ret == true and msgs[1] == "st_zch_save_blocked", "manual save blocked in a fight")
