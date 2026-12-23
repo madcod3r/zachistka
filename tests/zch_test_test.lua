@@ -147,6 +147,17 @@ do
 	local moves, acts = actor.moves, actor.activations
 	zch_test.equip(ids)
 	assert(actor.moves == moves and actor.activations == acts, "equip is idempotent")
+	-- экзоскелет заряжается сразу, даже если движок ещё не переложил его в слот 7 (2026-12-23: power = 0)
+	local exo, power = item("exo_outfit"), {}
+	SLOT.exo_outfit = 6
+	item_exo_device = { is_exo = function(o) return o and o:section() == "exo_outfit" end,
+		get_data = function(id) return power[id] end, set_data = function(id, d) power[id] = d end }
+	local real_move = db.actor.move_to_slot
+	db.actor.move_to_slot = function() end
+	zch_test.equip({ exo:id() })
+	assert(power[exo:id()] and power[exo:id()].power == 100, "exo is charged before it reaches the slot")
+	db.actor.move_to_slot, item_exo_device = real_move, nil
+	inv[exo:id()], online[exo:id()] = nil, nil
 end
 -- повторный запуск: тот же набор, без дублей
 zch("test atp"); run_timers()

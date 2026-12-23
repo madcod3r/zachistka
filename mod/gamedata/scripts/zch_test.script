@@ -73,6 +73,26 @@ local function item_slot(section)
 	return (SYS_GetParam(2, section, "slot", -1) or -1) + 1
 end
 
+-- Экзоскелет комплекта — сразу заряжен (Powered Exos: без заряда игрок еле идёт, проверка автора 2026-12-20).
+-- Заряжаем сам выданный костюм, а не слот 7: move_to_slot срабатывает позже, и слот в этот момент ещё
+-- пуст или со старой бронёй — костюм оставался с power = 0 (прогон 2026-12-23).
+function charge_exo(obj)
+	if not (item_exo_device and item_exo_device.is_exo and item_exo_device.is_exo(obj)) then
+		return false
+	end
+	local ok, err = pcall(function()
+		local data = item_exo_device.get_data(obj:id()) or {}
+		data.power = 100
+		item_exo_device.set_data(obj:id(), data)
+	end)
+	if ok then
+		zch_main.log("test kit: exoskeleton %s charged", obj:section())
+	else
+		zch_main.log("! test kit: exo charge: %s", tostring(err))
+	end
+	return ok
+end
+
 -- Надеть выданное: каждый предмет со слотом — в свой слот (первый занявший побеждает),
 -- оружию — полный магазин. Активным делается слот основного оружия, иначе пистолета.
 function equip(ids)
@@ -93,21 +113,12 @@ function equip(ids)
 					db.actor:move_to_slot(obj, slot)
 				end
 			end
+			charge_exo(obj)
 			local mag = IsWeapon(obj) and ini_sys:r_float_ex(sec, "ammo_mag_size")
 			if mag and mag > 0 then
 				obj:set_ammo_elapsed(mag)
 			end
 		end
-	end
-	-- экзоскелет комплекта — сразу заряжен (Powered Exos: без заряда игрок еле идёт, проверка автора 2026-12-20)
-	local suit = db.actor:item_in_slot(7)
-	if suit and item_exo_device and item_exo_device.is_exo and item_exo_device.is_exo(suit) then
-		local ok, err = pcall(function()
-			local data = item_exo_device.get_data(suit:id()) or {}
-			data.power = 100
-			item_exo_device.set_data(suit:id(), data)
-		end)
-		zch_main.log(ok and "test kit: exoskeleton charged" or "! test kit: exo charge: %s", tostring(err))
 	end
 	local active = taken[3] and 3 or (taken[2] and 2 or nil)
 	if active and db.actor:active_slot() ~= active then

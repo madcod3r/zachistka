@@ -1,0 +1,45 @@
+--[[
+	Зачистка (zch) — вылет GAMMA в окне «Подробнее» (2026-12-23, экзоскелет, наведение на улучшение):
+	better_upgrade_tooltips.script:613 attempt to perform arithmetic on a nil value.
+
+	Better Upgrade Tooltips запоминает предмет окна в своих selected_obj_section / selected_obj_id, но мод
+	Repair Bonuses in Details Window клонирует его UIItemSheet.Reset через loadstring: клон пишет в _G,
+	и подсказка считает улучшение брони по последнему предмету верстака. У оружия нет защиты — вылет.
+
+	Чиним оба места, файлы GAMMA не трогаем: предмет окна ставим сами, а расчёт без данных даёт 0.
+	Действует и вне режима: это вылет чужих модов, на игру правка не влияет.
+]]
+
+function patch()
+	local but, sheet = better_upgrade_tooltips, ui_itm_details and ui_itm_details.UIItemSheet
+	if not (but and sheet) or but.zch_patched then
+		return false
+	end
+
+	local orig_reset = sheet.Reset
+	sheet.Reset = function(self, obj, ...)
+		if obj then
+			but.selected_obj_section = obj:section()
+			but.selected_obj_id = obj:id()
+		end
+		return orig_reset(self, obj, ...)
+	end
+
+	-- функции мода берут get_outfit_value из окружения модуля при вызове — подмена поля действует
+	local orig_value = but.get_outfit_value
+	but.get_outfit_value = function(...)
+		local ok, value = pcall(orig_value, ...)
+		return ok and value or 0
+	end
+
+	but.zch_patched = true
+	return true
+end
+
+local function actor_on_first_update()
+	zch_main.dbg("tooltip fix: patched: %s", tostring(patch()))
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_first_update", actor_on_first_update)
+end
