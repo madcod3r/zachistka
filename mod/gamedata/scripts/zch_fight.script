@@ -543,6 +543,10 @@ function on_game_start()
 				zch_squad.remove(f.squad_id)
 				st().fight = nil
 				zch_main.log("fight %s: returned to the hideout", f.group)
+				local ok, err = pcall(zch_services.pay_clear, f.group)
+				if not ok then
+					zch_main.log("! fight %s: clear reward: %s", f.group, tostring(err))
+				end
 			end
 			return
 		end

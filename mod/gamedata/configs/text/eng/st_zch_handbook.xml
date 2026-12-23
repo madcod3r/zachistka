@@ -23,7 +23,7 @@
 		<text>Mutant lairs</text>
 	</string>
 	<string id="st_zch_hb_lairs_text">
-		<text>%c[0,170,170,170]A lair is 2-3 waves of mutants. The first sits in the lair, the next one runs in when few of the current wave are left. The top of the screen shows "Wave N of M".\n\n%c[0,240,240,240]Reward\n%c[0,170,170,170]Mutants drop no guns or armour. After the last wave a dead stalker's backpack lies in the lair: money, medicine, a repair kit and sometimes a next-tier gun.\n\n%c[0,240,240,240]Runaways\n%c[0,170,170,170]A mutant that ran far away and stays away counts as killed - the lair still closes.</text>
+		<text>%c[0,170,170,170]A lair is 2-3 waves of mutants. The first sits in the lair, the next one runs in when few of the current wave are left. The top of the screen shows "Wave N of M".\n\n%c[0,240,240,240]Reward\n%c[0,170,170,170]Mutants drop no guns or armour. After the last wave the reward goes straight to you: money, medicine, a repair kit and sometimes a next-tier gun.\n\n%c[0,240,240,240]Runaways\n%c[0,170,170,170]A mutant that ran far away and stays away counts as killed - the lair still closes.</text>
 	</string>
 	<string id="st_zch_hb_challenges">
 		<text>Challenges</text>

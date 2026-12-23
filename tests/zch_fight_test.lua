@@ -4,6 +4,8 @@ local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
 zch_challenges = { on_enemy_death = function() end, drop = function() end, begin = function() end }
 local mod_drops = {}
 zch_modifiers = { roll = function() end, drop = function(r) mod_drops[#mod_drops + 1] = r end }
+local cleared_paid = {}
+zch_services = { pay_clear = function(g) cleared_paid[#cleared_paid + 1] = g end }
 local stats_kills = {}
 zch_stats = { on_enemy_death = function(id, by_actor) stats_kills[#stats_kills + 1] = { id, by_actor } end }
 local skip_result = false
@@ -343,4 +345,5 @@ assert(roles(zch_fight.scaled_npcs({ { role = "assault" } }, 0.1)) == "assault",
 assert(zch_fight.npc_section("bandit", "trainee", 2) == "zch_enc_bandit_3")
 assert(zch_fight.npc_section("bandit", "master", 1) == "zch_enc_bandit_4" and zch_fight.npc_section("bandit", "novice", -2) == "zch_enc_bandit_0")
 assert(#stats_kills >= 1, "stats: enemy deaths reported")
+assert(#cleared_paid > 0, "clear reward is paid on return")
 print("ALL OK")

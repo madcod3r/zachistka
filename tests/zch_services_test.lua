@@ -33,6 +33,7 @@ zch_mcm = { get = function(k) if k == "price_services" then return mult end end 
 local tier = 1
 local free_enc = { group = "khutor", difficulty = 1, free = true }
 zch_encounters = { zone_tier = function() return tier end, is_free = function(e) return e.free == true end,
+	is_lair = function(e) return e.type == "monsters" end, get = function(g) return g == "atp" and { group = g, difficulty = 4 } or nil end,
 	hideout = function() return { trader = "zch_hideout_trader" } end }
 zch_stats = { on_spent = function(n) spent = spent + n end }
 local healed, hurt_limbs = 0, false
@@ -40,7 +41,7 @@ zch_death = { heal_full = function() healed = healed + 1; return true end, limbs
 function get_story_object_id(sid) return sid == "zch_hideout_trader" and 77 or nil end
 local money = 1000
 db = { actor = { health = 1, bleeding = 0, radiation = 0, psy_health = 1,
-	money = function() return money end, give_money = function(_, n) money = money + n end } }
+	money = function() return money end, give_money = function(_, n) money = money + n end, give_game_news = function() end } }
 
 local S = setmetatable({}, { __index = _G }); zch_services = S
 setfenv(assert(loadfile(SCRIPTS .. "/zch_services.script")), S)()
@@ -61,6 +62,12 @@ assert(S.pay(400, "x") == false and money == 300 and spent == 0)
 assert(S.launch_blocked(free_enc) == nil, "free - never blocked")
 money = 1000; assert(S.pay(400, "launch atp") == true and money == 600 and spent == 400)
 assert(S.pay(0) == true and spent == 400)
+
+-- 2а. награда за зачистку: 1.5 цены запуска; логово, бесплатный и неизвестный — ничего
+tier = 5; assert(S.launch_price({ difficulty = 4 }) == 10000 and S.clear_reward({ difficulty = 4 }) == 15000)
+assert(S.clear_reward({ difficulty = 4, type = "monsters" }) == 0 and S.clear_reward(free_enc) == 0)
+money = 0; assert(S.pay_clear("atp") == 15000 and money == 15000 and S.pay_clear("nope") == 0 and money == 15000)
+tier = 1
 
 -- 3. лечение у торговца: диалог только у торговца хайдаута, всегда; цел — «лечить нечего»
 local trader = { id = function() return 77 end }

@@ -348,14 +348,14 @@
 	<string id="st_zch_commander_body">
 		<text>Encounter commander</text>
 	</string>
-	<string id="st_zch_lair_stash">
-		<text>A dead stalker's backpack is left in the lair centre.</text>
+	<string id="st_zch_lair_reward">
+		<text>Lair reward: %d RU</text>
 	</string>
 	<string id="st_zch_lair_money">
 		<text>Found in the backpack: %d RU</text>
 	</string>
 	<string id="st_zch_lair_preview">
-		<text>Mutant lair: 2-3 waves, no guns or armour.\nAfter the last wave - a dead stalker's backpack: money, medicine, a repair kit, maybe a better gun.</text>
+		<text>Mutant lair: 2-3 waves, no guns or armour.\nAfter the last wave the reward goes straight to you: money, medicine, a repair kit, maybe a better gun.</text>
 	</string>
 	<string id="st_zch_enc_done">
 		<text>Already cleared</text>
@@ -890,6 +890,111 @@
 	</string>
 	<string id="ui_mcm_zch_dev_menu_desc">
 		<text>F8 opens the test menu: jump to any zone with a kit, clear, money. For testing the mod, not for normal play.</text>
+	</string>
+	<string id="st_zch_svc_clear_title">
+		<text>Zachistka</text>
+	</string>
+	<string id="st_zch_svc_clear_paid">
+		<text>Reward for clearing: %d RU</text>
+	</string>
+	<string id="st_zch_lair_lost">
+		<text>Lair mutant</text>
+	</string>
+	<string id="st_zch_foe_title">
+		<text>Enemies alive</text>
+	</string>
+	<string id="st_zch_foe_dist">
+		<text>%.0f m</text>
+	</string>
+	<string id="st_zch_foe_ahead">
+		<text>ahead</text>
+	</string>
+	<string id="st_zch_foe_behind">
+		<text>behind</text>
+	</string>
+	<string id="st_zch_foe_left">
+		<text>left</text>
+	</string>
+	<string id="st_zch_foe_right">
+		<text>right</text>
+	</string>
+	<string id="st_zch_foe_sees">
+		<text>sees you, attacks</text>
+	</string>
+	<string id="st_zch_foe_searches">
+		<text>in combat, cannot see you</text>
+	</string>
+	<string id="st_zch_foe_unarmed">
+		<text>hostile, weapon put away</text>
+	</string>
+	<string id="st_zch_foe_comes">
+		<text>coming for you</text>
+	</string>
+	<string id="st_zch_foe_idle">
+		<text>unaware of you</text>
+	</string>
+	<string id="st_zch_foe_offline">
+		<text>too far away, offline</text>
+	</string>
+	<string id="st_zch_foe_commander">
+		<text>Commander</text>
+	</string>
+	<string id="st_zch_foe_mg">
+		<text>Machine gunner</text>
+	</string>
+	<string id="st_zch_foe_shotgun">
+		<text>Shotgunner</text>
+	</string>
+	<string id="st_zch_foe_sniper">
+		<text>Sniper</text>
+	</string>
+	<string id="st_zch_foe_assault">
+		<text>Assault</text>
+	</string>
+	<string id="st_zch_foe_monster">
+		<text>Mutant</text>
+	</string>
+	<string id="st_zch_foe_bloodsucker">
+		<text>Bloodsucker</text>
+	</string>
+	<string id="st_zch_foe_psysucker">
+		<text>Psysucker</text>
+	</string>
+	<string id="st_zch_foe_boar">
+		<text>Boar</text>
+	</string>
+	<string id="st_zch_foe_burer">
+		<text>Burer</text>
+	</string>
+	<string id="st_zch_foe_chimera">
+		<text>Chimera</text>
+	</string>
+	<string id="st_zch_foe_pseudodog">
+		<text>Pseudodog</text>
+	</string>
+	<string id="st_zch_foe_psy_dog">
+		<text>Psy dog</text>
+	</string>
+	<string id="st_zch_foe_dog">
+		<text>Dog</text>
+	</string>
+	<string id="st_zch_foe_flesh">
+		<text>Flesh</text>
+	</string>
+	<string id="st_zch_foe_fracture">
+		<text>Fracture</text>
+	</string>
+	<string id="st_zch_foe_m_controller">
+		<text>Controller</text>
+	</string>
+	<string id="st_zch_foe_m_poltergeist">
+		<text>Poltergeist</text>
+	</string>
+	<string id="st_zch_foe_snork">
+		<text>Snork</text>
+	</string>
+	<string id="st_zch_foe_zombie">
+		<text>Zombie</text>
 	</string>
 	<string id="st_zch_svc_need_money">
 		<text>Not enough money: %d RU needed</text>

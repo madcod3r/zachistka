@@ -22,6 +22,9 @@
 		<text font="letterica16" align="c"/>
 		<texture>ui_button_ordinary</texture>
 	</btn>
+	<foes x="0" y="0" width="480" height="16" complex_mode="1">
+		<text font="letterica16" r="220" g="200" b="160"/>
+	</foes>
 	<info x="0" y="0" width="480" height="64" complex_mode="1">
 		<text font="letterica16" r="220" g="220" b="220">st_zch_dev_hint</text>
 	</info>

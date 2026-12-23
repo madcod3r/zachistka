@@ -22,6 +22,8 @@ local GROUP_GAP = 8
 local COMBO_W = BASE_COMBO_W
 local SCREEN_H = 768
 local BOTTOM_PAD = 14
+local FOES_MAX, FOE_H = 10, 16   -- строк в списке живых врагов, высота строки
+local FOES_PERIOD_MS = 500
 
 GUI = nil
 
@@ -138,6 +140,20 @@ function UIDev:InitControls()
 	y = self:Caption("st_zch_dev_other", y)
 	y = self:Grid(zch_dev.OTHER_ACTIONS, y, 3) + GROUP_GAP
 
+	-- идёт бой — кто остался жив, где и чем занят (автор 2026-12-23); обновляется, пока окно открыто
+	local foes, total = zch_diag.foes(FOES_MAX)
+	if foes and total > 0 then
+		self.foes_caption = self.xml:InitStatic("caption", self)
+		self.foes_caption:SetWndPos(vector2():set(LEFT, y))
+		y = y + CAPTION_H
+		self.foes = xml:InitStatic("foes", self)
+		self.foes:SetWndPos(vector2():set(LEFT, y))
+		local h = #foes * FOE_H
+		self.foes:SetWndSize(vector2():set(self.foes:GetWidth(), h))
+		y = y + h + GROUP_GAP
+		self:ShowFoes()
+	end
+
 	self.info = xml:InitStatic("info", self)
 	self.info:SetWndPos(vector2():set(LEFT, y))
 	y = y + self.info:GetHeight() + GROUP_GAP
@@ -150,6 +166,25 @@ function UIDev:InitControls()
 	bg:SetWndSize(vector2():set(bg:GetWidth(), y - top))
 	if y > SCREEN_H then
 		zch_main.log("! dev: F8 window is %d px high, does not fit", y - top)
+	end
+end
+
+function UIDev:ShowFoes()
+	local foes, total = zch_diag.foes(FOES_MAX)
+	self.foes_caption:TextControl():SetText(string.format("%s: %d", text("st_zch_foe_title"), total or 0))
+	self.foes:TextControl():SetText(table.concat(foes or {}, "\\n"))
+end
+
+function UIDev:Update()
+	CUIScriptWnd.Update(self)
+	if not self.foes or time_global() < (self.next_foes or 0) then
+		return
+	end
+	self.next_foes = time_global() + FOES_PERIOD_MS
+	local ok, err = pcall(self.ShowFoes, self)
+	if not ok then
+		self.foes = nil   -- ошибка — список замирает, окно работает
+		zch_main.log("! dev: foes list: %s", tostring(err))
 	end
 end
 

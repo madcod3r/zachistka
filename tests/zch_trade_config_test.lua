@@ -76,6 +76,7 @@ assert(eco.stock_t1.equ_small_pack and eco.stock_t2.equ_small_military_pack and 
 	and eco.stock_t3.equ_tourist_pack, "backpacks by tier")
 -- автор 2026-12-22: против контролёров — пси-блокада с T2 (первый контролёр — Тёмная долина)
 assert(eco.stock_t2.drug_psy_blockade, "psi-block from T2")
+assert(eco.stock_t2.antiemetic, "a cure for its sway next to it")
 -- F8 «Прыжок» (автор 2026-12-19): у каждого тира зон забега — полный тестовый комплект: ствол с патронами,
 -- броня, шлем, рюкзак, аптечки, жгуты, ремнабор, и деньги
 local mode = sections(ROOT .. "/zch/mode.ltx")

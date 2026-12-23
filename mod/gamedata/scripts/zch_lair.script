@@ -6,9 +6,10 @@
 	(0 — сразу после последнего), из леса (wave_spawn_radius м от логова, с дальней от игрока стороны)
 	прибегает следующая; сверху экрана «Волна N из M» до конца боя (zch_banner). Зачищено,
 	когда убита последняя волна. Число мутантов — с множителем MCM enemy_mult (как отряд людей).
-	Стволов и брони нет: после зачистки в центре логова — рюкзак погибшего сталкера (zch_lair_stash):
-	предметы и с шансом ствол тира зоны + 1; деньги — при первом открытии рюкзака. Части мутантов не
-	нужны (без мусора). На рюкзаке — простая метка карты (без стрелки), снимается при открытии.
+	Стволов и брони нет: после зачистки награда сразу у игрока (give_reward; автор 2026-12-23: к рюкзаку в
+	центре логова надо бежать, его можно прозевать):
+	предметы и с шансом ствол тира зоны + 1; деньги. Части мутантов не
+	нужны (без мусора).
 	Настройки — zch\lair.ltx.
 
 	Охота и бегство (проверка автора 2026-12-19: 3 собаки последней волны так и не пришли, логово не
@@ -26,8 +27,9 @@
 
 LAIR_LTX = "zch\\lair.ltx"
 SQUAD_SECTION = "zch_enc_monster_squad"
-STASH_SECTION = "zch_lair_stash"
 STASH_SPOT = "zch_lair_stash_location"   -- простая метка без стрелки (map_spots_zch.xml)
+LOST_SPOT = "red_location"   -- метка потерянного мутанта (map_spots базы: карта и миникарта)
+local NO_VERTEX = 4294967295
 local ROLE = "monster"
 local NEWS_ICON = "ui_inGame2_Mutanti"
 local MSG_SHOW_MS = 8000
@@ -75,6 +77,9 @@ function config()
 		escape_actor_dist = num("lair", "escape_actor_dist", 60),
 		escape_sec = num("lair", "escape_sec", 30),
 		aggro_dist = num("lair", "aggro_dist", 80),
+		stray_dist = num("lair", "stray_dist", 35),
+		stray_sec = num("lair", "stray_sec", 25),
+		mark_sec = num("lair", "mark_sec", 40),
 		money_per_star = num("reward", "money_per_star", 1000),
 		items = parse_items(f:r_string_ex("reward", "items")),
 		gun_chance = num("reward", "gun_chance", 0),
@@ -245,14 +250,17 @@ function skip_waves(f)
 	return true
 end
 
--- Мутанты в сети «знают», где игрок, и не паникуют (как xr_effects.make_actor_visible_to_squad): бегут прямо к нему,
--- а не бродят за целью отряда (прогон 2026-12-19: вторая волна шла почти минуту). -> скольким показан
-function reveal_actor(f)
+-- Стая в сети не держится логова и не паникует; к игроку её ведёт цель отряда (scripted_target = "actor").
+-- «Показать игрока» мутанту нельзя: make_object_visible_somewhen движок принимает только у людей, для мутанта
+-- это была ошибка в логе раз в секунду и ничего больше (прогон 2026-12-23). -> сколько мутантов в сети
+function release_pack(f)
 	local n = 0
 	for id, rec in pairs(f.npcs) do
 		local obj = rec.alive and level.object_by_id(id)
 		if obj and obj:alive() then
-			obj:make_object_visible_somewhen(db.actor)
+			if obj.remove_home then   -- точка логова не держит: стая идёт за игроком и дальше радиуса дома
+				obj:remove_home()
+			end
 			if obj.set_custom_panic_threshold then   -- без паники: плоти не убегают (прогон 2026-12-19)
 				obj:set_custom_panic_threshold(0)
 			end
@@ -290,7 +298,7 @@ function hunt(f)
 		squad.scripted_target = "actor"
 		zch_main.log("lair %s: pack hunts the actor", f.group)
 	end
-	reveal_actor(f)
+	release_pack(f)
 	return true
 end
 
@@ -340,6 +348,123 @@ function check_escaped(f, now)
 	return #gone
 end
 
+local stray_since = {}   -- id мутанта -> time_global, с которого он не идёт к игроку (вне сейва)
+
+-- Отставшие (прогон 2026-12-23: две химеры логова на Радаре за 2 минуты охоты так и не пришли): стая охотится,
+-- а мутант stray_sec подряд дальше stray_dist от игрока и не видит его — перенести на след игрока (там, где он
+-- сам прошёл, путь к нему точно есть; ближайшая к wave_actor_min точка), без следа — на точку появления волны.
+-- Не ближе wave_actor_min. -> число перенесённых
+local TRAIL_STEP, TRAIL_MAX, TRAIL_FAR = 5, 60, 60   -- м между точками, точек, м: дальше след не годится
+local trail = {}
+
+function record_trail()
+	local lvid = db.actor and db.actor.level_vertex_id and db.actor:level_vertex_id()
+	if not lvid or lvid >= NO_VERTEX then
+		return false
+	end
+	local pos = level.vertex_position(lvid)
+	local last = trail[#trail]
+	if last and last.pos:distance_to(pos) < TRAIL_STEP then
+		return false
+	end
+	trail[#trail + 1] = { pos = pos, lvid = lvid }
+	if #trail > TRAIL_MAX then
+		table.remove(trail, 1)
+	end
+	return true
+end
+
+local function stray_point(smart, smart_name)
+	local actor_pos, min = db.actor:position(), config().wave_actor_min
+	local best, best_dist = nil, nil
+	for _, p in ipairs(trail) do
+		local d = p.pos:distance_to(actor_pos)
+		if d >= min and d <= TRAIL_FAR and (not best or d < best_dist) then
+			best, best_dist = p, d
+		end
+	end
+	if best then
+		return best.pos, best.lvid
+	end
+	return wave_point(smart, smart_name)
+end
+
+local STRAY_GAIN = 5   -- м: переносить, только если станет ближе хотя бы на столько
+function pull_strays(f, now)
+	local enc = zch_encounters.get(f.group)
+	local smart = enc and SIMBOARD.smarts_by_names[enc.smart]
+	if not (smart and db.actor) then
+		return 0
+	end
+	local c, actor_pos, moved = config(), db.actor:position(), 0
+	for id, rec in pairs(f.npcs) do
+		local pos = rec.alive and position_of(id)
+		local obj = pos and level.object_by_id(id)
+		local dist = pos and pos:distance_to(actor_pos)
+		if not dist or dist <= c.stray_dist or (obj and obj:see(db.actor)) then
+			stray_since[id] = nil
+		elseif not stray_since[id] then
+			stray_since[id] = now
+		elseif now - stray_since[id] >= c.stray_sec * 1000 then
+			stray_since[id] = now
+			local to, lvid = stray_point(smart, enc.smart)
+			local new_dist = to:distance_to(actor_pos)
+			if new_dist >= c.wave_actor_min and new_dist <= dist - STRAY_GAIN then
+				if obj then
+					obj:set_npc_position(to)
+				else
+					TeleportObject(id, to, lvid, smart.m_game_vertex_id)
+				end
+				moved = moved + 1
+				zch_main.log("lair %s: monster %s did not come (%.0f m, %s), moved to %.0f m from the actor",
+					f.group, id, dist, obj and "online" or "offline", new_dist)
+			end
+		end
+	end
+	return moved
+end
+
+-- Потерянные (прогон 2026-12-23: вторая волна бюреров началась, а найти никого не удалось): игрок не видел
+-- мутанта mark_sec подряд — красная метка на карте и миникарте до его смерти. -> число меток
+local unseen_since, marked = {}, {}   -- вне сейва: метки не сохраняются, после загрузки ставятся заново
+
+local function unmark(id)
+	if marked[id] then
+		marked[id] = nil
+		if level.map_has_object_spot(id, LOST_SPOT) ~= 0 then
+			level.map_remove_object_spot(id, LOST_SPOT)
+		end
+	end
+end
+
+function mark_lost(f, now)
+	local n = 0
+	for id, rec in pairs(f.npcs) do
+		local obj = rec.alive and level.object_by_id(id)
+		if not rec.alive then
+			unmark(id)
+			unseen_since[id] = nil
+		elseif marked[id] then
+			n = n + 1
+		elseif not unseen_since[id] or (obj and db.actor:see(obj)) then
+			unseen_since[id] = now
+		elseif now - unseen_since[id] >= config().mark_sec * 1000 then
+			level.map_add_object_spot(id, LOST_SPOT, game.translate_string("st_zch_lair_lost"))
+			marked[id] = true
+			n = n + 1
+			zch_main.log("lair %s: monster %s not seen for %d s, marked on the map", f.group, id, config().mark_sec)
+		end
+	end
+	return n
+end
+
+local function reset_tracking()
+	for id in pairs(marked) do
+		unmark(id)
+	end
+	far_since, stray_since, unseen_since, trail = {}, {}, {}, {}
+end
+
 local next_check = 0
 local function actor_on_update()
 	local now = time_global()
@@ -353,6 +478,13 @@ local function actor_on_update()
 	end
 	local f = zch_fight.current()
 	local ok_hunt, err_hunt = pcall(hunt, f)
+	if ok_hunt and err_hunt then   -- второе значение — охотится ли стая
+		ok_hunt, err_hunt = pcall(function()
+			record_trail()
+			pull_strays(f, now)
+			mark_lost(f, now)
+		end)
+	end
 	local ok_esc, err_esc = pcall(check_escaped, f, now)
 	if not (ok_hunt and ok_esc) then
 		zch_main.log("! lair: hunt/escape: %s", tostring(ok_hunt and err_esc or err_hunt))
@@ -362,9 +494,9 @@ local function actor_on_update()
 	end
 end
 
----------------------------------------------------------------- тайник
+---------------------------------------------------------------- награда
 
--- Содержимое рюкзака: { items = {{section, count}}, gun = секция или nil, money }.
+-- Награда логова: { items = {{section, count}}, gun = секция или nil, money }.
 -- Ствол — из классов gun_classes тира зоны + 1, выбор детерминирован по забегу и роллу энкаунтера.
 function stash_plan(enc)
 	local c = config()
@@ -385,45 +517,39 @@ function stash_plan(enc)
 	return plan
 end
 
-local function stash_point(smart)
-	local lvid = smart.m_level_vertex_id
-	local p = level.vertex_position(lvid)
-	return { x = p.x, y = p.y, z = p.z, lvid = lvid, gvid = smart.m_game_vertex_id }
+local function item_name(sec)
+	return game.translate_string(ini_sys:r_string_ex(sec, "inv_name") or sec)
 end
 
-local function place_stash(group)
+-- Награда за логово — сразу игроку: предметы в рюкзак, деньги на счёт, одна новость со всем списком.
+-- -> план (stash_plan) или nil (не логово, игрок мёртв)
+function give_reward(group)
 	local enc = zch_encounters.get(group)
-	local smart = enc and zch_encounters.is_lair(enc) and SIMBOARD.smarts_by_names[enc.smart]
-	if not smart then
+	if not (enc and zch_encounters.is_lair(enc) and db.actor and db.actor:alive()) then
 		return nil
 	end
 	local plan = stash_plan(enc)
-	local id = zch_stash.create_box(stash_point(smart), STASH_SECTION)
-	local se = id and alife_object(id)
-	if not se then
-		zch_main.log("! lair %s: stash not created", group)
-		return nil
-	end
+	local names = {}
 	for _, item in ipairs(plan.items) do
 		for _ = 1, item.count do
-			alife_create_item(item.section, se)
+			alife_create_item(item.section, db.actor)
 		end
+		names[#names + 1] = item_name(item.section) .. (item.count > 1 and " x" .. item.count or "")
 	end
 	if plan.gun then
-		alife_create_item(plan.gun, se, { cond = 0.9 })
+		alife_create_item(plan.gun, db.actor, { cond = 0.9 })
+		names[#names + 1] = item_name(plan.gun)
 	end
-	st().lair_stash = { id = id, money = plan.money, group = group }
-	level.map_add_object_spot_ser(id, STASH_SPOT, game.translate_string("st_zch_lair_stash_hint"))
-	zch_main.log("lair %s: stash %s (%d items, gun %s, %d RU on open)", group, id, #plan.items,
-		tostring(plan.gun), plan.money)
-	if db.actor then
-		db.actor:give_game_news(game.translate_string("st_zch_lair_title"),
-			game.translate_string("st_zch_lair_stash"), NEWS_ICON, 0, MSG_SHOW_MS)
-	end
-	return id
+	db.actor:give_money(plan.money)
+	db.actor:give_game_news(game.translate_string("st_zch_lair_title"),
+		string.format(game.translate_string("st_zch_lair_reward"), plan.money) .. ", " .. table.concat(names, ", "),
+		NEWS_ICON, 0, MSG_SHOW_MS)
+	zch_main.log("lair %s: reward %d RU, %d item kinds, gun %s", group, plan.money, #plan.items, tostring(plan.gun))
+	return plan
 end
 
--- Деньги рюкзака — при первом открытии.
+-- Рюкзак прежних версий, ещё не открытый в сейве: деньги — при первом открытии. Новые не создаются; секция
+-- zch_lair_stash и метка остаются, иначе старый сейв с рюкзаком не загрузится.
 function pay_stash(box_id)
 	local s = st().lair_stash
 	if not (s and s.id == box_id and s.money and s.money > 0) then
@@ -454,10 +580,13 @@ local function on_take_from_box(box)
 end
 
 local function on_cleared(group)
-	far_since = {}
-	local ok, err = pcall(place_stash, group)
+	local ok_reset, err_reset = pcall(reset_tracking)
+	if not ok_reset then
+		zch_main.log("! lair %s: reset: %s", tostring(group), tostring(err_reset))
+	end
+	local ok, err = pcall(give_reward, group)
 	if not ok then
-		zch_main.log("! lair %s: stash: %s", tostring(group), tostring(err))
+		zch_main.log("! lair %s: reward: %s", tostring(group), tostring(err))
 	end
 end
 
@@ -482,5 +611,7 @@ function on_game_start()
 	RegisterScriptCallback("physic_object_on_use_callback", on_use)
 	RegisterScriptCallback("actor_on_item_take_from_box", on_take_from_box)
 	RegisterScriptCallback("actor_on_update", actor_on_update)
-	RegisterScriptCallback("on_game_load", function() next_check, far_since = 0, {} end)
+	RegisterScriptCallback("on_game_load", function()
+		next_check, far_since, stray_since, unseen_since, marked, trail = 0, {}, {}, {}, {}, {}
+	end)
 end

@@ -38,8 +38,8 @@ local squad = { add_squad_member = function(_, sec, pos, lvid, gvid)
 end }
 objects[1] = squad
 function alife_object(id) return objects[id] end
-local box_items = {}
-function alife_create_item(sec, se, t) box_items[#box_items + 1] = sec; return {} end
+local box_items, owners = {}, {}
+function alife_create_item(sec, se, t) box_items[#box_items + 1] = sec; owners[#owners + 1] = se; return {} end
 local enc = { group = "lair_dogs", smart = "lair_smart", difficulty = 2, type = "monsters",
 	waves = { { { section = "dog_weak", count = 2 } }, { { section = "dog_normal", count = 2 } },
 		{ { section = "pseudodog_weak", count = 1 } } } }
@@ -113,11 +113,19 @@ assert(L.skip_waves(g) == true and g.wave == 3 and not g.wave_due and L.skip_wav
 -- 3. рюкзак: предметы, ствол тира+1 (шанс 100), деньги при первом открытии
 local plan = L.stash_plan(enc)
 assert(plan.money == 3000 and plan.gun == "wpn_ak74u" and #plan.items == 2)
+ini_sys = { r_string_ex = function(_, s) return "name_" .. s end }
+db.actor.alive = function() return false end
+cleared_fn("lair_dogs"); assert(money == 0 and #box_items == 0, "dead actor - no reward")
+db.actor.alive = function() return true end
 cleared_fn("lair_dogs")
-assert(created_box.sec == "zch_lair_stash" and created_box.p.lvid == 10)
+assert(created_box == nil and money == 3000, "no backpack, money at once")
 assert(table.concat(box_items, ",") == "medkit,medkit,toolkit_p,wpn_ak74u", table.concat(box_items, ","))
-assert(state.lair_stash.id == 500 and news[#news] == "st_zch_lair_stash")
-assert(map_spots["500:zch_lair_stash_location"], "stash marked on the map")
+for _, o in ipairs(owners) do assert(o == db.actor, "items go to the player") end
+assert(news[#news] == "st_zch_lair_reward, name_medkit x2, name_toolkit_p, name_wpn_ak74u", news[#news])
+-- рюкзак прежней версии, оставшийся в сейве: деньги при первом открытии
+money = 0
+state.lair_stash = { id = 500, money = 3000, group = "lair_dogs" }
+map_spots["500:zch_lair_stash_location"] = true
 registered.physic_object_on_use_callback({ id = function() return 999 end })
 assert(money == 0, "other box - nothing")
 registered.physic_object_on_use_callback({ id = function() return 500 end })
@@ -125,10 +133,10 @@ assert(money == 3000 and news[#news] == "st_zch_lair_money")
 assert(not map_spots["500:zch_lair_stash_location"], "mark removed when opened")
 registered.actor_on_item_take_from_box({ id = function() return 500 end })
 assert(money == 3000, "paid once")
--- не логово — рюкзака нет
-enc.type = "squad"; created_box = nil
+-- не логово — награды нет
+enc.type = "squad"
 cleared_fn("atp")
-assert(created_box == nil)
+assert(money == 3000)
 enc.type = "monsters"
 
 -- 4. охота: до контакта в первой волне — нет; после контакта или со второй волны — цель «игрок»
@@ -147,13 +155,14 @@ assert(L.hunt(h) == true and h.aggro and sq.scripted_target == "actor", "close a
 db.actor.position = real_pos
 assert(L.hunt(h) == true, "aggro is remembered")
 h.aggro, h.wave = nil, 2
--- мутантам в сети показан игрок (бегут к нему, а не бродят)
-local seen = {}
+-- мутантов в сети не держит логово; «показать игрока» им нельзя — движок ругается на каждый вызов
+local freed = 0
 h.npcs = { [41] = { alive = true }, [42] = { alive = true }, [43] = { alive = false } }
-online[41] = { alive = function() return true end, make_object_visible_somewhen = function(_, who) seen[#seen + 1] = who end }
+online[41] = { alive = function() return true end, remove_home = function() freed = freed + 1 end,
+	make_object_visible_somewhen = function() error("stalkers only") end }
 online[43] = online[41]
-assert(L.reveal_actor(h) == 1 and seen[1] == db.actor, "only alive online members")
-seen = {}; L.hunt(h); assert(#seen == 1, "hunt reveals the actor")
+assert(L.release_pack(h) == 1 and freed == 1, "only alive online members")
+L.hunt(h); assert(freed == 2, "hunt releases the pack")
 online[41], online[43] = nil, nil
 
 -- 5. сбежавшие: далеко от логова (>150) и от игрока (>60) 30 с подряд -> удалён и засчитан
@@ -177,6 +186,50 @@ online[202] = { position = function() return vec(-300, 0, 0) end }
 assert(L.check_escaped(e, 90000) == 0 and L.check_escaped(e, 110000) == 0, "timer restarted after return")
 e.contact = nil
 assert(L.check_escaped(e, 999999) == 0, "before contact - nobody escapes")
+
+-- 5а. отставший: 25 с дальше 35 м и не видит игрока -> на точку волны (55,0: 45 м от игрока)
+local moved_to, sees = nil, false
+local far_pos = vec(0, 0, 0)
+online[401] = { position = function() return far_pos end, see = function() return sees end,
+	set_npc_position = function(_, p) moved_to = p end }
+local s = { group = "lair_dogs", lair = true, wave = 2, npcs = { [401] = { alive = true, wave = 2 } } }
+assert(L.pull_strays(s, 1000) == 0 and L.pull_strays(s, 20000) == 0 and not moved_to, "not yet")
+assert(L.pull_strays(s, 26000) == 1 and moved_to.x == 55, "moved to the wave point")
+moved_to, sees = nil, true
+assert(L.pull_strays(s, 60000) == 0 and not moved_to, "sees the actor - left alone")
+sees = false
+assert(L.pull_strays(s, 61000) == 0, "timer restarted")
+far_pos = vec(80, 0, 0)
+assert(L.pull_strays(s, 99000) == 0 and not moved_to, "close - left alone")
+online[401] = nil
+objects[401] = { id = 401, position = vec(-50, 0, 0) }
+local tele
+function TeleportObject(id, p, lvid, gvid) tele = { id = id, lvid = lvid, gvid = gvid } end
+assert(L.pull_strays(s, 100000) == 0 and L.pull_strays(s, 126000) == 1)
+assert(tele.id == 401 and tele.lvid == 4 and tele.gvid == 20, "offline - alife teleport")
+
+-- 5б. след игрока: отставший переносится туда, где игрок сам прошёл, ближайшая точка не ближе 30 м
+local verts = { [71] = vec(100, 0, 68), [72] = vec(100, 0, 33), [73] = vec(100, 0, 10) }
+local real_vp = level.vertex_position
+level.vertex_position = function(v) return verts[v] end
+for _, v in ipairs({ 71, 72, 73 }) do
+	db.actor.level_vertex_id = function() return v end
+	assert(L.record_trail() == true and L.record_trail() == false, "a point once")
+end
+assert(L.pull_strays(s, 152000) == 1 and tele.lvid == 72, "trail point, got " .. tostring(tele.lvid))
+level.vertex_position, db.actor.level_vertex_id = real_vp, nil
+
+-- 5в. игрок не видел мутанта 40 с — метка; убит — метка снята
+level.map_add_object_spot = level.map_add_object_spot_ser
+local visible = true
+db.actor.see = function() return visible end
+online[401] = {}
+assert(L.mark_lost(s, 200000) == 0 and L.mark_lost(s, 239000) == 0 and L.mark_lost(s, 260000) == 0, "seen")
+visible = false
+assert(L.mark_lost(s, 299000) == 0 and L.mark_lost(s, 300000) == 1 and map_spots["401:red_location"])
+s.npcs[401].alive = false
+assert(L.mark_lost(s, 301000) == 0 and not map_spots["401:red_location"], "dead - unmarked")
+online[401] = nil
 
 -- 6. разделка ножом выключена: мёртвый мутант помечен looted
 objects[300] = { id = 300, name = function() return "dog300" end }

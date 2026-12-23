@@ -15,10 +15,15 @@ aggro_dist        = 80      ; m: the player came this close to the lair - the pa
 escape_dist       = 150     ; m
 escape_actor_dist = 60      ; m
 escape_sec        = 30
+; A hunting mutant that stays farther than stray_dist from the player and does not see him for stray_sec in a
+; row did not find the way: it is moved onto the player's own trail (never closer than wave_actor_min).
+stray_dist        = 35      ; m
+stray_sec         = 25
+mark_sec          = 40      ; a mutant the player has not seen for this long gets a red mark on the map
 
 [reward]
-; Dead stalker's backpack at the lair centre after the last wave (no mutant parts - no junk).
-money_per_star = 5000       ; RU per difficulty star, given when the backpack is first opened (author 2026-12-21:
+; Given straight to the player after the last wave (author 2026-12-23: no backpack to run to; no mutant parts).
+money_per_star = 5000       ; RU per difficulty star, (author 2026-12-21:
                             ; 1500 did not pay for the risk of three waves with no gear to loot - was 1500)
 items          = medkit:2, bandage:2, toolkit_r5:1   ; kit C: the tier+1 gun is mostly AK-class (C parts)
 gun_chance     = 35         ; %, a gun of the zone tier + 1 (configs\zch\tiers.ltx)
@@ -29,3 +34,5 @@ gun_classes    = rifle, shotgun, smg, pistol
 ; after ~0.7 s, death after ~6 s. GAMMA's psi-block alone makes it x2.6 slower; in the mode, while a psi
 ; drug works, x blockade_mult on top (2: ~3.5 s to shoot, ~29 s to death). 1 - as in GAMMA.
 blockade_mult = 2
+; The psi-block makes the player drunk (the view sways). This medicine removes it completely in the mode.
+sober_item    = antiemetic

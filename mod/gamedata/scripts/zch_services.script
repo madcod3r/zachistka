@@ -6,6 +6,8 @@
 	    в портал бесплатная, деньги не возвращаются.
 	  • Бесплатный энкаунтер (free = true в encounters_<зона>.ltx, самый простой отряд зоны; на Радаре и в
 	    Припяти его нет): без платы, повторяемый (zch_encounters.is_done), для переезда не нужен.
+	  • Награда за зачистку отряда людей (автор 2026-12-23: вход должен окупаться без продажи стволов): при
+	    возврате в хайдаут, цена запуска × [clear] reward_mult (pay_clear).
 	  • Лечение: при возврате в хайдаут больше не лечит. Полное лечение — диалог торговца хайдаута
 	    «Подлечи меня — N RU» (zch_heal_dialog, modxml_zch): [heal] t<N> × price_services.
 	Траты идут в итоги забега (zch_stats.on_spent).
@@ -14,6 +16,8 @@
 SERVICES_LTX = "zch\\services.ltx"
 MAX_TIER = 5
 local DEFAULT_MULT = 1
+local NEWS_ICON = "ui_inGame2_Dengi_polucheni"
+local NEWS_MS = 8000
 
 local cache = nil
 
@@ -27,6 +31,7 @@ function config()
 		c.launch[n] = tonumber(f:r_string_ex("launch", "t" .. n) or "") or 0
 		c.heal[n] = tonumber(f:r_string_ex("heal", "t" .. n) or "") or 0
 	end
+	c.clear_mult = tonumber(f:r_string_ex("clear", "reward_mult") or "") or 0
 	cache = c
 	return c
 end
@@ -79,6 +84,26 @@ function pay(n, what)
 	zch_stats.on_spent(n)
 	zch_main.log("services: paid %d RU for %s", n, tostring(what))
 	return true
+end
+
+-- Награда за зачистку отряда людей: цена запуска × [clear] reward_mult. Бесплатный и логово (своя награда, zch_lair) — 0.
+function clear_reward(enc, tier)
+	if not enc or zch_encounters.is_lair(enc) then
+		return 0
+	end
+	return round(launch_price(enc, tier) * config().clear_mult)
+end
+
+-- Возврат в хайдаут из зачищенной зоны (zch_fight): выдать награду. -> деньги
+function pay_clear(group)
+	local n = clear_reward(zch_encounters.get(group))
+	if n > 0 and db.actor then
+		db.actor:give_money(n)
+		db.actor:give_game_news(game.translate_string("st_zch_svc_clear_title"),
+			string.format(game.translate_string("st_zch_svc_clear_paid"), n), NEWS_ICON, 0, NEWS_MS)
+		zch_main.log("services: clear reward %s: %d RU", tostring(group), n)
+	end
+	return n
 end
 
 -- Хватает ли на запуск. -> nil или текст «Нужно N RU»

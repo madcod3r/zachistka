@@ -8,6 +8,13 @@
 ;            zone tier. Returning to the hideout no longer heals; death still does.
 ; Both are multiplied by MCM "Price of services" (price_services).
 
+; [clear]  - reward for clearing a squad encounter, paid on return to the hideout: launch price x reward_mult
+;            (author 2026-12-23: an encounter must pay for itself without selling guns). Free encounters give
+;            nothing; lairs have their own reward (lair.ltx money_per_star).
+
+[clear]
+reward_mult = 1.5
+
 [launch]
 t1 = 200
 t2 = 400

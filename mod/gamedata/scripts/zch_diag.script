@@ -10,7 +10,9 @@
 	  wpn     — что в руках, патроны в магазине/состояние/номер состояния оружия; best — лучшее оружие по AI;
 	  hands   — оружие в руках (out) или убрано (hidden); state — поза state_mgr;
 	  act     — действие AI, combat — действие внутри боя; facer — цель рукопашной xrs_facer.
-	Мутанты логова не пишутся: у них другой AI. Каждое поле читается отдельно: ошибка даёт «?» только в нём.
+	Мутанты логова пишутся и до контакта (прогон 2026-12-23: химеры не пришли, а где они были — неизвестно):
+	  расстояние, точка, видит ли, враг, st — состояние AI движка (monster_state), action/target — цель отряда.
+	Каждое поле читается отдельно: ошибка даёт «?» только в нём.
 ]]
 
 PERIOD_MS = 5000
@@ -103,10 +105,31 @@ function describe(npc, role)
 		read(function() return load_var(npc, "facer_target", nil) or "-" end))
 end
 
+function describe_monster(obj, f)
+	local actor = db.actor
+	local squad = alife_object(f.squad_id)
+	return string.format("%s %s %sm hp=%s pos=%s sees=%s enemy=%s st=%s path=%s home=%s scheme=%s squad=%s/%s",
+		obj:section(), obj:id(),
+		read(function() return string.format("%.0f", obj:position():distance_to(actor:position())) end),
+		read(function() return string.format("%.2f", obj.health) end),
+		read(function() local p = obj:position(); return string.format("%.0f,%.0f,%.0f", p.x, p.y, p.z) end),
+		read(function() return obj:see(actor) and "yes" or "no" end),
+		read(function()
+			local e = obj:get_enemy()
+			return e and (e:id() == actor:id() and "actor" or e:id()) or "none"
+		end),
+		read(function() return obj:get_monster_state() end),
+		read(function() return obj:get_monster_movement_info().path_actual and "ok" or "none" end),
+		read(function() return obj:get_monster_home_info().has_home and "yes" or "no" end),
+		read(function() return db.storage[obj:id()].active_scheme or "none" end),
+		read(function() return squad.scripted_target or "none" end),
+		read(function() return squad.current_action or "none" end))
+end
+
 -- Строки по всем живым врагам текущего боя. -> число строк
 function dump()
 	local f = zch_fight.current()
-	if not (f and f.contact) or f.cleared or not db.actor then
+	if not (f and (f.contact or f.lair)) or f.cleared or not db.actor then
 		return 0
 	end
 	local ids = {}
@@ -125,9 +148,104 @@ function dump()
 		elseif IsStalker(npc) and npc:alive() then
 			zch_main.dbg("diag: %s", describe(npc, f.npcs[id].role))
 			n = n + 1
+		elseif f.lair and npc:alive() then
+			zch_main.dbg("diag: %s", describe_monster(npc, f))
+			n = n + 1
 		end
 	end
 	return n
+end
+
+---------------------------------------------------------------- список живых врагов для F8
+
+-- Вид мутанта по началу секции -> строка st_zch_foe_<вид>; длинные — раньше коротких.
+local SPECIES = { "bloodsucker", "psysucker", "boar", "burer", "chimera", "pseudodog", "psy_dog", "dog", "flesh",
+	"fracture", "m_controller", "m_poltergeist", "snork", "zombie" }
+local AHEAD_DOT = 0.7   -- косинус 45 градусов
+
+local function tr(id)
+	return game.translate_string("st_zch_foe_" .. id)
+end
+
+function foe_name(rec)
+	for _, s in ipairs(rec.section and SPECIES or {}) do
+		if rec.section:sub(1, #s) == s then
+			return tr(s)
+		end
+	end
+	local id = "st_zch_foe_" .. tostring(rec.role)
+	local s = game.translate_string(id)
+	return s ~= id and s or tostring(rec.role)
+end
+
+-- Сторона относительно взгляда игрока: ahead / behind / left / right.
+function side_of(from, dir, to)
+	local dx, dz = to.x - from.x, to.z - from.z
+	local len = math.sqrt(dx * dx + dz * dz) * math.sqrt(dir.x * dir.x + dir.z * dir.z)
+	if len == 0 then
+		return "ahead"
+	end
+	local dot = (dx * dir.x + dz * dir.z) / len
+	if dot >= AHEAD_DOT then
+		return "ahead"
+	elseif dot <= -AHEAD_DOT then
+		return "behind"
+	end
+	return dx * dir.z - dz * dir.x > 0 and "right" or "left"
+end
+
+-- Чем занят враг: ключ строки st_zch_foe_*.
+local function foe_mode(obj, f)
+	local actor = db.actor
+	if IsStalker(obj) then
+		if enemy_text(obj) ~= "actor" then
+			return "idle"
+		elseif not obj:weapon_unstrapped() then
+			return "unarmed"
+		end
+		return obj:see(actor) and "sees" or "searches"
+	end
+	local e = obj:get_enemy()
+	if e and e:id() == actor:id() then
+		return obj:see(actor) and "sees" or "searches"
+	end
+	local squad = alife_object(f.squad_id)
+	return squad and squad.scripted_target == "actor" and "comes" or "idle"
+end
+
+-- Строки живых врагов текущего боя, ближние первыми: «Химера: 47 м, сзади, 100% - идёт к тебе».
+-- -> строки (не больше max) и сколько всего живых; боя нет — nil
+function foes(max)
+	local f = zch_fight.current()
+	if not (f and db.actor) or f.cleared then
+		return nil
+	end
+	local list = {}
+	local from, dir = db.actor:position(), device().cam_dir
+	for id, rec in pairs(f.npcs or {}) do
+		if rec.alive then
+			local obj = level.object_by_id(id)
+			local se = not obj and alife_object(id)
+			local pos = obj and obj:position() or se and se.position
+			local dist = pos and pos:distance_to(from)
+			local ok, mode = true, "offline"
+			if obj then
+				ok, mode = pcall(foe_mode, obj, f)
+			end
+			list[#list + 1] = { id = id, dist = dist or math.huge, line = string.format("%s: %s, %s - %s", foe_name(rec),
+				dist and string.format(tr("dist"), dist) or "?", pos and tr(side_of(from, dir, pos)) or "?",
+				ok and tr(mode) or "?") .. (obj and string.format(" (%d%%)", math.floor(obj.health * 100 + 0.5)) or "") }
+		end
+	end
+	table.sort(list, function(a, b)
+		if a.dist ~= b.dist then return a.dist < b.dist end
+		return a.id < b.id
+	end)
+	local out = {}
+	for i = 1, math.min(#list, max or #list) do
+		out[i] = list[i].line
+	end
+	return out, #list
 end
 
 local function actor_on_update()

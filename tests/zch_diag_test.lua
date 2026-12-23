@@ -46,4 +46,30 @@ assert(lines[3]:find("enemy=? ", 1, true) and lines[3]:find("wpn=NONE ", 1, true
 	and lines[3]:find("act=facer_punch combat=- ", 1, true), lines[3])
 debug_on = false; now = 20000; cb(); assert(#lines == 4, "debug log off")
 debug_on, fight.cleared = true, true; now = 25000; cb(); assert(#lines == 4, "cleared")
+-- логово: мутанты пишутся и до контакта; недоступное поле — «?»
+function alife_object() return { scripted_target = "actor", current_action = 0 } end
+online[4].section = function() return "chimera_normal" end
+online[4].get_enemy = function() return nil end
+online[4].get_monster_state = function() return 7 end
+fight = { lair = true, squad_id = 9, npcs = { [4] = { role = "monster", alive = true } } }
+now = 30000; cb()
+assert(#lines == 5 and lines[5] == "diag: chimera_normal 4 2m hp=0.50 pos=? sees=yes enemy=none st=7 path=? home=? "
+	.. "scheme=? squad=actor/0", lines[5])
+-- список для F8: ближние первыми, сторона, занятие
+game = { translate_string = function(id) return id == "st_zch_foe_dist" and "%.0f m" or (id:gsub("st_zch_foe_", "")) end }
+local function at(x, z) return { x = x, z = z, distance_to = function(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2) end } end
+actor.position = function() return at(0, 0) end
+function device() return { cam_dir = { x = 0, y = 0, z = 1 } } end
+online[4].position = function() return at(47, 0) end
+online[1].position = function() return at(0, -10) end
+online[1].best_enemy = function() return actor end
+online[1].weapon_unstrapped = function() return false end
+fight = { squad_id = 9, npcs = { [4] = { role = "monster", section = "chimera_normal", alive = true },
+	[1] = { role = "sniper", alive = true }, [2] = { role = "mg", alive = false } } }
+local foes, total = D.foes(10)
+assert(total == 2 and foes[1] == "sniper: 10 m, behind - unarmed (50%)", foes[1])
+assert(foes[2] == "chimera: 47 m, right - comes (50%)", foes[2])
+foes, total = D.foes(1); assert(#foes == 1 and total == 2)
+assert(D.foe_name({ role = "monster", section = "psy_dog" }) == "psy_dog" and D.side_of(at(0, 0), { x = 0, z = 1 }, at(-5, 0)) == "left")
+fight.cleared = true; assert(D.foes() == nil)
 print("ALL OK")

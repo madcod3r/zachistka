@@ -348,14 +348,14 @@
 	<string id="st_zch_commander_body">
 		<text>Командир энкаунтера</text>
 	</string>
-	<string id="st_zch_lair_stash">
-		<text>В центре логова остался рюкзак погибшего сталкера.</text>
+	<string id="st_zch_lair_reward">
+		<text>Награда за логово: %d RU</text>
 	</string>
 	<string id="st_zch_lair_money">
 		<text>В рюкзаке нашлось: %d RU</text>
 	</string>
 	<string id="st_zch_lair_preview">
-		<text>Логово мутантов: 2-3 волны, стволов и брони нет.\nПосле последней волны - рюкзак погибшего сталкера: деньги, медицина, ремнабор, может быть ствол получше.</text>
+		<text>Логово мутантов: 2-3 волны, стволов и брони нет.\nПосле последней волны - награда сразу тебе: деньги, медицина, ремнабор, может быть ствол получше.</text>
 	</string>
 	<string id="st_zch_enc_done">
 		<text>Уже зачищен</text>
@@ -890,6 +890,111 @@
 	</string>
 	<string id="ui_mcm_zch_dev_menu_desc">
 		<text>F8 открывает меню тестов: прыжок в любую зону с комплектом, зачистка, деньги. Для проверки мода, не для обычной игры.</text>
+	</string>
+	<string id="st_zch_svc_clear_title">
+		<text>Зачистка</text>
+	</string>
+	<string id="st_zch_svc_clear_paid">
+		<text>Награда за зачистку: %d RU</text>
+	</string>
+	<string id="st_zch_lair_lost">
+		<text>Мутант из логова</text>
+	</string>
+	<string id="st_zch_foe_title">
+		<text>Живые враги</text>
+	</string>
+	<string id="st_zch_foe_dist">
+		<text>%.0f м</text>
+	</string>
+	<string id="st_zch_foe_ahead">
+		<text>впереди</text>
+	</string>
+	<string id="st_zch_foe_behind">
+		<text>сзади</text>
+	</string>
+	<string id="st_zch_foe_left">
+		<text>слева</text>
+	</string>
+	<string id="st_zch_foe_right">
+		<text>справа</text>
+	</string>
+	<string id="st_zch_foe_sees">
+		<text>видит тебя, атакует</text>
+	</string>
+	<string id="st_zch_foe_searches">
+		<text>в бою, но не видит тебя</text>
+	</string>
+	<string id="st_zch_foe_unarmed">
+		<text>враждебен, но оружие убрано</text>
+	</string>
+	<string id="st_zch_foe_comes">
+		<text>идёт к тебе</text>
+	</string>
+	<string id="st_zch_foe_idle">
+		<text>не знает о тебе</text>
+	</string>
+	<string id="st_zch_foe_offline">
+		<text>слишком далеко, не в сети</text>
+	</string>
+	<string id="st_zch_foe_commander">
+		<text>Командир</text>
+	</string>
+	<string id="st_zch_foe_mg">
+		<text>Пулемётчик</text>
+	</string>
+	<string id="st_zch_foe_shotgun">
+		<text>Дробовик</text>
+	</string>
+	<string id="st_zch_foe_sniper">
+		<text>Снайпер</text>
+	</string>
+	<string id="st_zch_foe_assault">
+		<text>Штурмовик</text>
+	</string>
+	<string id="st_zch_foe_monster">
+		<text>Мутант</text>
+	</string>
+	<string id="st_zch_foe_bloodsucker">
+		<text>Кровосос</text>
+	</string>
+	<string id="st_zch_foe_psysucker">
+		<text>Псисос</text>
+	</string>
+	<string id="st_zch_foe_boar">
+		<text>Кабан</text>
+	</string>
+	<string id="st_zch_foe_burer">
+		<text>Бюрер</text>
+	</string>
+	<string id="st_zch_foe_chimera">
+		<text>Химера</text>
+	</string>
+	<string id="st_zch_foe_pseudodog">
+		<text>Псевдособака</text>
+	</string>
+	<string id="st_zch_foe_psy_dog">
+		<text>Пси-собака</text>
+	</string>
+	<string id="st_zch_foe_dog">
+		<text>Собака</text>
+	</string>
+	<string id="st_zch_foe_flesh">
+		<text>Плоть</text>
+	</string>
+	<string id="st_zch_foe_fracture">
+		<text>Излом</text>
+	</string>
+	<string id="st_zch_foe_m_controller">
+		<text>Контролёр</text>
+	</string>
+	<string id="st_zch_foe_m_poltergeist">
+		<text>Полтергейст</text>
+	</string>
+	<string id="st_zch_foe_snork">
+		<text>Снорк</text>
+	</string>
+	<string id="st_zch_foe_zombie">
+		<text>Зомби</text>
 	</string>
 	<string id="st_zch_svc_need_money">
 		<text>Не хватает денег: нужно %d RU</text>

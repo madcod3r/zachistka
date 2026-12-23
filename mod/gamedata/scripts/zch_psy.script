@@ -6,17 +6,24 @@
 	gunslinger_controller.get_psy_protection(): броня, шлем, артефакты, препараты. Одна пси-блокада GAMMA даёт
 	×2.6 — около 1.7 с на стрельбу, мало. В режиме, пока она действует, защита ещё × [psy] blockade_mult
 	(zch\lair.ltx). Вне режима и без препарата — как в GAMMA.
+	Опьянение (прогон 2026-12-23: «принял таблетки от пси, и начало шатать»): у пси-блокады eat_alcohol = 0.575.
+	Снимает его Этаперазин ([psy] sober_item): в GAMMA он почти не действует (-0.032), в режиме — полностью.
 	Препарат продаёт торговец хайдаута с T2 (economy.ltx) — с первой зоны, где есть контролёр.
 ]]
 
 PSY_LTX = "zch\\lair.ltx"
-local mult = nil
+local mult, sober = nil, nil
 
 function blockade_mult()
 	if not mult then
 		mult = math.max(1, tonumber((ini_file(PSY_LTX):r_string_ex("psy", "blockade_mult"))) or 1)
 	end
 	return mult
+end
+
+function sober_item()
+	sober = sober or ini_file(PSY_LTX):r_string_ex("psy", "sober_item") or "antiemetic"
+	return sober
 end
 
 -- Действует ли препарат с пси-защитой.
@@ -48,10 +55,21 @@ function patch_controller()
 	return true
 end
 
+-- Принят отрезвляющий препарат — опьянение снято. -> true, если это он
+function on_item_use(obj)
+	if not (obj and zch_main.is_active()) or obj:section() ~= sober_item() then
+		return false
+	end
+	db.actor:cast_Actor():conditions():ChangeAlcohol(-1)   -- движок держит 0..1
+	zch_main.dbg("psy: %s used, sober", obj:section())
+	return true
+end
+
 local function actor_on_first_update()
 	zch_main.dbg("psy: controller protection patched: %s", tostring(patch_controller()))
 end
 
 function on_game_start()
+	RegisterScriptCallback("actor_on_item_use", on_item_use)
 	RegisterScriptCallback("actor_on_first_update", actor_on_first_update)
 end
