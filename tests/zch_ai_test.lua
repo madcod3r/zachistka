@@ -141,5 +141,22 @@ assert(cls.evaluate({ object = npc(7) }) == false, "fight npc: no looting")
 assert(cls.evaluate({ object = npc(8) }) == "orig", "other npc: as before")
 zch_main.is_active = function() return false end
 assert(cls.evaluate({ object = npc(7) }) == "orig", "mode off: as before")
+
+-- camper: участник боя, чья цель — игрок, воюет обычным AI; остальные и без врага — как было
+zch_main.is_active = function() return true end
+xr_combat_ignore = { fighting_with_actor_npcs = { [7] = true, [8] = true } }
+local target = db.actor
+local function fighter(id) return { id = function() return id end, best_enemy = function() return target end } end
+local camper = { evaluator_close_combat = { evaluate = function() return false end } }
+assert(zch_ai.wrap_camper_evaluator(camper) == true)
+assert(zch_ai.wrap_camper_evaluator(camper) == false, "wrapped once")
+local eval = camper.evaluator_close_combat.evaluate
+assert(eval({ object = fighter(7) }) == true, "fighting the actor: normal combat")
+assert(eval({ object = fighter(8) }) == false, "not a fight npc: as before")
+xr_combat_ignore.fighting_with_actor_npcs[7] = nil
+assert(eval({ object = fighter(7) }) == false, "combat ignored: as before, no planner deadlock")
+xr_combat_ignore.fighting_with_actor_npcs[7] = true
+target = nil
+assert(eval({ object = fighter(7) }) == false, "no enemy: camper works as before")
 zch_main.is_active = saved_active
 print("ALL OK")

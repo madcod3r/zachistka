@@ -8,6 +8,7 @@
 	  enemy   — лучший враг AI (actor / id / none);    fight — последнее решение xr_combat_ignore: игрок — враг
 	            (сам is_enemy не зовём: он меняет st.enemy_id и мог бы сдвинуть AI);
 	  wpn     — что в руках, патроны в магазине/состояние/номер состояния оружия; best — лучшее оружие по AI;
+	  hands   — оружие в руках (out) или убрано (hidden); state — поза state_mgr;
 	  act     — действие AI, combat — действие внутри боя; facer — цель рукопашной xrs_facer.
 	Мутанты логова не пишутся: у них другой AI. Каждое поле читается отдельно: ошибка даёт «?» только в нём.
 ]]
@@ -85,7 +86,7 @@ end
 
 function describe(npc, role)
 	local actor = db.actor
-	return string.format("%s %s %sm hp=%s sees=%s mem=%s enemy=%s fight=%s wpn=%s best=%s act=%s combat=%s scheme=%s facer=%s",
+	return string.format("%s %s %sm hp=%s sees=%s mem=%s enemy=%s fight=%s wpn=%s hands=%s state=%s best=%s act=%s combat=%s scheme=%s facer=%s",
 		tostring(role), npc:id(),
 		read(function() return string.format("%.0f", npc:position():distance_to(actor:position())) end),
 		read(function() return string.format("%.2f", npc.health) end),
@@ -94,6 +95,8 @@ function describe(npc, role)
 		read(enemy_text, npc),
 		read(function() return xr_combat_ignore.fighting_with_actor_npcs[npc:id()] and "yes" or "no" end),
 		read(weapon_text, npc),
+		read(function() return npc:weapon_unstrapped() and "out" or "hidden" end),
+		read(function() return state_mgr.get_state(npc) or "-" end),
 		read(function() local b = npc:best_weapon(); return b and b:section() or "NONE" end),
 		read(main_action, npc), read(combat_action, npc),
 		read(function() return db.storage[npc:id()].active_scheme or "none" end),

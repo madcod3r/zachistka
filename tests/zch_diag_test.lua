@@ -7,6 +7,7 @@ function IsWeapon() return true end
 function IsStalker(o) return not o.mutant end
 function load_var() return nil end
 function cast_planner(a) return a end
+state_mgr = { get_state = function() return "patrol" end }
 stalker_ids = { action_combat_planner = 89 }
 xr_combat_ignore = { fighting_with_actor_npcs = { [1] = true }, is_enemy = function() error("changes AI state") end }
 zch_main = { is_debug = function() return debug_on end, is_active = function() return true end,
@@ -21,7 +22,7 @@ local function planner(id, sub) return { initialized = function() return true en
 local function npc(id) return { id = function() return id end, alive = function() return true end, health = 0.5,
 	position = function() return { distance_to = function() return 1.6 end } end, see = function() return true end,
 	memory_time = function() return now - 3000 end, best_enemy = function() return actor end, active_item = function() return gun end,
-	best_weapon = function() return gun end, motivation_action_manager = function() return planner(89, planner(15)) end } end
+	best_weapon = function() return gun end, weapon_unstrapped = function() return false end, motivation_action_manager = function() return planner(89, planner(15)) end } end
 local online = { [1] = npc(1), [4] = npc(4) }; online[4].mutant = true
 level = { object_by_id = function(id) return online[id] end }
 local D = setmetatable({}, { __index = _G })
@@ -34,7 +35,7 @@ now = 5000; cb(); assert(#lines == 0, "before contact")
 fight.contact = true; now = 10000; cb()
 assert(#lines == 2, "commander and the offline sniper, got " .. #lines)
 assert(lines[1] == "diag: commander 1 2m hp=0.50 sees=yes mem=3 enemy=actor fight=yes wpn=wpn_brn180(0/82%/st7) "
-	.. "best=wpn_brn180 act=combat combat=find_ammo scheme=beh facer=-", lines[1])
+	.. "hands=hidden state=patrol best=wpn_brn180 act=combat combat=find_ammo scheme=beh facer=-", lines[1])
 assert(lines[2] == "diag: sniper 3 offline", lines[2])
 now = 12000; cb(); assert(#lines == 2, "throttled")
 online[1].active_item = function() return nil end

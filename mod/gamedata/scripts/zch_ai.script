@@ -326,6 +326,40 @@ local function patch_npc_looting()
 	zch_main.dbg("ai: npc looting off for fight npcs (%d evaluators)", n)
 end
 
+-- Участник боя воюет с игроком прямо сейчас: игрок — его цель, и xr_combat_ignore это подтвердил.
+local function is_fighting_actor(npc)
+	if not is_fight_npc(npc) or not (xr_combat_ignore and xr_combat_ignore.fighting_with_actor_npcs[npc:id()]) then
+		return false
+	end
+	local enemy = npc:best_enemy()
+	return enemy ~= nil and enemy:id() == actor_id()
+end
+
+-- Схема camper (работа смарта) запрещает обычный бой, пока враг дальше radius (20 м): NPC стоит на точке и
+-- не ищет игрока. Смарт выдаёт её и посреди боя — в прогоне 2026-12-23 (rad_checkpoint) так выпали пулемётчик
+-- и штурмовики (diag: enemy=actor, scheme=camper, act=403). Участнику боя с игроком отвечаем «ближний бой»:
+-- работает обычный боевой AI. Без врага camper действует как раньше.
+function wrap_camper_evaluator(module)
+	local cls = module and module.evaluator_close_combat
+	if not (cls and cls.evaluate) or cls.zch_wrapped then
+		return false
+	end
+	local original = cls.evaluate
+	cls.evaluate = function(self, ...)
+		if is_fighting_actor(self.object) then
+			return true
+		end
+		return original(self, ...)
+	end
+	cls.zch_wrapped = true
+	return true
+end
+
+local function patch_camper()
+	local _, res = pcall(wrap_camper_evaluator, xr_camper)
+	zch_main.dbg("ai: camper does not block combat for fight npcs: %s", tostring(res))
+end
+
 local function try_register(name, fn)
 	local ok, err = pcall(RegisterScriptCallback, name, fn)
 	if not ok then
@@ -335,6 +369,7 @@ end
 
 function on_game_start()
 	patch_npc_looting()
+	patch_camper()
 	RegisterScriptCallback("npc_on_hit_callback", on_hit)
 	RegisterScriptCallback("npc_on_hear_callback", on_hear)
 	RegisterScriptCallback("npc_on_fighting_actor", on_fighting_actor)

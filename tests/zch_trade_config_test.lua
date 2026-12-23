@@ -45,9 +45,15 @@ for name, keys in pairs(eco) do
 			end
 			local lvl = sec:match("^upgr_[wo]_(%d)_")
 			if lvl then
-				-- решение автора 2026-12-19: набор уровня N — с тира N
-				assert(tonumber(lvl) == tonumber(tier), sec .. " must be in stock_t" .. lvl)
-				kits[#kits + 1] = sec
+				-- решение автора 2026-12-19: набор уровня N — с тира N (дальше можно только добавить количество)
+				assert(tonumber(lvl) <= tonumber(tier), sec .. " must not be sold before T" .. lvl)
+				local first = eco["stock_t" .. lvl][sec]
+				assert(first, sec .. " must be in stock_t" .. lvl)
+				if tonumber(lvl) == tonumber(tier) then
+					kits[#kits + 1] = sec
+				else
+					assert(tonumber(keys[sec]) > tonumber(first), sec .. ": more on a later tier, or remove the line")
+				end
 			end
 		end
 	end
