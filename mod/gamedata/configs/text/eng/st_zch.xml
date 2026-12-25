@@ -127,7 +127,7 @@
 		<text>Keeps the camp by the fire and sells whatever Sidorovich gets his hands on.</text>
 	</string>
 	<string id="st_zch_enc_atp_descr">
-		<text>Bandits hold the motor depot: hangars, yard and rooftops.</text>
+		<text>A big fight: bandits hold three buildings of the motor depot. Each group keeps its own rooms, a pair of hunters will come for you.</text>
 	</string>
 	<string id="st_zch_enc_elevator_descr">
 		<text>Bandits dug in at the elevator. A sniper up top, open approaches.</text>
@@ -1037,5 +1037,68 @@
 	</string>
 	<string id="st_zch_dlg_heal_none">
 		<text>You are fine, nothing to patch up.</text>
+	</string>
+	<string id="st_zch_lair_wave_next">
+		<text>Wave %d of %d in %d s</text>
+	</string>
+	<string id="st_zch_buyback_title">
+		<text>The trader has your gear</text>
+	</string>
+	<string id="st_zch_buyback_offer">
+		<text>Your gear was pulled out of the lair. Price: $price RU, talk to the trader. Die in a lair again and it is gone.</text>
+	</string>
+	<string id="st_zch_dlg_buyback_0">
+		<text>I want my gear from the lair back. %c[d_orange][Items: $count, price: $price RU]</text>
+	</string>
+	<string id="st_zch_dlg_buyback_yes">
+		<text>Here, it's all there. Take better care of your hide next time.</text>
+	</string>
+	<string id="st_zch_dlg_buyback_short">
+		<text>I have your stuff. Bring $price RU and it's yours. You don't have that much now.</text>
+	</string>
+	<string id="st_zch_dlg_buyback_wait">
+		<text>They haven't brought everything yet. Come back a bit later.</text>
+	</string>
+	<string id="st_zch_dev_post_next">
+		<text>Next enemy</text>
+	</string>
+	<string id="st_zch_dev_post_go">
+		<text>Go to his post</text>
+	</string>
+	<string id="st_zch_dev_post_here">
+		<text>Enemy here</text>
+	</string>
+	<string id="st_zch_dev_post_none">
+		<text>Only big fights have enemy posts (now - the motor depot).</text>
+	</string>
+	<string id="st_zch_dev_post_info">
+		<text>Enemy %d of %d: %s, %s</text>
+	</string>
+	<string id="st_zch_dev_post_saved">
+		<text>Post saved, used from the next launch of the fight.</text>
+	</string>
+	<string id="st_zch_post_north">
+		<text>north building</text>
+	</string>
+	<string id="st_zch_post_east">
+		<text>east garage</text>
+	</string>
+	<string id="st_zch_post_south">
+		<text>south garage</text>
+	</string>
+	<string id="st_zch_post_hunt">
+		<text>hunter</text>
+	</string>
+	<string id="st_zch_map_people">
+		<text>%s, %d in total:</text>
+	</string>
+	<string id="st_zch_map_wave">
+		<text>Wave %d: %s</text>
+	</string>
+	<string id="st_zch_map_strong">
+		<text>(strong)</text>
+	</string>
+	<string id="st_zch_map_garrison">
+		<text>Big fight: enemies hold the buildings</text>
 	</string>
 </string_table>

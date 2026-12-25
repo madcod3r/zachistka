@@ -36,6 +36,21 @@ env.zch_fight.current = function() return { group = "agr_nii" } end
 assert(env.fight_group() == "agr_nii", "the fight's encounter is preselected")
 assert(env.act("enc_portal", "agr_nii") == "st_zch_dev_point_saved" and saved_point[2] == "back",
 	"points of the current fight's encounter - allowed")
+-- места врагов большого боя: выбор по кругу, сохранение места, телепорт; у обычного боя их нет
+TR.st_zch_dev_post_info = "%d/%d %s %s"
+assert(env.act("post_here", "agr_nii") == "st_zch_dev_post_none" and env.act("post_next", nil) == "st_zch_dev_pick_enc")
+local big = { group = "big", smart = "s", garrison = true, npcs = { { index = 1, role = "mg", post = { group = "north", lvid = 5, look = 90 } },
+	{ index = 2, role = "sniper", post = { group = "east", lvid = 6, look = 0 } } } }
+env.zch_encounters.get = function(g) return g == "big" and big or g == "agr_nii" and {} or nil end
+env.zch_fight.current = function() return nil end
+env.zch_travel.capture_actor_point = function() return { x = 1, level = "l" } end
+env.zch_travel.smart_point = function() return { level = "l", gvid = 3 } end
+assert(env.act("post_next", "big") == "2/2 st_zch_foe_sniper st_zch_post_east")
+assert(env.act("post_here", "big"):find("2/2") and saved_point[1] == "big" and saved_point[2] == "post_2")
+assert(env.act("post_next", "big"):find("1/2"), "round")
+local went; env.zch_travel.travel = function(p) went = p end
+env.level = { vertex_position = function() return { x = 7, y = 8, z = 9 } end }
+assert(env.act("post_go", "big") == "st_zch_dev_traveling" and went.x == 7 and went.lvid == 5 and went.gvid == 3)
 -- «Обновить магазин»: торговец в сети — пополнить; нет — подсказка
 local restocked
 env.zch_economy = { trader_object = function() return nil, "offline" end, restock = function(n) restocked = n end }

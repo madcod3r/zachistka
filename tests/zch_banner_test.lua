@@ -1,6 +1,6 @@
 -- zch_banner: «Волна N из M» сверху экрана весь бой логова. Запуск: lua5.1 tests/zch_banner_test.lua
 local SCRIPTS = (arg and arg[0]:match("^(.*)/tests/") or ".") .. "/mod/gamedata/scripts"
-game = { translate_string = function(id) return id == "st_zch_lair_wave_hud" and "Wave %d of %d" or id end }
+game = { translate_string = function(id) return id == "st_zch_lair_wave_hud" and "Wave %d of %d" or id == "st_zch_lair_wave_next" and "Wave %d of %d in %d" or id end }
 local added, removed = 0, 0
 local texts = {}
 function get_hud() return { AddDialogToRender = function() added = added + 1 end,
@@ -34,6 +34,7 @@ assert(env.text_for(nil) == nil)
 assert(env.text_for({ lair = false, wave = 1, waves = { 1 } }) == nil, "squad fight - no banner")
 assert(env.text_for({ lair = true, wave = 2, waves = { 1, 2, 3 } }) == "Wave 2 of 3")
 assert(env.text_for({ lair = true, cleared = true, wave = 3, waves = { 1, 2, 3 } }) == nil)
+assert(env.text_for({ lair = true, wave = 1, wave_due = true, wave_wait = 11.5, waves = { 1, 2, 3 } }) == "Wave 2 of 3 in 12")
 
 -- держится весь бой, меняется с волной, текст не перерисовывается зря
 fight = { lair = true, wave = 1, waves = { 1, 2, 3 } }

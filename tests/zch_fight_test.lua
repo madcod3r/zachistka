@@ -41,6 +41,13 @@ function ini_file(path)
 		end
 	end
 	f:close()
+	-- АТП в игре — большой бой (zch_garrison, конец теста); остальное проверяется на простом отряде из 5
+	if secs.atp and not GARRISON then
+		for k in pairs(secs.atp) do if k:match("^npc_") or k:match("^post_") then secs.atp[k] = nil end end
+		for i, v in ipairs({ "assault, trainee", "assault, trainee", "assault, novice", "shotgun, trainee", "commander, experienced" }) do
+			secs.atp["npc_" .. i] = v
+		end
+	end
 	return {
 		section_exist = function(_, s) return secs[s] ~= nil end,
 		line_count = function(_, s) return #(order[s] or {}) end,
@@ -103,7 +110,7 @@ local function new_squad(section)
 	function sq:npc_count() return #self.members end
 	function sq:add_squad_member(sec, pos, lvid, gvid)
 		next_id = next_id + 1
-		local npc = { id = next_id, sec = sec, alive_flag = true, group_id = self.id }
+		local npc = { id = next_id, sec = sec, alive_flag = true, group_id = self.id, lvid = lvid }
 		function npc:alive() return self.alive_flag end
 		objects[npc.id] = npc
 		table.insert(self.members, npc.id)
@@ -346,4 +353,27 @@ assert(zch_fight.npc_section("bandit", "trainee", 2) == "zch_enc_bandit_3")
 assert(zch_fight.npc_section("bandit", "master", 1) == "zch_enc_bandit_4" and zch_fight.npc_section("bandit", "novice", -2) == "zch_enc_bandit_0")
 assert(#stats_kills >= 1, "stats: enemy deaths reported")
 assert(#cleared_paid > 0, "clear reward is paid on return")
+-- 7. большой бой: каждый на своём месте, лишние (множитель MCM) — охотники без места
+if zch_fight.current() then zch_fight.stop("test") end
+GARRISON = true
+load_mod("zch_garrison")
+zch_encounters.reset_cache(); zch_encounters.set_status("atp", "not_cleared")
+level.vertex_position = function(lvid) return vector():set(lvid, 0, 0) end
+local old_get = zch_mcm.get
+zch_mcm.get = function(k) if k == "enemy_mult" then return 1.5 end return old_get(k) end
+local total = assert(zch_fight.start("atp"))
+f = zch_fight.current()
+local groups, placed, extra = {}, 0, 0
+for id, rec in pairs(f.npcs) do
+	groups[rec.group] = (groups[rec.group] or 0) + 1
+	if rec.lvid then
+		placed = placed + 1
+		assert(objects[id].lvid == rec.lvid and f.pending[id].lvid == rec.lvid and f.pending[id].look, "spawned at the post")
+	else
+		extra = extra + 1; assert(rec.group == "hunt" and f.pending[id] == nil)
+	end
+end
+assert(total == 15 and placed == 10 and extra == 5 and f.garrison and next(f.awake) == nil, total)
+assert(groups.north == 3 and groups.east == 2 and groups.south == 3)
+zch_mcm.get = old_get
 print("ALL OK")

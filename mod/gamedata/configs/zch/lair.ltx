@@ -4,6 +4,8 @@
 [lair]
 wave_next_at      = 0       ; the next wave comes when this many of the current wave are alive (or fewer);
                             ; 0 - right after the last one dies (author 2026-12-19: no waiting)
+wave_pause        = 20      ; s: a break before the next wave with a countdown on the screen, only in lairs of
+wave_pause_stars  = 5       ; this difficulty and above (author 2026-12-25: no time to heal between chimeras)
 wave_actor_dist   = 40      ; m: the next wave appears this far from the player (a point around the lair),
 wave_actor_min    = 30      ; but never closer (author 2026-12-19: waves took 30-50 s to arrive)
 wave_spawn_radius = 45      ; m from the lair: used only when there is no player position

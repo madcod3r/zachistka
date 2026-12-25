@@ -202,4 +202,29 @@ pda.property_box_add_properties(box, 101, "l01_escape", "")
 callbacks.map_spot_menu_property_clicked(box, 101, "l01_escape", "st_zch_relocate_go")
 assert(not relocate_started, "encounter menu - no relocation")
 assert(next(spots[777]) == nil, "spots of other zones are removed")
+-- подсказка: кто ждёт на энкаунтере, с множителем MCM (настоящие scaled_*); зачищенный — только название
+local tr = { st_zch_map_people = "%s, %d:", st_zch_map_wave = "W%d: %s", st_zch_map_strong = "(strong)",
+	st_zch_foe_assault = "Assault", st_zch_foe_commander = "Boss", st_zch_foe_chimera = "Chimera", st_zch_foe_dog = "Dog" }
+game.translate_string = function(id) return tr[id] or id end
+local mult = 1
+zch_mcm = { get = function() return mult end }
+load("zch_diag")
+zch_fight.scaled_npcs = (function()
+	local env = setmetatable({}, { __index = _G })
+	setfenv(assert(loadfile(SCRIPTS .. "/zch_fight.script")), env)(); return env.scaled_npcs
+end)()
+zch_lair = (function()
+	local env = setmetatable({}, { __index = _G })
+	setfenv(assert(loadfile(SCRIPTS .. "/zch_lair.script")), env)(); return env
+end)()
+statuses = {}
+local squad = { group = "farm", faction = "bandit", npcs = { { role = "assault" }, { role = "assault" }, { role = "commander" } } }
+assert(M.hint(squad) == "T_farm\\nbandit, 3:\\nAssault x2\\nBoss", M.hint(squad))
+mult = 2; assert(M.hint(squad):find("bandit, 5:\\nAssault x4", 1, true), M.hint(squad))
+squad.garrison = true; assert(M.hint(squad):find("st_zch_map_garrison", 1, true))
+mult = 1
+local lair = { group = "lair", lair = true, waves = { { { section = "chimera_normal", count = 1 } },
+	{ { section = "chimera_normal", count = 1 }, { section = "chimera_strong", count = 2 }, { section = "dog_weak", count = 1 } } } }
+assert(M.hint(lair) == "T_lair\\nW1: Chimera\\nW2: Chimera, Chimera (strong) x2, Dog", M.hint(lair))
+statuses.farm = "cleared"; assert(M.hint(squad) == "T_farm")
 print("ALL OK")

@@ -11,6 +11,9 @@
 ;                weapon/outfit: omitted - from the zone tier by role (configs\zch\tiers.ltx, step 2.2:
 ;                commander and mg get a next-tier gun); an item section - exactly this; "-" - the NPC
 ;                profile's own. A bad line is skipped with "! encounters:" in the log.
+;   post_N     - optional: place of npc_N in a big fight inside buildings (zch_garrison): group, lvid, look
+;                (degrees: 0 - north, 90 - east). Groups fight one after another; group "hunt" attacks at once.
+;                Set in game with the F8 menu ("Enemy here"), then moved here from zch_spots.txt
 ;   entry_N    - landing point: x, y, z, yaw, lvid, gvid, level ; auto label (r=radius m, a=angle from north)
 ;   back       - optional return portal point (same format); not set: the portal opens at the landing point
 ;   type       - optional: squad (default) or monsters - a mutant lair (stage 3, zch_lair, zch\lair.ltx):
@@ -52,16 +55,32 @@ lair_boars
 
 [atp]
 smart = esc_smart_terrain_7_11
-difficulty = 2
+difficulty = 4                               ; big fight in three buildings (author 2026-12-25), was 5 men in the yard
 radius     = 70
 faction    = bandit
 descr      = st_zch_enc_atp_descr
-tier_bonus = 0                               ; first encounter: the commander carries a T1 gun too
-npc_1      = assault, trainee
-npc_2      = assault, trainee
-npc_3      = assault, novice
-npc_4      = shotgun, trainee
-npc_5      = commander, experienced
+tier_bonus = 0                               ; the commander carries a T1 gun too
+; Posts are picked by the level geometry: corners with walls around, looking at doors and windows.
+npc_1      = assault, trainee                ; north building, hall, south-west corner
+post_1     = north, 436164, 60
+npc_2      = assault, experienced            ; north building, 2nd floor, looks at the yard
+post_2     = north, 444396, 225
+npc_3      = commander, experienced          ; north building, 2nd floor, far room
+post_3     = north, 436182, 75
+npc_4      = shotgun, trainee                ; east garage, corner by the gates
+post_4     = east, 457181, 300
+npc_5      = assault, trainee                ; east garage, back room
+post_5     = east, 464274, 195
+npc_6      = assault, trainee                ; south garage, hall
+post_6     = south, 446692, 285
+npc_7      = shotgun, trainee                ; south garage, far room
+post_7     = south, 438560, 15
+npc_8      = assault, novice                 ; south garage, corridor
+post_8     = south, 448921, 90
+npc_9      = assault, experienced            ; hunters: west booths
+post_9     = hunt, 428045, 105
+npc_10     = assault, trainee
+post_10    = hunt, 427216, 150
 entry_1 = 116.20, 2.20, 73.50, -3.139, 448297, 444, l01_escape ; auto_r90_a000_cover
 entry_2 = 32.90, -5.45, -51.10, 1.177, 344427, 444, l01_escape ; auto_r90_a247_cover
 

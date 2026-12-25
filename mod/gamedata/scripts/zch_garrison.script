@@ -1,0 +1,258 @@
+--[[
+	Зачистка (zch) — большой бой в зданиях (решение автора 2026-12-25: «кошки-мышки», а не толпа, которая рашит).
+
+	Энкаунтер с местами post_N = группа, lvid, взгляд° (zch\encounters_*.ltx; N — тот же, что у npc_N). Боец
+	появляется сразу на своём месте и держит его, группы вступают в бой по очереди:
+	  • группа спит: бойцы стоят на местах и стреляют, только когда видят игрока (боевая схема camper), на шум и
+	    трупы не бегут (кроме гранат);
+	  • группа просыпается, если ранен или убит её боец, или игрок подошёл к её месту ближе wake_dist.
+	    Проснулась — обычный боевой AI, бойцы идут искать игрока;
+	  • группа hunt (охотники) просыпается с началом боя;
+	  • живых осталось final_count или меньше — просыпаются все, искать последних по зданиям не надо;
+	  • stall_sec тишины без проснувшихся бойцов — просыпается ближайшая к игроку группа.
+	Проснувшимся раз в reveal_sec сообщается, где игрок (make_object_visible_somewhen), иначе они теряют его за
+	стенами и возвращаются на места.
+	Лишние бойцы (множитель врагов MCM) мест не имеют и идут в охотники.
+	Настройки — [garrison] в zch\mode.ltx. Состояние — в бою (сейв): f.garrison, f.awake = { [группа] = true }.
+]]
+
+HUNT = "hunt"
+CAMPER = "camper"
+local MODE_LTX = "zch\\mode.ltx"
+local CHECK_MS = 1000
+local SMARTER_LOCK_MS = 3000   -- «умное поведение» GAMMA AI сдвигает бойца без видимого врага: держим его выключенным
+local MAX_DY = 3               -- м: другой этаж — не «рядом»
+
+local cfg
+local next_check, next_reveal, stall = 0, 0, 0
+
+function config()
+	if cfg then
+		return cfg
+	end
+	local f = ini_file(MODE_LTX)
+	local function num(key, def)
+		return tonumber(f:r_string_ex("garrison", key) or "") or def
+	end
+	cfg = { wake_dist = num("wake_dist", 6), final_count = num("final_count", 3), reveal_sec = num("reveal_sec", 15),
+		stall_sec = num("stall_sec", 90) }
+	return cfg
+end
+
+local function fight()
+	local f = zch_fight.current()
+	return f and f.garrison and not f.cleared and f or nil
+end
+
+---------------------------------------------------------------- состояние бойца
+
+-- Боец держит место (его группа ещё спит).
+function is_held(id)
+	local f = fight()
+	local rec = f and f.npcs[id]
+	return rec ~= nil and rec.alive and rec.group ~= nil and rec.lvid ~= nil and not f.awake[rec.group] or false
+end
+
+-- Боец проснулся и ищет игрока.
+function is_awake(id)
+	local f = fight()
+	local rec = f and f.npcs[id]
+	return rec ~= nil and rec.alive and rec.group ~= nil and f.awake[rec.group] == true
+end
+
+local function each_alive(f, fn)
+	for id, rec in pairs(f.npcs) do
+		if rec.alive then
+			fn(id, rec, level.object_by_id(id))
+		end
+	end
+end
+
+local function reveal(npc)
+	if npc and npc:alive() and db.actor then
+		npc:make_object_visible_somewhen(db.actor)
+	end
+end
+
+-- Боевая схема: держит место — camper, проснулся — обычный бой.
+local function apply_combat_type(npc)
+	local st = db.storage[npc:id()]
+	if st and st.combat then
+		xr_combat.set_combat_type(npc, db.actor, st.combat)
+	end
+end
+
+-- Разбудить группу. -> true, если спала
+function wake(group, why)
+	local f = fight()
+	if not f or not group or f.awake[group] then
+		return false
+	end
+	f.awake[group] = true
+	stall = 0
+	local n = 0
+	each_alive(f, function(id, rec, npc)
+		if rec.group == group then
+			n = n + 1
+			if npc and db.storage[id] then
+				db.storage[id].__wounded_execution_lockout = nil
+				apply_combat_type(npc)
+				reveal(npc)
+			end
+		end
+	end)
+	zch_main.log("garrison %s: group %s is awake (%s), %d alive", f.group, group, tostring(why), n)
+	return true
+end
+
+---------------------------------------------------------------- проверки раз в секунду
+
+local function near_post(rec, pos)
+	local p = level.vertex_position(rec.lvid)
+	local dx, dz = p.x - pos.x, p.z - pos.z
+	return math.sqrt(dx * dx + dz * dz), math.abs(p.y - pos.y)
+end
+
+-- Группа, к месту которой подошёл игрок, и ближайшая спящая.
+local function groups_near(f)
+	local pos, close, nearest, best = db.actor:position(), {}, nil, nil
+	each_alive(f, function(_, rec)
+		if rec.lvid and not f.awake[rec.group] then
+			local d, dy = near_post(rec, pos)
+			if d <= config().wake_dist and dy <= MAX_DY then
+				close[rec.group] = true
+			end
+			if not best or d < best then
+				nearest, best = rec.group, d
+			end
+		end
+	end)
+	return close, nearest
+end
+
+function check(f, now)
+	local alive, awake = 0, 0
+	local held_sees = false
+	each_alive(f, function(id, rec, npc)
+		alive = alive + 1
+		if f.awake[rec.group] then
+			awake = awake + 1
+		elseif npc and npc:alive() and db.storage[id] and rec.lvid then
+			db.storage[id].__wounded_execution_lockout = now + SMARTER_LOCK_MS
+			apply_combat_type(npc)
+			held_sees = held_sees or npc:see(db.actor)
+		end
+	end)
+	if not f.contact then
+		return
+	end
+	wake(HUNT, "contact")
+	local close, nearest = groups_near(f)
+	for group in pairs(close) do
+		wake(group, "the player is close")
+	end
+	if alive <= config().final_count then
+		each_alive(f, function(_, rec) wake(rec.group, "last ones") end)
+	end
+	stall = (awake > 0 or held_sees) and 0 or stall + CHECK_MS / 1000
+	if nearest and stall >= config().stall_sec then
+		wake(nearest, "too quiet")
+	end
+	if now >= next_reveal then
+		next_reveal = now + config().reveal_sec * 1000
+		each_alive(f, function(_, rec, npc)
+			if f.awake[rec.group] then
+				reveal(npc)
+			end
+		end)
+	end
+end
+
+local function actor_on_update()
+	local now = time_global()
+	if now < next_check then
+		return
+	end
+	next_check = now + CHECK_MS
+	local f = zch_main.is_active() and db.actor and fight()
+	if not f then
+		return
+	end
+	local ok, err = pcall(check, f, now)
+	if not ok then
+		zch_main.log("! garrison: %s", tostring(err))
+	end
+end
+
+---------------------------------------------------------------- колбэки
+
+local function on_hit(npc, amount, dir, who)
+	local f = npc and who and fight()
+	local rec = f and f.npcs[npc:id()]
+	if rec and npc:alive() and (amount or 0) > 0 and db.actor and who:id() == db.actor:id() then
+		wake(rec.group, "hit")
+	end
+end
+
+-- Тихое убийство (отряд ещё не в бою) группу не будит.
+local function on_death(npc)
+	local f = npc and fight()
+	local rec = f and f.npcs[npc:id()]
+	if rec and f.contact then
+		stall = 0
+		wake(rec.group, "one is dead")
+	end
+end
+
+-- Держащий место не бежит на шум, выстрелы и трупы; от гранаты уходит.
+function on_eval_danger(npc, flags)
+	if not (npc and is_held(npc:id())) then
+		return
+	end
+	local danger = npc:best_danger()
+	if not (danger and danger:type() == danger_object.grenade) then
+		flags.ret_value = false
+	end
+end
+
+---------------------------------------------------------------- боевая схема и место
+
+-- xr_combat.set_combat_type пересчитывает схему по логике NPC (Useful Idiots зовёт его при каждой оценке).
+function wrap_combat_type(module)
+	if not (module and module.set_combat_type) or module.zch_wrapped then
+		return false
+	end
+	local original = module.set_combat_type
+	module.set_combat_type = function(npc, actor, t)
+		original(npc, actor, t)
+		if t and npc and is_held(npc:id()) then
+			db.storage[npc:id()].script_combat_type = CAMPER
+			t.script_combat_type = CAMPER
+		end
+	end
+	module.zch_wrapped = true
+	return true
+end
+
+local function patch()
+	local ok, res = pcall(wrap_combat_type, xr_combat)
+	if not (ok and res) then
+		zch_main.log("! garrison: combat type not wrapped: %s", tostring(res))
+	end
+end
+
+local function on_game_load()
+	next_check, next_reveal, stall = 0, 0, 0
+end
+
+function on_game_start()
+	patch()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("npc_on_hit_callback", on_hit)
+	RegisterScriptCallback("npc_on_death_callback", on_death)
+	RegisterScriptCallback("on_game_load", on_game_load)
+	local ok, err = pcall(RegisterScriptCallback, "npc_on_eval_danger", on_eval_danger)
+	if not ok then
+		zch_main.log("! garrison: npc_on_eval_danger: %s", tostring(err))
+	end
+end

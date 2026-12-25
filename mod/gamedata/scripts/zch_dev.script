@@ -12,6 +12,9 @@
 	                  в одном месте (решение автора 2026-12-19); как есть, не подтягивается; открытый
 	                  портал возврата переезжает сразу.
 	  Обе — и во время боя этого энкаунтера (в списке он выбран сам).
+	  post_next     — большой бой (zch_garrison): выбрать следующего врага по списку;
+	  post_go       — телепорт на место выбранного врага — посмотреть, что он видит;
+	  post_here     — поставить его туда, где стоит игрок, лицом куда смотрит (со следующего запуска боя).
 	Хайдаут текущей зоны (точки — zch_points: сразу в силе и в zch_spots.txt для конфига):
 	  portal_here, trader_here, workbench_here — портал / торговец / верстак здесь (верстак переставляется с вещами);
 	  to_hideout    — телепорт в хайдаут (не во время боя);
@@ -27,6 +30,7 @@ EQUIP_DELAY_SEC = 3   -- после загрузки уровня: предме�
 
 ZONE_ACTIONS = { "jump" }
 ENC_ACTIONS = { "enc_go", "enc_portal" }
+POST_ACTIONS = { "post_next", "post_go", "post_here" }
 HIDEOUT_ACTIONS = { "portal_here", "trader_here", "workbench_here", "to_hideout", "restock" }
 OTHER_ACTIONS = { "clear_zone", "reset_zone", "relocate_test", "kill_fight", "money", "stats", "modifier" }
 
@@ -188,6 +192,75 @@ end
 
 function run.enc_portal(group)
 	return enc_portal_point(group)
+end
+
+-- Место врага в большом бою: какой выбран, по энкаунтерам.
+local post_index = {}
+
+local function selected_post(group)
+	local enc = group and zch_encounters.get(group)
+	if not enc then
+		return nil, text("st_zch_dev_pick_enc")
+	end
+	if not enc.garrison then
+		return nil, text("st_zch_dev_post_none")
+	end
+	local i = math.min(post_index[group] or 1, #enc.npcs)
+	post_index[group] = i
+	return enc.npcs[i], nil, enc
+end
+
+local function post_text(npc, enc)
+	return string.format(text("st_zch_dev_post_info"), post_index[enc.group], #enc.npcs,
+		text("st_zch_foe_" .. npc.role), text("st_zch_post_" .. (npc.post and npc.post.group or "hunt")))
+end
+
+function run.post_next(group)
+	local npc, why, enc = selected_post(group)
+	if not npc then
+		return why
+	end
+	post_index[group] = post_index[group] % #enc.npcs + 1
+	return post_text(enc.npcs[post_index[group]], enc)
+end
+
+function run.post_go(group)
+	local npc, why = selected_post(group)
+	if not npc then
+		return why
+	end
+	local p, busy = here(group)
+	if not p then
+		return busy
+	end
+	local smart = zch_travel.smart_point(zch_encounters.get(group).smart)
+	if not npc.post or not smart or smart.level ~= p.level then
+		return text("st_zch_dev_point_failed")
+	end
+	local at = level.vertex_position(npc.post.lvid)
+	zch_travel.travel({ x = at.x, y = at.y, z = at.z, yaw = math.rad(npc.post.look), lvid = npc.post.lvid,
+		gvid = smart.gvid, level = smart.level })
+	return text("st_zch_dev_traveling")
+end
+
+function run.post_here(group)
+	local npc, why, enc = selected_post(group)
+	if not npc then
+		return why
+	end
+	local p, busy = here(group)
+	if not p then
+		return busy
+	end
+	local smart = zch_travel.smart_point(enc.smart)
+	if not npc.post or not smart or smart.level ~= p.level then
+		return text("st_zch_dev_point_failed")
+	end
+	local ok, err = zch_points.set_encounter(group, "post_" .. npc.index, p)
+	if not ok then
+		return saved(ok, err)
+	end
+	return post_text(npc, enc) .. ". " .. text("st_zch_dev_post_saved")
 end
 
 function run.portal_here()

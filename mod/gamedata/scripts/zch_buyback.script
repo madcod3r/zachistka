@@ -1,0 +1,297 @@
+--[[
+	Зачистка (zch) — выкуп снаряжения после смерти в логове (решение автора 2026-12-25: химеры забирали очень
+	дорогой гир в половине боёв).
+
+	Погиб в логове мутантов — вещи не удаляются, а уходят в скрытый ящик (hidden_box в 50 м под землёй, как
+	хранилище верстака HF). У торговца хайдаута появляется строка «Выкупить мои вещи» (zch_buyback_dialog,
+	modxml_zch): [buyback] share от их цены с учётом износа × MCM price_services. Покупается всё сразу, один раз.
+	Предложение живёт до следующей смерти в логове: прежние вещи тогда пропадают. Смерть в бою с людьми — без выкупа.
+
+	Предметы не пересоздаются (utils_stpk роняет игру, см. zch_stash), а переезжают движком: transfer_item.
+	Ему нужен ящик в сети, поэтому ящик держится в сети принудительно, а после переезда в другую зону
+	переносится к игроку, пока он вне сети.
+
+	state().buyback[id ящика] = { mode, base, count }; mode:
+	  offer — ждёт выкупа;  give — оплачено, вещи отдаются;  drop — вещи пропали, ящик убирается.
+	give и drop доводит до конца actor_on_update, в том числе после загрузки сейва.
+]]
+
+BOX = "hidden_box"
+local DEPTH = 50              -- м под игроком
+local NO_PARENT = 65535
+local CHECK_MS = 1000
+local ONLINE_TIMEOUT_MS = 5000   -- ждать, пока новый ящик появится в сети
+local TRANSFER_MS = 1000         -- передача предметов в движке идёт не сразу
+local EMPTY_CHECKS = 3           -- ящик пуст столько проверок подряд: после загрузки вещи появляются позже ящика
+local PRICE_STEP = 10
+local NEWS_ICON = "ui_inGame2_Dengi_polucheni"
+local NEWS_MS = 10000
+
+local empty = {}   -- id ящика -> сколько проверок подряд пуст
+
+local function boxes()
+	local st = zch_main.state()
+	st.buyback = st.buyback or {}
+	return st.buyback
+end
+
+local function under(pos)
+	return vector():set(pos.x, pos.y - DEPTH, pos.z)
+end
+
+local function items_of(box)
+	local list = {}
+	box:iterate_inventory_box(function(_, item)
+		list[#list + 1] = item
+	end, box)
+	return list
+end
+
+-- Цена вещи с учётом износа.
+local function item_cost(item)
+	return math.max(0, (item:cost() or 0) * (item:condition() or 1))
+end
+
+---------------------------------------------------------------- смерть: вещи в ящик
+
+local function hold_online(id)
+	alife():set_switch_online(id, true)
+	alife():set_switch_offline(id, false)
+end
+
+local function create_box()
+	local a = db.actor
+	local se = alife_create(BOX, under(a:position()), a:level_vertex_id(), a:game_vertex_id())
+	if not se then
+		return nil
+	end
+	hold_online(se.id)
+	return se.id
+end
+
+-- Переложить всё, кроме служебного (zch_death.kept), в ящик. -> сумма цен, число предметов
+local function fill(box, keep)
+	local list = {}
+	db.actor:iterate_inventory(function(_, item)
+		if not zch_death.kept(item:section(), keep) and alife_object(item:id()) then
+			list[#list + 1] = item
+		end
+	end, db.actor)
+	local base = 0
+	for _, item in ipairs(list) do
+		base = base + item_cost(item)
+		db.actor:transfer_item(item, box)
+	end
+	return base, #list
+end
+
+local function make_offer(id, base, count)
+	for other, rec in pairs(boxes()) do
+		if other ~= id and rec.mode == "offer" then
+			rec.mode = "drop"   -- прежние вещи пропали
+		end
+	end
+	boxes()[id] = { mode = "offer", base = base, count = count }
+	zch_main.log("buyback: %d items in box %s, worth %d, price %d RU", count, id, base, price())
+end
+
+-- Спрятать вещи игрока для выкупа; done() — когда инвентарь можно чистить (вызывается всегда, если вернулось
+-- true). false — ящик не создан.
+function store(keep, done)
+	local ok, id = pcall(create_box)
+	if not (ok and id) then
+		zch_main.log("! buyback: no box: %s", tostring(id))
+		return false
+	end
+	boxes()[id] = { mode = "drop", base = 0, count = 0 }   -- сорвётся на полпути — ящик уберётся сам
+	local deadline, filled_at, base, count = time_global() + ONLINE_TIMEOUT_MS, nil, 0, 0
+	CreateTimeEvent("zch_buyback", "store", 0, function()
+		local now = time_global()
+		if not filled_at then
+			local box = level.object_by_id(id)
+			if not box and now < deadline then
+				return false
+			end
+			filled_at = now
+			if box then
+				local ok_fill, a, b = pcall(fill, box, keep)
+				if ok_fill then
+					base, count = a, b
+				else
+					zch_main.log("! buyback: %s", tostring(a))
+				end
+			else
+				zch_main.log("! buyback: box %s did not come online", id)
+			end
+			if count > 0 then
+				make_offer(id, base, count)
+			end
+			return false
+		end
+		if now < filled_at + TRANSFER_MS then
+			return false
+		end
+		done()
+		if count > 0 and db.actor then
+			db.actor:give_game_news(game.translate_string("st_zch_buyback_title"),
+				(string.gsub(game.translate_string("st_zch_buyback_offer"), "%$price", tostring(price()))),
+				NEWS_ICON, 0, NEWS_MS)
+		end
+		return true
+	end)
+	return true
+end
+
+---------------------------------------------------------------- выкуп у торговца
+
+-- -> id ящика, запись или nil
+local function offer()
+	for id, rec in pairs(boxes()) do
+		if rec.mode == "offer" then
+			return id, rec
+		end
+	end
+	return nil
+end
+
+function price()
+	local _, rec = offer()
+	if not rec then
+		return 0
+	end
+	local n = rec.base * zch_services.config().buyback_share * zch_services.mult()
+	return math.floor(n / PRICE_STEP + 0.5) * PRICE_STEP
+end
+
+function dialog_open(a, b)
+	return zch_main.is_active() and offer() ~= nil and zch_services.is_hideout_trader(a, b)
+end
+
+-- "pay" | "short" | "wait" (ящик ещё не в сети). Ровно один ответ доступен всегда, иначе движок падает.
+function buy_state()
+	local ok, res = pcall(function()
+		local id = offer()
+		if not (id and level.object_by_id(id)) then
+			return "wait"
+		end
+		return db.actor:money() >= price() and "pay" or "short"
+	end)
+	if not ok then
+		zch_main.log("! buyback: %s", tostring(res))
+		return "wait"
+	end
+	return res
+end
+
+function can_pay(a, b)
+	return buy_state() == "pay"
+end
+
+function cannot_pay(a, b)
+	return buy_state() == "short"
+end
+
+function not_ready(a, b)
+	return buy_state() == "wait"
+end
+
+-- $price, $count — не string.format: в тексте есть %c[...]
+local function filled(id)
+	local _, rec = offer()
+	local s = string.gsub(game.translate_string(id), "%$price", tostring(price()))
+	return (string.gsub(s, "%$count", tostring(rec and rec.count or 0)))
+end
+
+function ask_text()
+	return filled("st_zch_dlg_buyback_0")
+end
+
+function short_text()
+	return filled("st_zch_dlg_buyback_short")
+end
+
+function buy(a, b)
+	local id, rec = offer()
+	if not id or buy_state() ~= "pay" or not zch_services.pay(price(), "buyback") then
+		return
+	end
+	rec.mode = "give"
+	zch_main.log("buyback: box %s paid, %d items go back", id, rec.count)
+	process(id, rec)
+end
+
+---------------------------------------------------------------- ящики
+
+-- Ящик остался в прошлой зоне: перенести к игроку, пока он вне сети.
+local function follow(id, se)
+	local gv = game_graph():vertex(se.m_game_vertex_id)
+	if se.online or (gv and alife():level_name(gv:level_id()) == level.name()) then
+		return
+	end
+	local a = db.actor
+	alife():teleport_object(id, a:game_vertex_id(), a:level_vertex_id(), under(a:position()))
+	zch_main.log("buyback: box %s moved to %s", id, level.name())
+end
+
+function process(id, rec)
+	local se = alife_object(id)
+	if not se or se:section_name() ~= BOX or se.parent_id ~= NO_PARENT then
+		zch_main.log("! buyback: box %s is gone", id)
+		boxes()[id], empty[id] = nil, nil
+		return
+	end
+	local box = level.object_by_id(id)
+	if not box then
+		hold_online(id)
+		follow(id, se)
+		return
+	end
+	if rec.mode == "offer" then
+		return
+	end
+	local list = items_of(box)
+	for _, item in ipairs(list) do
+		if rec.mode == "give" then
+			box:transfer_item(item, db.actor)
+		else
+			alife_release_id(item:id())
+		end
+	end
+	empty[id] = #list == 0 and (empty[id] or 0) + 1 or 0
+	if empty[id] >= EMPTY_CHECKS then
+		boxes()[id], empty[id] = nil, nil
+		alife_release(se)
+		zch_main.log("buyback: box %s removed (%s)", id, rec.mode)
+	end
+end
+
+local next_check = 0
+local function actor_on_update()
+	local now = time_global()
+	if now < next_check then
+		return
+	end
+	next_check = now + CHECK_MS
+	if not zch_main.is_active() or zch_travel.is_busy() then
+		return
+	end
+	local ids = {}
+	for id in pairs(boxes()) do
+		ids[#ids + 1] = id
+	end
+	for _, id in ipairs(ids) do
+		local ok, err = pcall(process, id, boxes()[id])
+		if not ok then
+			zch_main.log("! buyback: box %s: %s", id, tostring(err))
+		end
+	end
+end
+
+local function on_game_load()
+	empty, next_check = {}, 0
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("on_game_load", on_game_load)
+end

@@ -5,7 +5,7 @@
 	нельзя загружать при старте игры — это роняло загрузку сейва (2026-12-18).
 
 	Раскладка (автор 2026-12-19: «кнопки перекрывают текст», «переезд через дропдаун», «чтобы всё
-	влезло»): группы сверху вниз — Зона (список + «Прыжок»), Энкаунтер (список + 3 кнопки), Хайдаут,
+	влезло»): группы сверху вниз — Зона (список + «Прыжок»), Энкаунтер (список, 2 кнопки, 3 кнопки мест врагов), Хайдаут,
 	Прочее (кнопки в колонки); под ними текст ответа и «Закрыть». Окно собирается при каждом открытии:
 	список энкаунтеров — текущей зоны.
 ]]
@@ -22,7 +22,7 @@ local GROUP_GAP = 8
 local COMBO_W = BASE_COMBO_W
 local SCREEN_H = 768
 local BOTTOM_PAD = 14
-local FOES_MAX, FOE_H = 10, 16   -- строк в списке живых врагов, высота строки
+local FOES_MAX, FOE_H = 9, 16   -- строк в списке живых врагов, высота строки
 local FOES_PERIOD_MS = 500
 
 GUI = nil
@@ -132,7 +132,9 @@ function UIDev:InitControls()
 	y = self:Caption("st_zch_dev_encounter", y)
 	self.enc_combo = self:Combo(self.encs, y, zch_dev.fight_group())   -- в бою — его энкаунтер
 	y = y + ROW
-	y = self:Buttons(zch_dev.ENC_ACTIONS, y, "btn_2", nil, function() return selected(self.enc_combo, self.encs) end) + GROUP_GAP
+	local function enc() return selected(self.enc_combo, self.encs) end
+	y = self:Buttons(zch_dev.ENC_ACTIONS, y, "btn_2", nil, enc)
+	y = self:Buttons(zch_dev.POST_ACTIONS, y, "btn_3", nil, enc) + GROUP_GAP
 
 	y = self:Caption("st_zch_dev_hideout", y)
 	y = self:Grid(zch_dev.HIDEOUT_ACTIONS, y, 3) + GROUP_GAP

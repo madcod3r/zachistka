@@ -193,7 +193,23 @@ local function posts()
 	return st.posts
 end
 
-function post_ltx_text(lvid, anim)
+-- look (градусы: 0 — север, 90 — восток) — место в здании (zch_garrison): своё поведение zch_hold.
+function post_ltx_text(lvid, anim, look)
+	if look then
+		return table.concat({
+			"[logic]",
+			"active = beh@zch_post",
+			"post_combat_time = 0,1",
+			"[beh@zch_post]",
+			"behavior_state = zch_hold",
+			"target = lvid:" .. lvid,
+			"wait_anim = " .. anim,
+			"zch_look = " .. look,
+			"gather_items_enabled = false",
+			"corpse_detection_enabled = false",
+			"help_wounded_enabled = false",
+		}, "\n")
+	end
 	return table.concat({
 		"[logic]",
 		"active = beh@zch_post",
@@ -219,7 +235,7 @@ end
 
 local function register_post_ltx(npc_id, post)
 	local name = POST_PREFIX .. npc_id
-	db.dynamic_ltx[name] = create_ini_file(post_ltx_text(post.lvid, post.anim))
+	db.dynamic_ltx[name] = create_ini_file(post_ltx_text(post.lvid, post.anim, post.look))
 	return db.dynamic_ltx[name], "*" .. name
 end
 
@@ -232,9 +248,9 @@ local function unregister_from_smart(npc_id)
 	end
 end
 
--- Поставить NPC на пост в вершине lvid; anim — guard (стоя) или hide (присев).
-function set_post(npc, lvid, anim)
-	local post = { lvid = lvid, anim = anim or "guard" }
+-- Поставить NPC на пост в вершине lvid; anim — guard (стоя) или hide (присев); look — см. post_ltx_text.
+function set_post(npc, lvid, anim, look)
+	local post = { lvid = lvid, anim = anim or "guard", look = look }
 	local ini, filename = register_post_ltx(npc:id(), post)
 	unregister_from_smart(npc:id())
 	xr_logic.configure_schemes(npc, ini, filename, modules.stype_stalker, "logic", "")
@@ -242,6 +258,49 @@ function set_post(npc, lvid, anim)
 	xr_logic.activate_by_section(npc, ini, section, "", false)
 	posts()[npc:id()] = post
 	zch_main.log("npc %s: post at lvid %s (%s)", npc:id(), lvid, post.anim)
+end
+
+-- Поведение схемы beh «держать место» (бой в зданиях). Пока группа спит — ровно на своей вершине, лицом к
+-- двери или окну: спокойно стоит, по тревоге приседает. Проснулась и врага не видит — идёт к игроку.
+local HOLD_BEHAVIOR = "zch_hold"
+local HOLD_REACHED = 1.2       -- м: место занято
+local HOLD_REFRESH_MS = 2000
+local LOOK_DIST = 10
+
+function hold_position(action)
+	local npc, post = action.object, posts()[action.object:id()]
+	local target = action.st.desired_target
+	if not (post and target and target.level_vertex_id) then
+		return
+	end
+	local chase = zch_garrison.is_awake(npc:id())
+	if chase or npc:position():distance_to(target.position) > HOLD_REACHED then
+		npc:set_path_type(game_object.level_path)
+		npc:set_desired_direction()
+		local lvid = utils_obj.send_to_nearest_accessible_vertex(npc,
+			chase and db.actor:level_vertex_id() or target.level_vertex_id)
+		npc:set_desired_position(level.vertex_position(lvid))
+		state_mgr.set_state(npc, "assault")
+		action.zch_next = nil
+		return
+	end
+	local now = time_global()
+	if action.zch_next and now < action.zch_next then
+		return
+	end
+	action.zch_next = now + HOLD_REFRESH_MS
+	local _, entry = tracked(npc)
+	local calm = not entry or (entry.alarm or LEVEL_CALM) == LEVEL_CALM
+	local p, a = npc:position(), math.rad(post.look or 0)
+	state_mgr.set_state(npc, calm and "guard" or post.anim, nil, nil,
+		{ look_position = vector():set(p.x + math.sin(a) * LOOK_DIST, p.y, p.z + math.cos(a) * LOOK_DIST) })
+end
+
+local function patch_beh()
+	local ok, err = pcall(function() axr_beh.action_beh[HOLD_BEHAVIOR] = hold_position end)
+	if not ok then
+		zch_main.log("! ai: hold behavior not added: %s", tostring(err))
+	end
 end
 
 -- До загрузки NPC: вернуть динамические LTX постов, иначе xr_logic не найдёт "*zch_post_<id>".
@@ -370,6 +429,7 @@ end
 function on_game_start()
 	patch_npc_looting()
 	patch_camper()
+	patch_beh()
 	RegisterScriptCallback("npc_on_hit_callback", on_hit)
 	RegisterScriptCallback("npc_on_hear_callback", on_hear)
 	RegisterScriptCallback("npc_on_fighting_actor", on_fighting_actor)

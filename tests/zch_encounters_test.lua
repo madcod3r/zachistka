@@ -115,7 +115,7 @@ zch_main.enable("test")
 local E = zch_encounters
 assert(#E.errors() == 0, E.errors()[1])
 assert(#E.list() == 9)
-local want_npcs = { atp = 5, elevator = 5, bridge = 6, khutor = 4, checkpoint = 8, farpost = 10, farm = 4 }
+local want_npcs = { atp = 10, elevator = 5, bridge = 6, khutor = 4, checkpoint = 8, farpost = 10, farm = 4 }
 for _, enc in ipairs(E.list()) do
 	assert(enc.difficulty >= 1 and enc.difficulty <= 5 and enc.radius > 0 and enc.descr, enc.group)
 	assert(E.status(enc.group) == "not_cleared", enc.group)
@@ -141,11 +141,11 @@ zch_spots.auto_points = function(name) return { { x = 1, y = 0, z = 0, lvid = 5,
 assert(E.ensure_entries(dogs) and #dogs.entries == 1 and dogs.entries[1].side)
 assert(E.ensure_entries(E.get("atp")), "atp has entries")
 local atp = E.get("atp")
-assert(atp.faction == "bandit" and atp.difficulty == 2 and atp.commander and atp.commander.weapon == nil,
+assert(atp.faction == "bandit" and atp.difficulty == 4 and atp.commander and atp.commander.weapon == nil,
 	"gear from tiers (step 2.2)")
 assert(atp.npcs[1].role == "assault" and atp.npcs[1].rank == "trainee" and atp.npcs[1].outfit == nil)
 assert(E.zone_tier() == 1)
-assert(E.composition(atp) == "assault x3, shotgun, commander", E.composition(atp))
+assert(E.composition(atp) == "assault x7, commander, shotgun x2", E.composition(atp))
 assert(E.get("farpost").faction == "army" and E.get("farpost").difficulty == 5)
 
 -- 2. разбор строки состава
@@ -408,4 +408,17 @@ assert(not E.undo_zone("cordon"), "nothing archived any more")
 -- точки верстака из конфига (выбраны автором в игре)
 assert(E.hideout().workbench == "placeable_workshop" and E.hideout().workbench_point.level == "l01_escape")
 assert(E.hideout_of("garbage").workbench_point.level == "l02_garbage")
+-- места большого боя: у каждого бойца АТП своё; из F8 (zch_spots.txt) — важнее конфига, группа прежняя
+E.set_zone("cordon"); spot_lines = {}; zch_points.reset_file_cache(); E.reset_cache()
+gs.zch.points = nil
+local seen = {}
+for i, npc in ipairs(E.get("atp").npcs) do
+	assert(npc.index == i and npc.post and not seen[npc.post.lvid], "post " .. i); seen[npc.post.lvid] = true
+end
+assert(E.get("atp").garrison and not E.get("farm").garrison)
+assert(E.parse_post("north, 12, -45").look == -45 and not E.parse_post("north, x, 1") and not E.parse_post("12, 45"))
+spot_lines = { { "atp", "post_3", { x = 1, y = 2, z = 3, yaw = math.pi / 2, lvid = 77, gvid = 1, level = "l01_escape" } } }
+zch_points.reset_file_cache(); E.reset_cache()
+local moved = E.get("atp").npcs[3].post
+assert(moved.lvid == 77 and moved.look == 90 and moved.group == "north", "F8 post")
 print("ALL OK")

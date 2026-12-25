@@ -22,6 +22,7 @@ KEEP = {
 	dm_init_medic = true,       -- медик
 	actor_break_dialog = true,  -- служебный выход из диалога
 	zch_relocate_dialog = true, -- «Пора переезжать» у торговца хайдаута (zch_relocate)
+	zch_buyback_dialog = true,  -- «Выкупить мои вещи» после смерти в логове (zch_buyback)
 	zch_heal_dialog = true,     -- «Подлечи меня — N RU» у торговца хайдаута (zch_services, этап 7)
 }
 local PRECONDITION = "<precondition>zch_safety.dialog_allowed</precondition>"
@@ -48,6 +49,7 @@ INSERTS = {
 		<critical_wound_weights>55,30,15</critical_wound_weights>
 		<actor_dialog>dm_init_trader</actor_dialog>
 		<actor_dialog>zch_heal_dialog</actor_dialog>
+		<actor_dialog>zch_buyback_dialog</actor_dialog>
 		<actor_dialog>zch_relocate_dialog</actor_dialog>
 		<actor_dialog>actor_break_dialog</actor_dialog>
 	</specific_character>]],
@@ -75,6 +77,30 @@ INSERTS = {
 			<phrase id="3">
 				<precondition>zch_services.heal_not_needed</precondition>
 				<text>st_zch_dlg_heal_none</text>
+			</phrase>
+		</phrase_list>
+	</dialog>
+	<dialog id="zch_buyback_dialog">
+		<precondition>zch_buyback.dialog_open</precondition>
+		<phrase_list>
+			<phrase id="0">
+				<script_text>zch_buyback.ask_text</script_text>
+				<next>1</next>
+				<next>2</next>
+				<next>3</next>
+			</phrase>
+			<phrase id="1">
+				<precondition>zch_buyback.can_pay</precondition>
+				<text>st_zch_dlg_buyback_yes</text>
+				<action>zch_buyback.buy</action>
+			</phrase>
+			<phrase id="2">
+				<precondition>zch_buyback.cannot_pay</precondition>
+				<script_text>zch_buyback.short_text</script_text>
+			</phrase>
+			<phrase id="3">
+				<precondition>zch_buyback.not_ready</precondition>
+				<text>st_zch_dlg_buyback_wait</text>
 			</phrase>
 		</phrase_list>
 	</dialog>

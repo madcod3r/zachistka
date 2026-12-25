@@ -3,7 +3,7 @@
 
 	Энкаунтер type = monsters (zch\encounters_*.ltx): волны wave_N «секция:число, ...». Первая волна
 	сидит в логове (смарт энкаунтера); когда от текущей волны живых осталось wave_next_at или меньше
-	(0 — сразу после последнего), из леса (wave_spawn_radius м от логова, с дальней от игрока стороны)
+	(0 — сразу после последнего; в логовах от wave_pause_stars звёзд — через wave_pause с, с отсчётом), из леса (wave_spawn_radius м от логова, с дальней от игрока стороны)
 	прибегает следующая; сверху экрана «Волна N из M» до конца боя (zch_banner). Зачищено,
 	когда убита последняя волна. Число мутантов — с множителем MCM enemy_mult (как отряд людей).
 	Стволов и брони нет: после зачистки награда сразу у игрока (give_reward; автор 2026-12-23: к рюкзаку в
@@ -70,6 +70,8 @@ function config()
 	end
 	cfg = {
 		wave_next_at = num("lair", "wave_next_at", 0),
+		wave_pause = num("lair", "wave_pause", 0),
+		wave_pause_stars = num("lair", "wave_pause_stars", 5),
 		wave_spawn_radius = num("lair", "wave_spawn_radius", 45),
 		wave_actor_dist = num("lair", "wave_actor_dist", 40),
 		wave_actor_min = num("lair", "wave_actor_min", 30),
@@ -212,6 +214,25 @@ local function alive_in_wave(f, k)
 	return n
 end
 
+-- Передышка перед следующей волной, с: только в тяжёлых логовах (wave_pause_stars). nil — без неё.
+function pause_for(enc)
+	local c = config()
+	if enc and c.wave_pause > 0 and (enc.difficulty or 0) >= c.wave_pause_stars then
+		return c.wave_pause
+	end
+	return nil
+end
+
+-- Отсчёт передышки, раз в CHECK_MS. Остаток лежит в бою (в сейве): time_global после загрузки начинается заново.
+local function tick_pause(f)
+	if f and f.wave_wait then
+		f.wave_wait = f.wave_wait - CHECK_MS / 1000
+		if f.wave_wait <= 0 then
+			f.wave_wait = nil
+		end
+	end
+end
+
 -- После смерти участника (zch_fight.mark_dead, до проверки зачистки): пора — назначить следующую волну
 -- (появится в actor_on_update). -> true, пока волны остались (бой не зачищать)
 function after_death(f)
@@ -220,7 +241,8 @@ function after_death(f)
 	end
 	if not f.wave_due and alive_in_wave(f, f.wave) <= config().wave_next_at then
 		f.wave_due = true
-		zch_main.log("lair %s: wave %d due", f.group, f.wave + 1)
+		f.wave_wait = pause_for(zch_encounters.get(f.group))
+		zch_main.log("lair %s: wave %d due in %d s", f.group, f.wave + 1, f.wave_wait or 0)
 	end
 	return true
 end
@@ -228,7 +250,7 @@ end
 -- Выпустить назначенную волну. -> true, если выпущена
 function spawn_due()
 	local f = zch_fight.current()
-	if not (f and f.lair and f.wave_due and not f.cleared) then
+	if not (f and f.lair and f.wave_due and not f.wave_wait and not f.cleared) then
 		return false
 	end
 	local enc = zch_encounters.get(f.group)
@@ -246,7 +268,7 @@ function skip_waves(f)
 		return false
 	end
 	f.wave = #f.waves
-	f.wave_due = nil
+	f.wave_due, f.wave_wait = nil, nil
 	return true
 end
 
@@ -499,6 +521,7 @@ local function actor_on_update()
 		return
 	end
 	next_check = now + CHECK_MS
+	tick_pause(zch_fight.current())
 	local ok, spawned = pcall(spawn_due)
 	if not ok then
 		zch_main.log("! lair: wave: %s", tostring(spawned))
@@ -520,7 +543,7 @@ local function actor_on_update()
 	if not (ok_hunt and ok_esc) then
 		zch_main.log("! lair: hunt/escape: %s", tostring(ok_hunt and err_esc or err_hunt))
 	end
-	if f and f.wave_due and not (ok and spawned) then
+	if f and f.wave_due and not f.wave_wait and not (ok and spawned) then
 		next_check = now + WAVE_RETRY_MS
 	end
 end

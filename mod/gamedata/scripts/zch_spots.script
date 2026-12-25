@@ -73,7 +73,7 @@ function add(group, kind, label, point)
 	if not (group and group:match("^[a-z0-9_]+$")) then
 		return nil, "group must be latin lowercase, digits, _ (e.g. atp)"
 	end
-	if not KINDS[kind] then
+	if not KINDS[kind] and not string.match(kind or "", "^post_%d+$") then
 		return nil, "unknown kind '" .. tostring(kind) .. "'"
 	end
 	local lines = read_lines()

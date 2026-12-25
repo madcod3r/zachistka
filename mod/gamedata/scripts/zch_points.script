@@ -13,6 +13,11 @@
 HIDEOUT_KINDS = { portal = "portal", trader_point = "trader", workbench_point = "workbench" }
 ENC_KINDS = { entry = "entry", back = "back" }
 
+-- Вид точки энкаунтера в файле: entry, back или post_N — место бойца N в большом бою (zch_garrison).
+local function enc_kind(kind)
+	return ENC_KINDS[kind] or (string.match(kind or "", "^post_%d+$"))
+end
+
 local function points()
 	local st = zch_main.state()
 	st.points = st.points or {}
@@ -56,9 +61,9 @@ function file_points()
 		local zone = group:match("^(.+)" .. HIDEOUT_SUFFIX .. "$")
 		if zone and HIDEOUT_FROM_FILE[kind] then
 			put(layer, "hideout", zone, HIDEOUT_FROM_FILE[kind], p)
-		elseif not zone and ENC_FROM_FILE[kind] then
+		elseif not zone and enc_kind(kind) then
 			p.exact = true
-			put(layer, "enc", group, ENC_FROM_FILE[kind], p)
+			put(layer, "enc", group, ENC_FROM_FILE[kind] or kind, p)
 		end
 	end
 	file_cache = layer
@@ -125,7 +130,7 @@ end
 
 -- Точка энкаунтера текущей зоны. -> true или nil и причина.
 function set_encounter(group, kind, p)
-	if not ENC_KINDS[kind] then
+	if not enc_kind(kind) then
 		return nil, "unknown kind " .. tostring(kind)
 	end
 	local enc = zch_encounters.get(group)
@@ -137,7 +142,7 @@ function set_encounter(group, kind, p)
 	per_enc[kind] = p
 	points().enc[group] = per_enc
 	zch_encounters.reset_cache()   -- список энкаунтеров перечитается с новой точкой
-	record(group, ENC_KINDS[kind], p)
+	record(group, enc_kind(kind), p)
 	zch_main.log("points: %s %s := %s", group, kind, zch_travel.format_point(p))
 	move_open_back(group, kind, p)
 	return true

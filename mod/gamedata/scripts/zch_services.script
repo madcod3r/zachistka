@@ -32,6 +32,8 @@ function config()
 		c.heal[n] = tonumber(f:r_string_ex("heal", "t" .. n) or "") or 0
 	end
 	c.clear_mult = tonumber(f:r_string_ex("clear", "reward_mult") or "") or 0
+	c.garrison_mult = tonumber(f:r_string_ex("clear", "garrison_mult") or "") or 1
+	c.buyback_share = tonumber(f:r_string_ex("buyback", "share") or "") or 0
 	cache = c
 	return c
 end
@@ -45,7 +47,7 @@ local function tier_of(n)
 	return math.max(1, math.min(MAX_TIER, n))
 end
 
-local function mult()
+function mult()
 	return tonumber(zch_mcm.get("price_services")) or DEFAULT_MULT
 end
 
@@ -91,7 +93,7 @@ function clear_reward(enc, tier)
 	if not enc or zch_encounters.is_lair(enc) then
 		return 0
 	end
-	return round(launch_price(enc, tier) * config().clear_mult)
+	return round(launch_price(enc, tier) * config().clear_mult * (enc.garrison and config().garrison_mult or 1))
 end
 
 -- Возврат в хайдаут из зачищенной зоны (zch_fight): выдать награду. -> деньги
@@ -131,7 +133,7 @@ function needs_heal(actor)
 end
 
 -- Собеседник — торговец хайдаута текущей зоны.
-local function is_hideout_trader(a, b)
+function is_hideout_trader(a, b)
 	local h = zch_encounters.hideout()
 	local id = h and h.trader and get_story_object_id(h.trader)
 	if not id then

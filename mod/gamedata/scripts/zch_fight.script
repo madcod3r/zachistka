@@ -22,6 +22,7 @@
 
 	Состояние в сейве: state().fight = { group, squad_id, npcs = { [id] = { role, alive } }, pending =
 	{ [id] = { lvid, anim } }, posts = { lvid }, landing, contact, cleared }.
+	Большой бой в зданиях (post_N у энкаунтера): ещё garrison, awake, у бойцов group и lvid — zch_garrison.
 ]]
 
 local RANK_TIER = { novice = 0, trainee = 1, experienced = 2, professional = 2, veteran = 3, expert = 3,
@@ -114,8 +115,21 @@ function high_point(center, radius, taken)
 	return nil
 end
 
+-- Место бойца в большом бою (zch_garrison) или nil: место одно — лишний боец (множитель MCM) без места.
+local function garrison_post(npc, enc, on_level, used)
+	local post = enc.garrison and on_level and npc.post
+	if not post or used[post.lvid] then
+		return nil
+	end
+	used[post.lvid] = true
+	return post
+end
+
 -- Пост для роли: { lvid, anim } или nil (работы смарта). Только на уровне энкаунтера.
 local function post_for(npc, enc, smart, on_level, taken)
+	if enc.garrison then
+		return nil   -- без места — в охотники, на работах смарта
+	end
 	if npc.role == "commander" then
 		return { lvid = smart.m_level_vertex_id, anim = "guard" }
 	end
@@ -159,13 +173,15 @@ local function equip(se_npc, gear, role)
 	return cond, charged
 end
 
-local function add_member(squad, smart, enc, npc, gear, on_level, taken)
+local function add_member(squad, smart, enc, npc, gear, on_level, taken, used)
 	local sec = npc_section(enc.faction, npc.rank, zch_mcm.get("rank_shift"))
 	if not sec then
 		zch_main.log("! fight: no npc section for %s/%s", enc.faction, npc.rank)
 		return nil
 	end
-	local id = squad:add_squad_member(sec, smart.position, smart.m_level_vertex_id, smart.m_game_vertex_id)
+	local place = garrison_post(npc, enc, on_level, used)
+	local id = squad:add_squad_member(sec, place and level.vertex_position(place.lvid) or smart.position,
+		place and place.lvid or smart.m_level_vertex_id, smart.m_game_vertex_id)
 	local se = id and alife_object(id)
 	if not se then
 		zch_main.log("! fight: %s not created", sec)
@@ -176,7 +192,12 @@ local function add_member(squad, smart, enc, npc, gear, on_level, taken)
 	zch_main.dbg("fight %s: %s %s %s: %s", enc.group, id, npc.role, sec, zch_loot.describe(gear))
 	local f = current()
 	f.npcs[id] = { role = npc.role, alive = true, cond = cond, charged = charged }
-	f.pending[id] = post_for(npc, enc, smart, on_level, taken)
+	if enc.garrison then
+		f.npcs[id].group = place and place.group or zch_garrison.HUNT
+		f.npcs[id].lvid = place and place.lvid
+	end
+	f.pending[id] = place and { lvid = place.lvid, anim = "hide", look = place.look }
+		or post_for(npc, enc, smart, on_level, taken)
 	if f.pending[id] then
 		f.posts = f.posts or {}
 		f.posts[#f.posts + 1] = f.pending[id].lvid   -- для zch_hazards: аномалии у постов выключаются
@@ -240,13 +261,14 @@ function start(group)
 	local smart = SIMBOARD.smarts_by_names[enc.smart]
 	local sp = zch_travel.smart_point(enc.smart)
 	local on_level = sp ~= nil and sp.level == level.name()
-	st().fight = { group = group, squad_id = squad.id, npcs = {}, pending = {} }
-	local n = 0
+	st().fight = { group = group, squad_id = squad.id, npcs = {}, pending = {}, garrison = enc.garrison,
+		awake = enc.garrison and {} or nil }
+	local n, used = 0, {}
 	local npcs = scaled_npcs(enc.npcs, zch_mcm.get("enemy_mult"))
 	local taken = {}   -- посты снайперов этого боя
 	local gear = zch_loot.plan(enc, npcs)
 	for i, npc in ipairs(npcs) do
-		if add_member(squad, smart, enc, npc, gear[i], on_level, taken) then
+		if add_member(squad, smart, enc, npc, gear[i], on_level, taken, used) then
 			n = n + 1
 		end
 	end
@@ -497,7 +519,7 @@ local function place_pending()
 	for id, post in pairs(f.pending) do
 		local npc = level.object_by_id(id)
 		if npc and npc:alive() and db.storage[id] then
-			zch_ai.set_post(npc, post.lvid, post.anim)
+			zch_ai.set_post(npc, post.lvid, post.anim, post.look)
 			f.pending[id] = nil
 		end
 	end

@@ -67,6 +67,7 @@ assert(S.pay(0) == true and spent == 400)
 tier = 5; assert(S.launch_price({ difficulty = 4 }) == 10000 and S.clear_reward({ difficulty = 4 }) == 15000)
 assert(S.clear_reward({ difficulty = 4, type = "monsters" }) == 0 and S.clear_reward(free_enc) == 0)
 money = 0; assert(S.pay_clear("atp") == 15000 and money == 15000 and S.pay_clear("nope") == 0 and money == 15000)
+assert(S.clear_reward({ difficulty = 4, garrison = true }) == 30000, "big fight - double")
 tier = 1
 
 -- 3. лечение у торговца: диалог только у торговца хайдаута, всегда; цел — «лечить нечего»

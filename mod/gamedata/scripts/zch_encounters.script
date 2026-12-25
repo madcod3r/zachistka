@@ -224,6 +224,40 @@ local function read_entries(f, enc, center)
 	return nil
 end
 
+-- Место бойца в большом бою: "группа, lvid, взгляд°" -> { group, lvid, look } или nil.
+function parse_post(text)
+	local group, lvid, look = string.match(text or "", "^%s*([a-z_]+)%s*,%s*(%d+)%s*,%s*(%-?[%d%.]+)%s*$")
+	if not group then
+		return nil
+	end
+	return { group = group, lvid = tonumber(lvid), look = tonumber(look) }
+end
+
+-- Места post_N (N — номер строки npc_N). Есть хоть одно — большой бой: enc.garrison (zch_garrison).
+local function read_posts(f, enc, err)
+	for _, npc in ipairs(enc.npcs) do
+		local text = f:r_string_ex(enc.group, "post_" .. npc.index)
+		if text then
+			npc.post = parse_post(text)
+			if npc.post then
+				enc.garrison = true
+			else
+				err(enc.group, "post_%d ignored: need group, lvid, look", npc.index)
+			end
+		end
+	end
+end
+
+-- Места, поставленные из F8: точка игрока вместо места конфига, группа прежняя.
+local function override_posts(enc, ov)
+	for _, npc in ipairs(enc.garrison and enc.npcs or {}) do
+		local p = ov and ov["post_" .. npc.index]
+		if p and npc.post then
+			npc.post = { group = npc.post.group, lvid = p.lvid, look = math.floor(math.deg(p.yaw or 0) + 0.5) }
+		end
+	end
+end
+
 -- Состав; ошибки строк — в err (строка пропускается).
 local function read_npcs(f, enc, err)
 	for k = 1, MAX_NPCS do
@@ -237,6 +271,7 @@ local function read_npcs(f, enc, err)
 		elseif npc.role == "commander" and enc.commander then
 			err(enc.group, "npc_%d skipped: second commander", k)
 		else
+			npc.index = k
 			enc.npcs[#enc.npcs + 1] = npc
 			if npc.role == "commander" then
 				enc.commander = npc
@@ -343,6 +378,7 @@ local function read_encounter(f, group, err)
 		return enc
 	end
 	read_npcs(f, enc, err)
+	read_posts(f, enc, err)
 	if #enc.npcs == 0 then
 		return nil, "no valid npc"
 	end
@@ -374,6 +410,7 @@ local function load_all()
 				if ov and ov.entry then
 					enc.entries = { ov.entry }
 				end
+				override_posts(enc, ov)
 				if ov and ov.back then
 					enc.back = ov.back
 				end

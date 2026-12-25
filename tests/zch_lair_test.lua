@@ -110,6 +110,22 @@ assert(L.after_death(f) == false, "last wave - clear allowed")
 local g = { lair = true, waves = { {}, {}, {} }, wave = 1, wave_due = true }
 assert(L.skip_waves(g) == true and g.wave == 3 and not g.wave_due and L.skip_waves(g) == false)
 
+-- передышка в тяжёлых логовах: волна ждёт wave_pause с, остаток хранится в бою
+L.config().wave_pause = 3
+assert(L.pause_for(enc) == nil and L.pause_for({ difficulty = 5 }) == 3 and L.pause_for(nil) == nil)
+enc.difficulty = 5
+local h = { group = "lair_dogs", squad_id = 2, npcs = {} }
+L.start_fight(h, enc); fight_now = h
+for _, rec in pairs(h.npcs) do rec.alive = false end
+assert(L.after_death(h) == true and h.wave_due and h.wave_wait == 3 and L.spawn_due() == false and h.wave == 1)
+for i = 1, 3 do
+	assert(h.wave == 1, "still waiting"); clock = clock + 1000; registered.actor_on_update()
+end
+assert(h.wave == 2 and not h.wave_due and not h.wave_wait, "wave 2 after the pause")
+for _, rec in pairs(h.npcs) do rec.alive = false end
+L.after_death(h); assert(h.wave_wait == 3 and L.skip_waves(h) and not h.wave_wait)
+enc.difficulty = 2; fight_now = f
+
 -- 3. рюкзак: предметы, ствол тира+1 (шанс 100), деньги при первом открытии
 local plan = L.stash_plan(enc)
 assert(plan.money == 3000 and plan.gun == "wpn_ak74u" and #plan.items == 2)

@@ -159,4 +159,23 @@ xr_combat_ignore.fighting_with_actor_npcs[7] = true
 target = nil
 assert(eval({ object = fighter(7) }) == false, "no enemy: camper works as before")
 zch_main.is_active = saved_active
+
+-- место в здании: своё поведение; спит — на месте лицом к двери, по тревоге приседает; проснулся — к игроку
+local ltx2 = zch_ai.post_ltx_text(5, "hide", 90)
+assert(ltx2:find("behavior_state = zch_hold", 1, true) and ltx2:find("target = lvid:5", 1, true))
+local awake, sent, state, extra = false, nil, nil, nil
+zch_garrison = { is_awake = function() return awake end }
+game_object = { level_path = 1 }
+utils_obj = { send_to_nearest_accessible_vertex = function(_, l) sent = l; return l end }
+state_mgr = { set_state = function(_, s, _, _, e) state, extra = s, e end }
+level.vertex_position = function() return vector():set(0, 0, 0) end
+function G:set_path_type() end; function G:set_desired_direction() end; function G:set_desired_position() end
+zch_ai.set_post(n101, 5, "hide", 90)
+entry.alarm = nil; n101.pos = vector():set(10, 0, 0)
+local act = { object = n101, st = { desired_target = { level_vertex_id = 5, position = vector():set(0, 0, 0) } } }
+zch_ai.hold_position(act); assert(sent == 5 and state == "assault", "goes to the post")
+n101.pos = vector():set(0.5, 0, 0); zch_ai.hold_position(act)
+assert(state == "guard" and math.abs(extra.look_position.x - 10.5) < 0.01 and math.abs(extra.look_position.z) < 0.01, "calm, looks east")
+entry.alarm = zch_ai.LEVEL_COMBAT; now = now + 5000; zch_ai.hold_position(act); assert(state == "hide")
+awake = true; zch_ai.hold_position(act); assert(sent == 777 and state == "assault", "awake - to the player")
 print("ALL OK")

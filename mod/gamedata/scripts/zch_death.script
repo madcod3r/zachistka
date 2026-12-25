@@ -3,7 +3,7 @@
 
 	apply(reason) — последствия смерти:
 	  • всё, что на игроке, теряется (кроме служебного из [start] keep — КПК, фонарь и т.п.);
-	    ящики Убежища и деньги остаются;
+	    ящики Убежища и деньги остаются; погиб в логове мутантов — вещи можно выкупить (zch_buyback);
 	  • бой энкаунтера сброшен: отряд убран, статус обратно not_cleared, задание провалено, порталы
 	    закрыты, метка контакта снята;
 	  • бесплатный базовый комплект из [start] kit — сразу на игрока;
@@ -37,7 +37,7 @@ local function reset_fight()
 	return f and f.group
 end
 
-local function kept(section, keep)
+function kept(section, keep)
 	for _, prefix in ipairs(keep or {}) do
 		if string.sub(section, 1, #prefix) == prefix then
 			return true
@@ -79,9 +79,9 @@ function lost_text(names, others)
 	return game.translate_string("st_zch_death_lost") .. " " .. table.concat(shown, ", ")
 end
 
-local function give_free_kit()
-	local cfg = zch_start.read_config()
-	local names, others = lost_items(cfg.keep)
+-- «Вы потеряли: …» — до того, как вещи уйдут.
+local function lost_message()
+	local names, others = lost_items(zch_start.read_config().keep)
 	local text = lost_text(names, others)
 	if text then
 		CreateTimeEvent("zch_death", "lost_msg", LOST_MSG_DELAY_SEC, function()
@@ -89,6 +89,10 @@ local function give_free_kit()
 			return true
 		end)
 	end
+end
+
+local function give_free_kit()
+	local cfg = zch_start.read_config()
 	local removed = zch_test.clear_inventory(cfg.keep)
 	local ids = zch_test.give_kit(cfg.kit)
 	CreateTimeEvent("zch_death", "equip", EQUIP_DELAY_SEC, function()
@@ -98,26 +102,39 @@ local function give_free_kit()
 	return removed, #ids
 end
 
--- Последствия смерти. reason — для лога («rollback», «killed»).
-function apply(reason)
+-- Вещи потеряны, комплект выдан, игрок — в хайдаут.
+local function lose_gear(reason, group)
 	dying = false
-	if not zch_main.is_active() then
-		return false
-	end
-	zch_saves.clear_contact("death: " .. tostring(reason))
-	zch_stats.on_death(zch_encounters.current_zone())
-	local group = reset_fight()
 	local removed, given = give_free_kit()
 	local home, why = zch_portal.hideout_point()
 	zch_main.log("DEATH (%s): encounter %s lost, items removed=%d, free kit=%d", tostring(reason),
 		tostring(group), removed, given)
-	actor_menu.set_msg(1, game.translate_string("st_zch_death"), MSG_SEC)
 	if not home then
 		zch_main.log("! death: no hideout point (%s), autosave here", tostring(why))
 		zch_saves.autosave("death")
-		return true
+		return
 	end
 	go_home(home, 1)
+end
+
+-- Последствия смерти. reason — для лога («rollback», «killed»); group — энкаунтер, если боя уже нет (откат).
+function apply(reason, group)
+	if not zch_main.is_active() then
+		dying = false
+		return false
+	end
+	dying = true   -- до lose_gear повторная смерть только отменяется
+	zch_saves.clear_contact("death: " .. tostring(reason))
+	zch_stats.on_death(zch_encounters.current_zone())
+	group = reset_fight() or group
+	actor_menu.set_msg(1, game.translate_string("st_zch_death"), MSG_SEC)
+	-- логово: вещи сначала прячутся для выкупа (пара секунд), остальное — после
+	lost_message()
+	if zch_encounters.is_lair(group and zch_encounters.get(group))
+		and zch_buyback.store(zch_start.read_config().keep, function() lose_gear(reason, group) end) then
+		return true
+	end
+	lose_gear(reason, group)
 	return true
 end
 
@@ -147,7 +164,7 @@ end
 -- Загружен сейв до контакта (zch_saves): откат = смерть.
 function on_rollback(mark)
 	zch_main.log("rollback after contact in %s: death rules", tostring(mark and mark.encounter))
-	apply("rollback")
+	apply("rollback", mark and mark.encounter)
 end
 
 ---------------------------------------------------------------- настоящая смерть (шаг 1.10)

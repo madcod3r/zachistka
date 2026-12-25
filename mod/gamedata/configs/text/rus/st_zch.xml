@@ -127,7 +127,7 @@
 		<text>Держит лагерь у костра и продаёт всё, что достаёт Сидорович.</text>
 	</string>
 	<string id="st_zch_enc_atp_descr">
-		<text>Бандиты держат автопарк: ангары, двор и крыши.</text>
+		<text>Большой бой: бандиты засели в трёх зданиях автопарка. Каждая группа держит свои комнаты, пара охотников пойдёт искать тебя.</text>
 	</string>
 	<string id="st_zch_enc_elevator_descr">
 		<text>Бандиты засели на элеваторе. Сверху работает снайпер, подходы открытые.</text>
@@ -1037,5 +1037,68 @@
 	</string>
 	<string id="st_zch_dlg_heal_none">
 		<text>Ты цел, лечить нечего.</text>
+	</string>
+	<string id="st_zch_lair_wave_next">
+		<text>Волна %d из %d — через %d с</text>
+	</string>
+	<string id="st_zch_buyback_title">
+		<text>Твои вещи у Барыги</text>
+	</string>
+	<string id="st_zch_buyback_offer">
+		<text>Снаряжение вытащили из логова. Выкуп: $price RU, поговори с торговцем. Погибнешь в логове ещё раз — эти вещи пропадут.</text>
+	</string>
+	<string id="st_zch_dlg_buyback_0">
+		<text>Выкупить мои вещи из логова. %c[d_orange][Вещей: $count, цена: $price RU]</text>
+	</string>
+	<string id="st_zch_dlg_buyback_yes">
+		<text>Держи, всё на месте. В следующий раз береги шкуру.</text>
+	</string>
+	<string id="st_zch_dlg_buyback_short">
+		<text>Твоё барахло у меня. Принесёшь $price RU — отдам. А сейчас у тебя столько нет.</text>
+	</string>
+	<string id="st_zch_dlg_buyback_wait">
+		<text>Ещё не всё донесли. Подойди чуть позже.</text>
+	</string>
+	<string id="st_zch_dev_post_next">
+		<text>Следующий враг</text>
+	</string>
+	<string id="st_zch_dev_post_go">
+		<text>К его месту</text>
+	</string>
+	<string id="st_zch_dev_post_here">
+		<text>Враг стоит здесь</text>
+	</string>
+	<string id="st_zch_dev_post_none">
+		<text>Места врагов есть только у больших боёв (сейчас - АТП).</text>
+	</string>
+	<string id="st_zch_dev_post_info">
+		<text>Враг %d из %d: %s, %s</text>
+	</string>
+	<string id="st_zch_dev_post_saved">
+		<text>Место сохранено, сработает со следующего запуска боя.</text>
+	</string>
+	<string id="st_zch_post_north">
+		<text>северное здание</text>
+	</string>
+	<string id="st_zch_post_east">
+		<text>восточный гараж</text>
+	</string>
+	<string id="st_zch_post_south">
+		<text>южный гараж</text>
+	</string>
+	<string id="st_zch_post_hunt">
+		<text>охотник</text>
+	</string>
+	<string id="st_zch_map_people">
+		<text>%s, всего %d:</text>
+	</string>
+	<string id="st_zch_map_wave">
+		<text>Волна %d: %s</text>
+	</string>
+	<string id="st_zch_map_strong">
+		<text>(сильн.)</text>
+	</string>
+	<string id="st_zch_map_garrison">
+		<text>Большой бой: враги держат здания</text>
 	</string>
 </string_table>

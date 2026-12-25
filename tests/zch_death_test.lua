@@ -13,7 +13,10 @@ zch_saves = { clear_contact = rec("clear_contact"), autosave = rec("autosave") }
 local fight = { group = "atp" }
 zch_fight = { current = function() return fight end, stop = rec("fight_stop") }
 local stats_deaths = {}
-zch_encounters = { current_zone = function() return "cordon" end }
+zch_encounters = { current_zone = function() return "cordon" end, get = function(g) return { group = g, lair = g == "lair" } end,
+	is_lair = function(e) return e ~= nil and e.lair == true end }
+local stored, store_ok = nil, true
+zch_buyback = { store = function(keep, done) stored = { keep = keep, done = done }; return store_ok end }
 zch_stats = { on_death = function(z) stats_deaths[#stats_deaths + 1] = z end }
 zch_task = { finish = rec("task_finish") }
 local home = { x = 1, y = 2, z = 3 }
@@ -72,6 +75,19 @@ calls = {}; fight = nil
 zch_portal.hideout_point = function() return nil, "far" end
 zch_death.apply("killed")
 assert(not calls.fight_stop and calls.autosave[1] == "death" and calls.travel == nil)
+-- логово: сначала вещи прячутся для выкупа, инвентарь чистится только после этого; людской бой — без выкупа
+assert(stored == nil, "squad fights: no buyback")
+calls = {}; fight = { group = "lair" }
+zch_death.apply("killed")
+assert(stored.keep[1] == "device_pda" and calls.fight_stop and not calls.keep and not calls.autosave, "waits for the box")
+local mid = { ret_value = true }; timers.apply = nil
+callbacks.actor_on_before_death(1, mid)
+assert(mid.ret_value == false and timers.apply == nil, "no second death while the gear is being stored")
+stored.done(); assert(calls.keep and calls.autosave[1] == "death")
+-- откат: бой берётся из метки; ящик не создался — обычная потеря
+calls = {}; fight = nil; stored = nil; store_ok = false
+zch_death.on_rollback({ encounter = "lair" })
+assert(stored and calls.keep and calls.autosave)
 -- «Вы потеряли»: названия оружия/брони, остальное числом; служебное (keep) не считается
 local names, others = zch_death.lost_items({ "device_pda" })
 assert(#names == 2 and names[1] == "N:wpn_pm" and others == 3)

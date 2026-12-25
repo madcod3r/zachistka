@@ -5,7 +5,7 @@
 	отряд людей, шестигранник с лапой — логово мутантов. Цвет — состояние: красный — не начат, оранжевый
 	с пунктирным кольцом — начат (портал открыт или идёт бой), зелёный с галочкой в углу — зачищен.
 	Бесплатный энкаунтер — квадрат с перечёркнутой монетой в углу; зачищен — зелёный, но запускается снова
-	(автор 2026-12-20: «зачистил, а он красный»). Звёзды сложности нарисованы под значком, в подсказке только название
+	(автор 2026-12-20: «зачистил, а он красный»). Звёзды сложности нарисованы под значком, в подсказке название и состав врагов
 	(zch_enc_[lair_][active_|cleared_]<звёзды>_location, configs\ui\map_spots_zch.xml — генерирует
 	tools/icons/make_zch_icons.py). Подсветки под курсором нет: смена текстуры статика метки в игре
 	не работала (проверка автора 2026-12-19).
@@ -58,13 +58,76 @@ local function remove_spot(id, spot)
 	end
 end
 
--- Подсказка метки: только название (звёзды — на значке; решения автора 2026-12-18/19).
+local NL = "\\n"   -- перевод строки для движка
+
+-- Одинаковые — одной записью: { "Штурмовик x4", "Снайпер" }, в порядке появления.
+local function counted(names)
+	local order, count = {}, {}
+	for _, e in ipairs(names) do
+		if not count[e[1]] then
+			order[#order + 1] = e[1]
+		end
+		count[e[1]] = (count[e[1]] or 0) + e[2]
+	end
+	for i, name in ipairs(order) do
+		order[i] = count[name] > 1 and string.format("%s x%d", name, count[name]) or name
+	end
+	return order
+end
+
+local function monster_name(section)
+	local name = zch_diag.foe_name({ section = section })
+	if section:find("_strong", 1, true) then
+		name = name .. " " .. game.translate_string("st_zch_map_strong")
+	end
+	return name
+end
+
+-- Кто ждёт на энкаунтере (автор 2026-12-25: «знать, к чему готовиться»), с множителем врагов MCM: люди —
+-- фракция, число, роли; логово — волны. -> строки
+function foes_lines(enc)
+	local mult = zch_mcm.get("enemy_mult")
+	local lines = {}
+	if zch_encounters.is_lair(enc) then
+		for k, wave in ipairs(zch_lair.scaled_waves(enc.waves, mult)) do
+			local names = {}
+			for _, m in ipairs(wave) do
+				names[#names + 1] = { monster_name(m.section), m.count }
+			end
+			lines[k] = string.format(game.translate_string("st_zch_map_wave"), k, table.concat(counted(names), ", "))
+		end
+		return lines
+	end
+	local npcs, names = zch_fight.scaled_npcs(enc.npcs, mult), {}
+	for _, npc in ipairs(npcs) do
+		names[#names + 1] = { zch_diag.foe_name({ role = npc.role }), 1 }
+	end
+	lines[1] = string.format(game.translate_string("st_zch_map_people"), game.translate_string(enc.faction), #npcs)
+	for _, s in ipairs(counted(names)) do
+		lines[#lines + 1] = s
+	end
+	if enc.garrison then
+		lines[#lines + 1] = game.translate_string("st_zch_map_garrison")
+	end
+	return lines
+end
+
+-- Подсказка метки: название (звёзды — на значке; решения автора 2026-12-18/19) и состав врагов; у
+-- зачищенного, который больше не запустить, — только название.
 function hint(enc)
 	local t = zch_encounters.title(enc)
 	if zch_encounters.is_free(enc) then
 		t = t .. " " .. game.translate_string("st_zch_map_free_tag")
 	end
-	return t
+	if zch_encounters.is_done(enc.group) then
+		return t
+	end
+	local ok, lines = pcall(foes_lines, enc)
+	if not ok then
+		zch_main.log("! map: hint %s: %s", enc.group, tostring(lines))
+		return t
+	end
+	return t .. NL .. table.concat(lines, NL)
 end
 
 -- Состояние значка: «начат» — уже при открытом портале на этот энкаунтер (задание zch_task), не только в
@@ -342,4 +405,5 @@ function on_game_start()
 	RegisterScriptCallback("actor_on_first_update", on_first_update)
 	RegisterScriptCallback("map_spot_menu_property_clicked", on_property_clicked)
 	RegisterScriptCallback("actor_on_update", on_update)
+	RegisterScriptCallback("on_option_change", function() pending = true end)   -- множитель врагов — в подсказках
 end

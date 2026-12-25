@@ -15,6 +15,9 @@ function text_for(f)
 	if not (f and f.lair and not f.cleared and f.waves and f.wave and f.wave > 0) then
 		return nil
 	end
+	if f.wave_due and f.wave_wait then   -- передышка: отсчёт до следующей волны
+		return string.format(game.translate_string("st_zch_lair_wave_next"), f.wave + 1, #f.waves, math.ceil(f.wave_wait))
+	end
 	return string.format(game.translate_string("st_zch_lair_wave_hud"), f.wave, #f.waves)
 end
 
