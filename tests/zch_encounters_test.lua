@@ -111,11 +111,11 @@ zch_spots = { labeled = function(label) assert(label == "f8"); return spot_lines
 load_mod("zch_main"); load_mod("zch_encounters"); load_mod("zch_points")
 zch_main.enable("test")
 
--- 1. настоящий конфиг Кордона: 7 энкаунтеров без ошибок, состав по сложности (SPEC 3.4)
+-- 1. настоящий конфиг Кордона: 6 энкаунтеров без ошибок, состав по сложности (SPEC 3.4)
 local E = zch_encounters
 assert(#E.errors() == 0, E.errors()[1])
-assert(#E.list() == 9)
-local want_npcs = { atp = 10, elevator = 5, bridge = 6, khutor = 4, checkpoint = 8, farpost = 10, farm = 4 }
+assert(#E.list() == 6)
+local want_npcs = { atp = 10, elevator = 5, checkpoint = 8, farm = 4 }
 for _, enc in ipairs(E.list()) do
 	assert(enc.difficulty >= 1 and enc.difficulty <= 5 and enc.radius > 0 and enc.descr, enc.group)
 	assert(E.status(enc.group) == "not_cleared", enc.group)
@@ -146,7 +146,7 @@ assert(atp.faction == "bandit" and atp.difficulty == 4 and atp.commander and atp
 assert(atp.npcs[1].role == "assault" and atp.npcs[1].rank == "trainee" and atp.npcs[1].outfit == nil)
 assert(E.zone_tier() == 1)
 assert(E.composition(atp) == "assault x7, commander, shotgun x2", E.composition(atp))
-assert(E.get("farpost").faction == "army" and E.get("farpost").difficulty == 5)
+assert(E.get("checkpoint").faction == "army" and E.get("checkpoint").difficulty == 4)
 
 -- 2. разбор строки состава
 assert(E.parse_npc("sniper, veteran, -, -").weapon == false, "- keeps the profile's item")
@@ -218,13 +218,14 @@ for _, n in ipairs(E.foreign_smarts()) do fs[n] = true end
 for _, e in ipairs(E.list()) do own[e.smart] = true end
 assert(fs.agr_smart_terrain_2_2 and #E.foreign_smarts() > 70, "other zones' smarts")
 for n in pairs(own) do assert(not fs[n], "own smart is not foreign: " .. n) end
--- этап 7: бесплатный энкаунтер Кордона (Хутор) — повторяемый, для «всё зачищено» не нужен
-assert(E.is_free(E.get("khutor")) and not E.is_free(E.get("atp")) and not E.is_free(nil))
+assert(fs.esc_smart_terrain_6_8 and fs.esc_smart_terrain_6_6 and fs.esc_smart_terrain_5_2, "removed encounters")
+-- этап 7: бесплатный энкаунтер Кордона (Ферма) — повторяемый, для «всё зачищено» не нужен
+assert(E.is_free(E.get("farm")) and not E.is_free(E.get("atp")) and not E.is_free(nil))
 for _, enc in ipairs(E.list()) do
 	if not E.is_free(enc) then E.write_status(enc.group, "cleared") end
 end
-assert(E.status("khutor") ~= "cleared" and E.all_cleared(), "all cleared without the free one")
-assert(E.write_status("khutor", "cleared") and not E.is_done("khutor") and E.is_done("atp"), "free - never done")
+assert(E.status("farm") ~= "cleared" and E.all_cleared(), "all cleared without the free one")
+assert(E.write_status("farm", "cleared") and not E.is_done("farm") and E.is_done("atp"), "free - never done")
 for _, enc in ipairs(E.list()) do E.write_status(enc.group, "not_cleared") end
 gs.zch.hideout = { workbench_done = true }; gs.zch.hideout_portal = { x = 1 }
 local ok2, err2 = E.set_zone("no_such_zone"); assert(not ok2 and err2 == "unknown zone")

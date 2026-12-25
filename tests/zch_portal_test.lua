@@ -248,17 +248,17 @@ zch_travel.is_busy = function() return false end
 
 -- конфиг энкаунтеров: 7 штук, у АТП 2 точки, сторона считается от смарта
 local list = zch_encounters.list()
-assert(#list == 9 and list[1].group == "atp" and list[7].group == "farm" and list[9].group == "lair_boars", #list)
+assert(#list == 6 and list[1].group == "atp" and list[4].group == "farm" and list[6].group == "lair_boars", #list)
 local atp = zch_encounters.get("atp")
 assert(#atp.entries == 2 and atp.entries[1].lvid == 448297 and atp.entries[1].level == "l01_escape")
 assert(atp.entries[1].side == "n" and atp.entries[2].side == "sw", atp.entries[2].side)
-assert(#zch_encounters.get("farpost").entries == 1)
+assert(#zch_encounters.get("checkpoint").entries == 3)
 assert(#zch_encounters.errors() == 0, zch_encounters.errors()[1])
 assert(zch_encounters.title(atp) == "ATP" and zch_encounters.smart_id(atp) == 4711)
 assert(zch_encounters.side_of(0) == "n" and zch_encounters.side_of(350) == "n" and zch_encounters.side_of(135) == "se")
 
 -- выбор: портал перед игроком (4 м по взгляду) + задание
-assert(zch("portal"):find("groups: atp elevator bridge khutor checkpoint farpost farm"))
+assert(zch("portal"):find("groups: atp elevator checkpoint farm"))
 assert(zch("portal nope"):find("unknown encounter"))
 assert(zch("portal atp 5"):find("no landing point 5"))
 assert(zch("portal atp 2"):find("opened in the hideout %-> atp point 2"))

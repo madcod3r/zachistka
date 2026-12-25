@@ -31,7 +31,7 @@ zch_main = { is_active = function() return true end, log = function(f, ...) logg
 local mult = 1
 zch_mcm = { get = function(k) if k == "price_services" then return mult end end }
 local tier = 1
-local free_enc = { group = "khutor", difficulty = 1, free = true }
+local free_enc = { group = "farm", difficulty = 1, free = true }
 zch_encounters = { zone_tier = function() return tier end, is_free = function(e) return e.free == true end,
 	is_lair = function(e) return e.type == "monsters" end, get = function(g) return g == "atp" and { group = g, difficulty = 4 } or nil end,
 	hideout = function() return { trader = "zch_hideout_trader" } end }

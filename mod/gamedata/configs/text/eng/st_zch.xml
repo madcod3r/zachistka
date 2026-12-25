@@ -132,17 +132,8 @@
 	<string id="st_zch_enc_elevator_descr">
 		<text>Bandits dug in at the elevator. A sniper up top, open approaches.</text>
 	</string>
-	<string id="st_zch_enc_bridge_descr">
-		<text>Soldiers fortified the checkpoint under the bridge: embankment, sandbags, a sniper.</text>
-	</string>
-	<string id="st_zch_enc_khutor_descr">
-		<text>A small gang in the farmstead ruins. Close range, sawn-offs.</text>
-	</string>
 	<string id="st_zch_enc_checkpoint_descr">
 		<text>The southern army checkpoint at the perimeter: concrete, towers, an officer with a rifle.</text>
-	</string>
-	<string id="st_zch_enc_farpost_descr">
-		<text>The far checkpoint on the road to the Garbage. A large garrison with a machine gun.</text>
 	</string>
 	<string id="st_zch_enc_farm_descr">
 		<text>Bandits took the Old Farm: houses and barns, fighting up close.</text>

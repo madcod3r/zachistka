@@ -126,6 +126,7 @@ function apply(reason, group)
 	dying = true   -- до lose_gear повторная смерть только отменяется
 	zch_saves.clear_contact("death: " .. tostring(reason))
 	zch_stats.on_death(zch_encounters.current_zone())
+	zch_main.state().trade_restock_pending = true   -- новый заход — снова полный запас патронов у торговца
 	group = reset_fight() or group
 	actor_menu.set_msg(1, game.translate_string("st_zch_death"), MSG_SEC)
 	-- логово: вещи сначала прячутся для выкупа (пара секунд), остальное — после

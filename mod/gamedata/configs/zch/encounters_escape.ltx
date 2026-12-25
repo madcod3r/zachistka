@@ -25,6 +25,9 @@
 [zone]
 name = cordon                       ; zone id in latin: save file "zachistka - run N - cordon"
 tier = 1                            ; gear tier of the zone (configs\zch\tiers.ltx, SPEC 3.2)
+; Encounters taken out of the mode (author 2026-12-25: open ground, no room to fight): the bridge checkpoint,
+; the ruined farmhouses, the northern outpost. Their markers are removed from the map of old saves (zch_map).
+removed = esc_smart_terrain_6_8, esc_smart_terrain_6_6, esc_smart_terrain_5_2
 
 [hideout]
 smart  = esc_smart_terrain_2_12    ; Rookie village
@@ -45,10 +48,7 @@ workbench_point = -206.86, -19.86, -135.35, -3.110, 45898, 453, l01_escape ; cho
 [encounters]
 atp
 elevator
-bridge
-khutor
 checkpoint
-farpost
 farm
 lair_dogs
 lair_boars
@@ -99,37 +99,6 @@ entry_1 = 31.50, 11.17, 165.90, -2.750, 342943, 395, l01_escape ; auto_r90_a022_
 entry_2 = 60.90, -4.14, 18.90, -0.785, 379986, 395, l01_escape ; auto_r90_a135_cover
 entry_3 = -86.10, -4.59, 48.30, 1.179, 184008, 395, l01_escape ; auto_r90_a247_cover
 
-[bridge]
-smart = esc_smart_terrain_6_8
-difficulty = 3
-radius     = 60
-faction    = army
-descr      = st_zch_enc_bridge_descr
-npc_1      = assault, experienced
-npc_2      = assault, trainee
-npc_3      = assault, trainee
-npc_4      = assault, trainee
-npc_5      = sniper, experienced
-npc_6      = commander, professional
-entry_1 = 54.60, -4.88, 247.10, -3.145, 372064, 396, l01_escape ; auto_r90_a000_cover
-entry_2 = 137.90, 11.43, 122.50, -1.176, 470532, 396, l01_escape ; auto_r90_a112_cover
-entry_3 = -8.40, 2.58, 93.80, 0.786, 290580, 396, l01_escape ; auto_r90_a225_cover
-
-[khutor]
-free       = true   ; stage 7: free, repeatable, not needed to move on (the easiest squad of the zone)
-smart = esc_smart_terrain_6_6
-difficulty = 1
-radius     = 50
-faction    = bandit
-descr      = st_zch_enc_khutor_descr
-npc_1      = shotgun, novice
-npc_2      = shotgun, novice
-npc_3      = assault, novice
-npc_4      = assault, trainee
-entry_1 = 130.90, 2.67, 417.20, -3.144, 464088, 634, l01_escape ; auto_r90_a000_cover
-entry_2 = 214.20, 4.11, 292.60, -1.177, 533809, 634, l01_escape ; auto_r90_a112_cover
-entry_3 = 67.20, -8.67, 263.20, 0.786, 388226, 634, l01_escape ; auto_r90_a225_cover
-
 [checkpoint]
 smart = esc_smart_terrain_3_16
 difficulty = 4
@@ -148,25 +117,8 @@ entry_1 = -134.40, -27.46, -287.00, -3.143, 120612, 373, l01_escape ; auto_r90_a
 entry_2 = -70.70, -29.45, -441.00, -0.783, 207148, 373, l01_escape ; auto_r90_a135_cover
 entry_3 = -217.70, -23.70, -411.60, 1.179, 36622, 373, l01_escape ; auto_r90_a247_cover
 
-[farpost]
-smart = esc_smart_terrain_5_2
-difficulty = 5
-radius     = 80
-faction    = army
-descr      = st_zch_enc_farpost_descr
-npc_1      = assault, professional
-npc_2      = assault, professional
-npc_3      = assault, experienced
-npc_4      = assault, experienced
-npc_5      = assault, experienced
-npc_6      = assault, experienced
-npc_7      = mg, professional
-npc_8      = shotgun, experienced
-npc_9      = sniper, professional
-npc_10     = commander, veteran
-entry_1 = 44.10, 2.08, 590.10, -0.389, 359185, 567, l01_escape ; auto_r90_a157_cover
-
 [farm]
+free       = true   ; stage 7: free, repeatable, not needed to move on (the easiest squad of the zone)
 smart = esc_smart_terrain_5_7
 difficulty = 1
 radius     = 50

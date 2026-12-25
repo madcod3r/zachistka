@@ -302,7 +302,7 @@ assert(opened.at == zch_encounters.get("farm").back and opened.kind == "back", "
 -- MCM «зачистить сейчас»: онлайн — kill (смерть через колбэк), офлайн — сразу отметка
 task = nil
 assert(zch_fight.kill_all("t") == nil, "no fight")
-assert(zch_fight.start("khutor") == 4)
+assert(zch_fight.start("farm") == 4)
 f = zch_fight.current()
 local killed = {}
 -- половина участников онлайн (по порядку id; не по чётности — id зависят от числа выданных предметов)
@@ -315,15 +315,15 @@ level.object_by_id = function(id)
 			fire("npc_on_death_callback", { id = function() return id end }, who) end }
 	end
 end
-assert(zch_fight.kill_all("t") == 4 and f.cleared and zch_encounters.status("khutor") == "cleared" and #killed > 0)
+assert(zch_fight.kill_all("t") == 4 and f.cleared and zch_encounters.status("farm") == "cleared" and #killed > 0)
 -- смерть после зачистки до возврата: энкаунтер не засчитан
-assert(zch_fight.stop("death", true) and zch_encounters.status("khutor") == "not_cleared" and zch_fight.current() == nil)
+assert(zch_fight.stop("death", true) and zch_encounters.status("farm") == "not_cleared" and zch_fight.current() == nil)
 -- логово: живых нет, следующая волна ещё не вышла — «убить остаток» пропускает волны и зачищает бой
 level.object_by_id = function() return nil end
-assert(zch_fight.start("khutor"))
+assert(zch_fight.start("farm"))
 for _, rec in pairs(zch_fight.current().npcs) do rec.alive = false end
 skip_result = true
-assert(zch_fight.kill_all("t") == 0 and zch_fight.current().cleared and zch_encounters.status("khutor") == "cleared", "waves skipped, cleared")
+assert(zch_fight.kill_all("t") == 0 and zch_fight.current().cleared and zch_encounters.status("farm") == "cleared", "waves skipped, cleared")
 skip_result = false
 assert(zch_fight.stop("death", true))
 

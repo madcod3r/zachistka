@@ -559,7 +559,7 @@ local stock_checked = false   -- проверка один раз за загр�
 -- каждой зачистки, не раз в сутки) или изменился конфиг ассортимента. -> причина или nil
 function restock_reason(st, sig)
 	if st.trade_restock_pending then
-		return "encounter cleared or new trader"
+		return "encounter cleared, death or new trader"
 	end
 	if st.trade_stock_sig ~= sig then
 		return "stock config changed"

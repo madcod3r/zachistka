@@ -258,12 +258,12 @@ assert(log_has("stock config changed") and mstate.trade_stock_sig == E.stock_sig
 -- зачистка энкаунтера -> пополнение, когда торговец в сети (решение автора 2026-12-19)
 local sig = E.stock_signature(E.stock(1))
 assert(E.restock_reason({ trade_stock_sig = sig }, sig) == nil)
-assert(E.restock_reason({ trade_stock_sig = sig, trade_restock_pending = true }, sig) == "encounter cleared or new trader")
+assert(E.restock_reason({ trade_stock_sig = sig, trade_restock_pending = true }, sig) == "encounter cleared, death or new trader")
 cleared_fns[#cleared_fns]("atp")
 assert(mstate.trade_restock_pending == true)
 released = {}
 now = (now or 0) + 10000
 registered.actor_on_update()
-assert(log_has("encounter cleared or new trader, restock now") and mstate.trade_restock_pending == nil)
+assert(log_has("encounter cleared, death or new trader, restock now") and mstate.trade_restock_pending == nil)
 
 print("ALL OK")

@@ -144,4 +144,5 @@ assert(db.actor.health == 1)
 zzz_player_injuries = nil
 assert(zch_death.heal_limbs() == false, "no BHS - skipped")
 assert(#stats_deaths >= 1 and stats_deaths[1] == "cordon", "stats: death counted in the zone")
+assert(zch_main.state().trade_restock_pending, "the trader is restocked after death")
 print("ALL OK")
