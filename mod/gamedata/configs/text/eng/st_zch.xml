@@ -870,6 +870,15 @@
 	<string id="st_zch_mod_night_fog_desc">
 		<text>5 stars only: night and fog at once - you can barely see anything.</text>
 	</string>
+	<string id="st_zch_dev_restock">
+		<text>Restock the shop</text>
+	</string>
+	<string id="st_zch_dev_restock_done">
+		<text>The shop is restocked</text>
+	</string>
+	<string id="st_zch_dev_restock_no_trader">
+		<text>No trader nearby: go back to the hideout</text>
+	</string>
 	<string id="st_zch_dev_modifier">
 		<text>Next fight modifier</text>
 	</string>
@@ -934,7 +943,10 @@
 		<text>unaware of you</text>
 	</string>
 	<string id="st_zch_foe_offline">
-		<text>too far away, offline</text>
+		<text>far away, will appear when you come closer</text>
+	</string>
+	<string id="st_zch_foe_missing">
+		<text>not in the world yet (a bug if it stays so)</text>
 	</string>
 	<string id="st_zch_foe_commander">
 		<text>Commander</text>

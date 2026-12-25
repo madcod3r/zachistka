@@ -870,6 +870,15 @@
 	<string id="st_zch_mod_night_fog_desc">
 		<text>Только на 5 звёздах: ночь и туман сразу — почти ничего не видно.</text>
 	</string>
+	<string id="st_zch_dev_restock">
+		<text>Обновить магазин</text>
+	</string>
+	<string id="st_zch_dev_restock_done">
+		<text>Магазин обновлён</text>
+	</string>
+	<string id="st_zch_dev_restock_no_trader">
+		<text>Торговца рядом нет: вернись в хайдаут</text>
+	</string>
 	<string id="st_zch_dev_modifier">
 		<text>Модификатор след. боя</text>
 	</string>
@@ -934,7 +943,10 @@
 		<text>не знает о тебе</text>
 	</string>
 	<string id="st_zch_foe_offline">
-		<text>слишком далеко, не в сети</text>
+		<text>далеко, появится, когда подойдёшь</text>
+	</string>
+	<string id="st_zch_foe_missing">
+		<text>ещё не появился в мире (если надолго - это баг)</text>
 	</string>
 	<string id="st_zch_foe_commander">
 		<text>Командир</text>

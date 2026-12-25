@@ -4,7 +4,8 @@
 ; trade config, never fights, can't be killed.
 [logic@zch_hideout_trader_mil]
 suitable = {=target_squad_name(zch_hideout_trader_mil_squad)} true
-prior = 200
+; above any other job of the smart: Pripyat has jobs with 210 (Jack Harris's HUBs) that led him away
+prior = 1000
 active = remark@zch_hideout_trader_mil
 level_spot = trader
 trade = items\trade\trade_zch_hideout.ltx

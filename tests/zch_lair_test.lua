@@ -165,6 +165,22 @@ assert(L.release_pack(h) == 1 and freed == 1, "only alive online members")
 L.hunt(h); assert(freed == 2, "hunt releases the pack")
 online[41], online[43] = nil, nil
 
+-- 4а. стая в сети в любое время суток: force_online; офлайн-отряд вплотную к игроку сначала отодвигается
+local busy, checked, tele_squad = true, 0, nil
+zch_travel = { is_busy = function() return busy end }
+function TeleportSquad(s, p, lvid, gvid) tele_squad = { lvid = lvid, gvid = gvid } end
+local function offline_squad(x) return { id = 2, online = false, position = vec(x, 0, 0),
+	check_online_status = function(self) assert(self.force_online); checked = checked + 1 end } end
+objects[2] = offline_squad(99)
+assert(L.keep_online(h) == false and checked == 0, "not while the actor is being moved")
+busy = false
+assert(L.keep_online(h) == true and checked == 1 and tele_squad.lvid == 4 and tele_squad.gvid == 20, "moved away, then online")
+assert(L.keep_online(h) == false and checked == 1, "once")
+objects[2], tele_squad = offline_squad(0), nil
+assert(L.keep_online(h) == true and not tele_squad, "far enough - stays where it is")
+assert(L.keep_online(nil) == false and L.keep_online({ squad_id = 2 }) == false, "lairs only")
+objects[2] = sq
+
 -- 5. сбежавшие: далеко от логова (>150) и от игрока (>60) 30 с подряд -> удалён и засчитан
 ltx.lair.escape_dist, ltx.lair.escape_actor_dist, ltx.lair.escape_sec = "150", "60", "30"
 local e = { group = "lair_dogs", lair = true, contact = true, npcs = {

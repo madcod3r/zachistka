@@ -213,6 +213,10 @@ local function foe_mode(obj, f)
 	return squad and squad.scripted_target == "actor" and "comes" or "idle"
 end
 
+-- Не в сети — движок ещё не создал врага рядом с игроком. Дальше NEAR_M это нормально (появится, когда игрок
+-- подойдёт), ближе — ошибка.
+local NEAR_M = 100
+
 -- Строки живых врагов текущего боя, ближние первыми: «Химера: 47 м, сзади, 100% - идёт к тебе».
 -- -> строки (не больше max) и сколько всего живых; боя нет — nil
 function foes(max)
@@ -228,7 +232,7 @@ function foes(max)
 			local se = not obj and alife_object(id)
 			local pos = obj and obj:position() or se and se.position
 			local dist = pos and pos:distance_to(from)
-			local ok, mode = true, "offline"
+			local ok, mode = true, dist and dist < NEAR_M and "missing" or "offline"
 			if obj then
 				ok, mode = pcall(foe_mode, obj, f)
 			end

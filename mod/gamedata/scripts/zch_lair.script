@@ -285,6 +285,33 @@ local function actor_close(f)
 	return f.aggro == true
 end
 
+-- Стая всегда в сети (прогон 2026-12-25: логово химер в Припяти пустое). Отряд — monster_predatory_day, и Anomaly
+-- (sim_squad_scripted.check_online_status) не выпускает такие с 22 до 6 часов: с модификатором «Ночь» мутанты
+-- оставались вне сети, а их серверные точки шли за игроком («1 м, не в сети»). force_online снимает все эти
+-- запреты; в сейв он не пишется — ставим каждую проверку. Отряд уже вплотную к игроку — сначала отодвинуть,
+-- иначе стая появится прямо на нём. -> true, если отряд только что выпущен
+function keep_online(f)
+	if not (f and f.lair and not f.cleared and db.actor) or zch_travel.is_busy() then
+		return false
+	end
+	local squad = alife_object(f.squad_id)
+	if not squad or squad.force_online then
+		return false
+	end
+	local actor_pos = db.actor:position()
+	local enc = zch_encounters.get(f.group)
+	local smart = enc and SIMBOARD.smarts_by_names[enc.smart]
+	if smart and not squad.online and squad.position:distance_to(actor_pos) < config().wave_actor_min then
+		local pos, lvid = wave_point(smart, enc.smart)
+		TeleportSquad(squad, pos, lvid, smart.m_game_vertex_id)
+		zch_main.log("lair %s: offline pack moved to %.0f m from the actor", f.group, pos:distance_to(actor_pos))
+	end
+	squad.force_online = true
+	squad:check_online_status()   -- сразу, не дожидаясь очереди A-Life
+	zch_main.log("lair %s: squad %s forced online", f.group, tostring(f.squad_id))
+	return true
+end
+
 -- Отряд логова охотится на игрока: игрок подошёл, был контакт или вторая волна. -> true, если цель выставлена
 function hunt(f)
 	if not (f and f.lair and not f.cleared and (f.contact or (f.wave or 0) > 1 or actor_close(f))) then
@@ -477,6 +504,10 @@ local function actor_on_update()
 		zch_main.log("! lair: wave: %s", tostring(spawned))
 	end
 	local f = zch_fight.current()
+	local ok_online, err_online = pcall(keep_online, f)
+	if not ok_online then
+		zch_main.log("! lair: online: %s", tostring(err_online))
+	end
 	local ok_hunt, err_hunt = pcall(hunt, f)
 	if ok_hunt and err_hunt then   -- второе значение — охотится ли стая
 		ok_hunt, err_hunt = pcall(function()

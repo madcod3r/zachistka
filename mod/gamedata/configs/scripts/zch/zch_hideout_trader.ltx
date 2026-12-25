@@ -5,7 +5,8 @@
 ; Never fights and can't be killed: the hideout must always have its trader.
 [logic@zch_hideout_trader]
 suitable = {=target_squad_name(zch_hideout_trader_squad)} true
-prior = 200
+; above any other job of the smart: Pripyat has jobs with 210 (Jack Harris's HUBs) that led him away
+prior = 1000
 active = walker@zch_hideout_trader
 level_spot = trader
 trade = items\trade\trade_zch_hideout.ltx

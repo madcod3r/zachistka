@@ -14,7 +14,8 @@
 	  Обе — и во время боя этого энкаунтера (в списке он выбран сам).
 	Хайдаут текущей зоны (точки — zch_points: сразу в силе и в zch_spots.txt для конфига):
 	  portal_here, trader_here, workbench_here — портал / торговец / верстак здесь (верстак переставляется с вещами);
-	  to_hideout    — телепорт в хайдаут (не во время боя).
+	  to_hideout    — телепорт в хайдаут (не во время боя);
+	  restock       — обновить магазин: запас торговца — до нормы тира зоны, скупленное убирается.
 	Прочее: relocate_test (переезд на следующую зону как есть), clear_zone, reset_zone (энкаунтеры зоны
 	зачищены / снова не начаты), kill_fight, money ([dev] money_step).
 	Каждое действие возвращает текст для окна.
@@ -26,7 +27,7 @@ EQUIP_DELAY_SEC = 3   -- после загрузки уровня: предме�
 
 ZONE_ACTIONS = { "jump" }
 ENC_ACTIONS = { "enc_go", "enc_portal" }
-HIDEOUT_ACTIONS = { "portal_here", "trader_here", "workbench_here", "to_hideout" }
+HIDEOUT_ACTIONS = { "portal_here", "trader_here", "workbench_here", "to_hideout", "restock" }
 OTHER_ACTIONS = { "clear_zone", "reset_zone", "relocate_test", "kill_fight", "money", "stats", "modifier" }
 
 -- Варианты выпадающих списков: { {id, текст}, ... }.
@@ -246,6 +247,16 @@ function run.to_hideout()
 	end
 	zch_travel.travel(p)
 	return text("st_zch_dev_traveling")
+end
+
+-- Обновить магазин сейчас; торговец должен быть в сети (игрок у хайдаута).
+function run.restock()
+	local npc = zch_economy.trader_object()
+	if not (npc and npc:alive()) then
+		return text("st_zch_dev_restock_no_trader")
+	end
+	zch_economy.restock(npc)
+	return text("st_zch_dev_restock_done")
 end
 
 function run.kill_fight()

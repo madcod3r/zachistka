@@ -71,5 +71,12 @@ assert(total == 2 and foes[1] == "sniper: 10 m, behind - unarmed (50%)", foes[1]
 assert(foes[2] == "chimera: 47 m, right - comes (50%)", foes[2])
 foes, total = D.foes(1); assert(#foes == 1 and total == 2)
 assert(D.foe_name({ role = "monster", section = "psy_dog" }) == "psy_dog" and D.side_of(at(0, 0), { x = 0, z = 1 }, at(-5, 0)) == "left")
+-- не в сети: далеко — нормально, рядом — «не появился»
+online[4] = nil
+fight = { squad_id = 9, npcs = { [4] = { role = "monster", section = "chimera_normal", alive = true } } }
+function alife_object() return { position = at(0, 300) } end
+assert(D.foes()[1] == "chimera: 300 m, ahead - offline", D.foes()[1])
+function alife_object() return { position = at(0, 1) } end
+assert(D.foes()[1] == "chimera: 1 m, ahead - missing", D.foes()[1])
 fight.cleared = true; assert(D.foes() == nil)
 print("ALL OK")

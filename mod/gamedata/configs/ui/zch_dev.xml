@@ -18,10 +18,19 @@
 			<d r="70" g="70" b="70"/>
 		</text_color>
 	</combo>
-	<btn x="0" y="0" width="150" height="22" check_mode="0">
+	<!-- button widths: next to the zone list; 2 in a row; 3 in a row (gap 6) -->
+	<btn_zone x="0" y="0" width="174" height="22" check_mode="0">
 		<text font="letterica16" align="c"/>
 		<texture>ui_button_ordinary</texture>
-	</btn>
+	</btn_zone>
+	<btn_2 x="0" y="0" width="237" height="22" check_mode="0">
+		<text font="letterica16" align="c"/>
+		<texture>ui_button_ordinary</texture>
+	</btn_2>
+	<btn_3 x="0" y="0" width="156" height="22" check_mode="0">
+		<text font="letterica16" align="c"/>
+		<texture>ui_button_ordinary</texture>
+	</btn_3>
 	<foes x="0" y="0" width="480" height="16" complex_mode="1">
 		<text font="letterica16" r="220" g="200" b="160"/>
 	</foes>

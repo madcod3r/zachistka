@@ -36,6 +36,13 @@ env.zch_fight.current = function() return { group = "agr_nii" } end
 assert(env.fight_group() == "agr_nii", "the fight's encounter is preselected")
 assert(env.act("enc_portal", "agr_nii") == "st_zch_dev_point_saved" and saved_point[2] == "back",
 	"points of the current fight's encounter - allowed")
+-- «Обновить магазин»: торговец в сети — пополнить; нет — подсказка
+local restocked
+env.zch_economy = { trader_object = function() return nil, "offline" end, restock = function(n) restocked = n end }
+assert(env.act("restock") == "st_zch_dev_restock_no_trader" and not restocked, "no trader - nothing restocked")
+local trader = { alive = function() return true end }
+env.zch_economy.trader_object = function() return trader end
+assert(env.act("restock") == "st_zch_dev_restock_done" and restocked == trader, "the trader is restocked")
 -- комплект «Прыжка» надевается после переезда, один раз
 local state, events, equipped = { dev_equip = { 11, 12 } }, {}, nil
 env.zch_main = { state = function() return state end, log = function() end }

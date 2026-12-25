@@ -47,15 +47,14 @@ function UIDev:Caption(id, y)
 	return y + CAPTION_H
 end
 
--- Ряд кнопок одинаковой ширины от x на всю оставшуюся ширину; arg — функция, дающая аргумент действия.
-function UIDev:Buttons(names, y, x, arg)
+-- Ряд кнопок от x; arg — функция, дающая аргумент действия. Ширина — из шаблона XML (btn_zone, btn_2, btn_3):
+-- SetWndSize меняет окно кнопки, но не её рамку — текст центрировался мимо кнопки (автор 2026-12-25).
+function UIDev:Buttons(names, y, template, x, arg)
 	x = x or LEFT
-	local cols = #names
-	local w = math.floor((LEFT + WIDTH - x - GAP * (cols - 1)) / cols)
 	for i, name in ipairs(names) do
-		local btn = self.xml:Init3tButton("btn", self)
+		local btn = self.xml:Init3tButton(template, self)
+		local w = btn:GetWidth()
 		btn:SetWndPos(vector2():set(x + (i - 1) * (w + GAP), y))
-		btn:SetWndSize(vector2():set(w, btn:GetHeight()))
 		btn:TextControl():SetText(zch_dev.label(name))
 		local id = "act_" .. name
 		self:Register(btn, id)
@@ -64,14 +63,14 @@ function UIDev:Buttons(names, y, x, arg)
 	return y + ROW
 end
 
--- Кнопки в cols колонок.
+-- Кнопки в cols колонок (2 или 3); неполный ряд — той же ширины, слева.
 function UIDev:Grid(names, y, cols)
 	for i = 1, #names, cols do
 		local row = {}
 		for k = i, math.min(i + cols - 1, #names) do
 			row[#row + 1] = names[k]
 		end
-		y = self:Buttons(row, y)
+		y = self:Buttons(row, y, "btn_" .. cols)
 	end
 	return y
 end
@@ -125,7 +124,7 @@ function UIDev:InitControls()
 	self.zones = zch_dev.zone_choices()
 	y = self:Caption("st_zch_dev_zone", y)
 	self.zone_combo = self:Combo(self.zones, y, zch_encounters.current_zone())
-	y = self:Buttons(zch_dev.ZONE_ACTIONS, y, LEFT + COMBO_W + GAP,
+	y = self:Buttons(zch_dev.ZONE_ACTIONS, y, "btn_zone", LEFT + COMBO_W + GAP,
 		function() return selected(self.zone_combo, self.zones) end) + GROUP_GAP
 
 	-- энкаунтер текущей зоны: список и кнопки под ним
@@ -133,10 +132,10 @@ function UIDev:InitControls()
 	y = self:Caption("st_zch_dev_encounter", y)
 	self.enc_combo = self:Combo(self.encs, y, zch_dev.fight_group())   -- в бою — его энкаунтер
 	y = y + ROW
-	y = self:Buttons(zch_dev.ENC_ACTIONS, y, nil, function() return selected(self.enc_combo, self.encs) end) + GROUP_GAP
+	y = self:Buttons(zch_dev.ENC_ACTIONS, y, "btn_2", nil, function() return selected(self.enc_combo, self.encs) end) + GROUP_GAP
 
 	y = self:Caption("st_zch_dev_hideout", y)
-	y = self:Grid(zch_dev.HIDEOUT_ACTIONS, y, 2) + GROUP_GAP
+	y = self:Grid(zch_dev.HIDEOUT_ACTIONS, y, 3) + GROUP_GAP
 	y = self:Caption("st_zch_dev_other", y)
 	y = self:Grid(zch_dev.OTHER_ACTIONS, y, 3) + GROUP_GAP
 
