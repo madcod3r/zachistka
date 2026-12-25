@@ -250,9 +250,9 @@ zch_travel.is_busy = function() return false end
 local list = zch_encounters.list()
 assert(#list == 6 and list[1].group == "atp" and list[4].group == "farm" and list[6].group == "lair_boars", #list)
 local atp = zch_encounters.get("atp")
-assert(#atp.entries == 2 and atp.entries[1].lvid == 448297 and atp.entries[1].level == "l01_escape")
-assert(atp.entries[1].side == "n" and atp.entries[2].side == "sw", atp.entries[2].side)
-assert(#zch_encounters.get("checkpoint").entries == 3)
+assert(#atp.entries == 2 and atp.entries[1].lvid == 477760 and atp.entries[1].level == "l01_escape")
+assert(atp.entries[1].side == "e" and atp.entries[2].side == "se", atp.entries[1].side .. atp.entries[2].side)
+assert(#zch_encounters.get("checkpoint").entries == 1)
 assert(#zch_encounters.errors() == 0, zch_encounters.errors()[1])
 assert(zch_encounters.title(atp) == "ATP" and zch_encounters.smart_id(atp) == 4711)
 assert(zch_encounters.side_of(0) == "n" and zch_encounters.side_of(350) == "n" and zch_encounters.side_of(135) == "se")
@@ -261,6 +261,8 @@ assert(zch_encounters.side_of(0) == "n" and zch_encounters.side_of(350) == "n" a
 assert(zch("portal"):find("groups: atp elevator checkpoint farm"))
 assert(zch("portal nope"):find("unknown encounter"))
 assert(zch("portal atp 5"):find("no landing point 5"))
+-- точка из конфига до 2026-12-25: не exact, далеко от смарта - подтягивается
+zch_encounters.get("atp").entries[2] = { x = 32.90, y = -5.45, z = -51.10, yaw = 1.177, lvid = 344427, gvid = 444, level = "l01_escape", side = "sw" }
 assert(zch("portal atp 2"):find("opened in the hideout %-> atp point 2"))
 local p = zch_portal.current()
 -- точка 2 АТП — в 90 м от смарта: подтянута на 50 м по тому же направлению (центр виден)
@@ -288,7 +290,7 @@ local old_marker = p.marker_id
 assert(zch("portal elevator"):find("opened"))
 assert(objects[old_marker] == nil and #given == 1 and task_functor.zch_task_title():find("elevator"))
 actor_pos = vector():set(0, 0, 0)
-zch("portal atp 1")
+zch("portal atp 2")
 
 -- далеко от портала — ничего; подошёл — вход, телепорт, портал исчез, цель — смарт
 actor_pos = vector():set(0, 0, 0); now = 1000; fire("actor_on_update")

@@ -130,13 +130,13 @@
 		<text>A big fight: bandits hold three buildings of the motor depot. Each group keeps its own rooms, a pair of hunters will come for you.</text>
 	</string>
 	<string id="st_zch_enc_elevator_descr">
-		<text>Bandits dug in at the elevator. A sniper up top, open approaches.</text>
+		<text>Bandits hold the grain elevator: a group in each wing of the warehouse and in the tower, a sniper upstairs covers the yard.</text>
 	</string>
 	<string id="st_zch_enc_checkpoint_descr">
 		<text>A big fight: soldiers hold the checkpoint building, the barracks and the tower, a sniper watches the yard. Each group keeps its place, a pair of hunters will come for you.</text>
 	</string>
 	<string id="st_zch_enc_farm_descr">
-		<text>Bandits took the Old Farm: houses and barns, fighting up close.</text>
+		<text>Bandits took the two long barns of the Old Farmstead, close quarters. A pair of hunters waits in the yard.</text>
 	</string>
 	<string id="st_zch_task_back">
 		<text>Return to the hideout</text>
@@ -1060,7 +1060,7 @@
 		<text>Enemy here</text>
 	</string>
 	<string id="st_zch_dev_post_none">
-		<text>Only big fights have enemy posts (now - the motor depot and the southern checkpoint).</text>
+		<text>Only big fights have enemy posts (now - all of Cordon and the Garbage Depot).</text>
 	</string>
 	<string id="st_zch_dev_post_info">
 		<text>Enemy %d of %d: %s, %s</text>
@@ -1100,5 +1100,35 @@
 	</string>
 	<string id="st_zch_post_tower">
 		<text>tower</text>
+	</string>
+	<string id="st_zch_enc_gar_depot_descr">
+		<text>A big fight: bandits took the Depot. They sit in the rooms, in the rail cars, on the upper walkways and in the shed to the south, a sniper covers the whole hall. A pair of hunters will come for you.</text>
+	</string>
+	<string id="st_zch_post_offices">
+		<text>hangar rooms</text>
+	</string>
+	<string id="st_zch_post_wagons">
+		<text>rail cars</text>
+	</string>
+	<string id="st_zch_post_upper">
+		<text>upper level</text>
+	</string>
+	<string id="st_zch_post_shed">
+		<text>south shed</text>
+	</string>
+	<string id="st_zch_post_garage">
+		<text>west wing</text>
+	</string>
+	<string id="st_zch_post_warehouse">
+		<text>south wing</text>
+	</string>
+	<string id="st_zch_post_silo">
+		<text>elevator tower</text>
+	</string>
+	<string id="st_zch_post_barn_n">
+		<text>north barn</text>
+	</string>
+	<string id="st_zch_post_barn_s">
+		<text>south barn</text>
 	</string>
 </string_table>

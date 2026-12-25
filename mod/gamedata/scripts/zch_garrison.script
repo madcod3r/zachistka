@@ -8,7 +8,7 @@
 	  • группа просыпается, если ранен или убит её боец, или игрок подошёл к её месту ближе wake_dist.
 	    Проснулась — обычный боевой AI, бойцы идут искать игрока;
 	  • группа hunt (охотники) просыпается с началом боя;
-	  • живых осталось final_count или меньше — просыпаются все, искать последних по зданиям не надо;
+	  • живых осталось final_count (и не больше трети отряда) или меньше — просыпаются все, искать последних по зданиям не надо;
 	  • stall_sec тишины без проснувшихся бойцов — просыпается ближайшая к игроку группа.
 	Проснувшимся раз в reveal_sec сообщается, где игрок (make_object_visible_somewhen), иначе они теряют его за
 	стенами и возвращаются на места.
@@ -131,7 +131,10 @@ local function groups_near(f)
 end
 
 function check(f, now)
-	local alive, awake = 0, 0
+	local alive, awake, total = 0, 0, 0
+	for _ in pairs(f.npcs) do
+		total = total + 1
+	end
 	local held_sees = false
 	each_alive(f, function(id, rec, npc)
 		alive = alive + 1
@@ -151,7 +154,7 @@ function check(f, now)
 	for group in pairs(close) do
 		wake(group, "the player is close")
 	end
-	if alive <= config().final_count then
+	if alive <= math.min(config().final_count, math.floor(total / 3)) then
 		each_alive(f, function(_, rec) wake(rec.group, "last ones") end)
 	end
 	stall = (awake > 0 or held_sees) and 0 or stall + CHECK_MS / 1000

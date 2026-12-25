@@ -81,23 +81,37 @@ npc_9      = assault, experienced            ; hunters: west booths
 post_9     = hunt, 428045, 105
 npc_10     = assault, trainee
 post_10    = hunt, 427216, 150
-entry_1 = 116.20, 2.20, 73.50, -3.139, 448297, 444, l01_escape ; auto_r90_a000_cover
-entry_2 = 32.90, -5.45, -51.10, 1.177, 344427, 444, l01_escape ; auto_r90_a247_cover
+; Landing (author 2026-12-25): cover near, out of sight of every post, an easy way in to the first group.
+entry_1 = 145.78, -7.94, -22.48, -1.520, 477760, 571, l01_escape ; f8, chosen by the author: behind the east garage
+entry_2 = 127.40, -7.60, -44.10, -1.571, 459903, 444, l01_escape ; behind the south garage
+back    = 145.78, -7.94, -22.48, -1.520, 477760, 571, l01_escape
+exact   = true
 
 [elevator]
 smart = esc_smart_terrain_5_9
-difficulty = 2
+difficulty = 3
 radius     = 60
 faction    = bandit
 descr      = st_zch_enc_elevator_descr
-npc_1      = sniper, experienced
-npc_2      = assault, trainee
-npc_3      = assault, trainee
-npc_4      = assault, novice
-npc_5      = shotgun, novice
-entry_1 = 31.50, 11.17, 165.90, -2.750, 342943, 395, l01_escape ; auto_r90_a022_cover
-entry_2 = 60.90, -4.14, 18.90, -0.785, 379986, 395, l01_escape ; auto_r90_a135_cover
-entry_3 = -86.10, -4.59, 48.30, 1.179, 184008, 395, l01_escape ; auto_r90_a247_cover
+npc_1      = assault, trainee                ; west wing, north end
+post_1     = garage, 265054, 180
+npc_2      = assault, trainee                ; west wing, by the yard door
+post_2     = garage, 276712, 15
+npc_3      = commander, experienced          ; south wing, west end, along the hall
+post_3     = warehouse, 272203, 90
+npc_4      = shotgun, novice                 ; south wing, corner behind the crate
+post_4     = warehouse, 306315, 330
+npc_5      = assault, trainee                ; elevator building, ground floor
+post_5     = silo, 320392, 180
+npc_6      = sniper, experienced             ; elevator building, upper floor, over the yard
+post_6     = silo, 331398, 255
+npc_7      = assault, trainee                ; hunters: the yard
+post_7     = hunt, 290563, 30
+npc_8      = assault, novice
+post_8     = hunt, 281316, 15
+entry_1 = 39.20, 0.76, 93.80, -1.571, 352292, 395, l01_escape ; behind a tree to the east, out of sight of every post, the tower is the first on the way
+back    = 39.20, 0.76, 93.80, -1.571, 352292, 395, l01_escape
+exact   = true
 
 [checkpoint]
 smart = esc_smart_terrain_3_16
@@ -126,24 +140,31 @@ npc_9      = assault, experienced            ; hunters: the yard, by the armoure
 post_9     = hunt, 113230, 165
 npc_10     = assault, trainee
 post_10    = hunt, 109924, 210
-entry_1 = -134.40, -27.46, -287.00, -3.143, 120612, 373, l01_escape ; auto_r90_a000_cover
-entry_2 = -70.70, -29.45, -441.00, -0.783, 207148, 373, l01_escape ; auto_r90_a135_cover
-entry_3 = -217.70, -23.70, -411.60, 1.179, 36622, 373, l01_escape ; auto_r90_a247_cover
+entry_1 = -112.70, -30.22, -352.80, -1.717, 146493, 373, l01_escape ; behind the north-east corner of the fence, out of sight of every post
+back    = -112.70, -30.22, -352.80, -1.717, 146493, 373, l01_escape
+exact   = true
 
 [farm]
 free       = true   ; stage 7: free, repeatable, not needed to move on (the easiest squad of the zone)
 smart = esc_smart_terrain_5_7
-difficulty = 1
-radius     = 50
+difficulty = 2
+radius     = 60
 faction    = bandit
 descr      = st_zch_enc_farm_descr
-npc_1      = assault, novice
-npc_2      = assault, novice
-npc_3      = shotgun, trainee
-npc_4      = assault, trainee
-; Portal point chosen by the author in game (F8) 2026-12-19: landing and return in one place.
-entry_1 = 36.03, -0.70, 310.28, -2.736, 348181, 606, l01_escape ; f8
-back    = 36.03, -0.70, 310.28, -2.736, 348181, 606, l01_escape ; f8
+npc_1      = assault, novice                 ; north barn, west part
+post_1     = barn_n, 288910, 105
+npc_2      = shotgun, trainee                ; north barn, east stall
+post_2     = barn_n, 318690, 165
+npc_3      = assault, trainee                ; south barn, west end, looks along it
+post_3     = barn_s, 277748, 90
+npc_4      = shotgun, novice                 ; south barn, stall by the south wall
+post_4     = barn_s, 302777, 330
+npc_5      = assault, trainee                ; hunters: the yard between the barns
+post_5     = hunt, 307426, 0
+npc_6      = assault, novice
+post_6     = hunt, 278683, 120
+entry_1 = 36.03, -0.70, 310.28, -2.736, 348181, 606, l01_escape ; f8, chosen by the author 2026-12-19
+back    = 36.03, -0.70, 310.28, -2.736, 348181, 606, l01_escape
 exact   = true
 
 ; Mutant lairs (stage 3, author decision 2026-12-19): 2-3 waves, a backpack stash after the last one.

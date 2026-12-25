@@ -42,10 +42,13 @@ function ini_file(path)
 	end
 	f:close()
 	-- АТП в игре — большой бой (zch_garrison, конец теста); остальное проверяется на простом отряде из 5
-	if secs.atp and not GARRISON then
-		for k in pairs(secs.atp) do if k:match("^npc_") or k:match("^post_") then secs.atp[k] = nil end end
-		for i, v in ipairs({ "assault, trainee", "assault, trainee", "assault, novice", "shotgun, trainee", "commander, experienced" }) do
-			secs.atp["npc_" .. i] = v
+	local OLD = { atp = { "assault, trainee", "assault, trainee", "assault, novice", "shotgun, trainee", "commander, experienced" },
+		elevator = { "sniper, experienced", "assault, trainee", "assault, trainee", "assault, novice", "shotgun, novice" },
+		farm = { "assault, novice", "assault, novice", "shotgun, trainee", "assault, trainee" } }
+	for group, list in pairs(GARRISON and {} or OLD) do
+		if secs[group] then
+			for k in pairs(secs[group]) do if k:match("^npc_") or k:match("^post_") then secs[group][k] = nil end end
+			for i, v in ipairs(list) do secs[group]["npc_" .. i] = v end
 		end
 	end
 	return {
@@ -249,7 +252,7 @@ kill(commander)
 assert(f.cleared and zch_encounters.status("atp") == "cleared" and cleared_groups[1] == "atp")
 assert(log_has("fight atp: CLEARED") and not released[f.squad_id], "squad stays for looting")
 -- портал возврата: без высадки через портал — первая точка входа; цель — портал хайдаута
-assert(opened and opened.kind == "back" and opened.target == HOME and opened.at == zch_encounters.get("atp").entries[1])
+assert(opened and opened.kind == "back" and opened.target == HOME and opened.at == zch_encounters.get("atp").back)
 assert(task.stage == "back" and msg == "st_zch_cleared")
 assert(saves.cleared == 1, "contact mark cleared on clear-out")
 -- вход в портал возврата — бой окончен

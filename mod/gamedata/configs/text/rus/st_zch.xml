@@ -130,13 +130,13 @@
 		<text>Большой бой: бандиты засели в трёх зданиях автопарка. Каждая группа держит свои комнаты, пара охотников пойдёт искать тебя.</text>
 	</string>
 	<string id="st_zch_enc_elevator_descr">
-		<text>Бандиты засели на элеваторе. Сверху работает снайпер, подходы открытые.</text>
+		<text>Бандиты засели на элеваторе: по группе в каждом крыле склада и в башне, снайпер наверху держит двор.</text>
 	</string>
 	<string id="st_zch_enc_checkpoint_descr">
 		<text>Большой бой: военные засели в здании КПП, казарме и на вышке, снайпер держит двор. Каждая группа держит своё место, пара охотников пойдёт искать тебя.</text>
 	</string>
 	<string id="st_zch_enc_farm_descr">
-		<text>Бандиты заняли Старую ферму: дома и сараи, бой вплотную.</text>
+		<text>Бандиты заняли два длинных сарая Старой фермы, бой вплотную. Пара охотников ждёт во дворе.</text>
 	</string>
 	<string id="st_zch_task_back">
 		<text>Вернуться в Убежище</text>
@@ -1060,7 +1060,7 @@
 		<text>Враг стоит здесь</text>
 	</string>
 	<string id="st_zch_dev_post_none">
-		<text>Места врагов есть только у больших боёв (сейчас - АТП и Южный блокпост).</text>
+		<text>Места врагов есть только у больших боёв (сейчас - весь Кордон и Депо на Свалке).</text>
 	</string>
 	<string id="st_zch_dev_post_info">
 		<text>Враг %d из %d: %s, %s</text>
@@ -1100,5 +1100,35 @@
 	</string>
 	<string id="st_zch_post_tower">
 		<text>вышка</text>
+	</string>
+	<string id="st_zch_enc_gar_depot_descr">
+		<text>Большой бой: бандиты заняли Депо. Сидят в комнатах, в вагонах, на верхних мостках и под навесом с юга, снайпер держит весь зал. Пара охотников пойдёт искать тебя.</text>
+	</string>
+	<string id="st_zch_post_offices">
+		<text>комнаты ангара</text>
+	</string>
+	<string id="st_zch_post_wagons">
+		<text>вагоны</text>
+	</string>
+	<string id="st_zch_post_upper">
+		<text>верхний ярус</text>
+	</string>
+	<string id="st_zch_post_shed">
+		<text>навес с юга</text>
+	</string>
+	<string id="st_zch_post_garage">
+		<text>западное крыло</text>
+	</string>
+	<string id="st_zch_post_warehouse">
+		<text>южное крыло</text>
+	</string>
+	<string id="st_zch_post_silo">
+		<text>башня элеватора</text>
+	</string>
+	<string id="st_zch_post_barn_n">
+		<text>северный сарай</text>
+	</string>
+	<string id="st_zch_post_barn_s">
+		<text>южный сарай</text>
 	</string>
 </string_table>

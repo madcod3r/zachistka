@@ -77,7 +77,7 @@ local smarts = {}
 for _, n in ipairs({ "esc_smart_terrain_7_11", "esc_smart_terrain_5_9", "esc_smart_terrain_6_8",
 	"esc_smart_terrain_6_6", "esc_smart_terrain_3_16", "esc_smart_terrain_5_2", "esc_smart_terrain_5_7", "esc_smart_terrain_8_10", "esc_smart_terrain_3_7",
 	"gar_smart_terrain_1_5", "gar_smart_terrain_2_4", "gar_smart_terrain_4_5", "gar_smart_terrain_6_3", "gar_smart_terrain_7_4",
-	"gar_smart_terrain_5_2", "gar_smart_terrain_3_7", "gar_smart_terrain_8_5",
+	"gar_smart_terrain_5_2", "gar_smart_terrain_3_7", "gar_smart_terrain_8_5", "gar_smart_terrain_3_5",
 	"agr_smart_terrain_2_2", "agr_smart_terrain_5_3", "agr_smart_terrain_7_5", "agr_smart_terrain_4_6",
 	"agr_smart_terrain_5_7", "agr_smart_terrain_1_6", "agr_smart_terrain_6_4", "agr_smart_terrain_1_2",
 	"val_smart_terrain_4_0", "val_smart_terrain_6_4", "val_smart_terrain_9_6", "val_smart_terrain_8_6",
@@ -115,7 +115,7 @@ zch_main.enable("test")
 local E = zch_encounters
 assert(#E.errors() == 0, E.errors()[1])
 assert(#E.list() == 6)
-local want_npcs = { atp = 10, elevator = 5, checkpoint = 10, farm = 4 }
+local want_npcs = { atp = 10, elevator = 8, checkpoint = 10, farm = 6 }
 for _, enc in ipairs(E.list()) do
 	assert(enc.difficulty >= 1 and enc.difficulty <= 5 and enc.radius > 0 and enc.descr, enc.group)
 	assert(E.status(enc.group) == "not_cleared", enc.group)
@@ -129,7 +129,10 @@ end
 local farm = E.get("farm")
 assert(#farm.entries == 1 and farm.entries[1].exact and farm.back and farm.back.exact
 	and farm.back.x == farm.entries[1].x, "farm: author's portal point")
-assert(not E.get("atp").entries[1].exact, "auto points are not exact")
+assert(E.get("atp").entries[1].exact and E.get("atp").back.x == E.get("atp").entries[1].x, "atp: author's portal point")
+E.set_zone("garbage"); E.reset_cache()
+assert(E.get("gar_depot").entries[1].exact and E.get("gar_depot").back.exact, "depot: portal point")
+E.set_zone("cordon"); E.reset_cache()
 -- логова мутантов (этап 3): волны, состав, точки auto
 local dogs = E.get("lair_dogs")
 assert(dogs.type == "monsters" and dogs.difficulty == 2 and dogs.faction == nil)
@@ -233,14 +236,14 @@ assert(E.set_zone("garbage") and gs.zch.zone == "garbage" and log_has("zone: cor
 assert(gs.zch.hideout == nil and gs.zch.hideout_portal == nil, "new zone - new hideout")
 assert(gs.zch.past_hideouts.cordon.hideout.workbench_done, "cordon hideout archived")
 assert(E.zone_name() == "garbage" and E.zone_tier() == 2 and E.next_zone() == "agroprom")
-assert(E.hideout().smart == "gar_smart_terrain_3_5" and E.hideout().trader == "zch_hideout_trader_gar")
-assert(E.hideout().anchor == "gar_smart_cover_mlr_trader_angar" and E.hideout().center == nil, "garbage hideout - by the trader")
+assert(E.hideout().smart == "gar_smart_terrain_6_1" and E.hideout().trader == "zch_hideout_trader_gar")
+assert(E.hideout().anchor == "smart" and E.hideout().trader_point == "auto" and not E.hideout().portal, "garbage hideout - backyard camp")
 local squads, lairs = 0, 0
 for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^gar_"), "garbage groups are prefixed: " .. enc.group)
 	if E.is_lair(enc) then lairs = lairs + 1 else squads = squads + 1; assert(enc.faction == "bandit" or enc.faction == "killer") end
 end
-assert(squads == 6 and lairs == 2, "6 squads + 2 lairs, got " .. squads .. "+" .. lairs)
+assert(squads == 7 and lairs == 2, "7 squads + 2 lairs, got " .. squads .. "+" .. lairs)
 for _, e in ipairs(E.errors()) do assert(not e:find("gar_"), e) end
 assert(not E.get("atp"), "cordon encounters are not in the garbage zone")
 assert(E.set_zone("garbage"), "same zone - nothing to do")
@@ -385,7 +388,7 @@ local P1 = { x = 1, y = 2, z = 3, level = "l03_agroprom" }
 gs.zch.points = { hideout = { agroprom = { portal = P1, trader_point = P1 } }, enc = { agr_nii = { entry = P1, back = P1 } } }
 E.reset_cache()
 assert(E.hideout().portal == P1 and E.hideout().trader_point == P1 and E.hideout_of("agroprom").portal == P1)
-assert(E.hideout_of("garbage").portal.level == "l02_garbage", "other zones keep their config")
+assert(E.hideout_of("cordon").portal.level == "l01_escape", "other zones keep their config")
 assert(#E.get("agr_nii").entries == 1 and E.get("agr_nii").entries[1] == P1 and E.get("agr_nii").back == P1)
 assert(#E.get("agr_hill").entries == 0, "auto entries untouched")
 gs.zch.points = nil; E.reset_cache()
@@ -408,7 +411,7 @@ assert(E.undo_zone("cordon") and E.current_zone() == "cordon" and gs.zch.hideout
 assert(not E.undo_zone("cordon"), "nothing archived any more")
 -- точки верстака из конфига (выбраны автором в игре)
 assert(E.hideout().workbench == "placeable_workshop" and E.hideout().workbench_point.level == "l01_escape")
-assert(E.hideout_of("garbage").workbench_point.level == "l02_garbage")
+assert(E.hideout_of("garbage").workbench_point == nil, "garbage: the camp moved, the workbench point is picked in the game")
 -- места большого боя: у каждого бойца АТП своё; из F8 (zch_spots.txt) — важнее конфига, группа прежняя
 E.set_zone("cordon"); spot_lines = {}; zch_points.reset_file_cache(); E.reset_cache()
 gs.zch.points = nil
@@ -416,7 +419,7 @@ local seen = {}
 for i, npc in ipairs(E.get("atp").npcs) do
 	assert(npc.index == i and npc.post and not seen[npc.post.lvid], "post " .. i); seen[npc.post.lvid] = true
 end
-assert(E.get("atp").garrison and not E.get("farm").garrison)
+assert(E.get("atp").garrison and not E.get("lair_dogs").garrison)
 assert(E.parse_post("north, 12, -45").look == -45 and not E.parse_post("north, x, 1") and not E.parse_post("12, 45"))
 spot_lines = { { "atp", "post_3", { x = 1, y = 2, z = 3, yaw = math.pi / 2, lvid = 77, gvid = 1, level = "l01_escape" } } }
 zch_points.reset_file_cache(); E.reset_cache()
@@ -425,11 +428,15 @@ assert(moved.lvid == 77 and moved.look == 90 and moved.group == "north", "F8 pos
 -- у каждого большого боя свои места, без повторов; у каждой группы есть название для F8 (eng)
 spot_lines = {}; zch_points.reset_file_cache(); E.reset_cache()
 local eng = assert(io.open(SCRIPTS .. "/../configs/text/eng/st_zch.xml")):read("*a")
-for _, enc in ipairs(E.list()) do
-	local used = {}
-	for _, npc in ipairs(enc.garrison and enc.npcs or {}) do
-		assert(npc.post and not used[npc.post.lvid], enc.group .. " post " .. npc.index); used[npc.post.lvid] = true
-		assert(eng:find('"st_zch_post_' .. npc.post.group .. '"', 1, true), npc.post.group)
+for _, zone in ipairs({ "garbage", "cordon" }) do
+	E.set_zone(zone); E.reset_cache()
+	assert(#E.errors() == 0, E.errors()[1])
+	for _, enc in ipairs(E.list()) do
+		local used = {}
+		for _, npc in ipairs(enc.garrison and enc.npcs or {}) do
+			assert(npc.post and not used[npc.post.lvid], enc.group .. " post " .. npc.index); used[npc.post.lvid] = true
+			assert(eng:find('"st_zch_post_' .. npc.post.group .. '"', 1, true), npc.post.group)
+		end
 	end
 end
 assert(E.get("checkpoint").garrison and E.get("checkpoint").commander)
