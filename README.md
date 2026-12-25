@@ -17,7 +17,7 @@
   едут с тобой.
 - **Тиры T1–T5.** Тир зоны задаёт снаряжение врагов и ассортимент торговца. Командиры и пулемётчики
   носят стволы на тир выше.
-- **Большой бой** (пока только АТП на Кордоне). Группы держат свои комнаты и вступают в бой по очереди, охотники
+- **Большой бой** (АТП и Южный блокпост на Кордоне). Группы держат свои комнаты и вступают в бой по очереди, охотники
   ищут тебя, последние трое идут сами. Наведи курсор на метку карты — увидишь, кто там ждёт.
 - **Энкаунтеры от 1★ до 5★**, у каждой зоны свои фракции и главный бой. **Логова мутантов** — 2–3 волны
   и награда сразу после последней: деньги, медицина, ремнабор, иногда ствол. За бой с людьми — деньги при
@@ -112,7 +112,7 @@ Cordon to Pripyat, gear goes from pistols to exoskeletons.
   with you.
 - **Tiers T1–T5.** The zone tier sets enemy gear and the trader's stock. Commanders and machine gunners carry
   guns one tier higher.
-- **Big fight** (pilot: the motor depot on Cordon). Groups hold their own rooms and join one by one, hunters look
+- **Big fight** (the motor depot and the southern checkpoint on Cordon). Groups hold their own rooms and join one by one, hunters look
   for you, the last three come themselves. Hover over a map marker to see who is waiting there.
 - **Encounters from 1★ to 5★**, each zone with its own factions and a final fight. **Mutant lairs** — 2–3
   waves and a dead stalker's backpack as the reward.

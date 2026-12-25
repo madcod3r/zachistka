@@ -133,7 +133,7 @@
 		<text>Бандиты засели на элеваторе. Сверху работает снайпер, подходы открытые.</text>
 	</string>
 	<string id="st_zch_enc_checkpoint_descr">
-		<text>Южный блокпост военных у периметра: бетон, вышки, командир с автоматом.</text>
+		<text>Большой бой: военные засели в здании КПП, казарме и на вышке, снайпер держит двор. Каждая группа держит своё место, пара охотников пойдёт искать тебя.</text>
 	</string>
 	<string id="st_zch_enc_farm_descr">
 		<text>Бандиты заняли Старую ферму: дома и сараи, бой вплотную.</text>
@@ -1060,7 +1060,7 @@
 		<text>Враг стоит здесь</text>
 	</string>
 	<string id="st_zch_dev_post_none">
-		<text>Места врагов есть только у больших боёв (сейчас - АТП).</text>
+		<text>Места врагов есть только у больших боёв (сейчас - АТП и Южный блокпост).</text>
 	</string>
 	<string id="st_zch_dev_post_info">
 		<text>Враг %d из %d: %s, %s</text>
@@ -1091,5 +1091,14 @@
 	</string>
 	<string id="st_zch_map_garrison">
 		<text>Большой бой: враги держат здания</text>
+	</string>
+	<string id="st_zch_post_hq">
+		<text>здание КПП</text>
+	</string>
+	<string id="st_zch_post_barracks">
+		<text>казарма</text>
+	</string>
+	<string id="st_zch_post_tower">
+		<text>вышка</text>
 	</string>
 </string_table>

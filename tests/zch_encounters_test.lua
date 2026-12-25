@@ -115,7 +115,7 @@ zch_main.enable("test")
 local E = zch_encounters
 assert(#E.errors() == 0, E.errors()[1])
 assert(#E.list() == 6)
-local want_npcs = { atp = 10, elevator = 5, checkpoint = 8, farm = 4 }
+local want_npcs = { atp = 10, elevator = 5, checkpoint = 10, farm = 4 }
 for _, enc in ipairs(E.list()) do
 	assert(enc.difficulty >= 1 and enc.difficulty <= 5 and enc.radius > 0 and enc.descr, enc.group)
 	assert(E.status(enc.group) == "not_cleared", enc.group)
@@ -422,4 +422,15 @@ spot_lines = { { "atp", "post_3", { x = 1, y = 2, z = 3, yaw = math.pi / 2, lvid
 zch_points.reset_file_cache(); E.reset_cache()
 local moved = E.get("atp").npcs[3].post
 assert(moved.lvid == 77 and moved.look == 90 and moved.group == "north", "F8 post")
+-- у каждого большого боя свои места, без повторов; у каждой группы есть название для F8 (eng)
+spot_lines = {}; zch_points.reset_file_cache(); E.reset_cache()
+local eng = assert(io.open(SCRIPTS .. "/../configs/text/eng/st_zch.xml")):read("*a")
+for _, enc in ipairs(E.list()) do
+	local used = {}
+	for _, npc in ipairs(enc.garrison and enc.npcs or {}) do
+		assert(npc.post and not used[npc.post.lvid], enc.group .. " post " .. npc.index); used[npc.post.lvid] = true
+		assert(eng:find('"st_zch_post_' .. npc.post.group .. '"', 1, true), npc.post.group)
+	end
+end
+assert(E.get("checkpoint").garrison and E.get("checkpoint").commander)
 print("ALL OK")

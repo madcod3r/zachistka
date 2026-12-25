@@ -133,7 +133,7 @@
 		<text>Bandits dug in at the elevator. A sniper up top, open approaches.</text>
 	</string>
 	<string id="st_zch_enc_checkpoint_descr">
-		<text>The southern army checkpoint at the perimeter: concrete, towers, an officer with a rifle.</text>
+		<text>A big fight: soldiers hold the checkpoint building, the barracks and the tower, a sniper watches the yard. Each group keeps its place, a pair of hunters will come for you.</text>
 	</string>
 	<string id="st_zch_enc_farm_descr">
 		<text>Bandits took the Old Farm: houses and barns, fighting up close.</text>
@@ -1060,7 +1060,7 @@
 		<text>Enemy here</text>
 	</string>
 	<string id="st_zch_dev_post_none">
-		<text>Only big fights have enemy posts (now - the motor depot).</text>
+		<text>Only big fights have enemy posts (now - the motor depot and the southern checkpoint).</text>
 	</string>
 	<string id="st_zch_dev_post_info">
 		<text>Enemy %d of %d: %s, %s</text>
@@ -1091,5 +1091,14 @@
 	</string>
 	<string id="st_zch_map_garrison">
 		<text>Big fight: enemies hold the buildings</text>
+	</string>
+	<string id="st_zch_post_hq">
+		<text>checkpoint building</text>
+	</string>
+	<string id="st_zch_post_barracks">
+		<text>barracks</text>
+	</string>
+	<string id="st_zch_post_tower">
+		<text>tower</text>
 	</string>
 </string_table>
