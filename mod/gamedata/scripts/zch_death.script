@@ -192,14 +192,16 @@ function heal_limbs()
 	return true
 end
 
--- Ранена ли часть тела GAMMA (для диалога лечения у торговца, zch_services.needs_heal).
+-- Ранена ли часть тела GAMMA (для диалога лечения у торговца, zch_services.needs_heal). Аптечки дают временное
+-- здоровье: health полный, но timedhp из него потом уйдёт — это тоже рана (автор 2026-12-26: «отказывается хилить»).
 function limbs_hurt()
 	local bhs = zzz_player_injuries
 	if not (bhs and type(bhs.health) == "table" and type(bhs.maxhp) == "table") then
 		return false
 	end
 	for _, part in ipairs(BHS_PARTS) do
-		if bhs.maxhp[part] and (bhs.health[part] or 0) < bhs.maxhp[part] then
+		local temporary = type(bhs.timedhp) == "table" and bhs.timedhp[part] or 0
+		if bhs.maxhp[part] and (bhs.health[part] or 0) - temporary < bhs.maxhp[part] then
 			return true
 		end
 	end

@@ -213,6 +213,12 @@
 	<string id="ui_mcm_zch_anomaly_radius_desc">
 		<text>Anomalies within this distance of encounter landing points, enemy posts and the hideout are switched off. 0 - keep all anomalies.</text>
 	</string>
+	<string id="ui_mcm_zch_campfires_lit">
+		<text>Campfires always burn</text>
+	</string>
+	<string id="ui_mcm_zch_campfires_lit_desc">
+		<text>All campfires of the level burn while the mode is on. Turn it off to get the usual GAMMA campfires back.</text>
+	</string>
 	<string id="ui_mcm_zch_debug_log">
 		<text>Detailed log</text>
 	</string>

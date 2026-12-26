@@ -141,6 +141,9 @@ assert(zch_death.limbs_hurt() == true)
 assert(zch_death.heal_full() == true)
 assert(zzz_player_injuries.health.head == 11 and zzz_player_injuries.health.leftleg == 5)
 assert(zch_death.limbs_hurt() == false)
+-- аптечка: здоровье полное, но часть временная — ещё ранен
+zzz_player_injuries.timedhp.leftarm = 2; assert(zch_death.limbs_hurt() == true)
+zch_death.heal_limbs(); assert(zch_death.limbs_hurt() == false)
 assert(zzz_player_injuries.timedhp.leftleg == 0 and saved["health.leftarm"] == 5 and saved["timedhp.head"] == 0)
 assert(db.actor.health == 1)
 zzz_player_injuries = nil

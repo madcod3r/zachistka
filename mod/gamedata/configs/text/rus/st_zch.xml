@@ -213,6 +213,12 @@
 	<string id="ui_mcm_zch_anomaly_radius_desc">
 		<text>Аномалии ближе этого расстояния к точкам высадки энкаунтеров, постам врагов и убежищу выключаются. 0 - оставить все аномалии.</text>
 	</string>
+	<string id="ui_mcm_zch_campfires_lit">
+		<text>Костры всегда горят</text>
+	</string>
+	<string id="ui_mcm_zch_campfires_lit_desc">
+		<text>Все костры на уровне горят, пока включён режим. Если снять галочку, костры работают как обычно в GAMMA.</text>
+	</string>
 	<string id="ui_mcm_zch_debug_log">
 		<text>Подробный лог</text>
 	</string>

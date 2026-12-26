@@ -1,0 +1,51 @@
+--[[
+	Зачистка (zch) — костры всегда горят (просьба автора 2026-12-26; MCM campfires_lit, вкл).
+
+	GAMMA (bind_campfire) гасит костёр при каждом выходе в онлайн, кроме короткого списка и горевших в сейве, а смарт
+	ещё и тушит часть костров со временем. Раз в CHECK_PERIOD_MS зажигаем все погасшие костры, которые сейчас в сети,
+	на всём уровне: и в хайдауте, и на энкаунтерах. Потушенный игроком костёр загорится снова.
+
+	bind_campfire.campfires_all не забывает ушедшие из сети костры, поэтому объект каждый раз берём у движка заново.
+]]
+
+local CHECK_PERIOD_MS = 1000
+-- GAMMA просит не зажигать его: сломанный звук (Монолит, псевдогигант)
+local SKIP = { campfire_dinamic_0008 = true }
+
+local next_check = 0
+
+-- Зажечь погасшие костры в сети. -> сколько зажгли
+function light_all()
+	local n = 0
+	for id in pairs(bind_campfire and bind_campfire.campfires_all or {}) do
+		local obj = level.object_by_id(id)
+		if obj and obj:clsid() == clsid.zone_campfire and not SKIP[obj:name()] then
+			local fire = obj:get_campfire()
+			if fire and not fire:is_on() then
+				fire:turn_on()
+				n = n + 1
+			end
+		end
+	end
+	return n
+end
+
+local function actor_on_update()
+	local now = time_global()
+	if now < next_check then
+		return
+	end
+	next_check = now + CHECK_PERIOD_MS
+	if not zch_main.is_active() or zch_mcm.get("campfires_lit") ~= true then
+		return
+	end
+	local n = light_all()
+	if n > 0 then
+		zch_main.dbg("campfires: %d lit", n)
+	end
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("on_game_load", function() next_check = 0 end)
+end

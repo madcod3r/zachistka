@@ -19,6 +19,7 @@
 	  любому торговцу.
 	Мир (zch_hazards): no_radiation — поля радиации выключены; anomaly_radius — аномалии в этом радиусе
 	  от входов энкаунтеров, точки высадки и постов выключены, м (0 — не трогать).
+	  campfires_lit — костры всегда горят (zch_campfires).
 	Клавиши окна нет (решение автора 2026-12-18: энкаунтеры и челленджи — только в КПК, вкладка
 	«Зачистка» и карта; отдельное окно — отладочная команда `zch ui`).
 	Отладка: подробный лог; кнопки «мгновенная зачистка» и «к энкаунтеру» (только в режиме, на уровне).
@@ -42,6 +43,7 @@ defaults = {
 	price_services = 1,
 	no_radiation = true,
 	anomaly_radius = 15,
+	campfires_lit = true,
 	price_buy = 1.0,
 	price_sell = 1.0,
 	price_gear = 1.0,
@@ -119,6 +121,7 @@ function on_mcm_load()
 		{ id = "price_services", type = "track", val = 2, min = 0, max = 3, step = 0.25, prec = 2, def = defaults.price_services },
 		{ id = "no_radiation", type = "check", val = 1, def = defaults.no_radiation },
 		{ id = "anomaly_radius", type = "track", val = 2, min = 0, max = 50, step = 5, def = defaults.anomaly_radius },
+		{ id = "campfires_lit", type = "check", val = 1, def = defaults.campfires_lit },
 		{ id = "line_prices", type = "line" },
 		{ id = "price_buy", type = "track", val = 2, min = 0.1, max = 3, step = 0.05, prec = 2, def = defaults.price_buy },
 		{ id = "price_sell", type = "track", val = 2, min = 0.1, max = 3, step = 0.05, prec = 2, def = defaults.price_sell },
