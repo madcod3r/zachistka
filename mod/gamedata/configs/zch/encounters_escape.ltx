@@ -64,30 +64,41 @@ tier_bonus = 0                               ; the commander carries a T1 gun to
 npc_1      = assault, trainee                ; north building, hall, south-west corner
 post_1     = north, 436164, 60
 fall_1     = 439452, 165          ; falls back to: the north room, looks along the hall
+alt_1      = 444392, 180          ; spare place: across the hall, by the yard door
 npc_2      = assault, experienced            ; north building, 2nd floor, looks at the yard
 post_2     = north, 444396, 225
 fall_2     = 436195, 135          ; falls back to: 2nd floor, the far room
+alt_2      = 440277, 165          ; spare place: 2nd floor, by the inner door
 npc_3      = commander, experienced          ; north building, 2nd floor, far room
 post_3     = north, 436182, 75
+alt_3      = 436169, 75           ; spare place: 2nd floor, the front room
 npc_4      = shotgun, trainee                ; east garage, corner by the gates
 post_4     = east, 457181, 300
 fall_4     = 464259, 240          ; falls back to: the back room, behind the door
+alt_4      = 456475, 270          ; spare place: by the middle gates
 npc_5      = assault, trainee                ; east garage, back room
 post_5     = east, 464274, 195
+alt_5      = 458564, 165          ; spare place: the other corner of the back room
 npc_6      = assault, trainee                ; south garage, hall
 post_6     = south, 446692, 285
 fall_6     = 445922, 330          ; falls back to: the far room, faces the door
+alt_6      = 438568, 15           ; spare place: across the hall
 npc_7      = shotgun, trainee                ; south garage, far room
 post_7     = south, 438560, 15
+alt_7      = 436956, 255          ; spare place: by the west gates
 npc_8      = assault, novice                 ; south garage, corridor
 post_8     = south, 448921, 90
 fall_8     = 438567, 75           ; falls back to: the far room, beside the door
+alt_8      = 456464, 255          ; spare place: the end of the corridor
 npc_9      = assault, experienced            ; hunters: west booths
 post_9     = hunt, 428045, 105
 npc_10     = assault, trainee
 post_10    = hunt, 427216, 150
-; Falling back and flanking (author 2026-12-26, trial on this fight; zch_garrison [garrison] in mode.ltx): fall_N - where
-; the man goes when his group loses someone (no fall_N - he stays), flank - points around the buildings for going round.
+; Tactics (author 2026-12-26, trial on this fight; zch_garrison [garrison] in mode.ltx): fall_N - where
+; the man goes when his group loses someone (no fall_N - he stays), flank - points around the buildings for going round,
+; alt_N - a spare place near the post, grenades - numbers of the men who carry one grenade each.
+; The flank line switches the tactics on for the encounter.
+grenades   = 3, 9
 flank      = 431342, 433831, 453508, 455740, 469691, 477090, 471643, 451940, 436137
 ; Landing (author 2026-12-25): cover near, out of sight of every post, an easy way in to the first group.
 entry_1 = 145.78, -7.94, -22.48, -1.520, 477760, 571, l01_escape ; f8, chosen by the author: behind the east garage

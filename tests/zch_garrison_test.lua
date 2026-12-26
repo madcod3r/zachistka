@@ -1,6 +1,7 @@
 -- Тест zch_garrison: группы держат места и вступают в бой по очереди. Запуск: lua5.1 tests/zch_garrison_test.lua
 local SCRIPTS = (arg and arg[0]:match("^(.*)/tests/") or ".") .. "/mod/gamedata/scripts"
-local ltx = { wake_dist = "6", final_count = "2", reveal_sec = "15", stall_sec = "30" }
+local ltx = { wake_dist = "6", final_count = "2", reveal_sec = "15", stall_sec = "30",
+	hold_chance = "novice:0, experienced:0.5", panic_chance = "novice:0.5", flank_chance = "novice:0.3" }
 function ini_file() return { r_string_ex = function(_, s, k) return s == "garrison" and ltx[k] or nil end } end
 local clock, f = 0, nil
 function time_global() return clock end
@@ -93,7 +94,7 @@ f.garrison = true; f.cleared = true; assert(not G.is_held(1))
 
 -- отход: погиб боец — остальные один раз на места отхода, группа снова держит оборону
 start(); f.contact = true; tick(); f.npcs[2].fall = { lvid = 50, look = 90 }
-G.wake("north", "test"); assert(G.is_awake(2))
+G.wake("north", "test"); assert(G.is_awake(2)); f.flank = {}
 kill(1); assert(G.is_held(2) and G.goal(2) == 50 and f.npcs[2].lvid == 50 and posted[2][1] == 50 and posted[2][2] == 90)
 assert(db.storage[2].script_combat_type == "camper" and not f.awake.north)
 cb.npc_on_hit_callback(objs[2], 0.2, nil, db.actor); assert(G.goal(2) == 50 and not f.awake.north, "a hit does not stop it")
@@ -107,10 +108,10 @@ cb.npc_on_hit_callback(objs[2], 0.2, nil, db.actor); assert(f.awake.north, "hit 
 -- второй раз не отходит; без мест отхода — атака, как раньше
 assert(not G.fall_back(f, "north", "again")); kill(3); assert(f.awake.east and G.goal(4) == nil)
 -- тяжело ранен — отход; игрок у нового места — атака; не успел — держит, где стоит
-start(); f.contact = true; tick(); f.npcs[2].fall = { lvid = 50, look = 0 }; objs[1].health = 0.2
+start(); f.contact = true; tick(); f.flank = {}; f.npcs[2].fall = { lvid = 50, look = 0 }; objs[1].health = 0.2
 cb.npc_on_hit_callback(objs[1], 0.5, nil, db.actor); assert(G.goal(2) == 50 and not f.awake.north)
 tick(21); assert(G.goal(2) == nil and f.npcs[2].lvid == 5 and posted[2][1] == 5 and G.is_held(2))
-start(); f.contact = true; tick(); f.npcs[2].fall = { lvid = 50, look = 0 }; actor_pos.x = 53; kill(1); assert(f.awake.north and not G.goal(2))
+start(); f.contact = true; tick(); f.flank = {}; f.npcs[2].fall = { lvid = 50, look = 0 }; actor_pos.x = 53; kill(1); assert(f.awake.north and not G.goal(2))
 -- обход: ближний прямо, дальний — через точку с другой стороны; увидел игрока — бой
 level.vertex_position = function(l) return ({ [200] = { x = 120, y = 0, z = 0 }, [201] = { x = 85, y = 0, z = 0 },
 	[202] = { x = 100, y = 0, z = 25 } })[l] or { x = l, y = 0, z = 0 } end
@@ -123,4 +124,31 @@ assert(objs[7].told > told7); objs[7].sees = false; tick(3); assert(G.goal(7) ==
 start(); f.contact = true; tick(3); assert(G.goal(5) == nil and G.goal(7) == nil and G.is_awake(7))
 f.npcs[7].order = { kind = "flank", lvid = 202, till = 1e9 }; cb.on_game_load(); assert(G.goal(7) == nil)
 assert(math.abs(G.path_dist({ x = 0, z = 0 }, { x = 10, z = 0 }, { x = 5, z = 3 }) - 3) < 1e-6)
+
+-- смена места: держит, видит игрока move_sec — на запасное, потом обратно; без строки flank — стоит
+start(); f.contact = true; f.flank = {}; f.npcs[1].alt = { lvid = 14, look = 30 }; f.npcs[1].look = 60; objs[1].sees = true
+tick(7); assert(G.goal(1) == nil); tick(); assert(G.goal(1) == 14 and G.is_held(1) and posted[1][1] == 14 and posted[1][2] == 30)
+objs[1].pos.x = 14; tick(); assert(G.goal(1) == nil and f.npcs[1].alt.lvid == 10 and f.npcs[1].alt.look == 60)
+tick(8); assert(G.goal(1) == 10, "and back")
+start(); f.contact = true; f.npcs[1].alt = { lvid = 14, look = 30 }; objs[1].sees = true; tick(20); assert(G.goal(1) == nil)
+-- характер: опытный после первой раны меняет место, вторая поднимает группу; новичок бежит один
+local rnd = 0.4; local real_random = math.random; math.random = function() return rnd end
+start(); f.contact = true; f.flank = {}; tick(); f.npcs[1].alt = { lvid = 14, look = 30 }; f.npcs[1].rank = "experienced"
+cb.npc_on_hit_callback(objs[1], 0.1, nil, db.actor); assert(G.goal(1) == 14 and not f.awake.north)
+objs[1].pos.x = 14; tick(); cb.npc_on_hit_callback(objs[1], 0.1, nil, db.actor); assert(f.awake.north and not G.goal(1))
+start(); f.contact = true; f.flank = {}; tick(); f.npcs[1].fall = { lvid = 40, look = 0 }; f.npcs[1].rank = "novice"
+cb.npc_on_hit_callback(objs[1], 0.1, nil, db.actor); assert(G.goal(1) == 40 and not f.awake.north and G.goal(2) == nil)
+start(); f.contact = true; f.flank = {}; tick(); f.npcs[1].fall = { lvid = 40, look = 0 }; f.npcs[1].rank = "novice"; rnd = 0.9
+cb.npc_on_hit_callback(objs[1], 0.1, nil, db.actor); assert(f.awake.north, "no panic - attacks")
+-- новичок в обход не пошёл
+start(); f.flank = { 202 }; objs[5].pos.x = 80; objs[7].pos = { x = 70, y = 0, z = 5 }; f.npcs[7].rank = "novice"
+f.contact = true; tick(2); assert(G.goal(7) == nil and f.npcs[7].flanked)
+math.random = real_random
+-- граната: только если игрок сидит на месте grenade_camp, с паузой; чужие NPC и обычные бои — не трогаем
+start(); f.flank = {}; f.contact = true; local function may(n) local fl = { ret_value = true }; cb.npc_on_should_throw(n or objs[5], fl); return fl.ret_value end
+tick(); assert(not may()); tick(19); assert(not may()); tick(1); assert(may() and may()); tick(3); assert(not may(), "pause")
+tick(23); assert(may()); actor_pos.x = 110; tick(4); assert(not may(), "the player has moved")
+f.flank = nil; assert(may(), "no tactics - the engine decides"); assert(may({ id = function() return 99 end }))
+local given = {}; function alife_create_item(sec, se) given[#given + 1] = sec; return {} end
+G.give_grenade({ id = 1 }, true); G.give_grenade({ id = 2 }, nil); assert(#given == 1 and given[1] == "grenade_rgd5")
 print("ALL OK")

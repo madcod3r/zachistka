@@ -425,10 +425,12 @@ end
 assert(E.get("atp").garrison and not E.get("lair_dogs").garrison)
 assert(#E.get("atp").flank == 9 and E.get("atp").npcs[1].fall.lvid == 439452 and E.get("atp").npcs[1].fall.look == 165)
 assert(not E.get("atp").npcs[3].fall and not E.get("checkpoint").flank, "trial: the motor depot only")
+local places = {}
 for i, npc in ipairs(E.get("atp").npcs) do
-	for k, other in ipairs(E.get("atp").npcs) do
-		assert(not npc.fall or npc.fall.lvid ~= other.post.lvid and (i == k or not other.fall or npc.fall.lvid ~= other.fall.lvid))
+	for _, place in ipairs({ npc.post, npc.fall or false, npc.alt or false }) do
+		assert(not place or not places[place.lvid], "place used twice, npc " .. i); if place then places[place.lvid] = true end
 	end
+	assert((npc.grenade == true) == (i == 3 or i == 9) and (npc.alt ~= nil) == (i <= 8), "npc " .. i)
 end
 assert(E.parse_post("north, 12, -45").look == -45 and not E.parse_post("north, x, 1") and not E.parse_post("12, 45"))
 spot_lines = { { "atp", "post_3", { x = 1, y = 2, z = 3, yaw = math.pi / 2, lvid = 77, gvid = 1, level = "l01_escape" } } }

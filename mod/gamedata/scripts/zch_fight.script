@@ -196,6 +196,10 @@ local function add_member(squad, smart, enc, npc, gear, on_level, taken, used)
 		f.npcs[id].group = place and place.group or zch_garrison.HUNT
 		f.npcs[id].lvid = place and place.lvid
 		f.npcs[id].fall = place and npc.fall
+		f.npcs[id].alt = place and npc.alt
+		f.npcs[id].look = place and place.look
+		f.npcs[id].rank = npc.rank
+		zch_garrison.give_grenade(se, place and npc.grenade)
 	end
 	f.pending[id] = place and { lvid = place.lvid, anim = "hide", look = place.look }
 		or post_for(npc, enc, smart, on_level, taken)

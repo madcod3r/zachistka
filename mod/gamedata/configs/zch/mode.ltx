@@ -28,12 +28,24 @@ wake_dist   = 6     ; m: the player came this close to a post - its whole group 
 final_count = 3     ; this many enemies left (or fewer, but at most a third of the squad) - all of them go for the player
 reveal_sec  = 15    ; an attacking enemy is told where the player is this often; bigger - easier to shake off
 stall_sec   = 90    ; nobody attacks and nobody sees the player for this long - the nearest group attacks
-; Falling back and flanking - only in encounters with fall_N / flank lines (author 2026-12-26, trial: the motor depot).
+; Falling back and flanking - only in encounters with a flank line (author 2026-12-26, trial: the motor depot).
 fall_health = 0.4   ; a man of the group is dead or hurt below this health - the group falls back, once per fight; 0 - only deaths
 fall_sec    = 20    ; s: did not reach the new place in time - holds where he is
 flank_sec   = 40    ; s: the way round takes longer - goes straight for the player
 flank_min   = 10    ; m: the point to go round through is at least this far from the player...
 flank_max   = 45    ; m: ...and at most this far
+move_sec    = 8     ; s: a man in his post has seen the player this long - moves to his spare place (alt_N) and back; 0 - never
+; Character by rank, chances 0..1. hold - the first wound does not make his group attack, he changes his place instead;
+; panic - wounded, he runs to the fall-back place alone; flank - goes round when he may (otherwise straight ahead).
+hold_chance  = novice:0, trainee:0.15, experienced:0.5, professional:0.7, veteran:0.85, expert:0.95
+panic_chance = novice:0.5, trainee:0.25
+flank_chance = novice:0.3, trainee:0.6, experienced:0.9, professional:1, veteran:1, expert:1
+; Grenades (the engine throws them itself at the place where the player was last seen, farther than 10 m, out of sight):
+; only at a player who sits still. The man must be attacking, not holding his post.
+grenade_camp   = 20 ; s: the player has stayed in one place this long...
+grenade_radius = 4  ; m: ...within this radius
+grenade_gap    = 25 ; s: pause between grenades of the whole squad
+grenade_item   = grenade_rgd5
 
 [dev]
 ; Test shortcuts menu (F8, zch_dev): "Jump: <zone>" gives the kit of that zone's tier on top of the
