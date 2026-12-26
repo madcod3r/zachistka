@@ -22,6 +22,9 @@
 	    сбежать на место отхода один (panic_chance), в обход новички ходят реже (flank_chance);
 	  • гранаты: бросает сам движок (не видит игрока, дальше 10 м), мы разрешаем бросок, только если игрок засел на месте
 	    (grenade_camp) — npc_on_should_throw. Гранаты — у бойцов из строки grenades.
+	  • напор (автор 2026-12-26: «боты стоят, приходится их искать»): вместо пробуждения групп и отхода к игроку по одному
+	    идут ближайшие бойцы (rec.active), одновременно attackers, не больше attackers_max. Не видит игрока lost_sec —
+	    приказ push: идёт к нему, пока не увидит; дальше бьётся движок. Выбыл — через attack_pause идёт следующий;
 	  • передышка: игрок тяжело ранен (здоровье, сильное кровотечение) — проснувшиеся breather_sec не идут на него, а
 	    ждут в ближайшем укрытии (схема camper: видят — стреляют). В кого игрок попал — атакует. Потом пауза breather_gap.
 	Приказ — rec.order = { kind, lvid, look, till }. Пока он есть, боец в схеме camper, а её действия (wrap_camper_action)
@@ -37,7 +40,7 @@ local MODE_LTX = "zch\\mode.ltx"
 local CHECK_MS = 1000
 local SMARTER_LOCK_MS = 3000   -- «умное поведение» GAMMA AI сдвигает бойца без видимого врага: держим его выключенным
 local MAX_DY = 3               -- м: другой этаж — не «рядом»
-local FALL, FLANK, MOVE, WAIT = "fall", "flank", "move", "wait"
+local FALL, FLANK, MOVE, WAIT, PUSH = "fall", "flank", "move", "wait", "push"
 local ORDER_REACHED = 1.5      -- м: приказ выполнен
 local ORDER_REFRESH_MS = 1000
 local FALL_CLEAR = 4           -- м: игрок ближе к пути отхода — не отходить
@@ -48,6 +51,8 @@ local cfg
 local next_check, next_reveal, stall = 0, 0, 0
 local camp = {}                -- { x, z, since }: где засел игрок
 local thrown = nil             -- время последнего разрешённого броска
+local next_attack = 0          -- когда выйдет следующий вместо убитого
+local GRENADE_WAIT_SEC = 12    -- с: столько ждёт с гранатой, если игрок засел (бросает движок, на ходу он не бросит)
 local breather = {}            -- { till, next, f }: передышка этого боя
 local COVER_RADIUS = 8         -- м: укрытие на время передышки
 local THROW_WINDOW_MS = 2000   -- движок спрашивает несколько раз подряд, пока не начал бросок
@@ -74,6 +79,8 @@ function config()
 		flank_sec = num("flank_sec", 40), flank_min = num("flank_min", 10), flank_max = num("flank_max", 45),
 		move_sec = num("move_sec", 8), grenade_camp = num("grenade_camp", 20), grenade_radius = num("grenade_radius", 4),
 		grenade_gap = num("grenade_gap", 25), grenade_item = f:r_string_ex("garrison", "grenade_item") or "grenade_rgd5",
+		attackers = num("attackers", 0), attackers_max = num("attackers_max", 3), attack_pause = num("attack_pause", 5),
+		lost_sec = num("lost_sec", 4), walk_dist = num("walk_dist", 15),
 		breather_sec = num("breather_sec", 12), breather_gap = num("breather_gap", 60),
 		breather_health = num("breather_health", 0.35), breather_bleed = num("breather_bleed", 0.5),
 		breather_bleed_health = num("breather_bleed_health", 0.6),
@@ -90,18 +97,27 @@ end
 
 ---------------------------------------------------------------- состояние бойца
 
+-- Боем управляет напор: идут отдельные бойцы, а не группы.
+local function pressing(f)
+	return f.flank ~= nil and config().attackers > 0
+end
+
+local function attacks(f, rec)
+	return f.awake[rec.group] == true or rec.active == true
+end
+
 -- Боец держит место (его группа ещё спит).
 function is_held(id)
 	local f = fight()
 	local rec = f and f.npcs[id]
-	return rec ~= nil and rec.alive and rec.group ~= nil and rec.lvid ~= nil and not f.awake[rec.group] or false
+	return rec ~= nil and rec.alive and rec.group ~= nil and rec.lvid ~= nil and not attacks(f, rec) or false
 end
 
 -- Боец проснулся и ищет игрока.
 function is_awake(id)
 	local f = fight()
 	local rec = f and f.npcs[id]
-	return rec ~= nil and rec.alive and rec.group ~= nil and f.awake[rec.group] == true
+	return rec ~= nil and rec.alive and rec.group ~= nil and attacks(f, rec)
 end
 
 local function order_of(id)
@@ -189,7 +205,7 @@ end
 
 -- Рана бойца спящей группы: ветеран меняет место, новичок бежит. -> true, если группа не просыпается
 local function by_character(f, npc, rec, now)
-	if not (f.flank and rec.lvid and not f.awake[rec.group]) or rec.tested then
+	if not (f.flank and rec.lvid and not attacks(f, rec)) or rec.tested then
 		return false
 	end
 	rec.tested = true
@@ -247,7 +263,7 @@ local function run_breather(f, now)
 	end
 	local list = {}
 	each_alive(f, function(id, rec, npc)
-		if f.awake[rec.group] and npc and npc:alive() and db.storage[id] then
+		if attacks(f, rec) and npc and npc:alive() and db.storage[id] then
 			list[#list + 1] = { npc = npc, rec = rec }
 		end
 	end)
@@ -262,8 +278,8 @@ local function run_breather(f, now)
 	end
 	for _, m in ipairs(list) do
 		local o = m.rec.order
-		if (not o or o.kind == FLANK) and m.rec.provoked ~= breather.till then
-			if o then
+		if (not o or o.kind == FLANK or o.kind == PUSH) and m.rec.provoked ~= breather.till then
+			if o and o.kind == FLANK then
 				m.rec.flanked = nil   -- обход сорван передышкой: потом можно снова
 			end
 			give_order(m.npc, m.rec, { kind = WAIT, lvid = wait_place(m.npc), till = breather.till }, now)
@@ -380,7 +396,7 @@ local function send_flankers(f, now)
 	end
 	local list, pos = {}, db.actor:position()
 	each_alive(f, function(id, rec, npc)
-		if f.awake[rec.group] and npc and npc:alive() and db.storage[id] then
+		if attacks(f, rec) and npc and npc:alive() and db.storage[id] then
 			list[#list + 1] = { id = id, npc = npc, rec = rec, d = dist2d(npc:position(), pos) }
 		end
 	end)
@@ -416,6 +432,18 @@ local function check_order(f, id, rec, npc, now)
 	end
 	local p, to = npc:position(), level.vertex_position(o.lvid)
 	local there = dist2d(p, to) <= ORDER_REACHED and math.abs(p.y - to.y) <= MAX_DY
+	if o.kind == PUSH then
+		if npc:see(db.actor) then
+			clear_order(npc, rec)
+			reveal(npc)
+		else
+			o.lvid = db.actor:level_vertex_id()
+			o.walk = dist2d(p, db.actor:position()) <= config().walk_dist
+			st.__wounded_execution_lockout = now + SMARTER_LOCK_MS
+			apply_combat_type(npc)
+		end
+		return
+	end
 	local late = now >= o.till
 	if o.kind == WAIT then
 		if late then
@@ -456,7 +484,7 @@ function walk_order(action, order)
 	npc:set_detail_path_type(move.line)
 	npc:set_desired_direction()
 	npc:set_desired_position(level.vertex_position(utils_obj.send_to_nearest_accessible_vertex(npc, order.lvid)))
-	state_mgr.set_state(npc, "assault")
+	state_mgr.set_state(npc, order.walk and "raid" or "assault")
 end
 
 -- Действия camper (стрелять с места, осматриваться): есть приказ — идти, кончился — начать действие заново.
@@ -472,8 +500,8 @@ function wrap_camper_action(module, class_name)
 	end
 	cls.execute = function(self)
 		local order = order_of(self.object:id())
-		if order and order.kind == WAIT and (order.arrived or self.object:see(db.actor)) then
-			order = nil   -- передышка: в укрытии или видит игрока — обычная оборона
+		if order and (order.arrived or order.kind ~= FALL and order.kind ~= MOVE and self.object:see(db.actor)) then
+			order = nil   -- видит игрока (или ждёт в укрытии) — стреляет, а не бежит дальше
 		end
 		if order then
 			walk_order(self, order)
@@ -489,6 +517,91 @@ function wrap_camper_action(module, class_name)
 	end
 	cls.zch_wrapped = true
 	return true
+end
+
+---------------------------------------------------------------- напор
+
+local function is_down(npc)
+	local ok, down = pcall(IsWounded, npc)
+	return ok and down == true or npc:critically_wounded()
+end
+
+-- Кто сейчас идёт на игрока (лежачий раненый место не занимает).
+local function count_attackers(f)
+	local n = 0
+	each_alive(f, function(_, rec, npc)
+		if attacks(f, rec) and npc and npc:alive() and not is_down(npc) then
+			n = n + 1
+		end
+	end)
+	return n
+end
+
+local function activate(f, id, rec, npc, why)
+	rec.active, rec.order, rec.lost = true, nil, config().lost_sec
+	db.storage[id].__wounded_execution_lockout = nil
+	apply_combat_type(npc)
+	reveal(npc)
+	zch_main.log("garrison %s: %s (%s, %s) attacks (%s), %d attackers", f.group, id, tostring(rec.group),
+		tostring(rec.rank), why, count_attackers(f))
+end
+
+-- Держащие места, которых можно послать: ближайшие к игроку первыми, охотники раньше всех.
+local function reserve(f)
+	local list, pos = {}, db.actor:position()
+	each_alive(f, function(id, rec, npc)
+		if not attacks(f, rec) and npc and npc:alive() and db.storage[id] and not is_down(npc) then
+			list[#list + 1] = { id = id, rec = rec, npc = npc, d = dist2d(npc:position(), pos), hunt = rec.group == HUNT }
+		end
+	end)
+	table.sort(list, function(a, b)
+		if a.hunt ~= b.hunt then
+			return a.hunt
+		end
+		return a.d < b.d or a.d == b.d and a.id < b.id
+	end)
+	return list
+end
+
+-- Игрок вошёл к бойцу — тот атакует; не хватает атакующих — выходит следующий.
+local function fill_attackers(f, now)
+	local n, pos = count_attackers(f), db.actor:position()
+	for _, m in ipairs(reserve(f)) do
+		local close = m.d <= config().wake_dist and math.abs(m.npc:position().y - pos.y) <= MAX_DY
+		if close and n < config().attackers_max or n < config().attackers and now >= next_attack then
+			activate(f, m.id, m.rec, m.npc, close and "the player is close" or "his turn")
+			n = n + 1
+		end
+	end
+end
+
+-- Засел, а у бойца граната: дать движку время на бросок.
+local function may_throw(npc, now)
+	return camp.since and now - camp.since >= config().grenade_camp * 1000
+		and not (thrown and now - thrown < config().grenade_gap * 1000)
+		and dist2d(npc:position(), db.actor:position()) >= 10 and npc:object(config().grenade_item) ~= nil
+end
+
+-- Атакующие, потерявшие игрока, снова идут к нему.
+local function push(f, now)
+	each_alive(f, function(id, rec, npc)
+		if not (attacks(f, rec) and npc and npc:alive() and db.storage[id]) or rec.order or is_down(npc) then
+			return
+		end
+		if npc:see(db.actor) then
+			rec.lost = 0
+			return
+		end
+		rec.lost = (rec.lost or 0) + CHECK_MS / 1000
+		if rec.lost >= (may_throw(npc, now) and GRENADE_WAIT_SEC or config().lost_sec) then
+			rec.lost = 0
+			reveal(npc)
+			give_order(npc, rec, { kind = PUSH, lvid = db.actor:level_vertex_id(),
+				walk = dist2d(npc:position(), db.actor:position()) <= config().walk_dist }, now)
+			zch_main.dbg("garrison %s: %s walks to the player, %.0f m", f.group, id,
+				dist2d(npc:position(), db.actor:position()))
+		end
+	end)
 end
 
 -- Разбудить группу. -> true, если спала
@@ -555,7 +668,7 @@ function check(f, now)
 		if rec.order then
 			check_order(f, id, rec, npc, now)
 		end
-		if f.awake[rec.group] then
+		if attacks(f, rec) then
 			awake = awake + 1
 		elseif npc and npc:alive() and db.storage[id] and rec.lvid then
 			db.storage[id].__wounded_execution_lockout = now + SMARTER_LOCK_MS
@@ -570,6 +683,15 @@ function check(f, now)
 		return
 	end
 	track_camp(now)
+	if pressing(f) then
+		run_breather(f, now)
+		if not resting(now) then   -- в передышку никто не выходит
+			fill_attackers(f, now)
+			send_flankers(f, now)
+			push(f, now)
+		end
+		return
+	end
 	wake(HUNT, "contact")
 	local close, nearest = groups_near(f)
 	for group in pairs(close) do
@@ -633,6 +755,16 @@ local function on_hit(npc, amount, dir, who)
 		if o then
 			clear_order(npc, rec)
 		end
+		if pressing(f) then
+			if attacks(f, rec) then
+				rec.lost = 0
+			elseif count_attackers(f) < config().attackers_max and db.storage[npc:id()] then
+				activate(f, npc:id(), rec, npc, "hit")
+			else
+				by_character(f, npc, rec, time_global())
+			end
+			return
+		end
 		if not ((npc.health or 1) < config().fall_health and fall_back(f, rec.group, "badly hurt"))
 			and not by_character(f, npc, rec, time_global()) then
 			wake(rec.group, "hit")
@@ -655,6 +787,12 @@ local function on_death(npc)
 	if rec and f.contact then
 		stall = 0
 		rec.order = nil
+		if pressing(f) then
+			if attacks(f, rec) then
+				next_attack = time_global() + config().attack_pause * 1000
+			end
+			return
+		end
 		if not fall_back(f, rec.group, "one is dead") and not is_falling(f, rec.group) then
 			wake(rec.group, "one is dead")
 		end
@@ -706,7 +844,7 @@ end
 
 local function on_game_load()
 	next_check, next_reveal, stall = 0, 0, 0
-	camp, thrown, breather = {}, nil, {}
+	camp, thrown, breather, next_attack = {}, nil, {}, 0
 	for _, rec in pairs((fight() or { npcs = {} }).npcs) do
 		rec.order, rec.provoked = nil, nil   -- сроки приказов — по часам прошлого запуска
 	end

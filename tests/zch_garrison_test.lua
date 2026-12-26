@@ -5,7 +5,8 @@ local ltx = { wake_dist = "6", final_count = "2", reveal_sec = "15", stall_sec =
 function ini_file() return { r_string_ex = function(_, s, k) return s == "garrison" and ltx[k] or nil end } end
 local clock, f = 0, nil
 function time_global() return clock end
-zch_main = { is_active = function() return true end, log = function() end }
+function IsWounded() return false end
+zch_main = { dbg = function() end, is_active = function() return true end, log = function() end }
 zch_fight = { current = function() return f end }
 local cb = {}
 function RegisterScriptCallback(n, fn) cb[n] = fn end
@@ -14,7 +15,7 @@ local orig_calls = 0
 xr_combat = { set_combat_type = function(npc, _, t) orig_calls = orig_calls + 1
 	t.script_combat_type = nil; db.storage[npc:id()].script_combat_type = nil end }
 local actor_pos = { x = 100, y = 0, z = 0 }
-db = { storage = {}, actor = { id = function() return 0 end, position = function() return actor_pos end, health = 1, bleeding = 0 } }
+db = { storage = {}, actor = { id = function() return 0 end, position = function() return actor_pos end, level_vertex_id = function() return 77 end, health = 1, bleeding = 0 } }
 local objs = {}
 local sent, state, posted, look_inits = {}, {}, {}, 0
 game_object = { level_path = 1 }; move = { line = 1 }
@@ -31,7 +32,7 @@ local function npc(id) local o = { told = 0, sees = false, danger = nil }
 	o.see = function() return o.sees end; o.best_danger = function() return o.danger end
 	o.make_object_visible_somewhen = function() o.told = o.told + 1 end
 	o.pos = { x = id * 10, y = 0, z = 0 }; o.position = function() return o.pos end; o.level_vertex_id = function() return 5 end
-	o.health = 1
+	o.health = 1; o.critically_wounded = function() return o.down == true end; o.object = function() return o.grenade end
 	for _, m in ipairs({ "set_path_type", "set_detail_path_type", "set_desired_direction", "set_desired_position" }) do o[m] = function() end end
 	objs[id] = o; db.storage[id] = { combat = {} }; return o end
 local G = setmetatable({}, { __index = _G }); zch_garrison = G
@@ -176,4 +177,33 @@ start(); f.contact = true; tick(2); hurt(0.1); tick(3); assert(not G.goal(5), "o
 -- обход сорван передышкой — потом снова
 ready(); f.npcs[7].flanked = true; f.npcs[7].order = { kind = "flank", lvid = 202, till = clock + 60000 }; tick()
 assert(f.npcs[7].order.kind == "wait" and not f.npcs[7].flanked); hurt(1)
+
+-- напор: идут двое (охотники первыми), не больше трёх; выбыл — через паузу следующий, ближайший
+G.config().attackers = 2
+local function active() local t = {}; for id = 1, 7 do if G.is_awake(id) then t[#t + 1] = id end end; return table.concat(t, ",") end
+start(); f.flank = {}; tick(3); assert(active() == "", "no contact yet"); f.contact = true; tick()
+assert(active() == "5,7" and next(f.awake) == nil and G.is_held(6))
+-- не видит — идёт к игроку, издалека бегом, вблизи шагом; увидел — бой; потерял на lost_sec — снова идёт
+assert(G.goal(5) == 77 and G.goal(7) == 77 and db.storage[5].script_combat_type == "camper")
+local w = { object = objs[5] }; xr_combat_camper.action_look_around.execute(w); assert(sent[5] == 77 and state[5] == "assault")
+objs[5].pos.x = 90; tick(); clock = clock + 1000; xr_combat_camper.action_look_around.execute(w); assert(state[5] == "raid")
+base_runs = 0; objs[5].sees = true; xr_combat_camper.action_shoot.execute(w); assert(base_runs == 1, "shoots at once")
+tick(); assert(G.goal(5) == nil and db.storage[5].script_combat_type == nil)
+objs[5].sees = false; tick(3); assert(G.goal(5) == nil); tick(); assert(G.goal(5) == 77, "comes again")
+-- убит — пауза, потом ближайший из комнат; группа не отходит
+f.npcs[6].fall = { lvid = 50, look = 0 }; f.npcs[5].alive = false; cb.npc_on_death_callback(objs[5])
+tick(4); assert(active() == "7"); tick(1); assert(active() == "6,7" and G.is_held(4) and f.npcs[6].lvid == 60)
+-- ранил держащего — выходит третий, четвёртый уже нет
+cb.npc_on_hit_callback(objs[1], 0.1, nil, db.actor); assert(active() == "1,6,7" and G.is_held(2))
+cb.npc_on_hit_callback(objs[2], 0.1, nil, db.actor); tick(); assert(active() == "1,6,7")
+-- лежачий раненый место не занимает; игрок в комнате — её боец атакует сразу
+objs[1].down = true; objs[7].down = true; actor_pos.x = 31; tick(); assert(active() == "1,3,6,7", active())
+-- граната: игрок засел — боец с гранатой ждёт дольше
+start(); f.flank = {}; f.contact = true; objs[5].sees = true; objs[5].grenade = {}; tick(22); objs[5].sees = false
+tick(6); assert(G.goal(5) == nil, "time to throw"); tick(6); assert(G.goal(5) == 77)
+-- передышка останавливает напор и новых не посылает
+start(); f.flank = {}; f.contact = true; tick(2); hurt(0.3); tick(); assert(f.npcs[5].order.kind == "wait")
+f.npcs[7].alive = false; cb.npc_on_death_callback(objs[7]); tick(8); assert(active() == "5"); hurt(1); tick(4); assert(active() == "5,6")
+-- бой без тактики — группами, как раньше
+start(); f.contact = true; tick(); assert(f.awake.hunt)
 print("ALL OK")

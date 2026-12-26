@@ -35,6 +35,14 @@ flank_sec   = 40    ; s: the way round takes longer - goes straight for the play
 flank_min   = 10    ; m: the point to go round through is at least this far from the player...
 flank_max   = 45    ; m: ...and at most this far
 move_sec    = 8     ; s: a man in his post has seen the player this long - moves to his spare place (alt_N) and back; 0 - never
+; Pressure (author 2026-12-26 after a fight where 7 of 10 sat in their rooms: "I have to look for them"): only a few men
+; attack at a time, one by one from the nearest rooms, and they keep walking to the player until they see him. Instead of
+; waking whole groups and falling back. 0 attackers - off, the groups work as in the other big fights.
+attackers     = 2    ; this many men come for the player all the time
+attackers_max = 3    ; never more than this, even if he shoots others or walks into their rooms
+attack_pause  = 5    ; s: an attacker is dead - the next one starts after this
+lost_sec      = 4    ; s: an attacker does not see the player for this long - walks to him again
+walk_dist     = 15   ; m: closer than this he walks, farther - runs (steps are heard)
 ; Character by rank, chances 0..1. hold - the first wound does not make his group attack, he changes his place instead;
 ; panic - wounded, he runs to the fall-back place alone; flank - goes round when he may (otherwise straight ahead).
 hold_chance  = novice:0, trainee:0.15, experienced:0.5, professional:0.7, veteran:0.85, expert:0.95
