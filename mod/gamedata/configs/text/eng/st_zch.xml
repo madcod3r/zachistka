@@ -399,29 +399,20 @@
 	<string id="st_zch_zone_agroprom">
 		<text>Agroprom</text>
 	</string>
-	<string id="st_zch_enc_val_shabby_descr">
-		<text>Bandits at the Shabby camp: a couple of campfires and wrecked cars. A small gang with shotguns.</text>
+	<string id="st_zch_enc_val_gas_descr">
+		<text>Bandits hold the gas station: two downstairs, two on the second floor, two more roam around. The weakest gang of Dark Valley.</text>
 	</string>
-	<string id="st_zch_enc_val_wagon_descr">
-		<text>Bandits holed up at the old trailer: a sniper on the roof, the boss hides inside.</text>
-	</string>
-	<string id="st_zch_enc_val_north_descr">
-		<text>The northern barricades on the road to the bandit base. A machine gunner holds the pass, a seasoned boss leads them.</text>
-	</string>
-	<string id="st_zch_enc_val_field_descr">
-		<text>Mercenaries set up a field camp in the middle of the valley. A tight group with a sniper, all of them experienced.</text>
-	</string>
-	<string id="st_zch_enc_val_outpost_descr">
-		<text>Professional mercenaries hold the last checkpoint: a sniper, a machine gun and a veteran commander.</text>
+	<string id="st_zch_enc_val_plant_descr">
+		<text>Mercenaries took the factory over X18. They hold three floors of the main building, the northern workshop and the southern warehouse. The commander and a sniper are at the top, a machine gunner in the warehouse.</text>
 	</string>
 	<string id="st_zch_enc_val_base_descr">
-		<text>The bandit base at the Northern factory: workshops, the hangar and Sultan's bar. Veterans, a sniper and a machine gun. The main fight of the zone.</text>
+		<text>The bandit base at the Northern factory. They hold the workshop, three floors of offices and Sultan's bar. The boss and a sniper are on the third floor, a machine gunner above the bar. The main fight of the zone.</text>
 	</string>
 	<string id="st_zch_enc_val_lair_pseudodogs_descr">
 		<text>Pseudodogs made their den in the camp under the ravine. The last wave brings a psy-dog with its phantoms.</text>
 	</string>
 	<string id="st_zch_enc_val_lair_zombies_descr">
-		<text>Zombies crawl out of the factory over X18, wave after wave. A controller drives them - he comes last. Take Etaperazine and keep the controller farther than 10 metres: he turns your gun to your own head.</text>
+		<text>Zombies roam the garages of the Northern factory, wave after wave. A controller drives them - he comes last. Take Etaperazine and keep the controller farther than 10 metres: he turns your gun to your own head.</text>
 	</string>
 	<string id="st_zch_zone_darkvalley">
 		<text>Dark Valley</text>
@@ -1121,6 +1112,18 @@
 	</string>
 	<string id="st_zch_post_house">
 		<text>house</text>
+	</string>
+	<string id="st_zch_post_office">
+		<text>offices, ground floor</text>
+	</string>
+	<string id="st_zch_post_bar">
+		<text>bar</text>
+	</string>
+	<string id="st_zch_post_workshop">
+		<text>factory floor</text>
+	</string>
+	<string id="st_zch_post_store">
+		<text>warehouse</text>
 	</string>
 	<string id="st_zch_post_hall">
 		<text>ground hall</text>

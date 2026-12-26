@@ -399,29 +399,20 @@
 	<string id="st_zch_zone_agroprom">
 		<text>Агропром</text>
 	</string>
-	<string id="st_zch_enc_val_shabby_descr">
-		<text>Бандиты на Чахлой стоянке: пара костров и разбитые машины. Мелкая банда с дробовиками.</text>
+	<string id="st_zch_enc_val_gas_descr">
+		<text>Бандиты засели на заправке: двое внизу, двое на втором этаже, ещё двое бродят вокруг. Самая слабая банда Тёмной долины.</text>
 	</string>
-	<string id="st_zch_enc_val_wagon_descr">
-		<text>У старого вагончика засели бандиты: снайпер на крыше, главарь прячется внутри.</text>
-	</string>
-	<string id="st_zch_enc_val_north_descr">
-		<text>Северные баррикады у дороги к базе бандитов. Пулемётчик держит проход, с ними опытный главарь.</text>
-	</string>
-	<string id="st_zch_enc_val_field_descr">
-		<text>Наёмники разбили полевой лагерь посреди долины. Слаженная группа со снайпером, все опытные.</text>
-	</string>
-	<string id="st_zch_enc_val_outpost_descr">
-		<text>Крайний блокпост держат наёмники-профессионалы: снайпер, пулемёт и ветеран-командир.</text>
+	<string id="st_zch_enc_val_plant_descr">
+		<text>Наёмники заняли завод над X18. Держат главный корпус на трёх этажах, северный цех и южный склад. Командир и снайпер наверху, пулемётчик на складе.</text>
 	</string>
 	<string id="st_zch_enc_val_base_descr">
-		<text>База бандитов на Северной фабрике: цеха, ангар и бар Султана. Ветераны, снайпер и пулемёт. Главный бой зоны.</text>
+		<text>База бандитов на Северной фабрике. Они держат цех, три этажа офисов и бар Султана. Главарь и снайпер на третьем этаже, пулемётчик над баром. Главный бой зоны.</text>
 	</string>
 	<string id="st_zch_enc_val_lair_pseudodogs_descr">
 		<text>В лагере под оврагом устроили логово псевдособаки. На последней волне приходит пси-собака со своими фантомами.</text>
 	</string>
 	<string id="st_zch_enc_val_lair_zombies_descr">
-		<text>Из завода над X18 лезут зомби, волна за волной. Ими управляет контролёр — он придёт последним. Прими Этаперазин и не подпускай контролёра ближе 10 метров: он отводит ствол к твоей голове.</text>
+		<text>В гаражах Северной фабрики бродят зомби, волна за волной. Ими управляет контролёр — он придёт последним. Прими Этаперазин и не подпускай контролёра ближе 10 метров: он отводит ствол к твоей голове.</text>
 	</string>
 	<string id="st_zch_zone_darkvalley">
 		<text>Тёмная долина</text>
@@ -1121,6 +1112,18 @@
 	</string>
 	<string id="st_zch_post_house">
 		<text>дом</text>
+	</string>
+	<string id="st_zch_post_office">
+		<text>офисы, первый этаж</text>
+	</string>
+	<string id="st_zch_post_bar">
+		<text>бар</text>
+	</string>
+	<string id="st_zch_post_workshop">
+		<text>цех</text>
+	</string>
+	<string id="st_zch_post_store">
+		<text>склад</text>
 	</string>
 	<string id="st_zch_post_hall">
 		<text>нижний цех</text>

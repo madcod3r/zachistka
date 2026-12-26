@@ -1,106 +1,94 @@
-; Zachistka (zch): Dark Valley encounters (stage 5, zone 4; author decisions 2026-12-19): hideout at the
-; farm camp, 6 squads (bandits 2-3 stars, mercenaries 3-4 stars, the bandit base is the final fight)
-; + 2 mutant lairs (pseudodogs in the ravine camp, zombies and a controller at the factory over X18).
-; Keys - see encounters_escape.ltx.
+; Zachistka (zch): Dark Valley encounters (stage 5, zone 4; author decisions 2026-12-19, reworked 2026-12-26 like
+; Agroprom): hideout in the farm barn, big fights with cover (the factory over X18, the bandit base), a free one at the
+; gas station + 2 mutant lairs. Keys - see encounters_escape.ltx.
 ; Tier: SPEC 3.2 gives Dark Valley T2-T3. The zone is tier 2 (outfits, trader stock), commanders and
 ; machine gunners (tier_bonus) and the lair backpack carry T3 guns (configs\zch\tiers.ltx [tier_3]).
-; Landing points: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with val_: encounter statuses of all zones share one table in the save.
 
 [zone]
 name = darkvalley
 tier = 2
+; Encounters taken out of the mode (author 2026-12-26: open ground, no cover): the shabby camp, the old trailer, the
+; northern barricades, the field camp, the last checkpoint. Their markers are removed from the map of old saves (zch_map).
+removed = val_smart_terrain_6_4, val_smart_terrain_9_6, val_smart_terrain_8_6, val_smart_terrain_5_8, val_smart_terrain_5_7
 
 [hideout]
 smart  = val_smart_terrain_4_0      ; Farm camp
-; hideout center = the camp campfire nearest to the smart centre (no center/anchor key): start spot,
-; workbench and trader around it; the portal - under the open sky 10-25 m away (zch_portal).
+center = -100.10, 0.97, -504.70     ; inside the eastern barn (was the campfire in the yard until 2026-12-26)
 trader = zch_hideout_trader_val     ; story_id of the Dark Valley trader (mod_system_zch.ltx)
 trader_squad = zch_hideout_trader_val_squad
 workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
-trader_point = auto                ; the trader stands here (zch_hideout keeps him); auto - 2.5 m from the campfire
-; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
+trader_point = -99.40, 0.97, -518.70, 0.000, 58712, 1472, l04_darkvalley ; the far end, faces the door
+workbench_point = -96.60, 0.97, -513.80, -1.571, 61827, 1472, l04_darkvalley ; the stall next to him
+portal = -100.10, 0.97, -492.10, 3.142, 57956, 1472, l04_darkvalley ; by the northern door
+; workbench_point / trader_point - the author sets them in game from the F8 menu.
 
 [encounters]
-val_shabby
-val_wagon
-val_north
-val_field
-val_outpost
+val_gas
+val_plant
 val_base
 val_lair_pseudodogs
 val_lair_zombies
 
-[val_shabby]
+[val_gas]
 free       = true   ; stage 7: free, repeatable, not needed to move on (the easiest squad of the zone)
-smart      = val_smart_terrain_6_4          ; Shabby camp
+smart      = val_smart_terrain_9_4          ; Gas station, a two-floor building
 difficulty = 1
-radius     = 60
-faction    = bandit
-descr      = st_zch_enc_val_shabby_descr
-entries    = auto
-npc_1      = assault, experienced
-npc_2      = assault, trainee
-npc_3      = assault, trainee
-npc_4      = shotgun, trainee
-npc_5      = shotgun, novice
-
-[val_wagon]
-smart      = val_smart_terrain_9_6          ; Old trailer
-difficulty = 1
-radius     = 60
-faction    = bandit
-descr      = st_zch_enc_val_wagon_descr
-entries    = auto
-npc_1      = sniper, experienced
-npc_2      = assault, experienced
-npc_3      = assault, trainee
-npc_4      = shotgun, trainee
-npc_5      = commander, experienced
-
-[val_north]
-smart      = val_smart_terrain_8_6          ; Northern barricades
-difficulty = 3
-radius     = 60
-faction    = bandit
-descr      = st_zch_enc_val_north_descr
-entries    = auto
-npc_1      = assault, experienced
-npc_2      = assault, experienced
-npc_3      = assault, trainee
-npc_4      = shotgun, experienced
-npc_5      = mg, experienced
-npc_6      = commander, professional
-
-[val_field]
-smart      = val_smart_terrain_5_8          ; Field camp
-difficulty = 3
-radius     = 60
-faction    = killer
-descr      = st_zch_enc_val_field_descr
-entries    = auto
-npc_1      = assault, experienced
-npc_2      = assault, experienced
-npc_3      = assault, experienced
-npc_4      = sniper, experienced
-npc_5      = shotgun, experienced
-npc_6      = commander, professional
-
-[val_outpost]
-smart      = val_smart_terrain_5_7          ; Last checkpoint
-difficulty = 4
 radius     = 70
+faction    = bandit
+descr      = st_zch_enc_val_gas_descr
+; Big fight in buildings (zch_garrison, post_N - see encounters_escape.ltx). Posts are picked by the level geometry.
+npc_1      = assault, experienced          ; ground floor, the hall by the stairs
+post_1     = ground, 283848, 165
+npc_2      = shotgun, trainee              ; ground floor, the west room
+post_2     = ground, 277091, 285
+npc_3      = assault, trainee              ; second floor, by the inner wall
+post_3     = second, 285386, 180
+npc_4      = shotgun, novice               ; second floor, south-west corner
+post_4     = second, 273186, 345
+npc_5      = assault, trainee              ; hunters: behind the building
+post_5     = hunt, 274736, 210
+npc_6      = assault, trainee              ; the yard by the fence
+post_6     = hunt, 302121, 240
+; behind a tree north-west of the building, out of sight of every post
+entry_1    = 86.80, -0.23, 14.70, 2.350, 264781, 1458, l04_darkvalley
+back       = 86.80, -0.23, 14.70, 2.350, 264781, 1458, l04_darkvalley
+exact      = true
+
+[val_plant]
+smart      = val_smart_terrain_1_2          ; Factory over X18 (was the zombie lair until 2026-12-26)
+difficulty = 4
+radius     = 90
 faction    = killer
-descr      = st_zch_enc_val_outpost_descr
-entries    = auto
-npc_1      = assault, professional
-npc_2      = assault, professional
-npc_3      = assault, experienced
-npc_4      = assault, experienced
-npc_5      = sniper, professional
-npc_6      = shotgun, professional
-npc_7      = mg, experienced
-npc_8      = commander, veteran
+descr      = st_zch_enc_val_plant_descr
+npc_1      = assault, professional         ; main building, ground hall, west wall
+post_1     = ground, 320297, 150
+npc_2      = shotgun, professional         ; ground hall, south-east corner
+post_2     = ground, 343970, 345
+npc_3      = assault, experienced          ; ground hall, by the stairs
+post_3     = ground, 334842, 150
+npc_4      = assault, professional         ; second floor, south-east corner
+post_4     = second, 343197, 285
+npc_5      = assault, experienced          ; second floor, north-east corner
+post_5     = second, 344813, 195
+npc_6      = commander, veteran            ; third floor, south-west corner
+post_6     = top, 320256, 15
+npc_7      = sniper, professional          ; third floor, by the partition
+post_7     = top, 334787, 60
+npc_8      = assault, experienced          ; southern warehouse, south-west corner
+post_8     = store, 301747, 75
+npc_9      = mg, experienced               ; southern warehouse, south-east corner
+post_9     = store, 331777, 285
+npc_10     = assault, professional         ; northern workshop, by the pit
+post_10    = north, 304837, 90
+npc_11     = assault, professional         ; hunters: the yard north of the main building
+post_11    = hunt, 314274, 285
+npc_12     = assault, experienced          ; the yard east of the warehouse
+post_12    = hunt, 340054, 90
+; between the pipe stacks in the west yard, out of sight of every post, 27 m from the way down to X18
+entry_1    = 126.70, 0.15, -282.10, 2.360, 306848, 1623, l04_darkvalley
+back       = 126.70, 0.15, -282.10, 2.360, 306848, 1623, l04_darkvalley
+exact      = true
 
 [val_base]
 smart      = val_smart_terrain_7_4          ; Northern factory (bandit base)
@@ -108,17 +96,40 @@ difficulty = 5
 radius     = 100
 faction    = bandit
 descr      = st_zch_enc_val_base_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, professional
-npc_3      = assault, professional
-npc_4      = assault, professional
-npc_5      = assault, experienced
-npc_6      = assault, experienced
-npc_7      = shotgun, professional
-npc_8      = mg, professional
-npc_9      = sniper, veteran
-npc_10     = commander, expert
+npc_1      = assault, professional         ; offices, ground floor, the long room, north end
+post_1     = office, 209289, 195
+npc_2      = shotgun, professional         ; offices, ground floor, the corridor
+post_2     = office, 214380, 195
+npc_3      = assault, experienced          ; offices, ground floor, the east room
+post_3     = office, 222797, 210
+npc_4      = assault, professional         ; offices, second floor, the north-east room
+post_4     = second, 216138, 15
+npc_5      = assault, experienced          ; offices, second floor, the south-west room
+post_5     = second, 202341, 150
+npc_6      = commander, expert             ; offices, third floor
+post_6     = top, 216125, 135
+npc_7      = sniper, veteran               ; third floor, by the north stairs
+post_7     = top, 217109, 255
+npc_8      = assault, professional         ; Sultan's bar, ground floor, west end
+post_8     = bar, 181173, 90
+npc_9      = shotgun, experienced          ; the bar, the big hall
+post_9     = bar, 198335, 165
+npc_10     = mg, professional              ; the bar, second floor, the southern gallery
+post_10    = bar, 204928, 285
+npc_11     = assault, professional         ; the workshop, north-west corner
+post_11    = workshop, 163716, 135
+npc_12     = shotgun, experienced          ; the workshop, south-east corner
+post_12    = workshop, 190699, 270
+npc_13     = assault, veteran              ; the workshop, second floor
+post_13    = workshop, 189158, 345
+npc_14     = assault, professional         ; hunters: the yard north of the workshop
+post_14    = hunt, 188446, 75
+npc_15     = assault, experienced          ; the yard east of the offices
+post_15    = hunt, 228371, 90
+; south of the bar, out of sight of every post
+entry_1    = 25.20, 0.06, -100.10, 0.000, 194460, 1661, l04_darkvalley
+back       = 25.20, 0.06, -100.10, 0.000, 194460, 1661, l04_darkvalley
+exact      = true
 
 [val_lair_pseudodogs]
 smart      = val_smart_terrain_6_5          ; Camp under the ravine
@@ -132,7 +143,7 @@ wave_2     = pseudodog_normal:3
 wave_3     = pseudodog_normal:2, psy_dog:1
 
 [val_lair_zombies]
-smart      = val_smart_terrain_1_2          ; Factory over X18
+smart      = val_smart_terrain_7_3          ; Hangar (garages of the northern factory; the factory over X18 until 2026-12-26)
 difficulty = 4
 radius     = 70
 type       = monsters
