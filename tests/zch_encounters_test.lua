@@ -236,14 +236,14 @@ assert(E.set_zone("garbage") and gs.zch.zone == "garbage" and log_has("zone: cor
 assert(gs.zch.hideout == nil and gs.zch.hideout_portal == nil, "new zone - new hideout")
 assert(gs.zch.past_hideouts.cordon.hideout.workbench_done, "cordon hideout archived")
 assert(E.zone_name() == "garbage" and E.zone_tier() == 2 and E.next_zone() == "agroprom")
-assert(E.hideout().smart == "gar_smart_terrain_6_1" and E.hideout().trader == "zch_hideout_trader_gar")
-assert(E.hideout().anchor == "smart" and E.hideout().trader_point == "auto" and not E.hideout().portal, "garbage hideout - backyard camp")
+assert(E.hideout().smart == "gar_smart_terrain_6_3" and E.hideout().trader == "zch_hideout_trader_gar")
+assert(E.hideout().center and E.hideout().trader_point.lvid == 254161 and E.hideout().portal.lvid == 247680, "garbage hideout - flea market")
 local squads, lairs = 0, 0
 for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^gar_"), "garbage groups are prefixed: " .. enc.group)
 	if E.is_lair(enc) then lairs = lairs + 1 else squads = squads + 1; assert(enc.faction == "bandit" or enc.faction == "killer") end
 end
-assert(squads == 7 and lairs == 2, "7 squads + 2 lairs, got " .. squads .. "+" .. lairs)
+assert(squads == 3 and lairs == 2, "3 squads + 2 lairs, got " .. squads .. "+" .. lairs)
 for _, e in ipairs(E.errors()) do assert(not e:find("gar_"), e) end
 assert(not E.get("atp"), "cordon encounters are not in the garbage zone")
 assert(E.set_zone("garbage"), "same zone - nothing to do")
@@ -411,7 +411,7 @@ assert(E.undo_zone("cordon") and E.current_zone() == "cordon" and gs.zch.hideout
 assert(not E.undo_zone("cordon"), "nothing archived any more")
 -- точки верстака из конфига (выбраны автором в игре)
 assert(E.hideout().workbench == "placeable_workshop" and E.hideout().workbench_point.level == "l01_escape")
-assert(E.hideout_of("garbage").workbench_point == nil, "garbage: the camp moved, the workbench point is picked in the game")
+assert(E.hideout_of("garbage").workbench_point.level == "l02_garbage")
 -- места большого боя: у каждого бойца АТП своё; из F8 (zch_spots.txt) — важнее конфига, группа прежняя
 E.set_zone("cordon"); spot_lines = {}; zch_points.reset_file_cache(); E.reset_cache()
 gs.zch.points = nil

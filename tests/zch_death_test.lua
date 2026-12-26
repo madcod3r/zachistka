@@ -6,6 +6,7 @@ local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
 local calls = {}
 local function rec(name) return function(...) calls[#calls + 1] = name; calls[name] = { ... }; return true end end
 local active = true
+zch_modifiers = { normalize = rec("normalize") }
 local on_done
 local mstate = {}
 zch_main = { is_active = function() return active end, log = function() end, state = function() return mstate end }
@@ -66,6 +67,7 @@ assert(calls.fight_stop[1] == "death" and calls.fight_stop[2] == true, "cleared 
 assert(calls.keep[1] == "device_pda" and calls.msg == "st_zch_death" and calls.travel == home)
 assert(calls.autosave == nil, "autosave after the move")
 assert(mstate.death_pending == true)
+assert(calls.normalize[1] == "death", "weather and time of the fight are gone")
 on_done()
 assert(calls.autosave[1] == "death" and mstate.death_pending == nil)
 timers.equip(); assert(calls.equip[1][1] == 101)

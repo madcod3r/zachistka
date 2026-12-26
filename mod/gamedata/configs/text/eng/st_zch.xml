@@ -364,22 +364,10 @@
 		<text>Dead stalker's backpack</text>
 	</string>
 	<string id="st_zch_enc_gar_barricades_descr">
-		<text>Bandits hold the barricades at the Garbage entrance: concrete blocks and wrecked cars, a shotgun behind every corner.</text>
-	</string>
-	<string id="st_zch_enc_gar_pipes_descr">
-		<text>A bandit crew hides behind the big pipes. Their sniper watches the road, the boss stays in the back.</text>
-	</string>
-	<string id="st_zch_enc_gar_stop_descr">
-		<text>Bandits turned the old bus stop into a checkpoint: open ground around it, a sniper and a seasoned boss.</text>
-	</string>
-	<string id="st_zch_enc_gar_flea_descr">
-		<text>The Flea market is the bandit base of the Garbage: hangars, sheds and a machine gunner. A tough fight in tight quarters.</text>
-	</string>
-	<string id="st_zch_enc_gar_newcamp_descr">
-		<text>Mercenaries set up camp in the north-east. Professionals with good rifles - they do not panic and do not run.</text>
+		<text>Bandits hold the barricades by the railway tunnel: some sit in the tunnel by the car, others in the camp behind the concrete blocks.</text>
 	</string>
 	<string id="st_zch_enc_gar_north_descr">
-		<text>The Northern checkpoint is held by a strong mercenary squad: veterans, a machine gun and a sniper on the high ground.</text>
+		<text>A mercenary squad holds the Northern checkpoint: the commander with his men in the house, a sniper and a machine gunner by the west fence, a pair of hunters in the yard.</text>
 	</string>
 	<string id="st_zch_enc_gar_lair_dogs_descr">
 		<text>Blind dogs and pseudodogs made their den among the rusty wrecks of the Vehicle graveyard. They come in waves.</text>
@@ -1060,7 +1048,7 @@
 		<text>Enemy here</text>
 	</string>
 	<string id="st_zch_dev_post_none">
-		<text>Only big fights have enemy posts (now - all of Cordon and the Garbage Depot).</text>
+		<text>Only big fights have enemy posts (now - all of Cordon and Garbage).</text>
 	</string>
 	<string id="st_zch_dev_post_info">
 		<text>Enemy %d of %d: %s, %s</text>
@@ -1130,5 +1118,17 @@
 	</string>
 	<string id="st_zch_post_barn_s">
 		<text>south barn</text>
+	</string>
+	<string id="st_zch_post_tunnel">
+		<text>tunnel</text>
+	</string>
+	<string id="st_zch_post_camp">
+		<text>camp</text>
+	</string>
+	<string id="st_zch_post_road">
+		<text>west side</text>
+	</string>
+	<string id="st_zch_post_house">
+		<text>house</text>
 	</string>
 </string_table>

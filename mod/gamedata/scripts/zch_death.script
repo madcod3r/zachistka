@@ -105,6 +105,8 @@ end
 -- Вещи потеряны, комплект выдан, игрок — в хайдаут.
 local function lose_gear(reason, group)
 	dying = false
+	-- погода и время боя (модификатор) остаются в бою: в хайдауте — день и ясно, как при возврате через портал
+	zch_modifiers.normalize("death")
 	local removed, given = give_free_kit()
 	local home, why = zch_portal.hideout_point()
 	zch_main.log("DEATH (%s): encounter %s lost, items removed=%d, free kit=%d", tostring(reason),

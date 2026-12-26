@@ -1,30 +1,27 @@
-; Zachistka (zch): Garbage encounters (stage 4, step 4.1; author decisions 2026-12-19): hideout at the
-; backyard camp, a big fight at the Depot, 6 squads (bandits, the two strongest - mercenaries) + 2 mutant lairs. Keys - see encounters_escape.ltx.
-; Landing points: auto at the first portal (zch_spots); fix bad ones later with "zch spot auto".
-; Group names start with gar_: encounter statuses of all zones share one table in the save.
+; Zachistka (zch): Garbage encounters (stage 4, step 4.1; author decisions 2026-12-19, reworked 2026-12-26): hideout at
+; the Flea market, three big fights with cover (Barricades, Northern checkpoint, Depot) + 2 mutant lairs. Keys - see
+; encounters_escape.ltx. Group names start with gar_: encounter statuses of all zones share one table in the save.
 
 [zone]
 name = garbage
 tier = 2
+; Encounters taken out of the mode (author 2026-12-26: open ground, no cover): the shelter behind the pipes, the bus stop,
+; the new camp; the Flea market is the hideout now. Their markers are removed from the map of old saves (zch_map).
+removed = gar_smart_terrain_2_4, gar_smart_terrain_4_5, gar_smart_terrain_7_4, gar_smart_terrain_6_3
 
 [hideout]
-smart  = gar_smart_terrain_6_1      ; Camp in the backyard (author 2026-12-25: the Depot became a big fight)
-; anchor = smart: the hideout center is the smart itself (no campfire at this smart), the bottom of a pit in the
-; north-east corner, over 100 m from the nearest encounter. Start spot, workbench and trader are around it, the
-; portal - under the open sky 10-25 m away (zch_portal).
-anchor = smart
+smart  = gar_smart_terrain_6_3      ; Flea market (author 2026-12-26: the backyard camp was too open, anomalies around)
+center = 100.5, 3.9, 164.1          ; the campfire on the raised floor of the unfinished building, walls to the north and east
 trader = zch_hideout_trader_gar     ; story_id of the Garbage trader (mod_system_zch.ltx)
 trader_squad = zch_hideout_trader_gar_squad
 workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
-trader_point = auto                ; the trader stands here (zch_hideout keeps him); auto - 2.5 m from the center
-; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
+; The trader and the workbench are under the roof by the east wall, the portal is under the open sky by the west edge.
+trader_point = 102.90, 3.71, 170.10, -2.214, 254161, 756, l02_garbage
+workbench_point = 103.60, 3.74, 167.30, -1.571, 254695, 756, l02_garbage
+portal = 94.50, 3.66, 163.80, 0.927, 247680, 756, l02_garbage
 
 [encounters]
 gar_barricades
-gar_pipes
-gar_stop
-gar_flea
-gar_newcamp
 gar_north
 gar_depot
 gar_lair_dogs
@@ -37,88 +34,49 @@ difficulty = 2
 radius     = 60
 faction    = bandit
 descr      = st_zch_enc_gar_barricades_descr
-entries    = auto
-npc_1      = assault, experienced
-npc_2      = assault, trainee
-npc_3      = assault, trainee
-npc_4      = shotgun, trainee
-npc_5      = shotgun, novice
-
-[gar_pipes]
-smart      = gar_smart_terrain_2_4          ; Shelter behind the pipes
-difficulty = 2
-radius     = 60
-faction    = bandit
-descr      = st_zch_enc_gar_pipes_descr
-entries    = auto
-npc_1      = sniper, experienced
-npc_2      = assault, experienced
-npc_3      = assault, trainee
-npc_4      = assault, trainee
-npc_5      = commander, experienced
-
-[gar_stop]
-smart      = gar_smart_terrain_4_5          ; Bus stop
-difficulty = 3
-radius     = 60
-faction    = bandit
-descr      = st_zch_enc_gar_stop_descr
-entries    = auto
-npc_1      = assault, experienced
-npc_2      = assault, experienced
-npc_3      = assault, trainee
-npc_4      = shotgun, experienced
-npc_5      = sniper, experienced
-npc_6      = commander, professional
-
-[gar_flea]
-smart      = gar_smart_terrain_6_3          ; Flea market (bandit base)
-difficulty = 4
-radius     = 80
-faction    = bandit
-descr      = st_zch_enc_gar_flea_descr
-entries    = auto
-npc_1      = assault, professional
-npc_2      = assault, experienced
-npc_3      = assault, experienced
-npc_4      = assault, experienced
-npc_5      = assault, trainee
-npc_6      = shotgun, experienced
-npc_7      = mg, experienced
-npc_8      = commander, veteran
-
-[gar_newcamp]
-smart      = gar_smart_terrain_7_4          ; New camp
-difficulty = 4
-radius     = 70
-faction    = killer
-descr      = st_zch_enc_gar_newcamp_descr
-entries    = auto
-npc_1      = assault, professional
-npc_2      = assault, professional
-npc_3      = assault, experienced
-npc_4      = assault, experienced
-npc_5      = sniper, professional
-npc_6      = shotgun, experienced
-npc_7      = commander, veteran
+npc_1      = assault, experienced            ; railway tunnel, by the car, looks at the mouth
+post_1     = tunnel, 20587, 90
+npc_2      = shotgun, trainee                ; railway tunnel, south wall behind the car
+post_2     = tunnel, 18013, 75
+npc_3      = assault, trainee                ; the camp, behind the concrete blocks
+post_3     = camp, 17290, 120
+npc_4      = shotgun, novice                 ; the camp, south side behind the rock
+post_4     = camp, 20523, 300
+npc_5      = assault, trainee                ; hunters: by the tunnel mouth and on the slope
+post_5     = hunt, 28746, 210
+npc_6      = assault, trainee
+post_6     = hunt, 20936, 240
+; f8, chosen by the author, out of sight of every post
+entry_1    = -177.13, 0.40, -18.90, -1.708, 37362, 805, l02_garbage
+back       = -177.13, 0.40, -18.90, -1.708, 37362, 805, l02_garbage
+exact      = true
 
 [gar_north]
 smart      = gar_smart_terrain_5_2          ; Northern checkpoint
-difficulty = 5
-radius     = 80
+difficulty = 4
+radius     = 75
 faction    = killer
 descr      = st_zch_enc_gar_north_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, professional
-npc_3      = assault, professional
-npc_4      = assault, professional
-npc_5      = assault, experienced
-npc_6      = assault, experienced
-npc_7      = mg, professional
-npc_8      = sniper, veteran
-npc_9      = shotgun, professional
-npc_10     = commander, expert
+npc_1      = assault, professional           ; the checkpoint house, west end by the door
+post_1     = house, 198892, 135
+npc_2      = shotgun, professional           ; the checkpoint house, middle room
+post_2     = house, 201090, 195
+npc_3      = commander, veteran              ; the checkpoint house, east end
+post_3     = house, 203194, 195
+npc_4      = sniper, professional            ; west side, between the container and the fence
+post_4     = road, 176044, 45
+npc_5      = mg, professional                ; west side, behind the tree and the blocks
+post_5     = road, 178947, 45
+npc_6      = assault, experienced            ; west side, by the container
+post_6     = road, 178203, 30
+npc_7      = assault, professional           ; hunters: the yard east of the house
+post_7     = hunt, 211923, 180
+npc_8      = assault, experienced
+post_8     = hunt, 214475, 0
+; south of the checkpoint, out of sight of every post, the west side is the first on the way
+entry_1    = 24.50, 0.49, 186.90, 0.000, 182864, 738, l02_garbage
+back       = 24.50, 0.49, 186.90, 0.000, 182864, 738, l02_garbage
+exact      = true
 
 [gar_depot]
 smart      = gar_smart_terrain_3_5          ; Depot (the hangar), was the hideout until 2026-12-25
@@ -155,9 +113,9 @@ npc_13     = assault, professional           ; hunters: the yard to the north an
 post_13    = hunt, 113457, 270
 npc_14     = assault, experienced
 post_14    = hunt, 122784, 30
-; west of the shed: cover, out of sight of every post, the shed is the first group on the way
-entry_1    = -138.60, 0.39, -30.80, 1.516, 67901, 726, l02_garbage
-back       = -138.60, 0.39, -30.80, 1.516, 67901, 726, l02_garbage
+; f8, chosen by the author 2026-12-26: east of the hangar
+entry_1    = -36.60, 0.48, 5.65, -0.523, 135047, 698, l02_garbage
+back       = -36.60, 0.48, 5.65, -0.523, 135047, 698, l02_garbage
 exact      = true
 
 [gar_lair_dogs]

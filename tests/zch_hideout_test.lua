@@ -107,6 +107,7 @@ local function load_mod(name)
 end
 local bench_calls = {}
 zch_workbench = { ensure = function(p, sec) bench_calls[#bench_calls + 1] = { p = p, sec = sec }; return "created" end }
+zch_fight = { current = function() return nil end }
 for _, m in ipairs({ "zch_main", "zch_travel", "zch_encounters", "zch_portal", "zch_stash", "zch_ai", "zch_hideout" }) do load_mod(m) end
 local posted
 zch_ai.set_post = function(npc, lvid, anim) posted = { id = npc:id(), lvid = lvid, anim = anim } end
@@ -180,4 +181,22 @@ local wb = bench_calls[#bench_calls].p
 assert(math.abs(math.sqrt((wb.x - sp.x)^2 + (wb.z - sp.z)^2) - 3) < 0.01, "workbench around the smart")
 zch_encounters.hideout = real_hideout
 db.campfire_table_by_smart_names = fires
+-- хайдаут зоны перенесли в конфиге (Свалка 2026-12-26), забег уже тут: торговец, верстак и игрок — на новое место, один раз
+local removed, placed, trip = {}, nil, nil
+zch_squad = { remove = function(id) removed[#removed + 1] = id; objects[id] = nil; story.zch_hideout_trader = nil end }
+zch_workbench.place_at = function(p) placed = p end
+zch_travel.travel = function(p) trip = p; return true end
+objects[900] = { id = 900, position = vector():set(-190, 0, -140), name = function() return "near" end }
+zch_main.state().hideout = { trader_done = true, workbench_done = true, trader_squad = 900 }
+tick(); assert(#removed == 0 and not trip, "trader is where the config says")
+objects[900].position = vector():set(-100, 0, -10)
+zch_fight.current = function() return { group = "atp" } end
+tick(); assert(#removed == 0, "not during a fight")
+zch_fight.current = function() return nil end
+local was = #created_squads
+tick(); assert(removed[1] == 900 and placed and placed.x == -206.86 and not trip)
+tick(); assert(#created_squads == was + 1 and zch_hideout.is_ready(), "a new trader at the new place")
+tick(); assert(trip and trip.lvid == 40345 and not zch_main.state().hideout.moving, "the player goes to the hideout portal")
+trip = nil; tick(); assert(not trip and #removed == 1, "once")
+assert(not log_has("follow config"), "no errors")
 print("ALL OK")

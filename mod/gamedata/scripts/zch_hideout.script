@@ -22,6 +22,7 @@ local NO_VERTEX = 4294967295   -- level.vertex_id вне сетки (своя к
 
 local TRADER_RADIUS = 2.5        -- trader_point = auto: столько от центра хайдаута
 local TRADER_ANGLES = { 0, 180, 60, 300 }
+local MOVED_DIST = 80            -- м: отряд торговца дальше от хайдаута — хайдаут зоны в конфиге сменился (старый сейв)
 local TRADER_HOLD_DIST = 2       -- м: дальше от своей точки — торговец возвращается на неё
 local next_check = 0
 local last_reason = nil
@@ -123,7 +124,7 @@ end
 -- 2026-12-18: убит выстрелом в голову). У grok_bo есть свой список бессмертных секций — вносим туда
 -- секцию торговца; плюс обнуляем силу удара и отменяем его для всех остальных источников урона.
 TRADER_SECTION = "zch_hideout_trader"   -- секция NPC (mod_system_zch.ltx)
--- Торговцы хайдаутов всех зон (этап 4: у Свалки свой, со своим story_id, в Лагере на задворках; этап 5 — Агропром, у костра Завода,
+-- Торговцы хайдаутов всех зон (этап 4: у Свалки свой, со своим story_id, на Барахолке; этап 5 — Агропром, у костра Завода,
 -- Тёмная долина, у костра Стоянки на ферме, Бар, на месте Барыги, Дикая территория, на Стройматериалах,
 -- Янтарь, у костра Лагеря учёных, Армейские склады, на Кривой балке, Рыжий лес, в Казармах в шахте, Радар, у Брошенного танка, и Припять, у костра Прачечной).
 TRADER_SECTIONS = {
@@ -226,6 +227,48 @@ function setup()
 	return is_ready()
 end
 
+-- Хайдаут зоны в конфиге перенесли, а забег уже на этом уровне (Свалка 2026-12-26: Лагерь на задворках ->
+-- Барахолка): торговец создаётся заново на новом смарте, верстак с вещами и игрок — к новому месту.
+-- true — переезд начат или идёт.
+function follow_config()
+	local st, h = hs(), zch_encounters.hideout()
+	if st.moving then
+		if is_ready() then
+			st.moving = nil
+			local p = zch_portal.hideout_point()
+			if p then
+				zch_travel.travel(p, function() zch_saves.autosave("hideout") end)
+			end
+			return true
+		end
+		return false
+	end
+	if not (st.trader_done and st.trader_squad) or zch_fight.current() then
+		return false
+	end
+	local smart = h.smart and SIMBOARD.smarts_by_names[h.smart]
+	local squad = alife_object(st.trader_squad)
+	if not (smart and squad and squad.position)
+		or alife():level_name(game_graph():vertex(smart.m_game_vertex_id):level_id()) ~= level.name() then
+		return false
+	end
+	local c = type(h.trader_point) == "table" and vector():set(h.trader_point.x, h.trader_point.y, h.trader_point.z)
+		or zch_portal.hideout_center(h, smart)
+	if not c or st.moved_to == h.smart or squad.position:distance_to(c) <= MOVED_DIST
+		or squad.position:distance_to(smart.position) <= MOVED_DIST then
+		return false
+	end
+	zch_main.log("hideout: moved in the config to %s, moving the trader, the workbench and the player", h.smart)
+	zch_squad.remove(st.trader_squad)
+	st.trader_squad, st.trader_done, st.trader_point = nil, nil, nil
+	zch_main.state().hideout_portal = nil
+	if h.workbench_point then
+		zch_workbench.place_at(h.workbench_point, h.workbench)
+	end
+	st.moving, st.moved_to = true, h.smart   -- один раз на смарт
+	return true
+end
+
 local function actor_on_update()
 	local now = time_global()
 	if now < next_check then
@@ -233,6 +276,12 @@ local function actor_on_update()
 	end
 	next_check = now + CHECK_PERIOD_MS
 	if not zch_main.is_active() or zch_travel.is_busy() then
+		return
+	end
+	local ok_move, moved = pcall(follow_config)
+	if not ok_move then
+		zch_main.log("! hideout: follow config: %s", tostring(moved))
+	elseif moved then
 		return
 	end
 	local ok, err = pcall(hold_trader)
