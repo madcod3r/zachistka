@@ -2,17 +2,19 @@
 
 sewing_kit_b: GAMMA's icon says ">85" (repair threshold), the mode lowers it to 40% (mod_system_zch.ltx),
 so the icon gets ">40".
-Map spots of encounters: 48x48 cells, the spot with difficulty stars under it (author's pick 2026-12-19, drafts in
-tools/icons/drafts): squads - rounded square with a pistol (variant H), mutant lairs - hexagon with a paw (variant E).
-Colour - state: red not cleared, orange active (+ white dashed ring), green cleared (+ check badge in the corner; the
-type symbol stays visible).
+Map spots of encounters: 48x48 cells, the spot with difficulty stars under it ("staff map" style, author's pick
+2026-12-26, drafts in tools/icons/drafts): squads - diamond with a gas mask, mutant lairs - disc with a paw. Muted colours
+of the PDA map. Colour - state: rust red not cleared, ochre active, olive cleared (+ check badge in the corner).
 Rows from y=64: squad states, then lair states; x = (stars-1)*48. The script also writes the texture ids
 (configs/ui/textures_descr/ui_zch.xml) and the spot types (configs/ui/map_spots_zch.xml):
-zch_enc_[lair_|free_][active_|cleared_]<stars>_location. Free encounters: the squad icon with a crossed gold coin.
+zch_enc_[lair_|free_][active_|cleared_]<stars>_location. Free encounters: the squad icon with a crossed gold coin. Needs rsvg-convert.
 Run: python3 tools/icons/make_zch_icons.py <ui_tisk_repair.dds | mod/gamedata/textures/ui/ui_zch_icons.dds> <mod/gamedata>
 """
+import io
+import math
+import subprocess
 import sys
-from PIL import Image, ImageDraw
+from PIL import Image
 
 CELL = 50
 SEWING_B = (4, 2)                 # inv_grid_x/y of sewing_kit_b in ui_tisk_repair
@@ -36,103 +38,76 @@ def draw_digit(img, x0, y0, glyph):
                 img.putpixel((x, y), BLACK)
 
 
-SS = 4                            # supersampling for smooth edges
-OUTLINE = (0, 0, 0, 255)
-WHITE = (245, 245, 245, 255)
-GLOW = (255, 255, 255, 255)
+# ---- map spots: SVG on a 48x48 grid, rendered by rsvg-convert ("staff map", author's pick 2026-12-26)
+BONE, DARK = "#d3c9ab", "#191813"
 # Encounter spot states (zch_encounters status): not cleared / active (landed, not cleared) / cleared.
 STATES = ("not_cleared", "active", "cleared")
-# Muted red and green (author 2026-12-20: the bright ones looked unnatural); orange stays.
-STATE_FILL = {"not_cleared": (168, 72, 62, 255), "active": (255, 150, 20, 255), "cleared": (98, 142, 92, 255)}
-ICON = 40                         # drawing grid of one diamond, px before supersampling
+STATE_FILL = {"not_cleared": "#b0553a", "active": "#d2a044", "cleared": "#8b9a63"}
+RELOCATE_FILL = "#5f8794"
 
 
-def S(v):
-    return int(round(v * SS))
+def gas_mask():
+    return (f'<path d="M0-11.5c6.5 0 9.5 4.5 9.5 9.5 0 5-2 8-5 9.5h-9c-3-1.5-5-4.5-5-9.5 0-5 3-9.5 9.5-9.5z" fill="{BONE}"/>'
+            f'<circle cx="-4.3" cy="-2.5" r="3.2" fill="{DARK}"/><circle cx="4.3" cy="-2.5" r="3.2" fill="{DARK}"/>'
+            f'<circle cx="0" cy="6.5" r="5.2" fill="{DARK}"/><circle cx="0" cy="6.5" r="4" fill="{BONE}"/>'
+            f'<path d="M-2.2 5.3h4.4M-2.2 7.7h4.4" stroke="{DARK}" stroke-width="1.1"/>')
 
 
-import math
+def paw():
+    s = f'<path d="M0-1c4 0 7.5 4 7.5 7.3 0 2.7-2 3.7-4 3.2-2.2-.6-4.8-.6-7 0-2 .5-4-.5-4-3.2C-7.5 3-4-1 0-1z" fill="{BONE}"/>'
+    for x, y, a in ((-8.6, -2.6, -25), (-3.4, -7.4, -8), (3.4, -7.4, 8), (8.6, -2.6, 25)):
+        s += (f'<path d="M{x-2.3} {y+1}c0-2 1-4.5 2.3-6 1.3 1.5 2.3 4 2.3 6s-1 2.8-2.3 2.8-2.3-.8-2.3-2.8z" '
+              f'fill="{BONE}" transform="rotate({a} {x} {y})"/>')
+    return s
 
 
-def pistol(d, cx=19, cy=19, k=0.85):
-    """Pistol side view, muzzle to the left: long slide, raked grip, trigger guard."""
-    def P(pts):
-        return [(S(cx + x * k), S(cy + y * k)) for x, y in pts]
-    d.polygon(P([(3.5, -2), (11, -2), (13.5, 11), (6, 11)]), fill=WHITE, outline=OUTLINE, width=SS)
-    d.polygon(P([(-13, -8), (11, -8), (11, -1.5), (-13, -1.5)]), fill=WHITE, outline=OUTLINE, width=SS)
-    d.line(P([(-0.5, -1.5), (-0.5, 3.5), (4.5, 3.5)]), fill=OUTLINE, width=S(1.8 * k + 0.6))
-    d.line(P([(-10, -5), (8, -5)]), fill=OUTLINE, width=S(0.9))
+def symbol(body, y=19, scale=0.8):
+    return f'<g transform="translate(24 {y}) scale({scale})">{body}</g>'
 
 
-def paw(d, cx=20, cy=21):
-    d.ellipse([S(cx - 6.5), S(cy - 2), S(cx + 6.5), S(cy + 8.5)], fill=WHITE, outline=OUTLINE, width=SS)
-    for dx, dy in ((-7.5, -6), (-2.5, -9.5), (2.5, -9.5), (7.5, -6)):
-        x, y = cx + dx, cy + dy
-        d.ellipse([S(x - 2.4), S(y - 2.8), S(x + 2.4), S(y + 2.8)], fill=WHITE, outline=OUTLINE, width=SS)
+def diamond(fill):
+    return (f'<path d="M24-1l20 20-20 20L4 19z" fill="{DARK}"/>'
+            f'<path d="M24 2.7L40.3 19 24 35.3 7.7 19z" fill="{fill}" fill-opacity=".5" stroke="{fill}" stroke-width="1.8"/>')
 
 
-def hexagon(d, fill):
-    def pts(r):
-        return [(S(20 + r * math.cos(math.pi / 6 + i * math.pi / 3)), S(20 + r * math.sin(math.pi / 6 + i * math.pi / 3)))
-                for i in range(6)]
-    d.polygon(pts(18), fill=OUTLINE)
-    d.polygon(pts(15.1), fill=fill)
+def disc(fill):
+    return (f'<circle cx="24" cy="19" r="16.5" fill="{DARK}"/>'
+            f'<circle cx="24" cy="19" r="14" fill="{fill}" fill-opacity=".5" stroke="{fill}" stroke-width="1.8"/>')
 
 
-def active_ring(d):
-    for i in range(12):
-        d.arc([S(0.5), S(0.5), S(39.5), S(39.5)], i * 30, i * 30 + 18, fill=WHITE, width=S(2))
+def check_badge(x=36.5, y=31):
+    return (f'<circle cx="{x}" cy="{y}" r="6" fill="{DARK}" stroke="{STATE_FILL["cleared"]}" stroke-width="1.3"/>'
+            f'<path d="M{x-2.8} {y}l2 2.3 3.6-4.3" fill="none" stroke="{BONE}" stroke-width="1.8"/>')
 
 
-def check_badge(d):
-    d.ellipse([S(25), S(25), S(39), S(39)], fill=OUTLINE)
-    d.ellipse([S(26.5), S(26.5), S(37.5), S(37.5)], fill=WHITE)
-    d.line([(S(28.5), S(32)), (S(31), S(34.5)), (S(35.5), S(29))], fill=(70, 115, 65, 255), width=S(2), joint="curve")
+def free_badge(x=10, y=8.5):
+    """Free encounter: a gold coin crossed out in red, top-left corner."""
+    line = f'<path d="M{x-5.3} {y+5.3}L{x+5.3} {y-5.3}" stroke="%s" stroke-width="%s" stroke-linecap="round"/>'
+    return (f'<circle cx="{x}" cy="{y}" r="7.6" fill="{DARK}"/><circle cx="{x}" cy="{y}" r="6.2" fill="#d9ae45"/>'
+            f'<circle cx="{x}" cy="{y}" r="4.3" fill="none" stroke="#8a6420" stroke-width="1.1"/>'
+            + line % (DARK, 3.6) + line % ("#c23a2a", 1.9))
 
 
-def free_badge(d):
-    """Free encounter (stage 7, author 2026-12-20): a gold coin crossed out in red, top-left corner."""
-    d.ellipse([S(0.5), S(0.5), S(15.5), S(15.5)], fill=OUTLINE)
-    d.ellipse([S(2), S(2), S(14), S(14)], fill=(255, 205, 40, 255))
-    d.ellipse([S(4.5), S(4.5), S(11.5), S(11.5)], outline=(150, 105, 10, 255), width=S(1.2))
-    d.line([(S(2.5), S(13.5)), (S(13.5), S(2.5))], fill=OUTLINE, width=S(3.6))
-    d.line([(S(2.5), S(13.5)), (S(13.5), S(2.5))], fill=(230, 30, 30, 255), width=S(2))
+def star_row(n, y=43.5, step=6.4):
+    s = ""
+    for i in range(n):
+        x = 24 + step * (i - (n - 1) / 2)
+        pts = " ".join("%.2f,%.2f" % (x + math.cos(-math.pi / 2 + j * math.pi / 5) * r, y + math.sin(-math.pi / 2 + j * math.pi / 5) * r)
+                       for j in range(10) for r in (3.6 if j % 2 == 0 else 1.6,))
+        s += f'<polygon points="{pts}" fill="{BONE}" stroke="{DARK}" stroke-width="1.8" stroke-linejoin="round" paint-order="stroke"/>'
+    return s
 
 
-def spot_icon(state, kind):
-    """Squad - rounded square with a pistol, lair - hexagon with a paw, free - squad with a crossed coin;
-    colour = state."""
-    img = Image.new("RGBA", (S(ICON), S(ICON)), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    fill = STATE_FILL[state]
-    if kind == "lair":
-        hexagon(d, fill)
-        paw(d)
-    else:
-        d.rounded_rectangle([S(4), S(4), S(36), S(36)], S(6), fill=OUTLINE)
-        d.rounded_rectangle([S(7), S(7), S(33), S(33)], S(4), fill=fill)
-        pistol(d)
-        if kind == "free":
-            free_badge(d)
-    if state == "active":
-        active_ring(d)
-    elif state == "cleared":
-        check_badge(d)
-    return img
-
-
-RELOCATE_FILL = (40, 120, 230, 255)
+def render(body):
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="{ICON_CELL}" height="{ICON_CELL}">{body}</svg>'
+    png = subprocess.run(["rsvg-convert"], input=svg.encode(), capture_output=True, check=True).stdout
+    return Image.open(io.BytesIO(png)).convert("RGBA")
 
 
 def relocate_icon():
-    """Zone exit at the hideout (step 4.2): blue rounded square with a white arrow to the right."""
-    img = Image.new("RGBA", (S(ICON), S(ICON)), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle([S(4), S(4), S(36), S(36)], S(6), fill=OUTLINE)
-    d.rounded_rectangle([S(7), S(7), S(33), S(33)], S(4), fill=RELOCATE_FILL)
-    d.polygon([(S(10), S(16.5)), (S(20), S(16.5)), (S(20), S(11)), (S(30), S(20)), (S(20), S(29)),
-               (S(20), S(23.5)), (S(10), S(23.5))], fill=WHITE, outline=OUTLINE, width=SS)
-    return img
+    """Zone exit at the hideout (step 4.2): the same diamond, muted blue, with an arrow to the right."""
+    return render(diamond(RELOCATE_FILL) + f'<path d="M13.5 16h10v-5.5l11 8.5-11 8.500V22h-10z" fill="{BONE}" stroke="{DARK}" '
+                  'stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"/>')
 
 
 STARS = 5
@@ -142,8 +117,6 @@ KINDS = ("squad", "lair", "free")
 KIND_PREFIX = {"squad": "", "lair": "lair_", "free": "free_"}
 STATE_PREFIX = {"not_cleared": "", "active": "active_", "cleared": "cleared_"}
 SPOT_SIZE = 44
-STAR_R = 4.6                      # outer radius of a star, px
-GOLD = (255, 205, 40, 255)
 
 
 def spot_row(state, kind):
@@ -154,27 +127,15 @@ def spot_name(state, kind, stars):
     return KIND_PREFIX[kind] + STATE_PREFIX[state] + str(stars)
 
 
-def star_points(cx, cy, r):
-    import math
-    pts = []
-    for i in range(10):
-        a = -math.pi / 2 + i * math.pi / 5
-        rr = r if i % 2 == 0 else r * 0.45
-        pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
-    return pts
-
-
 def spot_with_stars(state, kind, stars):
-    n = ICON_CELL * SS
-    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    icon = spot_icon(state, kind).resize((S(34), S(34)), Image.LANCZOS)
-    img.alpha_composite(icon, ((n - icon.width) // 2, 0))
-    d = ImageDraw.Draw(img)
-    step = 9.4 * SS
-    x0 = n / 2 - step * (stars - 1) / 2
-    for i in range(stars):
-        d.polygon(star_points(x0 + i * step, 41 * SS, STAR_R * SS), fill=GOLD, outline=OUTLINE, width=SS)
-    return img.resize((ICON_CELL, ICON_CELL), Image.LANCZOS)
+    """Squad - diamond with a gas mask, lair - disc with a paw, free - squad with a crossed coin; colour = state."""
+    fill = STATE_FILL[state]
+    body = disc(fill) + symbol(paw()) if kind == "lair" else diamond(fill) + symbol(gas_mask(), 19.5, 0.78)
+    if state == "cleared":
+        body += check_badge()
+    if kind == "free":
+        body += free_badge()
+    return render(body + star_row(stars))
 
 
 def cells():
@@ -202,8 +163,8 @@ RELOCATE_TOP = ICON_TOP + len(KINDS) * len(STATES) * ICON_CELL
 
 def write_spots(path):
     lines = ['<!-- Zachistka (zch): PDA map spots of encounters. Generated by tools/icons/make_zch_icons.py - do not',
-             '     edit by hand. Included into ui\\map_spots*.xml by modxml_zch.script (DXML). Squads - square with a pistol,',
-             '     lairs - hexagon with a paw; red - not cleared, orange - active (portal open / fight), green - cleared; stars',
+             '     edit by hand. Included into ui\\map_spots*.xml by modxml_zch.script (DXML). Squads - diamond with a gas mask,',
+             '     lairs - disc with a paw; red - not cleared, ochre - active (portal open / fight), olive - cleared; stars',
              '     under the icon. location_level 10 - above the campfires of mod 226. -->']
     for kind, state, stars in cells():
         name = spot_name(state, kind, stars)
@@ -245,7 +206,7 @@ def main(src, gamedata):
     tex.paste(cell, (0, 0))
     for kind, state, stars in cells():
         tex.alpha_composite(spot_with_stars(state, kind, stars), ((stars - 1) * ICON_CELL, spot_row(state, kind)))
-    tex.alpha_composite(relocate_icon().resize((ICON_CELL, ICON_CELL), Image.LANCZOS), (0, RELOCATE_TOP))
+    tex.alpha_composite(relocate_icon(), (0, RELOCATE_TOP))
     tex.save(gamedata + "/textures/ui/ui_zch_icons.dds", format="DDS")
     write_texture_ids(gamedata + "/configs/ui/textures_descr/ui_zch.xml")
     write_spots(gamedata + "/configs/ui/map_spots_zch.xml")
