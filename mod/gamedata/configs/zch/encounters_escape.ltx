@@ -147,7 +147,7 @@ exact   = true
 [farm]
 free       = true   ; stage 7: free, repeatable, not needed to move on (the easiest squad of the zone)
 smart = esc_smart_terrain_5_7
-difficulty = 2
+difficulty = 1
 radius     = 60
 faction    = bandit
 descr      = st_zch_enc_farm_descr
@@ -171,22 +171,22 @@ exact   = true
 ; Landing points: auto (pick fixed ones later with "zch spot auto" if the auto ones are bad).
 [lair_dogs]
 smart      = esc_smart_terrain_8_10          ; Hill behind the ATP
-difficulty = 2
+difficulty = 1
 radius     = 60
 type       = monsters
 descr      = st_zch_enc_lair_dogs_descr
 entries    = auto
-wave_1     = dog_weak:4
+wave_1     = dog_weak:3
 wave_2     = dog_normal:3
-wave_3     = dog_normal:2, pseudodog_weak:1
+wave_3     = dog_normal:2
 
 [lair_boars]
 smart      = esc_smart_terrain_3_7           ; Campfire in the forest
-difficulty = 3
+difficulty = 2
 radius     = 60
 type       = monsters
 descr      = st_zch_enc_lair_boars_descr
 entries    = auto
-wave_1     = flesh_weak:3, boar_normal:1
-wave_2     = flesh_normal:2, boar_normal:2
-wave_3     = boar_strong:1, boar_normal:2
+wave_1     = flesh_weak:2, boar_normal:1
+wave_2     = flesh_normal:2, boar_normal:1
+wave_3     = boar_normal:2

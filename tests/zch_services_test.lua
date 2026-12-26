@@ -27,13 +27,14 @@ function ini_file(path)
 end
 game = { translate_string = function(id) return id end }
 local logged, spent = {}, 0
-zch_main = { is_active = function() return true end, log = function(f, ...) logged[#logged + 1] = string.format(f, ...) end }
+local mstate = {}
+zch_main = { state = function() return mstate end, is_active = function() return true end, log = function(f, ...) logged[#logged + 1] = string.format(f, ...) end }
 local mult = 1
 zch_mcm = { get = function(k) if k == "price_services" then return mult end end }
 local tier = 1
 local free_enc = { group = "farm", difficulty = 1, free = true }
 zch_encounters = { zone_tier = function() return tier end, is_free = function(e) return e.free == true end,
-	is_lair = function(e) return e.type == "monsters" end, get = function(g) return g == "atp" and { group = g, difficulty = 4 } or nil end,
+	is_lair = function(e) return e.type == "monsters" end, get = function(g) return g == "atp" and { group = g, difficulty = 4 } or g == "farm" and free_enc or nil end,
 	hideout = function() return { trader = "zch_hideout_trader" } end }
 zch_stats = { on_spent = function(n) spent = spent + n end }
 local healed, hurt_limbs = 0, false
@@ -65,10 +66,15 @@ assert(S.pay(0) == true and spent == 400)
 
 -- 2а. награда за зачистку: 1.5 цены запуска; логово, бесплатный и неизвестный — ничего
 tier = 5; assert(S.launch_price({ difficulty = 4 }) == 10000 and S.clear_reward({ difficulty = 4 }) == 15000)
-assert(S.clear_reward({ difficulty = 4, type = "monsters" }) == 0 and S.clear_reward(free_enc) == 0)
+assert(S.clear_reward({ difficulty = 4, type = "monsters" }) == 0 and S.clear_reward({ difficulty = 3, free = true, group = "x" }) == 0)
 money = 0; assert(S.pay_clear("atp") == 15000 and money == 15000 and S.pay_clear("nope") == 0 and money == 15000)
 assert(S.clear_reward({ difficulty = 4, garrison = true }) == 30000, "big fight - double")
 tier = 1
+-- 1★ (автор 2026-12-26): платят больше, чем раньше за 2★; бесплатный — один раз за забег; награда растёт со звёздами
+assert(S.clear_reward({ difficulty = 1 }) == 720, "more than the old 2 stars (600)")
+money = 0; assert(S.pay_clear("farm") == 720 and money == 720 and S.pay_clear("farm") == 0 and money == 720, "free 1 star - once")
+for n = 1, 4 do assert(S.pay_stars(n) < S.pay_stars(n + 1), "more stars - more money") end
+assert(S.pay_stars(3) == 3 and S.pay_stars(5) == 5)
 
 -- 3. лечение у торговца: диалог только у торговца хайдаута, всегда; цел — «лечить нечего»
 local trader = { id = function() return 77 end }

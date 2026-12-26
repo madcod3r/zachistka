@@ -555,7 +555,7 @@ end
 function stash_plan(enc)
 	local c = config()
 	local rnd = zch_loot.new_rng(zch_loot.hash(zch_loot.seed_for(enc.group) .. ":lair"))
-	local plan = { items = c.items, money = c.money_per_star * enc.difficulty }
+	local plan = { items = c.items, money = math.floor(c.money_per_star * zch_services.pay_stars(enc.difficulty) + 0.5) }
 	if rnd(PERCENT) <= c.gun_chance then
 		local tier = zch_encounters.zone_tier() + 1
 		local pool = {}

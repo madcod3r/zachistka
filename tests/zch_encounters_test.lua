@@ -135,9 +135,9 @@ assert(E.get("gar_depot").entries[1].exact and E.get("gar_depot").back.exact, "d
 E.set_zone("cordon"); E.reset_cache()
 -- логова мутантов (этап 3): волны, состав, точки auto
 local dogs = E.get("lair_dogs")
-assert(dogs.type == "monsters" and dogs.difficulty == 2 and dogs.faction == nil)
-assert(dogs.waves[3][2].section == "pseudodog_weak" and dogs.waves[1][1].count == 4)
-assert(E.composition(dogs) == "w1: dog_weak x4; w2: dog_normal x3; w3: dog_normal x2, pseudodog_weak", E.composition(dogs))
+assert(dogs.type == "monsters" and dogs.difficulty == 1 and dogs.faction == nil)
+assert(#dogs.waves == 3 and dogs.waves[1][1].count == 3)
+assert(E.composition(dogs) == "w1: dog_weak x3; w2: dog_normal x3; w3: dog_normal x2", E.composition(dogs))
 assert(E.parse_wave("dog_weak") [1].count == 1)
 assert(select(2, E.parse_wave("dog_weak:0")) and select(2, E.parse_wave("nosuch:2")) == "no section nosuch")
 zch_spots.auto_points = function(name) return { { x = 1, y = 0, z = 0, lvid = 5, gvid = 6, level = "l01_escape" } } end

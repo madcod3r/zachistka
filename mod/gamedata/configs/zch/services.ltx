@@ -10,7 +10,7 @@
 
 ; [clear]  - reward for clearing a squad encounter, paid on return to the hideout: launch price x reward_mult
 ;            (author 2026-12-23: an encounter must pay for itself without selling guns). Free encounters give
-;            nothing; lairs have their own reward (lair.ltx money_per_star).
+;            nothing (1 star - see [stars]); lairs have their own reward (lair.ltx money_per_star).
 
 ; [buyback] - died in a mutant lair: the trader sells the lost gear back, all at once, one time
 ;            (zch_buyback, author 2026-12-25). share - part of the items' cost, worn items are cheaper.
@@ -18,6 +18,12 @@
 
 [buyback]
 share = 0.3
+
+; [stars]  - how many stars a clear is PAID for, by its real stars 1..5 (author 2026-12-26: the easiest fights became
+;            1 star, but pay more than before as 2 stars). Squads (reward above) and lairs (lair.ltx money_per_star).
+;            A free encounter of 1 star is paid too, but only for the first clear in the run.
+[stars]
+pay = 2.4, 2.7, 3, 4, 5
 
 [clear]
 reward_mult = 1.5

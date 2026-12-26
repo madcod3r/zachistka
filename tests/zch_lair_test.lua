@@ -9,6 +9,7 @@ end
 
 -- окружение
 local logged, msgs, news, money = {}, {}, {}, 0
+zch_services = { pay_stars = function(n) return n end }
 local state = { run_id = 7 }
 zch_main = { state = function() return state end, is_active = function() return true end,
 	log = function(f, ...) logged[#logged + 1] = string.format(f, ...) end }
