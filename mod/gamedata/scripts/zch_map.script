@@ -1,14 +1,14 @@
 --[[
 	Зачистка (zch) — энкаунтеры на карте КПК (этап 3; решения автора 2026-12-18/19).
 
-	На смарте каждого энкаунтера зоны — метка (выбор автора 2026-12-19). Форма — тип: квадрат с пистолетом —
-	отряд людей, шестигранник с лапой — логово мутантов. Цвет — состояние: красный — не начат, оранжевый
-	с пунктирным кольцом — начат (портал открыт или идёт бой), зелёный с галочкой в углу — зачищен.
-	Бесплатный энкаунтер — квадрат с перечёркнутой монетой в углу; зачищен — зелёный, но запускается снова
+	На смарте каждого энкаунтера зоны — метка (выбор автора 2026-12-19). Форма — тип: ромб с противогазом —
+	отряд людей, круг с лапой — логово мутантов (автор 2026-12-26). Цвет — состояние: красный — не начат, жёлтый —
+	начат (портал открыт или идёт бой), зелёный с галочкой в углу — зачищен.
+	Бесплатный энкаунтер — ромб с перечёркнутой монетой в углу; зачищен — зелёный, но запускается снова
 	(автор 2026-12-20: «зачистил, а он красный»). Звёзды сложности нарисованы под значком, в подсказке название и состав врагов
 	(zch_enc_[lair_][active_|cleared_]<звёзды>_location, configs\ui\map_spots_zch.xml — генерирует
-	tools/icons/make_zch_icons.py). Подсветки под курсором нет: смена текстуры статика метки в игре
-	не работала (проверка автора 2026-12-19).
+	tools/icons/make_zch_icons.py). Метка под курсором светлее (update_hover, текстуры *_hover):
+	статик метки даёт level.map_get_object_spot_static.
 
 	Меню правого клика в режиме — только наши пункты: обёртка pda.property_box_add_properties не
 	рассылает map_spot_menu_add_property другим модам (быстрое перемещение, маркеры...); заголовков
@@ -159,6 +159,57 @@ end
 -- откладывается до его закрытия (actor_on_update).
 pending = false
 
+-- Метки на карте: { id, spot, texture, over } — для подсветки под курсором.
+local shown = {}
+
+local function spot_static(rec)
+	return level.map_has_object_spot(rec.id, rec.spot) ~= 0 and level.map_get_object_spot_static(rec.id, rec.spot) or nil
+end
+
+-- Расстояние от курсора до центра метки: при нескольких под курсором светлая — ближайшая.
+local function cursor_dist(st)
+	local r, c = st:GetAbsoluteRect(), GetCursorPosition()
+	return ((r.x1 + r.x2) / 2 - c.x) ^ 2 + ((r.y1 + r.y2) / 2 - c.y) ^ 2
+end
+
+-- Светлая иконка у метки под курсором (автор 2026-12-26). Статик каждый раз берётся заново: движок
+-- удаляет его вместе с меткой.
+function update_hover()
+	local open = pda_open()
+	local best, over, best_dist = nil, {}, nil
+	if open then
+		for _, rec in ipairs(shown) do
+			local st = spot_static(rec)
+			if st and st:IsCursorOverWindow() then
+				over[#over + 1] = { rec = rec, st = st }
+			end
+		end
+		best = over[1] and over[1].rec
+		if #over > 1 then
+			for _, o in ipairs(over) do
+				local d = cursor_dist(o.st)
+				if not best_dist or d < best_dist then
+					best, best_dist = o.rec, d
+				end
+			end
+		end
+	end
+	for _, rec in ipairs(shown) do
+		local want = rec == best
+		if rec.over ~= want then
+			local st = spot_static(rec)
+			if st then
+				st:InitTexture(rec.texture .. (want and "_hover" or ""))
+			end
+			rec.over = want
+		end
+	end
+end
+
+local function watch(id, spot, texture)
+	shown[#shown + 1] = { id = id, spot = spot, texture = texture, over = false }
+end
+
 -- Поставить/обновить метки всех энкаунтеров зоны. -> число меток (0 — нет или отложено)
 local function remove_all_spots(id)
 	for stars = 1, MAX_STARS do
@@ -179,6 +230,7 @@ function refresh()
 		return 0
 	end
 	pending = false
+	shown = {}
 	-- метки других зон (прошлая зона после переезда или «Прыжка» назад) — убрать
 	local ok, foreign = pcall(zch_encounters.foreign_smarts)
 	for _, name in ipairs(ok and foreign or {}) do
@@ -192,9 +244,16 @@ function refresh()
 		local id = zch_encounters.smart_id(enc)
 		if id then
 			remove_all_spots(id)
-			level.map_add_object_spot_ser(id, spot_type(enc.difficulty, display_state(enc), kind_of(enc)), hint(enc))
+			local spot = spot_type(enc.difficulty, display_state(enc), kind_of(enc))
+			level.map_add_object_spot_ser(id, spot, hint(enc))
+			watch(id, spot, "ui_" .. spot:gsub("_location$", ""))
 			n = n + 1
 		end
+	end
+	-- выход в следующую зону у торговца хайдаута (метку ставит zch_relocate, позже — тоже подхватится)
+	local exit = zch_relocate.exit_object and zch_relocate.exit_object()
+	if exit then
+		watch(exit, zch_relocate.SPOT, "ui_zch_relocate")
 	end
 	return n
 end
@@ -387,7 +446,15 @@ end
 
 local next_check = 0
 local CHECK_MS = 300
+local hover_off = false   -- ошибка в подсветке — выключить её до перезапуска, а не писать в лог каждый кадр
 local function on_update()
+	if not hover_off and #shown > 0 then
+		local ok, err = pcall(update_hover)
+		if not ok then
+			hover_off = true
+			zch_main.log("! map: hover is off: %s", tostring(err))
+		end
+	end
 	local now = time_global()
 	if not pending or now < next_check then
 		return

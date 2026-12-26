@@ -11,6 +11,7 @@ local spots, active, statuses = {}, true, { atp = "cleared" }
 level = {
 	present = function() return true end,
 	map_has_object_spot = function(id, t) return spots[id] and spots[id][t] and 1 or 0 end,
+	map_get_object_spot_static = function() return nil end,
 	map_remove_object_spot = function(id, t) spots[id][t] = nil end,
 	map_add_object_spot_ser = function(id, t, h) spots[id] = spots[id] or {}; spots[id][t] = h end,
 }
@@ -93,7 +94,6 @@ callbacks.actor_on_update()
 assert(not M.pending and spots[102]["zch_enc_active_1_location"], "applied after close")
 task = nil; M.refresh()
 active = false; assert(M.refresh() == 0, "mode off: no spots")
-assert(M.update_hover == nil, "no hover polling")
 
 -- 2. меню правого клика: только у меток энкаунтеров и только в режиме
 statuses.atp = nil
@@ -227,4 +227,31 @@ local lair = { group = "lair", lair = true, waves = { { { section = "chimera_nor
 	{ { section = "chimera_normal", count = 1 }, { section = "chimera_strong", count = 2 }, { section = "dog_weak", count = 1 } } } }
 assert(M.hint(lair) == "T_lair\\nW1: Chimera\\nW2: Chimera, Chimera (strong) x2, Dog", M.hint(lair))
 statuses.farm = "cleared"; assert(M.hint(squad) == "T_farm")
+-- подсветка: метка под курсором — светлая текстура; из нескольких — ближайшая к курсору; закрытый КПК — обычная
+statuses, encs = {}, { encs[1], encs[2] }
+assert(M.refresh() == 2)
+local statics, cursor = {}, { x = 0, y = 0 }
+function GetCursorPosition() return cursor end
+level.map_get_object_spot_static = function(id, spot)
+	assert(spots[id][spot], "static of a live spot")
+	statics[id] = statics[id] or { over = false, x = id, IsCursorOverWindow = function(s) return s.over end, inits = 0,
+		InitTexture = function(s, t) s.tex = t; s.inits = s.inits + 1 end,
+		GetAbsoluteRect = function(s) return { x1 = s.x, x2 = s.x + 2, y1 = 0, y2 = 2 } end }
+	return statics[id]
+end
+callbacks.actor_on_update(); assert(not statics[101], "PDA closed - nothing to do")
+pda_shown = true
+callbacks.actor_on_update(); assert(statics[101].inits == 0)
+statics[101].over = true
+callbacks.actor_on_update(); callbacks.actor_on_update()
+assert(statics[101].tex == "ui_zch_enc_2_hover" and statics[101].inits == 1 and statics[102].inits == 0, statics[101].tex)
+statics[102].over, cursor.x = true, 103
+callbacks.actor_on_update(); assert(statics[101].tex == "ui_zch_enc_2" and statics[102].tex == "ui_zch_enc_1_hover", "the nearest one")
+pda_shown = false
+callbacks.actor_on_update(); assert(statics[102].tex == "ui_zch_enc_1", "PDA closed - back to normal")
+-- все текстуры подсветки описаны
+local f = assert(io.open((SCRIPTS:gsub("scripts$", "configs/ui/textures_descr/ui_zch.xml")))); local xml = f:read("*a"); f:close()
+for id in xml:gmatch('id="([%w_]-)_hover"') do assert(xml:find('id="' .. id .. '"', 1, true), id) end
+assert(select(2, xml:gsub('_hover"', "")) == 46, "45 encounter spots and the zone exit")
+for _, l in ipairs(logged) do assert(not l:find("hover is off"), l) end
 print("ALL OK")
