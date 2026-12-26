@@ -4,7 +4,11 @@
 	• Поля радиации выключены везде (MCM no_radiation, вкл): на энкаунтерах они не нужны.
 	• Аномалии выключены рядом с важными точками (MCM anomaly_radius, м; 0 — не трогать): входы
 	  энкаунтеров (entry_N), цель открытого портала и фактическая точка высадки (портал сдвигает её
-	  ближе к смарту), посты снайперов и командира текущего боя. Остальные аномалии остаются.
+	  ближе к смарту), посты снайперов и командира текущего боя, хайдаут (портал, Барыга, верстак, центр —
+	  Агропром 2026-12-26: аномалия в тупике тоннеля). Остальные аномалии остаются.
+	  Почти все они — от Dynamic Anomalies Overhaul (drx_da_main): ставит их случайно, сам включает обратно каждые
+	  несколько секунд, а часть действует скриптом рядом с игроком и выключенной. Поэтому quiet() гасит и его очередь,
+	  и радиус скриптового действия, и повторяется каждую проверку.
 
 	Поля радиации — зоны класса ZS_RADIO; аномалии — IsAnomaly (кроме костров). Биндер
 	bind_anomaly_field кладёт их в db.zone_by_name (только в онлайне), выключение — штатный
@@ -24,6 +28,7 @@ local RADIATION_CLASS = "ZS_RADIO"
 PSI_OFF_INFOS = { "bar_deactivate_radar_done" }   -- Brain Scorcher off
 
 local next_check = 0
+local quieted = {}        -- имя аномалии -> true: гасим каждую проверку
 local disabled = {}       -- имя зоны -> объект, который выключили
 local radio_section = {}  -- секция -> true/false (кеш)
 
@@ -62,6 +67,22 @@ local function reason_for(obj, rules)
 	return nil
 end
 
+-- Аномалия выключена и не включится сама: очередь DAO считает её остывающей.
+local OFF_MS = 1000000000
+local function quiet(obj)
+	obj:disable_anomaly()
+	local levels = drx_da_main and drx_da_main.updated_anomaly_levels
+	local here = levels and levels[level.name()]
+	local props = here and here.anomalies_properties and here.anomalies_properties[obj:id()]
+	if props then
+		props.active, props.time_cooldown = false, OFF_MS
+	end
+	local binder = obj:binded_object()
+	if binder and binder.radius_sqr then
+		binder.radius_sqr = 0
+	end
+end
+
 -- Выключить опасности среди zones (имя -> объект). rules = { radiation, radius, points = { {x,y,z} } }.
 -- -> { radiation = n, anomaly = n } — выключено сейчас
 function sweep(zones, rules)
@@ -70,16 +91,24 @@ function sweep(zones, rules)
 		if disabled[name] ~= obj then
 			local why = reason_for(obj, rules)
 			if why then
-				obj:disable_anomaly()
+				if why == "anomaly" then
+					quieted[name] = true
+					quiet(obj)
+				else
+					obj:disable_anomaly()
+				end
 				disabled[name] = obj
 				n[why] = n[why] + 1
-				zch_main.dbg("hazards: %s %s (%s) off", why, name, obj:section())
+				local p = obj:position()
+				zch_main.dbg("hazards: %s %s (%s) off at %.1f, %.1f, %.1f", why, name, obj:section(), p.x, p.y, p.z)
 			end
+		elseif quieted[name] then
+			quiet(obj)
 		end
 	end
 	for name in pairs(disabled) do
 		if not zones[name] then
-			disabled[name] = nil
+			disabled[name], quieted[name] = nil, nil
 		end
 	end
 	return n
@@ -99,6 +128,17 @@ function protected_points()
 	for _, enc in ipairs(zch_encounters.list()) do
 		for _, p in ipairs(enc.entries) do
 			add_point(points, p)
+		end
+	end
+	local h = zch_encounters.hideout()
+	local home = h and (h.portal or zch_main.state().hideout_portal)
+	if home and home.level == level.name() then
+		add_point(points, home)
+		add_point(points, h.center)
+		for _, p in ipairs({ h.trader_point or false, h.workbench_point or false }) do
+			if type(p) == "table" then   -- trader_point бывает строкой auto
+				add_point(points, p)
+			end
 		end
 	end
 	local portal = zch_portal.current()
@@ -154,7 +194,7 @@ local function actor_on_update()
 end
 
 local function reset()
-	disabled = {}
+	disabled, quieted = {}, {}
 	next_check = 0
 end
 

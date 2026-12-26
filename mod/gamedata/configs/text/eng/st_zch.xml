@@ -211,7 +211,7 @@
 		<text>No anomalies near landings, m</text>
 	</string>
 	<string id="ui_mcm_zch_anomaly_radius_desc">
-		<text>Anomalies within this distance of encounter landing points and enemy posts are switched off. 0 - keep all anomalies.</text>
+		<text>Anomalies within this distance of encounter landing points, enemy posts and the hideout are switched off. 0 - keep all anomalies.</text>
 	</string>
 	<string id="ui_mcm_zch_debug_log">
 		<text>Detailed log</text>

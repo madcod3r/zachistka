@@ -15,6 +15,7 @@ local infos = {}
 function has_alife_info(i) return infos[i] == true end
 function give_info(i) infos[i] = true end
 local callbacks = {}
+level = { name = function() return "l01_escape" end }
 function RegisterScriptCallback(name, fn) callbacks[name] = fn end
 local now = 0
 function time_global() return now end
@@ -24,6 +25,8 @@ local function zone(sec, pos, anomaly, cls)
 	function z:section() return self.sec end
 	function z:position() return self.pos end
 	function z:clsid() return self.cls end
+	function z:id() return self.zid end
+	function z:binded_object() return self.binder end
 	function z:disable_anomaly() self.off = self.off + 1 end
 	return z
 end
@@ -62,6 +65,13 @@ local fire = zone("campfire", { x = 1, y = 0, z = 0 }, true, "campfire_cls")
 local arules = { radiation = true, radius = 15, points = { { x = 0, y = 0, z = 0 } } }
 n = H.sweep({ a = near, b = far, c = fire }, arules)
 assert(n.anomaly == 1 and near.off == 1 and far.off == 0 and fire.off == 0)
+-- Dynamic Anomalies включает аномалию обратно — гасим каждую проверку, его очередь и скриптовое действие тоже
+local props = { [7] = { active = true, time_cooldown = 3000 } }
+drx_da_main = { updated_anomaly_levels = { l01_escape = { anomalies_properties = props } } }
+near.zid, near.binder, far.zid = 7, { radius_sqr = 81 }, 8
+n = H.sweep({ a = near, b = far, c = fire }, arules)
+assert(n.anomaly == 0 and near.off == 2 and far.off == 0 and fire.off == 0)
+assert(props[7].active == false and props[7].time_cooldown > 1e8 and near.binder.radius_sqr == 0)
 arules.radius = 0
 local near2 = zone("zone_mine_gravitational", { x = 1, y = 0, z = 0 }, true)
 assert(H.sweep({ d = near2 }, arules).anomaly == 0 and near2.off == 0, "radius 0 -> keep anomalies")
@@ -69,7 +79,10 @@ assert(H.sweep({ d = near2 }, arules).anomaly == 0 and near2.off == 0, "radius 0
 -- 3. точки: входы энкаунтеров, цель портала, высадка и посты боя; чужой уровень — нет
 level = { name = function() return "l01_escape" end,
 	vertex_position = function(lvid) return { x = lvid, y = 1, z = 2 } end }
-zch_encounters = { list = function() return { { entries = { { x = 1, y = 2, z = 3 }, { x = 4, y = 5, z = 6, level = "l02_garbage" } } } } end }
+local home = {}
+zch_main.state = function() return home end
+local hideout = {}
+zch_encounters = { hideout = function() return hideout end, list = function() return { { entries = { { x = 1, y = 2, z = 3 }, { x = 4, y = 5, z = 6, level = "l02_garbage" } } } } end }
 zch_portal = { current = function() return { target = { x = 7, y = 8, z = 9, level = "l01_escape" } } end }
 zch_fight = { current = function() return { landing = { x = 10, y = 11, z = 12 }, posts = { 500, 600 } } end }
 local pts = H.protected_points()
@@ -78,6 +91,13 @@ assert(pts[1].x == 1 and pts[2].x == 7 and pts[3].x == 10 and pts[4].x == 500 an
 zch_portal.current = function() return nil end
 zch_fight.current = function() return nil end
 assert(#H.protected_points() == 1)
+-- хайдаут: портал, центр, Барыга, верстак; "auto" пропускаем; другой уровень — нет
+hideout = { portal = { x = 1, y = 1, z = 1, level = "l01_escape" }, center = { x = 2, y = 2, z = 2 }, trader_point = "auto",
+	workbench_point = { x = 3, y = 3, z = 3, level = "l01_escape" } }
+assert(#H.protected_points() == 4)
+hideout.trader_point = { x = 4, y = 4, z = 4, level = "l01_escape" }; assert(#H.protected_points() == 5)
+hideout.portal.level = "l02_garbage"; assert(#H.protected_points() == 1)
+hideout.portal = nil; home.hideout_portal = { x = 5, y = 5, z = 5, level = "l01_escape" }; assert(#H.protected_points() == 5)
 
 -- 4. колбэк: период, режим; после загрузки — заново
 H = load_hazards()
