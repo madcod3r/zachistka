@@ -44,10 +44,11 @@ BONE, DARK = "#d3c9ab", "#191813"
 STATES = ("not_cleared", "active", "cleared")
 STATE_FILL = {"not_cleared": "#b0553a", "active": "#d2a044", "cleared": "#8b9a63"}
 RELOCATE_FILL = "#5f8794"
-# Under the cursor (zch_map.update_hover): the same icon, lighter, with a bone rim.
+# Under the cursor (zch_map.update_hover): the same icon, lighter, with a muted rim.
 HOVER_FILL = {"not_cleared": "#d9704c", "active": "#e3ac3c", "cleared": "#a0b566"}
 RELOCATE_HOVER = "#74aabb"
-HOVER_SYMBOL = "#fffaea"
+HOVER_SYMBOL = "#ece3c8"
+HOVER_RIM = "#8f8465"   # author 2026-12-26: a white rim was too bright next to the lighter icon
 
 
 def gas_mask():
@@ -70,13 +71,13 @@ def symbol(body, y=19, scale=0.8):
 
 
 def diamond(fill, hover=False):
-    rim, opacity = (HOVER_SYMBOL, ".68") if hover else (DARK, ".5")
+    rim, opacity = (HOVER_RIM, ".62") if hover else (DARK, ".5")
     return (f'<path d="M24-1l20 20-20 20L4 19z" fill="{rim}"/><path d="M24 .8l18.2 18.2L24 37.2 5.8 19z" fill="{DARK}"/>'
             f'<path d="M24 2.7L40.3 19 24 35.3 7.7 19z" fill="{fill}" fill-opacity="{opacity}" stroke="{fill}" stroke-width="1.8"/>')
 
 
 def disc(fill, hover=False):
-    rim, opacity = (HOVER_SYMBOL, ".68") if hover else (DARK, ".5")
+    rim, opacity = (HOVER_RIM, ".62") if hover else (DARK, ".5")
     return (f'<circle cx="24" cy="19" r="17" fill="{rim}"/><circle cx="24" cy="19" r="15.7" fill="{DARK}"/>'
             f'<circle cx="24" cy="19" r="14" fill="{fill}" fill-opacity="{opacity}" stroke="{fill}" stroke-width="1.8"/>')
 

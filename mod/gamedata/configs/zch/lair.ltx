@@ -33,8 +33,9 @@ gun_classes    = rifle, shotgun, smg, pistol
 
 [psy]
 ; Controllers (Gunslinger Controller Suicide): within 10 m the gun turns to the player's head - no shooting
-; after ~0.7 s, death after ~6 s. GAMMA's psi-block alone makes it x2.6 slower; in the mode, while a psi
-; drug works, x blockade_mult on top (2: ~3.5 s to shoot, ~29 s to death). 1 - as in GAMMA.
-blockade_mult = 2
-; The psi-block makes the player drunk (the view sways). This medicine removes it completely in the mode.
+; after ~0.7 s, death after ~6 s. In GAMMA Etaperazine makes it x1.9 slower, the psi-block x2.6; in the mode, while a
+; psi drug works, x blockade_mult on top. 2.8 (was 2 with the psi-block, author 2026-12-26: only Etaperazine is sold) -
+; Etaperazine gives what the psi-block gave: ~3.5 s to shoot, ~30 s to death. 1 - as in GAMMA.
+blockade_mult = 2.8
+; The psi-block (found, not sold) makes the player drunk (the view sways). This medicine removes it completely in the mode.
 sober_item    = antiemetic

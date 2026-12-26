@@ -375,26 +375,17 @@
 	<string id="st_zch_enc_gar_lair_boars_descr">
 		<text>Boars and fleshes graze in the Wolf's corner. The last wave brings the biggest boars of the Garbage.</text>
 	</string>
-	<string id="st_zch_enc_agr_boulder_descr">
-		<text>Bandits made camp by the big boulder. A small gang with shotguns, but in the woods it is easy to get caught in a crossfire.</text>
+	<string id="st_zch_enc_agr_east_descr">
+		<text>Bandits hold the eastern checkpoint of the factory: two in the hut by the gate, two more in the rail cars at the platform. The weakest gang of Agroprom, plenty of cover.</text>
 	</string>
-	<string id="st_zch_enc_agr_wagon_descr">
-		<text>Bandits hold the barricades by the old wagon: a sniper on the embankment, the boss hides behind the wagon.</text>
-	</string>
-	<string id="st_zch_enc_agr_hill_descr">
-		<text>A camp on the hill by the road to the Garbage. The bandits see every approach, a seasoned boss leads them.</text>
-	</string>
-	<string id="st_zch_enc_agr_road_descr">
-		<text>A military checkpoint on the road: concrete blocks, a machine gunner and an officer. Open ground - approach with care.</text>
-	</string>
-	<string id="st_zch_enc_agr_underground_descr">
-		<text>The military guard the way down into the Agroprom underground. Professionals with a sniper and a machine gun.</text>
+	<string id="st_zch_enc_agr_factory_descr">
+		<text>A large gang took the Agroprom factory: the hall, the floors, the gallery to the next building. The boss and a sniper sit on the upper floor.</text>
 	</string>
 	<string id="st_zch_enc_agr_nii_descr">
-		<text>The Agroprom Research Institute is a military base: walls, towers, institute buildings. Veterans, two snipers and a machine gun. The main fight of the zone.</text>
+		<text>The Agroprom Research Institute is a military base. They hold three floors of the institute, the west building and the northern sheds. The commander, a sniper and a machine gunner are at the top. The main fight of the zone.</text>
 	</string>
-	<string id="st_zch_enc_agr_lair_snorks_descr">
-		<text>Snorks made their den in the tunnel dead end. They leap out of the dark and come in waves.</text>
+	<string id="st_zch_enc_agr_lair_fork_descr">
+		<text>Snorks hunt at the fork near the factory. They leap from afar and come in waves - use the trees.</text>
 	</string>
 	<string id="st_zch_enc_agr_lair_bloodsuckers_descr">
 		<text>Bloodsuckers hunt in the swamp by the old camp. Invisible until they strike. The last wave brings the oldest one.</text>
@@ -1130,5 +1121,29 @@
 	</string>
 	<string id="st_zch_post_house">
 		<text>house</text>
+	</string>
+	<string id="st_zch_post_hall">
+		<text>ground hall</text>
+	</string>
+	<string id="st_zch_post_shop">
+		<text>workshop</text>
+	</string>
+	<string id="st_zch_post_gallery">
+		<text>gallery</text>
+	</string>
+	<string id="st_zch_post_hut">
+		<text>checkpoint hut</text>
+	</string>
+	<string id="st_zch_post_ground">
+		<text>ground floor</text>
+	</string>
+	<string id="st_zch_post_second">
+		<text>second floor</text>
+	</string>
+	<string id="st_zch_post_top">
+		<text>third floor</text>
+	</string>
+	<string id="st_zch_post_west">
+		<text>west building</text>
 	</string>
 </string_table>

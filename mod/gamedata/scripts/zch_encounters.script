@@ -436,12 +436,20 @@ function point_overrides()
 	return {}
 end
 
+-- Точка F8 дальше STALE_DIST от хайдаута конфига поставлена для прежнего места (Агропром 2026-12-26: Завод ->
+-- тупик тоннеля) — не действует, иначе портал остался бы там.
+local STALE_DIST = 80
+local function near_hideout(h, p)
+	local c = h.center
+	return p and not (c and (p.x - c.x) ^ 2 + (p.z - c.z) ^ 2 > STALE_DIST ^ 2) and p or nil
+end
+
 local function with_overrides(h, zone)
 	local ov = (point_overrides().hideout or {})[zone]
 	if h and ov then
-		h.portal = ov.portal or h.portal
-		h.trader_point = ov.trader_point or h.trader_point
-		h.workbench_point = ov.workbench_point or h.workbench_point
+		h.portal = near_hideout(h, ov.portal) or h.portal
+		h.trader_point = near_hideout(h, ov.trader_point) or h.trader_point
+		h.workbench_point = near_hideout(h, ov.workbench_point) or h.workbench_point
 	end
 	return h
 end

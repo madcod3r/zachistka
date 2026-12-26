@@ -234,12 +234,13 @@ zch_travel.teleport_in_level = function(p) tp = p; return true end
 local equipped
 zch_test.equip = function(ids) equipped = ids; return true end
 
+local weather_reset; zch_modifiers = { normalize = function(why) weather_reset = why end }
 fire("on_game_load")
 now = 1000; fire("actor_on_update")
 assert(tp == nil and zch_main.state().start_pending, "waits START_DELAY")
 now = 5000; fire("actor_on_update")
 assert(tp and math.abs(tp.x - fire_pos.x) + math.abs(tp.z - fire_pos.z) <= 6.5, "near the fire")
-assert(zch_main.state().start_pending == nil)
+assert(zch_main.state().start_pending == nil and weather_reset == "new game", "day and clear weather")
 -- очищено всё, кроме keep: КПК и нож остались, болты удалены
 table.sort(released)
 assert(table.concat(released, ",") == "2,3,5,6", table.concat(released, ","))

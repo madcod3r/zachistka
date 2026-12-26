@@ -46,9 +46,9 @@ npc_5      = assault, trainee                ; hunters: by the tunnel mouth and 
 post_5     = hunt, 28746, 210
 npc_6      = assault, trainee
 post_6     = hunt, 20936, 240
-; f8, chosen by the author, out of sight of every post
-entry_1    = -177.13, 0.40, -18.90, -1.708, 37362, 805, l02_garbage
-back       = -177.13, 0.40, -18.90, -1.708, 37362, 805, l02_garbage
+; f8, chosen by the author 2026-12-26
+entry_1    = -184.74, 0.40, -39.29, -0.722, 32019, 812, l02_garbage
+back       = -184.74, 0.40, -39.29, -0.722, 32019, 812, l02_garbage
 exact      = true
 
 [gar_north]
@@ -131,11 +131,11 @@ wave_3     = dog_strong:2, pseudodog_normal:2
 
 [gar_lair_boars]
 smart      = gar_smart_terrain_8_5          ; Wolf's corner
-difficulty = 4
+difficulty = 3   ; author 2026-12-26: the whole crowd rushes at once, too hard - was 4 stars, 5 + 5 + 4 strong ones
 radius     = 70
 type       = monsters
 descr      = st_zch_enc_gar_lair_boars_descr
 entries    = auto
-wave_1     = flesh_normal:3, boar_normal:2
-wave_2     = flesh_strong:2, boar_normal:3
-wave_3     = boar_strong:3, flesh_strong:1
+wave_1     = flesh_normal:2, boar_normal:1
+wave_2     = flesh_normal:2, boar_normal:2
+wave_3     = boar_normal:2, boar_strong:1

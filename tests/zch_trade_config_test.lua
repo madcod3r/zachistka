@@ -74,9 +74,11 @@ assert(eco.stock_t3.device_pda_3 and eco.stock_t4.device_pda_milspec, "PDA 3.1 f
 assert(eco.stock_t1.jgut, "tourniquets from T1")
 assert(eco.stock_t1.equ_small_pack and eco.stock_t2.equ_small_military_pack and eco.stock_t2.equ_military_pack
 	and eco.stock_t3.equ_tourist_pack, "backpacks by tier")
--- автор 2026-12-22: против контролёров — пси-блокада с T2 (первый контролёр — Тёмная долина)
-assert(eco.stock_t2.drug_psy_blockade, "psi-block from T2")
-assert(eco.stock_t2.antiemetic, "a cure for its sway next to it")
+-- автор 2026-12-22: против контролёров — Этаперазин с T2 (первый контролёр — Тёмная долина); 2026-12-26: без пси-блокады
+assert(eco.stock_t2.antiemetic, "Etaperazine from T2")
+for t = 1, 5 do assert(not eco["stock_t" .. t].drug_psy_blockade, "no psi-block for sale") end
+assert(not eco.stock_t1.salicidic_acid and eco.stock_t2.salicidic_acid, "salicylic acid from Garbage")
+for _, k in ipairs({ "morphine", "medkit_army" }) do assert(eco.stock_t3[k] and not eco.stock_t2[k] and not eco.stock_t1[k], k .. " from T3") end
 -- F8 «Прыжок» (автор 2026-12-19): у каждого тира зон забега — полный тестовый комплект: ствол с патронами,
 -- броня, шлем, рюкзак, аптечки, жгуты, ремнабор, и деньги
 local mode = sections(ROOT .. "/zch/mode.ltx")

@@ -121,6 +121,7 @@ local function finish(point)
 			moved = true
 		end
 	end
+	zch_modifiers.normalize("new game")   -- день и ясно, как после энкаунтера (автор 2026-12-26)
 	local removed, given = give_start_kit(read_config())
 	zch_main.log("new game start: %s, inventory cleared=%d, kit items=%d, money=%d",
 		not point and "no campfire spot (kit only)"

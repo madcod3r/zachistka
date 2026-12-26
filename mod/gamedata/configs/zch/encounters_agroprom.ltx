@@ -1,104 +1,93 @@
-; Zachistka (zch): Agroprom encounters (stage 5, zone 3; author decisions 2026-12-19): hideout at the
-; Agroprom factory campfire, 6 squads (bandits 2-3 stars, military 3-5 stars, the NII is the final fight)
-; + 2 mutant lairs (snorks in the tunnel dead end, bloodsuckers in the swamp). Keys - see encounters_escape.ltx.
-; Landing points: auto at the first portal (zch_spots); fix bad ones later with "zch spot auto".
-; Group names start with agr_: encounter statuses of all zones share one table in the save.
+; Zachistka (zch): Agroprom encounters (stage 5, zone 3; author decisions 2026-12-19, reworked 2026-12-26): hideout in the
+; tunnel dead end, big fights with cover (the factory, the Agroprom Research Institute), a free one at the factory's
+; eastern checkpoint + 2 mutant lairs. Keys - see encounters_escape.ltx. Group names start with agr_: encounter statuses
+; of all zones share one table in the save.
 
 [zone]
 name = agroprom
 tier = 2
+; Encounters taken out of the mode (author 2026-12-26: open ground, no cover): the boulder camp, the wagon barricades, the
+; hill camp, the road and the underground checkpoints; the tunnel dead end (a snork lair) is the hideout now. Their
+; markers are removed from the map of old saves (zch_map).
+removed = agr_smart_terrain_2_2, agr_smart_terrain_5_3, agr_smart_terrain_7_5, agr_smart_terrain_4_6, agr_smart_terrain_5_7, agr_smart_terrain_6_4
 
 [hideout]
-smart  = agr_smart_terrain_4_4      ; Agroprom factory
-; hideout center = the factory campfire nearest to the smart centre (no center/anchor key): start spot,
-; workbench and trader around it; the portal - under the open sky 10-25 m away (zch_portal).
+smart  = agr_smart_terrain_6_4      ; Tunnel dead end: a roof, one way in, two campfires (was the factory until 2026-12-26)
+center = 253.87, 0.35, 67.52        ; the southern campfire behind the rail car
 trader = zch_hideout_trader_agr     ; story_id of the Agroprom trader (mod_system_zch.ltx)
 trader_squad = zch_hideout_trader_agr_squad
 workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
-trader_point = auto                ; the trader stands here (zch_hideout keeps him); auto - 2.5 m from the campfire
-portal = 19.10, -0.00, 9.90, -1.559, 215863, 1026, l03_agroprom ; chosen by the author in game (F8) 2026-12-19; arrival on relocation too
+trader_point = 254.10, -0.19, 64.40, -0.700, 408658, 1031, l03_agroprom
+workbench_point = 258.30, 0.18, 70.70, -0.880, 411241, 1031, l03_agroprom
+portal = 238.70, 0.18, 62.30, 1.241, 397462, 1031, l03_agroprom ; between the crates, in front of the rail car
 ; workbench_point / trader_point - the author sets them in game from the F8 menu.
 
 [encounters]
-agr_boulder
-agr_wagon
-agr_hill
-agr_road
-agr_underground
+agr_east
+agr_factory
 agr_nii
-agr_lair_snorks
+agr_lair_fork
 agr_lair_bloodsuckers
 
-[agr_boulder]
+[agr_east]
 free       = true   ; stage 7: free, repeatable, not needed to move on (the easiest squad of the zone)
-smart      = agr_smart_terrain_2_2          ; Camp by the boulder
+smart      = agr_smart_terrain_4_4_near_3   ; Eastern checkpoint of the factory
 difficulty = 2
-radius     = 60
-faction    = bandit
-descr      = st_zch_enc_agr_boulder_descr
-entries    = auto
-npc_1      = assault, experienced
-npc_2      = assault, trainee
-npc_3      = assault, trainee
-npc_4      = shotgun, trainee
-npc_5      = shotgun, novice
-
-[agr_wagon]
-smart      = agr_smart_terrain_5_3          ; Barricades by the wagon
-difficulty = 2
-radius     = 60
-faction    = bandit
-descr      = st_zch_enc_agr_wagon_descr
-entries    = auto
-npc_1      = sniper, experienced
-npc_2      = assault, experienced
-npc_3      = assault, trainee
-npc_4      = shotgun, trainee
-npc_5      = commander, experienced
-
-[agr_hill]
-smart      = agr_smart_terrain_7_5          ; Camp on the hill
-difficulty = 3
-radius     = 60
-faction    = bandit
-descr      = st_zch_enc_agr_hill_descr
-entries    = auto
-npc_1      = assault, experienced
-npc_2      = assault, experienced
-npc_3      = assault, trainee
-npc_4      = shotgun, experienced
-npc_5      = sniper, experienced
-npc_6      = commander, professional
-
-[agr_road]
-smart      = agr_smart_terrain_4_6          ; Checkpoint on the road
-difficulty = 3
-radius     = 60
-faction    = army
-descr      = st_zch_enc_agr_road_descr
-entries    = auto
-npc_1      = assault, experienced
-npc_2      = assault, experienced
-npc_3      = assault, trainee
-npc_4      = assault, trainee
-npc_5      = mg, experienced
-npc_6      = commander, professional
-
-[agr_underground]
-smart      = agr_smart_terrain_5_7          ; Checkpoint at the underground entrance
-difficulty = 4
 radius     = 70
-faction    = army
-descr      = st_zch_enc_agr_underground_descr
-entries    = auto
-npc_1      = assault, professional
-npc_2      = assault, professional
-npc_3      = assault, experienced
-npc_4      = assault, experienced
-npc_5      = sniper, professional
-npc_6      = shotgun, experienced
-npc_7      = mg, experienced
-npc_8      = commander, veteran
+faction    = bandit
+descr      = st_zch_enc_agr_east_descr
+npc_1      = assault, experienced          ; checkpoint hut by the gate, north corner
+post_1     = hut, 256864, 255
+npc_2      = shotgun, trainee              ; checkpoint hut, south corner
+post_2     = hut, 256856, 345
+npc_3      = assault, trainee              ; rail car at the platform, east end
+post_3     = wagons, 227615, 255
+npc_4      = shotgun, novice               ; rail car by the platform, second track
+post_4     = wagons, 215297, 300
+npc_5      = assault, trainee              ; hunters: the tracks and the yard
+post_5     = hunt, 231702, 240
+npc_6      = assault, trainee              ; the yard by the pipes
+post_6     = hunt, 244068, 15
+; south of the hut along the wall, out of sight of every post
+entry_1    = 69.30, 0.01, 2.80, 0.000, 255641, 916, l03_agroprom
+back       = 69.30, 0.01, 2.80, 0.000, 255641, 916, l03_agroprom
+exact      = true
+
+[agr_factory]
+smart      = agr_smart_terrain_4_4          ; Agroprom factory (was the hideout until 2026-12-26)
+difficulty = 4
+radius     = 80
+faction    = bandit
+descr      = st_zch_enc_agr_factory_descr
+; Big fight in buildings (zch_garrison, post_N - see encounters_escape.ltx). Posts are picked by the level geometry.
+npc_1      = assault, experienced          ; ground hall, south-east corner
+post_1     = hall, 217743, 0
+npc_2      = shotgun, experienced          ; ground hall, north-east corner
+post_2     = hall, 217779, 180
+npc_3      = assault, trainee              ; ground hall, in the middle by the columns
+post_3     = hall, 207100, 195
+npc_4      = assault, experienced          ; the workshop, first floor, behind the machines
+post_4     = shop, 194264, 285
+npc_5      = shotgun, experienced          ; the workshop, by the hall stairs
+post_5     = shop, 198916, 330
+npc_6      = assault, trainee              ; the workshop, south-west corner
+post_6     = shop, 190538, 60
+npc_7      = commander, veteran            ; second floor, south end
+post_7     = upper, 200210, 345
+npc_8      = sniper, professional          ; second floor, north end
+post_8     = upper, 200255, 285
+npc_9      = assault, experienced          ; second floor, west wall
+post_9     = upper, 190566, 15
+npc_10     = assault, professional         ; the gallery to the west building
+post_10    = gallery, 174494, 90
+npc_11     = assault, professional         ; hunters: the south yard
+post_11    = hunt, 192348, 45
+npc_12     = assault, experienced          ; the passage east of the hall
+post_12    = hunt, 219477, 180
+; north of the hall by the platform, out of sight of every post
+entry_1    = 9.10, -0.20, 35.00, 3.142, 207135, 936, l03_agroprom
+back       = 9.10, -0.20, 35.00, 3.142, 207135, 936, l03_agroprom
+exact      = true
 
 [agr_nii]
 smart      = agr_smart_terrain_1_6          ; Agroprom Research Institute (military base)
@@ -106,24 +95,47 @@ difficulty = 5
 radius     = 90
 faction    = army
 descr      = st_zch_enc_agr_nii_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, professional
-npc_3      = assault, professional
-npc_4      = assault, professional
-npc_5      = assault, experienced
-npc_6      = assault, experienced
-npc_7      = mg, professional
-npc_8      = sniper, veteran
-npc_9      = sniper, professional
-npc_10     = commander, expert
+npc_1      = assault, veteran              ; main building, ground floor, east end of the corridor
+post_1     = ground, 91530, 270
+npc_2      = shotgun, professional         ; ground floor, west end of the corridor
+post_2     = ground, 61063, 105
+npc_3      = assault, professional         ; ground floor, the east room
+post_3     = ground, 87169, 30
+npc_4      = assault, professional         ; second floor, west end of the corridor
+post_4     = second, 60442, 90
+npc_5      = assault, professional         ; second floor, the middle room
+post_5     = second, 82069, 270
+npc_6      = commander, expert             ; third floor, west end of the corridor
+post_6     = top, 61065, 90
+npc_7      = sniper, veteran               ; third floor, east end of the corridor
+post_7     = top, 90923, 270
+npc_8      = mg, professional              ; third floor, the big room
+post_8     = top, 67010, 120
+npc_9      = assault, professional         ; the west building, the inner room
+post_9     = west, 48010, 15
+npc_10     = shotgun, experienced          ; the west building, the corridor
+post_10    = west, 50602, 195
+npc_11     = assault, professional         ; the northern sheds, the east one
+post_11    = barracks, 90953, 165
+npc_12     = assault, experienced          ; the northern sheds, the west one
+post_12    = barracks, 84746, 345
+npc_13     = assault, professional         ; hunters: the yard by the east wall
+post_13    = hunt, 104331, 345
+npc_14     = assault, experienced          ; the yard between the northern buildings
+post_14    = hunt, 70539, 60
+npc_15     = assault, experienced          ; the yard by the trucks
+post_15    = hunt, 56191, 180
+; the south-east corner of the base behind the main building, out of sight of every post
+entry_1    = -117.60, 0.04, -216.30, -0.785, 94410, 979, l03_agroprom
+back       = -117.60, 0.04, -216.30, -0.785, 94410, 979, l03_agroprom
+exact      = true
 
-[agr_lair_snorks]
-smart      = agr_smart_terrain_6_4          ; Tunnel dead end
+[agr_lair_fork]
+smart      = agr_smart_terrain_5_4          ; The fork: trees around, no anomalies
 difficulty = 3
 radius     = 70
 type       = monsters
-descr      = st_zch_enc_agr_lair_snorks_descr
+descr      = st_zch_enc_agr_lair_fork_descr
 entries    = auto
 wave_1     = snork_weak:3
 wave_2     = snork_normal:3

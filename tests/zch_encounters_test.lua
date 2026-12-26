@@ -79,7 +79,7 @@ for _, n in ipairs({ "esc_smart_terrain_7_11", "esc_smart_terrain_5_9", "esc_sma
 	"gar_smart_terrain_1_5", "gar_smart_terrain_2_4", "gar_smart_terrain_4_5", "gar_smart_terrain_6_3", "gar_smart_terrain_7_4",
 	"gar_smart_terrain_5_2", "gar_smart_terrain_3_7", "gar_smart_terrain_8_5", "gar_smart_terrain_3_5",
 	"agr_smart_terrain_2_2", "agr_smart_terrain_5_3", "agr_smart_terrain_7_5", "agr_smart_terrain_4_6",
-	"agr_smart_terrain_5_7", "agr_smart_terrain_1_6", "agr_smart_terrain_6_4", "agr_smart_terrain_1_2",
+	"agr_smart_terrain_5_7", "agr_smart_terrain_4_4", "agr_smart_terrain_4_4_near_3", "agr_smart_terrain_5_4", "agr_smart_terrain_1_6", "agr_smart_terrain_6_4", "agr_smart_terrain_1_2",
 	"val_smart_terrain_4_0", "val_smart_terrain_6_4", "val_smart_terrain_9_6", "val_smart_terrain_8_6",
 	"val_smart_terrain_5_8", "val_smart_terrain_5_7", "val_smart_terrain_7_4", "val_smart_terrain_6_5",
 	"val_smart_terrain_1_2",
@@ -247,13 +247,13 @@ assert(squads == 3 and lairs == 2, "3 squads + 2 lairs, got " .. squads .. "+" .
 for _, e in ipairs(E.errors()) do assert(not e:find("gar_"), e) end
 assert(not E.get("atp"), "cordon encounters are not in the garbage zone")
 assert(E.set_zone("garbage"), "same zone - nothing to do")
--- зона 3 (этап 5): Агропром — T2, хайдаут у костра Завода, военные и бандиты, снорки и кровососы
+-- зона 3 (этап 5): Агропром — T2, хайдаут в тупике тоннеля, военные и бандиты, снорки и кровососы
 assert(E.zone_tier_of("agroprom") == 2 and E.zone_tier_of("no_such_zone") == nil)
 local ag = E.groups_of("agroprom")
-assert(#ag == 8 and ag[1] == "agr_boulder", "agroprom groups by [encounters]")
+assert(#ag == 5 and ag[1] == "agr_east", "agroprom groups by [encounters]")
 assert(#E.groups_of("no_such_zone") == 0)
 local ah = E.hideout_of("agroprom")
-assert(ah.smart == "agr_smart_terrain_4_4" and ah.trader == "zch_hideout_trader_agr" and ah.anchor == nil and ah.center == nil)
+assert(ah.smart == "agr_smart_terrain_6_4" and ah.trader == "zch_hideout_trader_agr" and ah.anchor == nil and ah.center)
 -- статус энкаунтера другой зоны: set_status его не знает, write_status пишет
 assert(not E.set_status("agr_nii", "cleared") and E.write_status("agr_nii", "cleared") and E.status("agr_nii") == "cleared")
 assert(not E.write_status("agr_nii", "bogus"))
@@ -264,9 +264,9 @@ for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^agr_"), "agroprom groups are prefixed: " .. enc.group)
 	if E.is_lair(enc) then alr = alr + 1 else asq = asq + 1; assert(enc.faction == "bandit" or enc.faction == "army") end
 end
-assert(asq == 6 and alr == 2, "6 squads + 2 lairs, got " .. asq .. "+" .. alr)
+assert(asq == 3 and alr == 2, "3 squads + 2 lairs, got " .. asq .. "+" .. alr)
 for _, e in ipairs(E.errors()) do assert(not e:find("agr_"), e) end
-assert(E.hideout().trader_point == "auto", "agroprom trader stands by the campfire")
+assert(E.hideout().trader_point.lvid == 408658 and E.hideout().portal.lvid == 397462, "agroprom hideout - the tunnel")
 -- зона 4 (этап 5): Тёмная долина — T2 (командиры с T3), хайдаут на Стоянке на ферме, бандиты и наёмники,
 -- псевдособаки и зомби с контролёром
 assert(E.zone_tier_of("darkvalley") == 2)
@@ -384,26 +384,29 @@ assert(E.undo_zone("bar") and E.current_zone() == "bar")
 assert(E.undo_zone("darkvalley") and E.current_zone() == "darkvalley")
 assert(E.undo_zone("agroprom") and E.current_zone() == "agroprom")
 -- точки из меню F8 (zch_points, в сейве) важнее конфига: хайдаут и энкаунтер
-local P1 = { x = 1, y = 2, z = 3, level = "l03_agroprom" }
+local P1 = { x = 240, y = 2, z = 60, level = "l03_agroprom" }
 gs.zch.points = { hideout = { agroprom = { portal = P1, trader_point = P1 } }, enc = { agr_nii = { entry = P1, back = P1 } } }
 E.reset_cache()
 assert(E.hideout().portal == P1 and E.hideout().trader_point == P1 and E.hideout_of("agroprom").portal == P1)
 assert(E.hideout_of("cordon").portal.level == "l01_escape", "other zones keep their config")
 assert(#E.get("agr_nii").entries == 1 and E.get("agr_nii").entries[1] == P1 and E.get("agr_nii").back == P1)
-assert(#E.get("agr_hill").entries == 0, "auto entries untouched")
+assert(#E.get("agr_lair_fork").entries == 0, "auto entries untouched")
 gs.zch.points = nil; E.reset_cache()
 -- точки F8 из zch_spots.txt (новый забег, сейв пуст): последняя строка важнее, сейв — важнее файла
-local F1, F2 = { x = 5, y = 0, z = 0, level = "l03_agroprom" }, { x = 6, y = 0, z = 0, level = "l03_agroprom" }
+local F1, F2 = { x = 245, y = 0, z = 60, level = "l03_agroprom" }, { x = 246, y = 0, z = 60, level = "l03_agroprom" }
 spot_lines = { { "agroprom_hideout", "portal", F1 }, { "agroprom_hideout", "portal", F2 },
 	{ "agroprom_hideout", "trader", F1 }, { "agr_nii", "entry", F1 }, { "agr_nii", "back", F2 },
-	{ "agr_hill", "box", F1 } }
+	{ "agr_lair_fork", "box", F1 } }
 E.reset_cache()
-assert(E.hideout().portal.x == 6 and E.hideout().trader_point.x == 5, "hideout points from the file, last wins")
+assert(E.hideout().portal.x == 246 and E.hideout().trader_point.x == 245, "hideout points from the file, last wins")
 local nii = E.get("agr_nii")
-assert(nii.entries[1].x == 5 and nii.entries[1].exact and nii.back.x == 6, "encounter points from the file, exact")
-assert(#E.get("agr_hill").entries == 0, "other kinds ignored")
+assert(nii.entries[1].x == 245 and nii.entries[1].exact and nii.back.x == 246, "encounter points from the file, exact")
+assert(#E.get("agr_lair_fork").entries == 0, "other kinds ignored")
 gs.zch.points = { hideout = { agroprom = { portal = P1 } } }
-assert(E.hideout().portal == P1 and E.hideout().trader_point.x == 5, "run save wins over the file")
+assert(E.hideout().portal == P1 and E.hideout().trader_point.x == 245, "run save wins over the file")
+-- точка F8 от прежнего хайдаута (Завод, 235 м от тоннеля) не действует
+gs.zch.points = { hideout = { agroprom = { portal = { x = 19.1, y = 0, z = 9.9, level = "l03_agroprom" } } } }; spot_lines = {}
+zch_points.reset_file_cache(); assert(E.hideout().portal.lvid == 397462, "a point of the old hideout place is ignored")
 gs.zch.points = nil; spot_lines = {}; E.reset_cache()
 assert(E.undo_zone("garbage") and E.current_zone() == "garbage")
 -- откат сорвавшегося переезда: зона и хайдаут — как были
@@ -428,7 +431,7 @@ assert(moved.lvid == 77 and moved.look == 90 and moved.group == "north", "F8 pos
 -- у каждого большого боя свои места, без повторов; у каждой группы есть название для F8 (eng)
 spot_lines = {}; zch_points.reset_file_cache(); E.reset_cache()
 local eng = assert(io.open(SCRIPTS .. "/../configs/text/eng/st_zch.xml")):read("*a")
-for _, zone in ipairs({ "garbage", "cordon" }) do
+for _, zone in ipairs({ "agroprom", "garbage", "cordon" }) do
 	E.set_zone(zone); E.reset_cache()
 	assert(#E.errors() == 0, E.errors()[1])
 	for _, enc in ipairs(E.list()) do

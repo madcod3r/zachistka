@@ -375,26 +375,17 @@
 	<string id="st_zch_enc_gar_lair_boars_descr">
 		<text>В Волчьем куте пасутся кабаны и плоти. Последняя волна — самые крупные кабаны Свалки.</text>
 	</string>
-	<string id="st_zch_enc_agr_boulder_descr">
-		<text>Бандиты встали лагерем у большого валуна. Мелкая банда с дробовиками, но в лесу легко попасть под огонь с двух сторон.</text>
+	<string id="st_zch_enc_agr_east_descr">
+		<text>Бандиты держат восточный КПП завода: двое в будке у ворот, ещё двое в вагонах у перрона. Самая слабая банда Агропрома, укрытий хватает.</text>
 	</string>
-	<string id="st_zch_enc_agr_wagon_descr">
-		<text>Баррикады у старого вагона держат бандиты: снайпер на насыпи, главарь прячется за вагоном.</text>
-	</string>
-	<string id="st_zch_enc_agr_hill_descr">
-		<text>Стоянка на холме у дороги на Свалку. Бандиты видят все подходы, с ними опытный главарь.</text>
-	</string>
-	<string id="st_zch_enc_agr_road_descr">
-		<text>Военный блокпост на дороге: бетонные блоки, пулемётчик и офицер. Открытое место, подходить с умом.</text>
-	</string>
-	<string id="st_zch_enc_agr_underground_descr">
-		<text>Военные охраняют спуск в подземелье Агропрома. Профессионалы со снайпером и пулемётом.</text>
+	<string id="st_zch_enc_agr_factory_descr">
+		<text>Завод «Агропром» заняла крупная банда: цех, этажи, галерея в соседний корпус. Главарь и снайпер сидят на верхнем этаже.</text>
 	</string>
 	<string id="st_zch_enc_agr_nii_descr">
-		<text>НИИ «Агропром» — база военных: стены, вышки, корпуса института. Ветераны, два снайпера и пулемёт. Главный бой зоны.</text>
+		<text>НИИ «Агропром» — база военных. Они держат три этажа института, западный корпус и ангары с севера. Командир, снайпер и пулемётчик — наверху. Главный бой зоны.</text>
 	</string>
-	<string id="st_zch_enc_agr_lair_snorks_descr">
-		<text>В тупике тоннеля устроили логово снорки. Прыгают из темноты и идут волнами.</text>
+	<string id="st_zch_enc_agr_lair_fork_descr">
+		<text>На развилке у завода охотятся снорки. Прыгают издалека и идут волнами, спасайся за деревьями.</text>
 	</string>
 	<string id="st_zch_enc_agr_lair_bloodsuckers_descr">
 		<text>На болоте у старого лагеря охотятся кровососы. Невидимы, пока не ударят. Последняя волна — самый матёрый.</text>
@@ -1130,5 +1121,29 @@
 	</string>
 	<string id="st_zch_post_house">
 		<text>дом</text>
+	</string>
+	<string id="st_zch_post_hall">
+		<text>нижний цех</text>
+	</string>
+	<string id="st_zch_post_shop">
+		<text>цех на первом этаже</text>
+	</string>
+	<string id="st_zch_post_gallery">
+		<text>галерея</text>
+	</string>
+	<string id="st_zch_post_hut">
+		<text>будка КПП</text>
+	</string>
+	<string id="st_zch_post_ground">
+		<text>первый этаж</text>
+	</string>
+	<string id="st_zch_post_second">
+		<text>второй этаж</text>
+	</string>
+	<string id="st_zch_post_top">
+		<text>третий этаж</text>
+	</string>
+	<string id="st_zch_post_west">
+		<text>западный корпус</text>
 	</string>
 </string_table>
