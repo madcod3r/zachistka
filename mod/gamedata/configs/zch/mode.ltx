@@ -46,6 +46,13 @@ grenade_camp   = 20 ; s: the player has stayed in one place this long...
 grenade_radius = 4  ; m: ...within this radius
 grenade_gap    = 25 ; s: pause between grenades of the whole squad
 grenade_item   = grenade_rgd5
+; Breather (author 2026-12-26): the player is badly hurt - the attackers stop, go to the nearest cover and wait. Whoever
+; sees the player still shoots; whom the player shoots, attacks again. No grenades meanwhile.
+breather_sec    = 12   ; s: how long they wait; 0 - off
+breather_gap    = 60   ; s: from the end of one breather to the next one
+breather_health = 0.35 ; the player's health is below this...
+breather_bleed  = 0.5  ; ...or the bleeding is at least this strong and the health is below breather_bleed_health
+breather_bleed_health = 0.6
 
 [dev]
 ; Test shortcuts menu (F8, zch_dev): "Jump: <zone>" gives the kit of that zone's tier on top of the

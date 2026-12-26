@@ -14,7 +14,7 @@ local orig_calls = 0
 xr_combat = { set_combat_type = function(npc, _, t) orig_calls = orig_calls + 1
 	t.script_combat_type = nil; db.storage[npc:id()].script_combat_type = nil end }
 local actor_pos = { x = 100, y = 0, z = 0 }
-db = { storage = {}, actor = { id = function() return 0 end, position = function() return actor_pos end } }
+db = { storage = {}, actor = { id = function() return 0 end, position = function() return actor_pos end, health = 1, bleeding = 0 } }
 local objs = {}
 local sent, state, posted, look_inits = {}, {}, {}, 0
 game_object = { level_path = 1 }; move = { line = 1 }
@@ -151,4 +151,29 @@ tick(23); assert(may()); actor_pos.x = 110; tick(4); assert(not may(), "the play
 f.flank = nil; assert(may(), "no tactics - the engine decides"); assert(may({ id = function() return 99 end }))
 local given = {}; function alife_create_item(sec, se) given[#given + 1] = sec; return {} end
 G.give_grenade({ id = 1 }, true); G.give_grenade({ id = 2 }, nil); assert(#given == 1 and given[1] == "grenade_rgd5")
+
+-- передышка: игрок тяжело ранен — атакующие ждут в укрытии, спящие и отходящие не тронуты
+local function hurt(h, b) db.actor.health, db.actor.bleeding = h, b or 0 end
+local function ready() hurt(1); start(); f.flank = {}; f.contact = true; tick(2); hurt(0.3) end
+ready(); objs[5].best_cover = function() return { level_vertex_id = function() return 47 end } end
+f.npcs[6].order = { kind = "fall", lvid = 90, look = 0, till = clock + 60000 }
+local t5 = objs[5].told; tick()
+assert(G.goal(5) == 47 and G.goal(7) == 5 and G.goal(1) == nil and G.goal(6) == 90)
+assert(db.storage[5].script_combat_type == "camper" and G.is_awake(5))
+local a5 = { object = objs[5] }; base_runs = 0
+xr_combat_camper.action_look_around.execute(a5); assert(sent[5] == 47 and base_runs == 0, "goes to the cover")
+objs[5].sees = true; xr_combat_camper.action_shoot.execute(a5); assert(base_runs == 1, "sees the player - shoots"); objs[5].sees = false
+objs[5].pos.x = 47; tick(); xr_combat_camper.action_look_around.execute(a5); assert(base_runs == 2 and G.goal(5) == 47, "waits there")
+assert(not may(), "no grenades meanwhile")
+G.wake("north", "test"); tick(); assert(G.goal(1) == 5 and G.goal(2) == 5, "the ones who woke up wait too")
+cb.npc_on_hit_callback(objs[7], 0.1, nil, db.actor); tick(); assert(G.goal(7) == nil and G.goal(5) == 47, "whom he shoots, attacks")
+tick(8); assert(G.goal(5) == 47 and objs[5].told == t5); tick(); assert(G.goal(5) == nil and objs[5].told > t5)
+assert(db.storage[5].script_combat_type == nil)
+tick(58); assert(G.goal(5) == nil, "the gap"); tick(3); assert(G.goal(5) ~= nil, "again after the gap")
+-- кровотечение считается только вместе с потерей здоровья; здоров, нет атакующих, нет строки flank — нет передышки
+ready(); hurt(0.5, 0.2); tick(); assert(not G.goal(5)); hurt(0.9, 0.8); tick(); assert(not G.goal(5)); hurt(0.5, 0.8); tick(); assert(G.goal(5))
+start(); f.contact = true; tick(2); hurt(0.1); tick(3); assert(not G.goal(5), "only with the tactics")
+-- обход сорван передышкой — потом снова
+ready(); f.npcs[7].flanked = true; f.npcs[7].order = { kind = "flank", lvid = 202, till = clock + 60000 }; tick()
+assert(f.npcs[7].order.kind == "wait" and not f.npcs[7].flanked); hurt(1)
 print("ALL OK")
