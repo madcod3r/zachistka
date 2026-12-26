@@ -84,7 +84,7 @@ zch_main.state = function() return home end
 local hideout = {}
 zch_encounters = { hideout = function() return hideout end, list = function() return { { entries = { { x = 1, y = 2, z = 3 }, { x = 4, y = 5, z = 6, level = "l02_garbage" } } } } end }
 zch_portal = { current = function() return { target = { x = 7, y = 8, z = 9, level = "l01_escape" } } end }
-zch_fight = { current = function() return { landing = { x = 10, y = 11, z = 12 }, posts = { 500, 600 } } end }
+zch_fight = { current = function() return { landing = { x = 10, y = 11, z = 12 }, posts = { 500 }, flank = { 600 } } end }
 local pts = H.protected_points()
 assert(#pts == 5, #pts)
 assert(pts[1].x == 1 and pts[2].x == 7 and pts[3].x == 10 and pts[4].x == 500 and pts[5].x == 600)

@@ -424,7 +424,7 @@ for i, npc in ipairs(E.get("atp").npcs) do
 end
 assert(E.get("atp").garrison and not E.get("lair_dogs").garrison)
 assert(#E.get("atp").flank == 9 and E.get("atp").npcs[1].fall.lvid == 439452 and E.get("atp").npcs[1].fall.look == 165)
-assert(not E.get("atp").npcs[3].fall and not E.get("checkpoint").flank, "trial: the motor depot only")
+assert(not E.get("atp").npcs[3].fall and #E.get("checkpoint").flank == 9)
 local places = {}
 for i, npc in ipairs(E.get("atp").npcs) do
 	for _, place in ipairs({ npc.post, npc.fall or false, npc.alt or false }) do
@@ -445,6 +445,10 @@ for _, zone in ipairs({ "darkvalley", "agroprom", "garbage", "cordon" }) do
 	assert(#E.errors() == 0, E.errors()[1])
 	for _, enc in ipairs(E.list()) do
 		local used = {}
+		assert((enc.garrison == true) == (enc.flank ~= nil and #enc.flank >= 9), enc.group .. ": every big fight has ways round")
+		for _, lvid in ipairs(enc.flank or {}) do
+			assert(not used[lvid], enc.group .. " flank " .. lvid); used[lvid] = true
+		end
 		for _, npc in ipairs(enc.garrison and enc.npcs or {}) do
 			assert(npc.post and not used[npc.post.lvid], enc.group .. " post " .. npc.index); used[npc.post.lvid] = true
 			assert(eng:find('"st_zch_post_' .. npc.post.group .. '"', 1, true), npc.post.group)

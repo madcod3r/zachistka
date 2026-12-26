@@ -148,8 +148,10 @@ function protected_points()
 	local f = zch_fight.current()
 	if f then
 		add_point(points, f.landing)
-		for _, lvid in ipairs(f.posts or {}) do
-			add_point(points, level.vertex_position(lvid))
+		for _, list in ipairs({ f.posts or {}, f.flank or {} }) do   -- и точки обхода: туда бойцы бегут
+			for _, lvid in ipairs(list) do
+				add_point(points, level.vertex_position(lvid))
+			end
 		end
 	end
 	return points

@@ -28,7 +28,7 @@ wake_dist   = 6     ; m: the player came this close to a post - its whole group 
 final_count = 3     ; this many enemies left (or fewer, but at most a third of the squad) - all of them go for the player
 reveal_sec  = 15    ; an attacking enemy is told where the player is this often; bigger - easier to shake off
 stall_sec   = 90    ; nobody attacks and nobody sees the player for this long - the nearest group attacks
-; Falling back and flanking - only in encounters with a flank line (author 2026-12-26, trial: the motor depot).
+; Falling back and flanking - only in encounters with a flank line (author 2026-12-26: all the big fights of the first four zones).
 fall_health = 0.4   ; a man of the group is dead or hurt below this health - the group falls back, once per fight; 0 - only deaths
 fall_sec    = 20    ; s: did not reach the new place in time - holds where he is
 flank_sec   = 40    ; s: the way round takes longer - goes straight for the player
@@ -37,11 +37,12 @@ flank_max   = 45    ; m: ...and at most this far
 move_sec    = 8     ; s: a man in his post has seen the player this long - moves to his spare place (alt_N) and back; 0 - never
 ; Pressure (author 2026-12-26 after a fight where 7 of 10 sat in their rooms: "I have to look for them"): only a few men
 ; attack at a time, one by one from the nearest rooms, and they keep walking to the player until they see him. Instead of
-; waking whole groups and falling back. 0 attackers - off, the groups work as in the other big fights.
+; waking whole groups and falling back. Snipers and machine gunners go last. 0 attackers - off, the groups work as in the other big fights.
 attackers     = 2    ; this many men come for the player all the time
 attackers_max = 3    ; never more than this, even if he shoots others or walks into their rooms
 attack_pause  = 5    ; s: an attacker is dead - the next one starts after this
 lost_sec      = 4    ; s: an attacker does not see the player for this long - walks to him again
+stuck_sec     = 5    ; s: a man on his way has not moved for this long - gives the way up and tries again
 walk_dist     = 15   ; m: closer than this he walks, farther - runs (steps are heard)
 ; Character by rank, chances 0..1. hold - the first wound does not make his group attack, he changes his place instead;
 ; panic - wounded, he runs to the fall-back place alone; flank - goes round when he may (otherwise straight ahead).

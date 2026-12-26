@@ -204,6 +204,13 @@ tick(6); assert(G.goal(5) == nil, "time to throw"); tick(6); assert(G.goal(5) ==
 -- передышка останавливает напор и новых не посылает
 start(); f.flank = {}; f.contact = true; tick(2); hurt(0.3); tick(); assert(f.npcs[5].order.kind == "wait")
 f.npcs[7].alive = false; cb.npc_on_death_callback(objs[7]); tick(8); assert(active() == "5"); hurt(1); tick(4); assert(active() == "5,6")
+-- застрял в пути — бросает обход и идёт прямо; стоит в напоре — отпускаем движку и снова посылаем
+start(); f.flank = {}; f.contact = true; tick(); f.npcs[7].order = { kind = "flank", lvid = 202, till = clock + 60000 }
+tick(5); assert(f.npcs[7].order.kind == "flank"); tick(); assert(f.npcs[7].order == nil or f.npcs[7].order.kind == "push")
+tick(5); assert(G.goal(7) == 77)
+-- снайпер и пулемётчик выходят последними
+start(); f.flank = {}; f.contact = true; f.npcs[5].alive = false; f.npcs[7].alive = false; f.npcs[6].role = "sniper"; f.npcs[4].role = "mg"
+tick(); assert(active() == "2,3", active())
 -- бой без тактики — группами, как раньше
 start(); f.contact = true; tick(); assert(f.awake.hunt)
 print("ALL OK")
