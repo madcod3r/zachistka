@@ -195,6 +195,7 @@ local function add_member(squad, smart, enc, npc, gear, on_level, taken, used)
 	if enc.garrison then
 		f.npcs[id].group = place and place.group or zch_garrison.HUNT
 		f.npcs[id].lvid = place and place.lvid
+		f.npcs[id].fall = place and npc.fall
 	end
 	f.pending[id] = place and { lvid = place.lvid, anim = "hide", look = place.look }
 		or post_for(npc, enc, smart, on_level, taken)
@@ -262,7 +263,7 @@ function start(group)
 	local sp = zch_travel.smart_point(enc.smart)
 	local on_level = sp ~= nil and sp.level == level.name()
 	st().fight = { group = group, squad_id = squad.id, npcs = {}, pending = {}, garrison = enc.garrison,
-		awake = enc.garrison and {} or nil }
+		awake = enc.garrison and {} or nil, flank = enc.garrison and enc.flank or nil }
 	local n, used = 0, {}
 	local npcs = scaled_npcs(enc.npcs, zch_mcm.get("enemy_mult"))
 	local taken = {}   -- посты снайперов этого боя

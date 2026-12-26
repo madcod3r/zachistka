@@ -15,12 +15,23 @@ xr_combat = { set_combat_type = function(npc, _, t) orig_calls = orig_calls + 1
 local actor_pos = { x = 100, y = 0, z = 0 }
 db = { storage = {}, actor = { id = function() return 0 end, position = function() return actor_pos end } }
 local objs = {}
+local sent, state, posted, look_inits = {}, {}, {}, 0
+game_object = { level_path = 1 }; move = { line = 1 }
+utils_obj = { send_to_nearest_accessible_vertex = function(n, l) sent[n:id()] = l; return l end }
+state_mgr = { set_state = function(n, st) state[n:id()] = st end }
+zch_ai = { move_post = function(id, l, look) posted[id] = { l, look } end }
+local base_runs = 0
+local function camper_class() return { initialize = function() look_inits = look_inits + 1 end, execute = function() base_runs = base_runs + 1 end } end
+xr_combat_camper = { action_shoot = camper_class(), action_look_around = camper_class() }
 level = { object_by_id = function(id) return objs[id] end,
 	vertex_position = function(l) return { x = l, y = l == 31 and 8 or 0, z = 0 } end }
 local function npc(id) local o = { told = 0, sees = false, danger = nil }
 	o.id = function() return id end; o.alive = function() return f.npcs[id].alive end
 	o.see = function() return o.sees end; o.best_danger = function() return o.danger end
 	o.make_object_visible_somewhen = function() o.told = o.told + 1 end
+	o.pos = { x = id * 10, y = 0, z = 0 }; o.position = function() return o.pos end; o.level_vertex_id = function() return 5 end
+	o.health = 1
+	for _, m in ipairs({ "set_path_type", "set_detail_path_type", "set_desired_direction", "set_desired_position" }) do o[m] = function() end end
 	objs[id] = o; db.storage[id] = { combat = {} }; return o end
 local G = setmetatable({}, { __index = _G }); zch_garrison = G
 setfenv(assert(loadfile(SCRIPTS .. "/zch_garrison.script")), G)()
@@ -79,4 +90,37 @@ objs[1].sees = false; tick(29); assert(not f.awake.south); tick(); assert(f.awak
 -- обычный бой и зачищенный — модуль молчит
 f.garrison = nil; assert(not G.is_held(1) and not G.is_awake(6)); tick()
 f.garrison = true; f.cleared = true; assert(not G.is_held(1))
+
+-- отход: погиб боец — остальные один раз на места отхода, группа снова держит оборону
+start(); f.contact = true; tick(); f.npcs[2].fall = { lvid = 50, look = 90 }
+G.wake("north", "test"); assert(G.is_awake(2))
+kill(1); assert(G.is_held(2) and G.goal(2) == 50 and f.npcs[2].lvid == 50 and posted[2][1] == 50 and posted[2][2] == 90)
+assert(db.storage[2].script_combat_type == "camper" and not f.awake.north)
+cb.npc_on_hit_callback(objs[2], 0.2, nil, db.actor); assert(G.goal(2) == 50 and not f.awake.north, "a hit does not stop it")
+-- camper ведёт к месту, а не стреляет стоя; дошёл — обычная оборона
+local act = { object = objs[2] }
+xr_combat_camper.action_shoot.initialize(act); local inits = look_inits
+xr_combat_camper.action_shoot.execute(act); assert(sent[2] == 50 and state[2] == "assault" and base_runs == 0)
+objs[2].pos = { x = 50, y = 0, z = 0 }; tick(); assert(G.goal(2) == nil and G.is_held(2))
+xr_combat_camper.action_shoot.execute(act); assert(base_runs == 1 and look_inits == inits + 1, "holds again")
+cb.npc_on_hit_callback(objs[2], 0.2, nil, db.actor); assert(f.awake.north, "hit in the new place - attacks")
+-- второй раз не отходит; без мест отхода — атака, как раньше
+assert(not G.fall_back(f, "north", "again")); kill(3); assert(f.awake.east and G.goal(4) == nil)
+-- тяжело ранен — отход; игрок у нового места — атака; не успел — держит, где стоит
+start(); f.contact = true; tick(); f.npcs[2].fall = { lvid = 50, look = 0 }; objs[1].health = 0.2
+cb.npc_on_hit_callback(objs[1], 0.5, nil, db.actor); assert(G.goal(2) == 50 and not f.awake.north)
+tick(21); assert(G.goal(2) == nil and f.npcs[2].lvid == 5 and posted[2][1] == 5 and G.is_held(2))
+start(); f.contact = true; tick(); f.npcs[2].fall = { lvid = 50, look = 0 }; actor_pos.x = 53; kill(1); assert(f.awake.north and not G.goal(2))
+-- обход: ближний прямо, дальний — через точку с другой стороны; увидел игрока — бой
+level.vertex_position = function(l) return ({ [200] = { x = 120, y = 0, z = 0 }, [201] = { x = 85, y = 0, z = 0 },
+	[202] = { x = 100, y = 0, z = 25 } })[l] or { x = l, y = 0, z = 0 } end
+start(); f.flank = { 200, 201, 202 }; objs[5].pos = { x = 80, y = 0, z = 0 }; objs[7].pos = { x = 70, y = 0, z = 5 }
+f.contact = true; tick(); assert(G.goal(5) == nil and G.goal(7) == 202, "200 is behind the player's back, 201 is no way round")
+assert(db.storage[7].script_combat_type == "camper" and db.storage[5].script_combat_type == nil)
+local told7 = objs[7].told; objs[7].sees = true; tick(); assert(G.goal(7) == nil and G.is_awake(7) and db.storage[7].script_combat_type == nil)
+assert(objs[7].told > told7); objs[7].sees = false; tick(3); assert(G.goal(7) == nil, "only once")
+-- без точек обхода — как раньше
+start(); f.contact = true; tick(3); assert(G.goal(5) == nil and G.goal(7) == nil and G.is_awake(7))
+f.npcs[7].order = { kind = "flank", lvid = 202, till = 1e9 }; cb.on_game_load(); assert(G.goal(7) == nil)
+assert(math.abs(G.path_dist({ x = 0, z = 0 }, { x = 10, z = 0 }, { x = 5, z = 3 }) - 3) < 1e-6)
 print("ALL OK")

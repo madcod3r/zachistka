@@ -233,7 +233,7 @@ function parse_post(text)
 	return { group = group, lvid = tonumber(lvid), look = tonumber(look) }
 end
 
--- Места post_N (N — номер строки npc_N). Есть хоть одно — большой бой: enc.garrison (zch_garrison).
+-- Места post_N (N — номер строки npc_N), отхода fall_N (lvid, взгляд°) и точки обхода flank (lvid, lvid, …). Есть хоть одно — большой бой: enc.garrison (zch_garrison).
 local function read_posts(f, enc, err)
 	for _, npc in ipairs(enc.npcs) do
 		local text = f:r_string_ex(enc.group, "post_" .. npc.index)
@@ -245,6 +245,19 @@ local function read_posts(f, enc, err)
 				err(enc.group, "post_%d ignored: need group, lvid, look", npc.index)
 			end
 		end
+		local fall = f:r_string_ex(enc.group, "fall_" .. npc.index)
+		if fall then
+			local lvid, look = string.match(fall, "^%s*(%d+)%s*,%s*(%-?[%d%.]+)%s*$")
+			if lvid and npc.post then
+				npc.fall = { lvid = tonumber(lvid), look = tonumber(look) }
+			else
+				err(enc.group, "fall_%d ignored: need post_%d and lvid, look", npc.index, npc.index)
+			end
+		end
+	end
+	for lvid in string.gmatch(f:r_string_ex(enc.group, "flank") or "", "%d+") do
+		enc.flank = enc.flank or {}
+		enc.flank[#enc.flank + 1] = tonumber(lvid)
 	end
 end
 

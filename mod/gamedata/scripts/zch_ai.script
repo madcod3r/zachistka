@@ -260,6 +260,17 @@ function set_post(npc, lvid, anim, look)
 	zch_main.log("npc %s: post at lvid %s (%s)", npc:id(), lvid, post.anim)
 end
 
+-- Новое место бойца посреди боя (отход, zch_garrison): логика та же, hold_position берёт место из поста.
+function move_post(npc_id, lvid, look)
+	local post = posts()[npc_id]
+	if not post then
+		return false
+	end
+	post.lvid, post.look = lvid, look
+	register_post_ltx(npc_id, post)
+	return true
+end
+
 -- Поведение схемы beh «держать место» (бой в зданиях). Пока группа спит — ровно на своей вершине, лицом к
 -- двери или окну: спокойно стоит, по тревоге приседает. Проснулась и врага не видит — идёт к игроку.
 local HOLD_BEHAVIOR = "zch_hold"
@@ -269,16 +280,16 @@ local LOOK_DIST = 10
 
 function hold_position(action)
 	local npc, post = action.object, posts()[action.object:id()]
-	local target = action.st.desired_target
-	if not (post and target and target.level_vertex_id) then
+	if not (post and post.lvid) then
 		return
 	end
-	local chase = zch_garrison.is_awake(npc:id())
-	if chase or npc:position():distance_to(target.position) > HOLD_REACHED then
+	local goal = zch_garrison.goal(npc:id())   -- отход или обход
+	local chase = goal or zch_garrison.is_awake(npc:id())
+	if chase or npc:position():distance_to(level.vertex_position(post.lvid)) > HOLD_REACHED then
 		npc:set_path_type(game_object.level_path)
 		npc:set_desired_direction()
 		local lvid = utils_obj.send_to_nearest_accessible_vertex(npc,
-			chase and db.actor:level_vertex_id() or target.level_vertex_id)
+			goal or chase and db.actor:level_vertex_id() or post.lvid)
 		npc:set_desired_position(level.vertex_position(lvid))
 		state_mgr.set_state(npc, "assault")
 		action.zch_next = nil

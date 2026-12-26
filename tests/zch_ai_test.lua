@@ -164,7 +164,8 @@ zch_main.is_active = saved_active
 local ltx2 = zch_ai.post_ltx_text(5, "hide", 90)
 assert(ltx2:find("behavior_state = zch_hold", 1, true) and ltx2:find("target = lvid:5", 1, true))
 local awake, sent, state, extra = false, nil, nil, nil
-zch_garrison = { is_awake = function() return awake end }
+local goal
+zch_garrison = { is_awake = function() return awake end, goal = function() return goal end }
 game_object = { level_path = 1 }
 utils_obj = { send_to_nearest_accessible_vertex = function(_, l) sent = l; return l end }
 state_mgr = { set_state = function(_, s, _, _, e) state, extra = s, e end }
@@ -178,4 +179,8 @@ n101.pos = vector():set(0.5, 0, 0); zch_ai.hold_position(act)
 assert(state == "guard" and math.abs(extra.look_position.x - 10.5) < 0.01 and math.abs(extra.look_position.z) < 0.01, "calm, looks east")
 entry.alarm = zch_ai.LEVEL_COMBAT; now = now + 5000; zch_ai.hold_position(act); assert(state == "hide")
 awake = true; zch_ai.hold_position(act); assert(sent == 777 and state == "assault", "awake - to the player")
+-- приказ (отход, обход) важнее; новое место — в посте и в LTX
+goal = 42; zch_ai.hold_position(act); assert(sent == 42, "an order first"); goal, awake = nil, false
+assert(zch_ai.move_post(n101:id(), 9, 45) and not zch_ai.move_post(424242, 9, 45))
+n101.pos = vector():set(10, 0, 0); zch_ai.hold_position(act); assert(sent == 9 and state == "assault", "holds the new place")
 print("ALL OK")
