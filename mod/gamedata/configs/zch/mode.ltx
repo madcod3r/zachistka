@@ -55,6 +55,13 @@ grenade_camp   = 20 ; s: the player has stayed in one place this long...
 grenade_radius = 4  ; m: ...within this radius
 grenade_gap    = 25 ; s: pause between grenades of the whole squad
 grenade_item   = grenade_rgd5
+; Hearing (author 2026-12-28): a man in his post does not run to a noise, but turns to it; if the fight is on, he also learns
+; where the player is. Through a floor it is heard about half as far. Sneaking is silent.
+hear_run   = 14   ; m: the player runs
+hear_walk  = 8    ; m: the player walks
+hear_shot  = 50   ; m: the player shoots (silencers: the engine cuts the distance itself)
+hear_death = 15   ; m: a man was killed this close, on the same floor
+hear_sec   = 6    ; s: how long he looks there
 ; Breather (author 2026-12-26): the player is badly hurt - the attackers stop, go to the nearest cover and wait. Whoever
 ; sees the player still shoots; whom the player shoots, attacks again. No grenades meanwhile.
 breather_sec    = 12   ; s: how long they wait; 0 - off

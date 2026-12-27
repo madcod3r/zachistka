@@ -164,8 +164,9 @@ zch_main.is_active = saved_active
 local ltx2 = zch_ai.post_ltx_text(5, "hide", 90)
 assert(ltx2:find("behavior_state = zch_hold", 1, true) and ltx2:find("target = lvid:5", 1, true))
 local awake, sent, state, extra = false, nil, nil, nil
-local goal
-zch_garrison = { is_awake = function() return awake end, goal = function() return goal end }
+local goal, noise
+db.storage = {}
+zch_garrison = { is_awake = function() return awake end, goal = function() return goal end, heard = function() return noise end }
 game_object = { level_path = 1 }
 utils_obj = { send_to_nearest_accessible_vertex = function(_, l) sent = l; return l end }
 state_mgr = { set_state = function(_, s, _, _, e) state, extra = s, e end }
@@ -177,10 +178,21 @@ local act = { object = n101, st = { desired_target = { level_vertex_id = 5, posi
 zch_ai.hold_position(act); assert(sent == 5 and state == "assault", "goes to the post")
 n101.pos = vector():set(0.5, 0, 0); zch_ai.hold_position(act)
 assert(state == "guard" and math.abs(extra.look_position.x - 10.5) < 0.01 and math.abs(extra.look_position.z) < 0.01, "calm, looks east")
+noise = vector():set(3, 0, 4); zch_ai.hold_position(act); assert(extra.look_position == noise, "turns to the noise at once"); noise = nil
+zch_ai.hold_position(act); assert(math.abs(extra.look_position.x - 10.5) < 0.01, "and back")
 entry.alarm = zch_ai.LEVEL_COMBAT; now = now + 5000; zch_ai.hold_position(act); assert(state == "hide")
 awake = true; zch_ai.hold_position(act); assert(sent == 777 and state == "assault", "awake - to the player")
 -- приказ (отход, обход) важнее; новое место — в посте и в LTX
 goal = 42; zch_ai.hold_position(act); assert(sent == 42, "an order first"); goal, awake = nil, false
 assert(zch_ai.move_post(n101:id(), 9, 45) and not zch_ai.move_post(424242, 9, 45))
 n101.pos = vector():set(10, 0, 0); zch_ai.hold_position(act); assert(sent == 9 and state == "assault", "holds the new place")
+-- смарт сменил логику — место возвращается; своя — не трогаем
+db.storage[101] = { active_section = "beh@zch_post" }; assert(not zch_ai.restore_post(n101))
+db.storage[101].active_section = "walker@x"; logic[101] = nil
+assert(zch_ai.restore_post(n101) and logic[101].section == "beh@zch_post" and gs.zch.posts[101].lvid == 9)
+-- засада: анимация сбрасывается один раз
+local cleared, anim = 0, { states = { current_state = "hide" } }
+function anim:set_state(s, fast) assert(s == nil and fast == true); self.states = {} end; function anim:set_control() end
+n101.clear_animations = function() cleared = cleared + 1 end; db.storage[101].state_mgr = { animation = anim }
+assert(zch_ai.stand_up(n101) and not zch_ai.stand_up(n101) and cleared == 1)
 print("ALL OK")

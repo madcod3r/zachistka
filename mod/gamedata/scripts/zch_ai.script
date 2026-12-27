@@ -278,6 +278,31 @@ local HOLD_REACHED = 1.2       -- м: место занято
 local HOLD_REFRESH_MS = 2000
 local LOOK_DIST = 10
 
+-- Засада (hide, guard) — проигрываемая анимация, и пока она не доиграет, боец не встаёт и не идёт: приказ есть, а он
+-- сидит (stuck: move 2/2, body 0). Сбрасываем её сразу, как штатный act_state_mgr_to_idle.
+function stand_up(npc)
+	local st = db.storage[npc:id()]
+	local anim = st and st.state_mgr and st.state_mgr.animation
+	if not (anim and anim.states) or anim.states.current_state == nil and anim.states.anim_marker == nil then
+		return false
+	end
+	npc:clear_animations()
+	anim:set_state(nil, true)
+	anim:set_control()
+	return true
+end
+
+-- Логику бойца с местом кто-то сменил (смарт, выход в сеть заново) — вернуть. -> true, если вернули
+function restore_post(npc)
+	local st, post = db.storage[npc:id()], posts()[npc:id()]
+	if not (st and post and post.look) or st.active_section == "beh@zch_post" then
+		return false
+	end
+	zch_main.log("! ai: npc %s lost his post, logic was %s", npc:id(), tostring(st.active_section))
+	set_post(npc, post.lvid, post.anim, post.look)
+	return true
+end
+
 function hold_position(action)
 	local npc, post = action.object, posts()[action.object:id()]
 	if not (post and post.lvid) then
@@ -291,20 +316,21 @@ function hold_position(action)
 		local lvid = utils_obj.send_to_nearest_accessible_vertex(npc,
 			goal or chase and db.actor:level_vertex_id() or post.lvid)
 		npc:set_desired_position(level.vertex_position(lvid))
+		stand_up(npc)
 		state_mgr.set_state(npc, "assault")
 		action.zch_next = nil
 		return
 	end
-	local now = time_global()
-	if action.zch_next and now < action.zch_next then
+	local now, noise = time_global(), zch_garrison.heard(npc:id())
+	if action.zch_next and now < action.zch_next and (noise ~= nil) == (action.zch_noise == true) then
 		return
 	end
-	action.zch_next = now + HOLD_REFRESH_MS
+	action.zch_next, action.zch_noise = now + (noise and 500 or HOLD_REFRESH_MS), noise ~= nil
 	local _, entry = tracked(npc)
 	local calm = not entry or (entry.alarm or LEVEL_CALM) == LEVEL_CALM
 	local p, a = npc:position(), math.rad(post.look or 0)
 	state_mgr.set_state(npc, calm and "guard" or post.anim, nil, nil,
-		{ look_position = vector():set(p.x + math.sin(a) * LOOK_DIST, p.y, p.z + math.cos(a) * LOOK_DIST) })
+		{ look_position = noise or vector():set(p.x + math.sin(a) * LOOK_DIST, p.y, p.z + math.cos(a) * LOOK_DIST) })
 end
 
 local function patch_beh()

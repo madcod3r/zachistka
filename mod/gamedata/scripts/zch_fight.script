@@ -538,6 +538,13 @@ local function actor_on_update()
 	next_check = now + CHECK_PERIOD_MS
 	if zch_main.is_active() then
 		place_pending()
+		local f = current()
+		for id, rec in pairs(f and f.garrison and not f.cleared and f.npcs or {}) do
+			local npc = rec.alive and rec.lvid and not f.pending[id] and level.object_by_id(id)
+			if npc and npc:alive() then
+				zch_ai.restore_post(npc)
+			end
+		end
 	end
 end
 

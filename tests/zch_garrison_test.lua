@@ -17,11 +17,13 @@ xr_combat = { set_combat_type = function(npc, _, t) orig_calls = orig_calls + 1
 local actor_pos = { x = 100, y = 0, z = 0 }
 db = { storage = {}, actor = { id = function() return 0 end, position = function() return actor_pos end, level_vertex_id = function() return 77 end, health = 1, bleeding = 0 } }
 local objs = {}
-local sent, state, posted, look_inits = {}, {}, {}, 0
+local sent, state, posted, look_inits, look_at = {}, {}, {}, 0, {}
 game_object = { level_path = 1 }; move = { line = 1 }
 utils_obj = { send_to_nearest_accessible_vertex = function(n, l) sent[n:id()] = l; return l end }
-state_mgr = { set_state = function(n, st) state[n:id()] = st end }
-zch_ai = { move_post = function(id, l, look) posted[id] = { l, look } end }
+state_mgr = { set_state = function(n, st, _, _, e) state[n:id()] = st; look_at[n:id()] = e and e.look_position end }
+function vector() return { set = function(s, x, y, z) s.x, s.y, s.z = x, y, z; return s end } end
+local stood = {}
+zch_ai = { stand_up = function(n) stood[n:id()] = true end, move_post = function(id, l, look) posted[id] = { l, look } end }
 local base_runs = 0
 local function camper_class() return { initialize = function() look_inits = look_inits + 1 end, execute = function() base_runs = base_runs + 1 end } end
 xr_combat_camper = { action_shoot = camper_class(), action_look_around = camper_class() }
@@ -35,6 +37,9 @@ local function npc(id) local o = { told = 0, sees = false, danger = nil }
 	o.health = 1; o.critically_wounded = function() return o.down == true end; o.object = function() return o.grenade end
 	for _, m in ipairs({ "set_path_type", "set_detail_path_type", "set_desired_direction", "set_desired_position" }) do o[m] = function() end end
 	objs[id] = o; db.storage[id] = { combat = {} }; return o end
+local registered, setups = {}, {}
+smart_terrain = { se_smart_terrain = { register_npc = function(_, o) registered[o.id] = true end },
+	setup_gulag_and_logic_on_spawn = function(_, _, se) setups[se.id] = se.m_smart_terrain_id end }
 local G = setmetatable({}, { __index = _G }); zch_garrison = G
 setfenv(assert(loadfile(SCRIPTS .. "/zch_garrison.script")), G)()
 G.on_game_start()
@@ -221,4 +226,25 @@ start(); f.flank = {}; f.contact = true; f.npcs[5].alive = false; f.npcs[7].aliv
 tick(); assert(active() == "2,3", active())
 -- бой без тактики — группами, как раньше
 start(); f.contact = true; tick(); assert(f.awake.hunt)
+assert(stood[5], "leaves the ambush animation before walking")
+-- слух: шаги, выстрел, гибель соседа — поворачивается, но места не бросает; крадущегося не слышно
+start(); actor_pos = { x = 40, y = 0, z = 0 }; tick(); assert(not G.heard(3), "stands still")
+actor_pos.x = 41; tick(); assert(not G.heard(3), "sneaks"); actor_pos.x = 36; tick(); assert(G.heard(3).x == 36 and not G.heard(1), "14 m")
+assert(objs[3].told == 0, "calm: only turns"); assert(G.is_held(3)); tick(6); assert(not G.heard(3), "forgets")
+f.contact = true; actor_pos.x = 38; tick(); assert(G.heard(3) and G.heard(4) and objs[3].told > 0 and not G.heard(6), "walks: 8 m")
+objs[4].pos.y = 5; tick(6); actor_pos.x = 40; tick(); assert(not G.heard(4), "another floor")
+start(); f.flank = {}; f.contact = true; tick(); cb.npc_on_hear_callback(objs[1], 0, "WPN_shoot", 900); assert(G.heard(1).x == 100 and G.is_held(1))
+cb.npc_on_hear_callback(objs[2], 0, "WPN_shoot", 6400); cb.npc_on_hear_callback(objs[2], 9, "WPN_shoot", 9); assert(not G.heard(2))
+kill(3); assert(G.heard(4) and G.heard(2) and G.is_held(4), "the neighbours turn")
+local w4 = { object = objs[4] }; base_runs = 0; xr_combat_camper.action_look_around.execute(w4)
+assert(base_runs == 0 and state[4] == "hide" and look_at[4].x == 100); tick(6); xr_combat_camper.action_look_around.execute(w4); assert(base_runs == 1)
+-- смарт не забирает бойцов с местами и не переставляет их; остальные NPC — как было
+start(); f.pending = { [1] = {} }; db.spawned_vertex_by_id = { [1] = 555, [99] = 556 }; zch_fight.current = function() return f end
+local cls, gone = smart_terrain.se_smart_terrain, {}
+function alife_object(id) return id == 70 and { unregister_npc = function(_, se) gone[se.id] = true; se.m_smart_terrain_id = 65535 end } end
+for _, id in ipairs({ 1, 2, 7, 99 }) do cls.register_npc({}, { id = id })
+	smart_terrain.setup_gulag_and_logic_on_spawn(nil, {}, { id = id, m_smart_terrain_id = 70 }, 0, false) end
+assert(not registered[1] and not registered[2] and registered[7] and registered[99])
+assert(gone[1] and gone[2] and not gone[7] and not gone[99] and setups[1] == 65535 and setups[99] == 70)
+assert(db.spawned_vertex_by_id[1] == 10 and db.spawned_vertex_by_id[2] == nil and db.spawned_vertex_by_id[99] == 556)
 print("ALL OK")
