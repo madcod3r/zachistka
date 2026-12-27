@@ -224,12 +224,29 @@ local function remove_all_spots(id)
 	end
 end
 
+-- Метки уже на карте (восстановлены из сейва), а пересоздать их нельзя, КПК в руках: взять под подсветку как есть.
+-- Иначе после загрузки с КПК в руках значки не светлели, пока его не уберут (2026-12-27).
+local function watch_existing()
+	for _, enc in ipairs(zch_encounters.list()) do
+		local id, kind = zch_encounters.smart_id(enc), kind_of(enc)
+		for _, state in ipairs(id and STATES or {}) do
+			local spot = spot_type(enc.difficulty, state, kind)
+			if level.map_has_object_spot(id, spot) ~= 0 then
+				watch(id, spot, "ui_" .. spot:gsub("_location$", ""))
+			end
+		end
+	end
+end
+
 function refresh()
 	if not (level.present() and zch_main.is_active()) then
 		return 0
 	end
 	if pda_open() then
 		pending = true
+		if #shown == 0 then
+			watch_existing()
+		end
 		return 0
 	end
 	pending = false

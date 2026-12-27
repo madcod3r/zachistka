@@ -251,6 +251,13 @@ statics[102].over, cursor.x = true, 103
 callbacks.actor_on_update(); assert(statics[101].tex == "ui_zch_enc_2" and statics[102].tex == "ui_zch_enc_1_hover", "the nearest one")
 pda_shown = false
 callbacks.actor_on_update(); assert(statics[102].tex == "ui_zch_enc_1", "PDA closed - back to normal")
+-- загрузка с КПК в руках: метки из сейва подсвечиваются сразу, без пересоздания
+M = load("zch_map")
+pda_shown = true; statics = {}
+assert(M.refresh() == 0 and M.pending)
+M.update_hover(); statics[101].over = true; M.update_hover()
+assert(statics[101].tex == "ui_zch_enc_2_hover", "spots of the save are watched")
+pda_shown = false
 -- все текстуры подсветки описаны
 local f = assert(io.open((SCRIPTS:gsub("scripts$", "configs/ui/textures_descr/ui_zch.xml")))); local xml = f:read("*a"); f:close()
 for id in xml:gmatch('id="([%w_]-)_hover"') do assert(xml:find('id="' .. id .. '"', 1, true), id) end
