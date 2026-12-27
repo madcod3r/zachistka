@@ -232,11 +232,13 @@ statuses, encs = {}, { encs[1], encs[2] }
 assert(M.refresh() == 2)
 local statics, cursor = {}, { x = 0, y = 0 }
 function GetCursorPosition() return cursor end
+function Frect() return { is_frect = true } end
 level.map_get_object_spot_static = function(id, spot)
 	assert(spots[id][spot], "static of a live spot")
 	statics[id] = statics[id] or { over = false, x = id, IsCursorOverWindow = function(s) return s.over end, inits = 0,
 		InitTexture = function(s, t) s.tex = t; s.inits = s.inits + 1 end,
-		GetAbsoluteRect = function(s) return { x1 = s.x, x2 = s.x + 2, y1 = 0, y2 = 2 } end }
+		-- как в движке: пишет в переданный Frect, без него — ошибка
+		GetAbsoluteRect = function(s, r) assert(r and r.is_frect, "GetAbsoluteRect needs a Frect"); r.x1, r.x2, r.y1, r.y2 = s.x, s.x + 2, 0, 2 end }
 	return statics[id]
 end
 callbacks.actor_on_update(); assert(not statics[101], "PDA closed - nothing to do")
