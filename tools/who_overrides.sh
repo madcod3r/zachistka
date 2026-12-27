@@ -3,11 +3,13 @@
 # Использование: tools/who_overrides.sh scripts/xr_logic.script
 #                tools/who_overrides.sh -g 'scripts/*surge*'   (поиск по маске)
 set -euo pipefail
-STALKER="$HOME/Games/STALKER"
+# Папки: STALKER_DIR (по умолчанию — над репозиторием), отдельно ANOMALY_DIR и GAMMA_DIR.
+STALKER="${STALKER_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
+GAMMA="${GAMMA_DIR:-$STALKER/GAMMA}"
 BASE="$STALKER/anomaly-unpacked/base"
-EXES="$STALKER/ANOMALY/gamedata"
-MODS="$STALKER/GAMMA/mods"
-MODLIST="$STALKER/GAMMA/profiles/G.A.M.M.A/modlist.txt"
+EXES="${ANOMALY_DIR:-$STALKER/ANOMALY}/gamedata"
+MODS="$GAMMA/mods"
+MODLIST="$GAMMA/profiles/G.A.M.M.A/modlist.txt"
 
 if [[ $# -lt 1 ]]; then
 	echo "Использование: $0 [-g] <путь внутри gamedata>" >&2

@@ -2,9 +2,15 @@
 # Проверка синтаксиса всех скриптов мода (Lua 5.1, как в X-Ray/LuaJIT).
 set -uo pipefail
 cd "$(dirname "$0")/../mod/gamedata/scripts" || exit 1
+# Под Windows (Git Bash) Lua и Python называются по-разному.
+pick() { for c in "$@"; do "$c" -v >/dev/null 2>&1 && { echo "$c"; return; }; done; echo "нет программы: $*" >&2; exit 1; }
+LUA="$(pick lua5.1 lua51 lua)" && LUAC="$(pick luac5.1 luac51 luac)" || exit 1
+PY=python3; python3 -c "" 2>/dev/null || PY=python
+"$LUA" -e 'assert(_VERSION == "Lua 5.1")' || { echo "нужна Lua 5.1" >&2; exit 1; }
+export PYTHONUTF8=1
 fail=0
 for f in *.script; do
-	if ! out=$(luac5.1 -p - < "$f" 2>&1); then
+	if ! out=$("$LUAC" -p - < "$f" 2>&1); then
 		echo "FAIL $f: ${out/stdin/$f}"
 		fail=1
 	fi
@@ -24,10 +30,10 @@ while IFS=. read -r m f; do
 	fi
 done < <(grep -ohE '\bzch_[a-z_]+\.[a-z_]+\(' *.script | sort -u | sed 's/($//')
 for t in ../../../tests/*_test.lua; do
-	lua5.1 "$t" >/dev/null || { echo "FAIL ${t#../../../}"; fail=1; }
+	"$LUA" "$t" >/dev/null || { echo "FAIL ${t#../../../}"; fail=1; }
 done
-python3 ../../../tests/log_keeper_test.py >/dev/null || { echo "FAIL tests/log_keeper_test.py"; fail=1; }
+"$PY" ../../../tests/log_keeper_test.py >/dev/null || { echo "FAIL tests/log_keeper_test.py"; fail=1; }
 # Широкоэкранные _16 XML собираются из обычных (tools/ui16.py): не забыть пересобрать после правки.
-python3 ../../../tools/ui16.py --check || fail=1
+"$PY" ../../../tools/ui16.py --check || fail=1
 (( fail )) || echo "OK: $(ls *.script | wc -l) скриптов"
 exit $fail

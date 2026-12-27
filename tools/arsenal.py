@@ -18,10 +18,11 @@ import os
 import re
 import sys
 
-STALKER = os.path.expanduser("~/Games/STALKER")
-LAYERS_FIXED = [os.path.join(STALKER, "anomaly-unpacked/base"), os.path.join(STALKER, "ANOMALY/gamedata")]
-MODS = os.path.join(STALKER, "GAMMA/mods")
-MODLIST = os.path.join(STALKER, "GAMMA/profiles/G.A.M.M.A/modlist.txt")
+STALKER = os.environ.get("STALKER_DIR") or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+LAYERS_FIXED = [os.path.join(STALKER, "anomaly-unpacked/base"), os.path.join(os.environ.get("ANOMALY_DIR") or os.path.join(STALKER, "ANOMALY"), "gamedata")]
+GAMMA = os.environ.get("GAMMA_DIR") or os.path.join(STALKER, "GAMMA")
+MODS = os.path.join(GAMMA, "mods")
+MODLIST = os.path.join(GAMMA, "profiles/G.A.M.M.A/modlist.txt")
 
 
 def layers():

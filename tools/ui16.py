@@ -65,7 +65,7 @@ def main(check):
                 print("FAIL: %s is missing or out of date, run tools/ui16.py" % dst.name)
                 bad = 1
         else:
-            dst.write_text(want, encoding="utf-8")
+            dst.write_text(want, encoding="utf-8", newline="\n")
             print("wrote", dst.name)
     return bad
 

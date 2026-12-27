@@ -3,8 +3,10 @@
 # Лог движка в cp1251 — перекодируем в UTF-8, чтобы читалась кириллица (названия смартов и т.п.).
 # Использование: tools/log.sh [all|zch]
 #   zch — постоянный лог мода appdata/logs/zch.log (дописывается между запусками, запускать не обязательно).
-LOGS="$HOME/Games/STALKER/ANOMALY/appdata/logs"
-LOG="$LOGS/xray_steamuser.log"
+STALKER="${STALKER_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
+LOGS="${ANOMALY_DIR:-$STALKER/ANOMALY}/appdata/logs"
+# имя лога движка — по пользователю системы (под Proton — steamuser): берём самый свежий
+LOG="$(ls -t "$LOGS"/xray_*.log 2>/dev/null | head -1 || true)"
 if [[ "${1:-}" == "zch" ]]; then
 	LOG="$LOGS/zch.log"
 fi

@@ -144,7 +144,7 @@ local function zch(s) return cmds.zch(nil, s, nil, {}) end
 -- место портала в хайдауте: только на уровне хайдаута, на сетке рядом с расчётной точкой, запоминается
 -- точка из конфига (выбрана автором в игре) — сразу, с любого уровня; дальше проверяем автовыбор без неё
 local fixed = zch_encounters.hideout().portal
-assert(fixed and fixed.lvid == 40345 and fixed.level == "l01_escape" and zch_portal.hideout_point().lvid == 40345)
+assert(fixed and fixed.lvid == 48887 and fixed.level == "l01_escape" and zch_portal.hideout_point().lvid == 48887)
 local real_hideout = zch_encounters.hideout
 zch_encounters.hideout = function() local h = real_hideout(); h.portal = nil; return h end
 local real_name = level.name

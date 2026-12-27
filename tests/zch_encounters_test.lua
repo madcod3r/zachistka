@@ -120,7 +120,10 @@ for _, enc in ipairs(E.list()) do
 	assert(enc.difficulty >= 1 and enc.difficulty <= 5 and enc.radius > 0 and enc.descr, enc.group)
 	assert(E.status(enc.group) == "not_cleared", enc.group)
 	if E.is_lair(enc) then
-		assert(#enc.npcs == 0 and #enc.waves == 3 and enc.auto_entries and #enc.entries == 0, enc.group)
+		assert(#enc.npcs == 0 and #enc.waves == 3, enc.group)
+		-- у псов точка портала автора (F8), у остальных логов — auto
+		assert(enc.group == "lair_dogs" and enc.entries[1].exact and enc.back.x == enc.entries[1].x
+			or enc.auto_entries and #enc.entries == 0, enc.group)
 	else
 		assert(#enc.npcs == want_npcs[enc.group] and #enc.entries >= 1, enc.group)
 	end
@@ -141,7 +144,8 @@ assert(E.composition(dogs) == "w1: dog_weak x3; w2: dog_normal x3; w3: dog_norma
 assert(E.parse_wave("dog_weak") [1].count == 1)
 assert(select(2, E.parse_wave("dog_weak:0")) and select(2, E.parse_wave("nosuch:2")) == "no section nosuch")
 zch_spots.auto_points = function(name) return { { x = 1, y = 0, z = 0, lvid = 5, gvid = 6, level = "l01_escape" } } end
-assert(E.ensure_entries(dogs) and #dogs.entries == 1 and dogs.entries[1].side)
+local boars = E.get("lair_boars")
+assert(E.ensure_entries(boars) and #boars.entries == 1 and boars.entries[1].side)
 assert(E.ensure_entries(E.get("atp")), "atp has entries")
 local atp = E.get("atp")
 assert(atp.faction == "bandit" and atp.difficulty == 4 and atp.commander and atp.commander.weapon == nil,
@@ -266,7 +270,7 @@ for _, enc in ipairs(E.list()) do
 end
 assert(asq == 3 and alr == 2, "3 squads + 2 lairs, got " .. asq .. "+" .. alr)
 for _, e in ipairs(E.errors()) do assert(not e:find("agr_"), e) end
-assert(E.hideout().trader_point.lvid == 408658 and E.hideout().portal.lvid == 397462, "agroprom hideout - the tunnel")
+assert(E.hideout().trader_point.lvid == 408658 and E.hideout().portal.lvid == 407169, "agroprom hideout - the tunnel")
 -- зона 4 (этап 5): Тёмная долина — T2 (командиры с T3), хайдаут в сарае фермы, бандиты и наёмники,
 -- псевдособаки и зомби с контролёром
 assert(E.zone_tier_of("darkvalley") == 2)
@@ -406,7 +410,7 @@ gs.zch.points = { hideout = { agroprom = { portal = P1 } } }
 assert(E.hideout().portal == P1 and E.hideout().trader_point.x == 245, "run save wins over the file")
 -- точка F8 от прежнего хайдаута (Завод, 235 м от тоннеля) не действует
 gs.zch.points = { hideout = { agroprom = { portal = { x = 19.1, y = 0, z = 9.9, level = "l03_agroprom" } } } }; spot_lines = {}
-zch_points.reset_file_cache(); assert(E.hideout().portal.lvid == 397462, "a point of the old hideout place is ignored")
+zch_points.reset_file_cache(); assert(E.hideout().portal.lvid == 407169, "a point of the old hideout place is ignored")
 gs.zch.points = nil; spot_lines = {}; E.reset_cache()
 assert(E.undo_zone("garbage") and E.current_zone() == "garbage")
 -- откат сорвавшегося переезда: зона и хайдаут — как были

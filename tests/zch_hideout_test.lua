@@ -196,7 +196,7 @@ zch_fight.current = function() return nil end
 local was = #created_squads
 tick(); assert(removed[1] == 900 and placed and placed.x == -206.86 and not trip)
 tick(); assert(#created_squads == was + 1 and zch_hideout.is_ready(), "a new trader at the new place")
-tick(); assert(trip and trip.lvid == 40345 and not zch_main.state().hideout.moving, "the player goes to the hideout portal")
+tick(); assert(trip and trip.lvid == 48887 and not zch_main.state().hideout.moving, "the player goes to the hideout portal")
 trip = nil; tick(); assert(not trip and #removed == 1, "once")
 assert(not log_has("follow config"), "no errors")
 print("ALL OK")

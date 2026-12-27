@@ -36,7 +36,7 @@ trader = zch_hideout_trader         ; story_id of the zone trader at the campfir
 trader_squad = zch_hideout_trader_squad ; his squad, spawned once per run on the smart (zch_hideout)
 ; portal - fixed portal point "x, y, z, yaw, lvid, gvid, level" ("zch spot hideout portal").
 ; Not set: picked automatically under the open sky 10-25 m from the campfire (zch_portal).
-portal = -213.29, -19.93, -139.75, -4.619, 40345, 454, l01_escape ; chosen by the author in game 2026-12-19
+portal = -203.57, -20.13, -143.51, 0.049, 48887, 453, l01_escape ; f8, chosen by the author in game
 ; Hideout around the campfire (zch_hideout), placed once per run: the zone workbench (things are kept in
 ; it, no stash box of the mode). No mechanic: upgrades and repairs are done at the workbench (GAMMA),
 ; the zone trader is the only NPC kept.
@@ -199,7 +199,9 @@ difficulty = 1
 radius     = 60
 type       = monsters
 descr      = st_zch_enc_lair_dogs_descr
-entries    = auto
+entry_1    = 193.08, 9.19, 87.18, 0.905, 518319, 390, l01_escape ; f8, chosen by the author in game
+back       = 193.08, 9.19, 87.18, 0.905, 518319, 390, l01_escape
+exact      = true
 wave_1     = dog_weak:3
 wave_2     = dog_normal:3
 wave_3     = dog_normal:2
