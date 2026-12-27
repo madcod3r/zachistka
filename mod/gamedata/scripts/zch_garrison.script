@@ -26,6 +26,9 @@
 	    идут ближайшие бойцы (rec.active), одновременно attackers, не больше attackers_max. Не видит игрока lost_sec —
 	    приказ push: идёт к нему, пока не увидит; дальше бьётся движок. Выбыл — через attack_pause идёт следующий,
 	    снайперы и пулемётчики последними. Застрял в пути (stuck_sec) — бросает обход и идёт прямо;
+	  • с места — шагом (автор 2026-12-27, «Ферма»: «стояли на месте»): по приказу бежать (assault) боец из засады часто
+	    не трогался вовсе, а шагом (raid) шёл. Поэтому сдвинулся на START_DIST — тогда бегом. Замер на бегу — до конца
+	    боя только шагом, и приказ сразу выдаётся снова. Причина в движке не найдена, в лог пишется stuck_info;
 	  • передышка: игрок тяжело ранен (здоровье, сильное кровотечение) — проснувшиеся breather_sec не идут на него, а
 	    ждут в ближайшем укрытии (схема camper: видят — стреляют). В кого игрок попал — атакует. Потом пауза breather_gap.
 	Приказ — rec.order = { kind, lvid, look, till }. Пока он есть, боец в схеме camper, а её действия (wrap_camper_action)
@@ -180,6 +183,7 @@ local function clear_order(npc, rec)
 end
 
 local function give_order(npc, rec, order, now)
+	order.slow = rec.slow
 	rec.order = order
 	db.storage[npc:id()].__wounded_execution_lockout = now + SMARTER_LOCK_MS
 	apply_combat_type(npc)
@@ -433,6 +437,26 @@ local function is_stuck(o, p, now)
 	return now - o.since >= config().stuck_sec * 1000
 end
 
+-- Чем идти: с места шагом, дальше бегом. slow — боец уже замирал на бегу; walk — игрок близко.
+local START_DIST = 1
+function gait(npc, o)
+	local p = npc:position()
+	o.start = o.start or { x = p.x, z = p.z }
+	o.going = o.going or dist2d(p, o.start) > START_DIST
+	return (o.going and not o.slow and not o.walk) and "assault" or "raid"
+end
+
+-- Для лога: что движок думает о застрявшем бойце.
+local function stuck_info(npc, o)
+	local function ask(name, ...)
+		local ok, res = pcall(function(...) return npc[name](npc, ...) end, ...)
+		return ok and tostring(res) or "?"
+	end
+	return string.format("%s, target %s, reachable %s, move %s/%s, body %s, turning %s", o.gait or "not started",
+		tostring(o.lvid), ask("accessible", o.lvid), ask("movement_type"), ask("target_movement_type"),
+		ask("target_body_state"), ask("is_body_turning"))
+end
+
 -- Приказ выполнен, сорван или просрочен.
 local function check_order(f, id, rec, npc, now)
 	local o = rec.order
@@ -443,9 +467,13 @@ local function check_order(f, id, rec, npc, now)
 	local p, to = npc:position(), level.vertex_position(o.lvid)
 	local there = dist2d(p, to) <= ORDER_REACHED and math.abs(p.y - to.y) <= MAX_DY
 	if (o.kind == PUSH or o.kind == FLANK) and not there and is_stuck(o, p, now) then
+		local info = stuck_info(npc, o)
 		clear_order(npc, rec)
+		if o.gait == "assault" then   -- замер на бегу: сразу снова в путь, но шагом
+			rec.slow, rec.lost = true, config().lost_sec
+		end
 		reveal(npc)
-		zch_main.log("garrison %s: %s %s: stuck at %.1f, %.1f, %.1f", f.group, id, o.kind, p.x, p.y, p.z)
+		zch_main.log("garrison %s: %s %s: stuck at %.1f, %.1f, %.1f (%s)", f.group, id, o.kind, p.x, p.y, p.z, info)
 		return
 	end
 	if o.kind == PUSH then
@@ -500,7 +528,8 @@ function walk_order(action, order)
 	npc:set_detail_path_type(move.line)
 	npc:set_desired_direction()
 	npc:set_desired_position(level.vertex_position(utils_obj.send_to_nearest_accessible_vertex(npc, order.lvid)))
-	state_mgr.set_state(npc, order.walk and "raid" or "assault")
+	order.gait = gait(npc, order)
+	state_mgr.set_state(npc, order.gait)
 end
 
 -- Действия camper (стрелять с места, осматриваться): есть приказ — идти, кончился — начать действие заново.

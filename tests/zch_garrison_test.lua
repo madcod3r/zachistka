@@ -102,7 +102,7 @@ cb.npc_on_hit_callback(objs[2], 0.2, nil, db.actor); assert(G.goal(2) == 50 and 
 -- camper ведёт к месту, а не стреляет стоя; дошёл — обычная оборона
 local act = { object = objs[2] }
 xr_combat_camper.action_shoot.initialize(act); local inits = look_inits
-xr_combat_camper.action_shoot.execute(act); assert(sent[2] == 50 and state[2] == "assault" and base_runs == 0)
+xr_combat_camper.action_shoot.execute(act); assert(sent[2] == 50 and state[2] == "raid" and base_runs == 0, "starts at a walk")
 objs[2].pos = { x = 50, y = 0, z = 0 }; tick(); assert(G.goal(2) == nil and G.is_held(2))
 xr_combat_camper.action_shoot.execute(act); assert(base_runs == 1 and look_inits == inits + 1, "holds again")
 cb.npc_on_hit_callback(objs[2], 0.2, nil, db.actor); assert(f.awake.north, "hit in the new place - attacks")
@@ -185,7 +185,9 @@ start(); f.flank = {}; tick(3); assert(active() == "", "no contact yet"); f.cont
 assert(active() == "5,7" and next(f.awake) == nil and G.is_held(6))
 -- не видит — идёт к игроку, издалека бегом, вблизи шагом; увидел — бой; потерял на lost_sec — снова идёт
 assert(G.goal(5) == 77 and G.goal(7) == 77 and db.storage[5].script_combat_type == "camper")
-local w = { object = objs[5] }; xr_combat_camper.action_look_around.execute(w); assert(sent[5] == 77 and state[5] == "assault")
+local w = { object = objs[5] }; local function go(n) clock = clock + 1000; xr_combat_camper.action_look_around.execute(n or w) end
+go(); assert(sent[5] == 77 and state[5] == "raid", "starts at a walk")
+objs[5].pos.x = 52; go(); assert(state[5] == "assault", "then runs")
 objs[5].pos.x = 90; tick(); clock = clock + 1000; xr_combat_camper.action_look_around.execute(w); assert(state[5] == "raid")
 base_runs = 0; objs[5].sees = true; xr_combat_camper.action_shoot.execute(w); assert(base_runs == 1, "shoots at once")
 tick(); assert(G.goal(5) == nil and db.storage[5].script_combat_type == nil)
@@ -208,6 +210,12 @@ f.npcs[7].alive = false; cb.npc_on_death_callback(objs[7]); tick(8); assert(acti
 start(); f.flank = {}; f.contact = true; tick(); f.npcs[7].order = { kind = "flank", lvid = 202, till = clock + 60000 }
 tick(5); assert(f.npcs[7].order.kind == "flank"); tick(); assert(f.npcs[7].order == nil or f.npcs[7].order.kind == "push")
 tick(5); assert(G.goal(7) == 77)
+-- замер на бегу — в ту же секунду снова идёт, но до конца боя шагом; замер на шаге — пауза, как раньше
+start(); f.flank = {}; f.contact = true; tick(); w = { object = objs[5] }; go(); objs[5].pos.x = 52; go()
+assert(state[5] == "assault"); tick(5); assert(not f.npcs[5].slow); tick(2)
+assert(f.npcs[5].slow and G.goal(5) == 77 and f.npcs[5].order.slow)
+go(); objs[5].pos.x = 54; go(); assert(state[5] == "raid", "walks all the way")
+tick(8); assert(G.goal(5) == nil, "stuck at a walk - the engine takes over for lost_sec"); tick(5); assert(G.goal(5) == 77)
 -- снайпер и пулемётчик выходят последними
 start(); f.flank = {}; f.contact = true; f.npcs[5].alive = false; f.npcs[7].alive = false; f.npcs[6].role = "sniper"; f.npcs[4].role = "mg"
 tick(); assert(active() == "2,3", active())
