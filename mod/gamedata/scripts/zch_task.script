@@ -7,7 +7,8 @@
 
 	Стадии (state().task.stage):
 	  portal — портал открыт в хайдауте, цель на карте — портал;
-	  fight  — игрок на энкаунтере, цель — смарт энкаунтера;
+	  fight  — игрок на энкаунтере, цель — смарт энкаунтера; в большом бою — середина мест врагов (state().task.mark_id):
+	           точка смарта бывает за зданием, где никого нет (автор 2026-12-28, завод в Долине);
 	  back   — энкаунтер зачищен, «Вернуться в хайдаут», цель — портал возврата; вход в него — выполнено.
 ]]
 
@@ -36,8 +37,55 @@ function refresh_map()
 	end
 end
 
+local MARK_SECTION = "space_restrictor"   -- как метка портала
+
+local function drop_mark(t)
+	local se = t and t.mark_id and alife_object(t.mark_id)
+	if se and se:section_name() == MARK_SECTION then
+		alife_release(se)
+	end
+	if t then
+		t.mark_id = nil
+	end
+end
+
+-- Место бойца, ближайшее к середине всех мест (охотники бродят во дворе — не в счёт). -> lvid или nil
+function fight_center(enc)
+	local places, x, z = {}, 0, 0
+	for _, npc in ipairs(enc and enc.garrison and enc.npcs or {}) do
+		if npc.post and npc.post.group ~= "hunt" then
+			local p = level.vertex_position(npc.post.lvid)
+			places[#places + 1] = { lvid = npc.post.lvid, x = p.x, z = p.z }
+			x, z = x + p.x, z + p.z
+		end
+	end
+	local best, best_d
+	for _, m in ipairs(places) do
+		local dx, dz = m.x - x / #places, m.z - z / #places
+		local d = dx * dx + dz * dz
+		if not best_d or d < best_d then
+			best, best_d = m.lvid, d
+		end
+	end
+	return best
+end
+
+-- Поставить метку боя. Только на уровне энкаунтера: вершины чужого уровня брать нельзя.
+local function make_mark()
+	local t = current()
+	local enc = t and zch_encounters.get(t.group)
+	local entry = enc and enc.entries[1]
+	if not (entry and entry.level == level.name()) then
+		return
+	end
+	local lvid = fight_center(enc)
+	local se = lvid and alife_create(MARK_SECTION, level.vertex_position(lvid), lvid, entry.gvid)
+	t.mark_id = se and se.id or nil
+end
+
 -- Выдать задание (или переключить его на другой энкаунтер).
 function give(group)
+	drop_mark(current())
 	st().task = { group = group, stage = "portal" }
 	if not task_alive() then
 		manager():give_task(TASK_ID)
@@ -49,7 +97,14 @@ end
 function set_stage(stage)
 	local t = current()
 	if t then
+		drop_mark(t)
 		t.stage = stage
+		if stage == "fight" then
+			local ok, err = pcall(make_mark)
+			if not ok then
+				zch_main.log("! task: mark: %s", tostring(err))
+			end
+		end
 		zch_main.log("task: %s stage %s", t.group, stage)
 	end
 end
@@ -57,6 +112,7 @@ end
 -- Закрыть задание: "complete" или "fail".
 function finish(result)
 	local t = current()
+	drop_mark(t)
 	if not task_alive() then
 		st().task = nil
 		refresh_map()   -- значок «начат» не должен остаться
@@ -108,6 +164,9 @@ local function target_fn(id, field, p, tsk)
 	end
 	if t.stage == "portal" or t.stage == "back" then
 		return zch_portal.marker_id()
+	end
+	if t.mark_id and alife_object(t.mark_id) then
+		return t.mark_id
 	end
 	local enc = enc_of_task()
 	return enc and zch_encounters.smart_id(enc)

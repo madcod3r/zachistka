@@ -305,7 +305,17 @@ travel_done()
 assert(arrived and arrived.kind == "out" and gs.zch.arrival == nil)
 assert(zch_portal.current() == nil and objects[old_marker] == nil)
 assert(fx_log[#fx_log]:find("teleport_idle") or true)
-assert(zch_task.current().stage == "fight" and task_functor.zch_task_target() == 4711)
+-- цель боя: метка в середине мест врагов (без охотников); нет мест — смарт
+local mark = zch_task.current().mark_id
+assert(zch_task.current().stage == "fight" and mark and task_functor.zch_task_target() == mark and objects[mark].sec == "space_restrictor")
+local places, saved_vp = { [1] = 0, [2] = 10, [3] = 14, [4] = 500 }, level.vertex_position
+level.vertex_position = function(l) return { x = places[l], y = 0, z = 0 } end
+local function man(g, l) return { post = { group = g, lvid = l } } end
+assert(zch_task.fight_center({ garrison = true, npcs = { man("a", 1), man("a", 2), man("b", 3), man("hunt", 4), {} } }) == 2)
+assert(zch_task.fight_center({ npcs = { man("a", 1) } }) == nil and zch_task.fight_center(nil) == nil)
+level.vertex_position = saved_vp
+zch_task.set_stage("back"); assert(objects[mark] == nil and zch_task.current().mark_id == nil, "gone after the fight")
+zch_task.current().stage = "fight"; assert(task_functor.zch_task_target() == 4711)
 assert(task_functor.zch_task_descr() == "st_zch_task_descr_fight")
 assert(zch("task"):find("atp, stage fight"))
 

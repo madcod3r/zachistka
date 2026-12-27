@@ -40,6 +40,14 @@ local function load_mod(name)
 	local env = setmetatable({}, {__index=_G}); _G[name] = env
 	setfenv(assert(loadfile(SCRIPTS.."/"..name..".script")), env)(); if env.on_game_start then env.on_game_start() end
 end
+local starts, skips, stops, storm = 0, 0, 0, false
+psi_storm_manager = { CPsiStormManager = { start = function() starts = starts + 1 end, initialize = function(s) s.inited = true end,
+	skip_psi_storm = function(s) assert(s.game_time_factor == 6 and s.skip_message == nil); skips = skips + 1 end },
+	is_started = function() return storm end, stop_psi_storm = function() stops, storm = stops + 1, false end }
+level.get_time_factor = function() return 6 end; level.object_by_id = function(id) return objects[id] end
+clsid.level_changer, clsid.level_changer_s = 84, 85
+local switched = {}
+function alife() return { set_switch_online = function(_, id, v) switched[id] = v end, set_switch_offline = function() end } end
 load_mod("zch_main"); load_mod("zch_silence"); load_mod("zch_debug")
 local function zch(s) local r = cmds.zch(nil, s, nil, {}); print("> zch "..s.."  =>  "..tostring(r)); return r end
 
@@ -99,4 +107,14 @@ npc(502, "in_squad", 77)
 objects[503] = { id = 503, group_id = 65535, clsid = function() return clsid.smart_terrain end, name = function() return "item" end }
 story_objects = { object_id_by_story_id = { sidorovich = 500, [zch_encounters.hideout().trader] = 501, sq = 502, it = 503 } }
 assert(zch_silence.static_npcs_sweep() == 1 and released[500] and not released[501] and not released[502] and not released[503], "only Sidorovich")
+-- пси-шторм GAMMA запускается без спроса: в режиме — пропуск, вне режима — как было; начатый — остановить
+local mgr = setmetatable({ skip_message = true }, { __index = psi_storm_manager.CPsiStormManager })
+mgr:start(); assert(starts == 0 and skips == 1 and mgr.inited)
+gs.zch.enabled = false; mgr:start(true); assert(starts == 1 and skips == 1); gs.zch.enabled = true
+-- переход на другую локацию — из сети, один раз за загрузку
+local off = 0
+objects[600] = { id = 600, clsid = function() return 85 end, name = function() return "val_level_changer_to_labx18" end, switch_offline = function() off = off + 1 end }
+storm = true; callbacks.on_game_load(); now = now + 1000; callbacks.actor_on_update()
+assert(stops == 1 and off == 1 and switched[600] == false and switched[501] == nil)
+now = now + 61000; callbacks.actor_on_update(); assert(off == 1 and stops == 1)
 print("ALL OK")

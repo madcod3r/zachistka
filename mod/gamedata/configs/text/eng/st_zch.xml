@@ -409,7 +409,7 @@
 		<text>Bandits hold the gas station: two downstairs, two on the second floor, two more roam around. The weakest gang of Dark Valley.</text>
 	</string>
 	<string id="st_zch_enc_val_plant_descr">
-		<text>Mercenaries took the factory over X18. They hold three floors of the main building, the northern workshop and the southern warehouse. The commander and a sniper are at the top, a machine gunner in the warehouse.</text>
+		<text>Mercenaries took the factory over X18. They hold three floors of the main building, the northern workshop and the southern warehouse. The commander and a sniper are at the top, a machine gunner in the warehouse. You land in the brick shed east of the main building, it has a single door.</text>
 	</string>
 	<string id="st_zch_enc_val_base_descr">
 		<text>The bandit base at the Northern factory. They hold the workshop, three floors of offices and Sultan's bar. The boss and a sniper are on the third floor, a machine gunner above the bar. The main fight of the zone.</text>

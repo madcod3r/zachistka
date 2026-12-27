@@ -20,7 +20,7 @@ trader_squad = zch_hideout_trader_val_squad
 workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
 trader_point = -99.40, 0.97, -518.70, 0.000, 58712, 1472, l04_darkvalley ; the far end, faces the door
 workbench_point = -96.60, 0.97, -513.80, -1.571, 61827, 1472, l04_darkvalley ; the stall next to him
-portal = -100.10, 0.97, -492.10, 3.142, 57956, 1472, l04_darkvalley ; by the northern door
+portal = -103.90, 0.98, -511.63, -3.997, 54109, 1472, l04_darkvalley ; f8, chosen by the author in game 2026-12-28
 ; workbench_point / trader_point - the author sets them in game from the F8 menu.
 
 [encounters]
@@ -84,13 +84,14 @@ npc_10     = assault, professional         ; northern workshop, by the pit
 post_10    = north, 304837, 90
 npc_11     = assault, professional         ; hunters: the yard north of the main building
 post_11    = hunt, 314274, 285
-npc_12     = assault, experienced          ; the yard east of the warehouse
-post_12    = hunt, 340054, 90
+npc_12     = assault, experienced          ; the yard north-east of the main building
+post_12    = hunt, 340161, 165
 grenades   = 3, 11               ; numbers of the men who carry a grenade
 flank      = 287994, 355967, 303281, 333353, 266759, 323584, 296213, 358834, 311596, 330991 ; points to go round through; the line turns the pressure on (zch_garrison)
-; between the pipe stacks in the west yard, out of sight of every post, 27 m from the way down to X18
-entry_1    = 126.70, 0.15, -282.10, 2.360, 306848, 1623, l04_darkvalley
-back       = 126.70, 0.15, -282.10, 2.360, 306848, 1623, l04_darkvalley
+; inside the brick shed in the east of the yard: a roof, one door, out of sight of every post, the player faces the door and
+; the main building behind it. Until 2026-12-28 - between the pipes in the west yard: next to the way down to X18, men on three sides
+entry_1    = 174.30, 0.06, -273.00, -0.660, 357368, 1623, l04_darkvalley
+back       = 174.30, 0.06, -273.00, -0.660, 357368, 1623, l04_darkvalley
 exact      = true
 
 [val_base]
