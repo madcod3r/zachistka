@@ -209,7 +209,7 @@ function near_level_changer(p, changers)
 end
 
 -- Закрыта ли точка от центра смарта статической геометрией (стены, рельеф).
-local function covered(from, to)
+function covered(from, to)
 	local eye = vector():set(from.x, from.y + EYE_HEIGHT, from.z)
 	local target = vector():set(to.x, to.y + TARGET_HEIGHT, to.z)
 	local dir = vector():set(target.x - eye.x, target.y - eye.y, target.z - eye.z)

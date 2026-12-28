@@ -44,6 +44,8 @@ local starts, skips, stops, storm = 0, 0, 0, false
 psi_storm_manager = { CPsiStormManager = { start = function() starts = starts + 1 end, initialize = function(s) s.inited = true end,
 	skip_psi_storm = function(s) assert(s.game_time_factor == 6 and s.skip_message == nil); skips = skips + 1 end },
 	is_started = function() return storm end, stop_psi_storm = function() stops, storm = stops + 1, false end }
+local pre = 0
+level_weathers = { WeatherManager = { check_pre_blowout = function(s) pre = pre + 1; s.pre_blowout_period = true end } }
 level.get_time_factor = function() return 6 end; level.object_by_id = function(id) return objects[id] end
 clsid.level_changer, clsid.level_changer_s = 84, 85
 local switched = {}
@@ -111,6 +113,11 @@ assert(zch_silence.static_npcs_sweep() == 1 and released[500] and not released[5
 local mgr = setmetatable({ skip_message = true }, { __index = psi_storm_manager.CPsiStormManager })
 mgr:start(); assert(starts == 0 and skips == 1 and mgr.inited)
 gs.zch.enabled = false; mgr:start(true); assert(starts == 1 and skips == 1); gs.zch.enabled = true
+-- гроза перед выбросом: в режиме нет, оставшаяся из сейва сменится; вне режима — как в GAMMA
+local wm = setmetatable({ preset = "w_heavy_storm", presets_pre_blowout = { w_heavy_storm = true }, pre_blowout_period = true }, { __index = level_weathers.WeatherManager })
+wm:check_pre_blowout(); assert(pre == 0 and wm.pre_blowout_period == false and wm.blowout_override)
+wm.preset, wm.blowout_override = "w_clear1", false; wm:check_pre_blowout(); assert(not wm.blowout_override)
+gs.zch.enabled = false; wm:check_pre_blowout(); assert(pre == 1 and wm.pre_blowout_period); gs.zch.enabled = true
 -- переход на другую локацию — из сети, один раз за загрузку
 local off = 0
 objects[600] = { id = 600, clsid = function() return 85 end, name = function() return "val_level_changer_to_labx18" end, switch_offline = function() off = off + 1 end }

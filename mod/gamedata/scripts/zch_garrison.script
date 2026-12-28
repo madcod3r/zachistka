@@ -35,6 +35,9 @@
 	    не бежит, но поворачивается к нему: шаги игрока (по скорости: присел — тихо), выстрелы, гибель соседа.
 	    Бой уже идёт — заодно узнаёт, где игрок (rec.heard);
 	  • смарт GAMMA бойцов с местами не трогает (wrap_smart): он переставлял их на свои точки и возвращал свою логику.
+	  • оглянуться (автор 2026-12-28, Северная фабрика: снайпер пробежал в 5 м от игрока к точке обхода и 28 с не замечал ни его, ни
+	    выстрелов): бегущий в обход или на игрока смотрит только вперёд. Попали, стреляют рядом или игрок близко и не за
+	    стеной — останавливается и целится в игрока (FACE). Обход бросает, если игрок рядом или ушёл с прежнего места;
 	Приказ — rec.order = { kind, lvid, look, till }. Пока он есть, боец в схеме camper, а её действия (wrap_camper_action)
 	вместо стрельбы с места ведут его к цели; врага он не «забывает». Без врага туда же ведёт zch_ai.hold_position.
 
@@ -48,7 +51,9 @@ local MODE_LTX = "zch\\mode.ltx"
 local CHECK_MS = 1000
 local SMARTER_LOCK_MS = 3000   -- «умное поведение» GAMMA AI сдвигает бойца без видимого врага: держим его выключенным
 local MAX_DY = 3               -- м: другой этаж — не «рядом»
-local FALL, FLANK, MOVE, WAIT, PUSH = "fall", "flank", "move", "wait", "push"
+local FALL, FLANK, MOVE, WAIT, PUSH, FACE = "fall", "flank", "move", "wait", "push", "face"
+local NOTICE_MS = 250          -- как часто идущие оглядываются
+local FACE_PAUSE_MS = 3000     -- не увидел — столько идёт дальше, не оглядываясь снова
 local ORDER_REACHED = 1.5      -- м: приказ выполнен
 local ORDER_REFRESH_MS = 1000
 local FALL_CLEAR = 4           -- м: игрок ближе к пути отхода — не отходить
@@ -91,6 +96,8 @@ function config()
 		lost_sec = num("lost_sec", 4), walk_dist = num("walk_dist", 15), stuck_sec = num("stuck_sec", 5),
 		hear_run = num("hear_run", 14), hear_walk = num("hear_walk", 8), hear_shot = num("hear_shot", 50),
 		hear_death = num("hear_death", 15), hear_sec = num("hear_sec", 6),
+		notice_dist = num("notice_dist", 15), notice_shot = num("notice_shot", 30), face_sec = num("face_sec", 3),
+		flank_close = num("flank_close", 8), flank_stale = num("flank_stale", 15),
 		breather_sec = num("breather_sec", 12), breather_gap = num("breather_gap", 60),
 		breather_health = num("breather_health", 0.35), breather_bleed = num("breather_bleed", 0.5),
 		breather_bleed_health = num("breather_bleed_health", 0.6),
@@ -164,6 +171,51 @@ local function apply_combat_type(npc)
 	end
 end
 
+---------------------------------------------------------------- оглянуться
+
+-- Боец стоит и целится в игрока.
+function is_facing(id)
+	local o = order_of(id)
+	return o ~= nil and o.kind == FACE
+end
+
+local function same_floor(a, b)
+	return math.abs(a.y - b.y) <= MAX_DY
+end
+
+-- Идущий к игроку или в обход останавливается и поворачивается к нему. -> true, если остановился
+local function face(f, npc, rec, now, why)
+	local o = rec.order
+	if not o or o.kind ~= PUSH and o.kind ~= FLANK or npc:see(db.actor) then
+		return false
+	end
+	if why ~= "hit" and now < (rec.face_next or 0) then
+		return false
+	end
+	rec.order = { kind = FACE, till = now + config().face_sec * 1000 }
+	rec.face_next = rec.order.till + FACE_PAUSE_MS
+	db.storage[npc:id()].__wounded_execution_lockout = now + SMARTER_LOCK_MS
+	reveal(npc)
+	apply_combat_type(npc)
+	zch_main.log("garrison %s: %s turns to the player (%s), was on %s", f.group, npc:id(), why, o.kind)
+	return true
+end
+
+-- Игрок близко и не за стеной.
+local function notice(f, now)
+	local pos = db.actor:position()
+	each_alive(f, function(id, rec, npc)
+		if rec.order and npc and npc:alive() and db.storage[id] then
+			local p = npc:position()
+			local dx, dz = p.x - pos.x, p.z - pos.z
+			if math.sqrt(dx * dx + dz * dz) <= config().notice_dist and same_floor(p, pos) and now >= (rec.face_next or 0)
+				and not zch_spots.covered(p, pos) then
+				face(f, npc, rec, now, "close")
+			end
+		end
+	end)
+end
+
 ---------------------------------------------------------------- слух
 
 local RUN_SPEED, WALK_SPEED = 3.2, 1.6   -- м/с: медленнее — крадётся, не слышно
@@ -219,6 +271,9 @@ local function on_hear(npc, who_id, s_type, dist_sqr)
 	local rec = f and f.npcs[npc:id()]
 	if rec and rec.alive and math.sqrt(dist_sqr or 0) <= config().hear_shot then
 		hear(f, npc, rec, db.actor:position(), time_global())
+		if math.sqrt(dist_sqr or 0) <= config().notice_shot and db.storage[npc:id()] then
+			face(f, npc, rec, time_global(), "shots")
+		end
 	end
 end
 
@@ -484,7 +539,8 @@ local function send_flankers(f, now)
 			end
 			if lvid then
 				used[lvid] = true
-				give_order(m.npc, m.rec, { kind = FLANK, lvid = lvid, till = now + config().flank_sec * 1000 }, now)
+				give_order(m.npc, m.rec, { kind = FLANK, lvid = lvid, till = now + config().flank_sec * 1000,
+					px = pos.x, pz = pos.z }, now)
 				zch_main.log("garrison %s: %s (%s) goes round through %d, %.0f deg from the first man", f.group, m.id,
 					m.rec.group, lvid, angle)
 			end
@@ -528,7 +584,26 @@ local function check_order(f, id, rec, npc, now)
 	if not st then
 		return
 	end
+	if o.kind == FACE then
+		if npc:see(db.actor) or now >= o.till then
+			clear_order(npc, rec)
+			reveal(npc)
+			rec.lost = config().lost_sec   -- не увидел — сразу идёт к игроку
+		end
+		return
+	end
 	local p, to = npc:position(), level.vertex_position(o.lvid)
+	if o.kind == FLANK then
+		local pos = db.actor:position()
+		local close = dist2d(p, pos) <= config().flank_close and same_floor(p, pos)
+		if close or o.px and dist2d(pos, { x = o.px, z = o.pz }) > config().flank_stale then
+			clear_order(npc, rec)
+			reveal(npc)
+			rec.lost = config().lost_sec
+			zch_main.log("garrison %s: %s flank: dropped, the player %s", f.group, id, close and "is close" or "has moved")
+			return
+		end
+	end
 	local there = dist2d(p, to) <= ORDER_REACHED and math.abs(p.y - to.y) <= MAX_DY
 	if (o.kind == PUSH or o.kind == FLANK) and not there and is_stuck(o, p, now) then
 		local info = stuck_info(npc, o)
@@ -613,7 +688,8 @@ function wrap_camper_action(module, class_name)
 		if order and (order.arrived or order.kind ~= FALL and order.kind ~= MOVE and self.object:see(db.actor)) then
 			order = nil   -- видит игрока (или ждёт в укрытии) — стреляет, а не бежит дальше
 		end
-		if order then
+		local facing = order and order.kind == FACE
+		if order and not facing then
 			walk_order(self, order)
 			return
 		end
@@ -622,6 +698,11 @@ function wrap_camper_action(module, class_name)
 			self.object:set_desired_position()
 			utils_obj.send_to_nearest_accessible_vertex(self.object, self.object:level_vertex_id())
 			initialize(self)
+		end
+		if facing then
+			zch_ai.stand_up(self.object)
+			state_mgr.set_state(self.object, "threat", nil, nil, { look_object = db.actor })
+			return
 		end
 		local noise_pos = class_name == "action_look_around" and heard(self.object:id())
 		if noise_pos then   -- вместо случайного осмотра — туда, где шумели
@@ -838,8 +919,20 @@ function check(f, now)
 	end
 end
 
+local next_notice = 0
+
 local function actor_on_update()
 	local now = time_global()
+	if now >= next_notice then
+		next_notice = now + NOTICE_MS
+		local f = zch_main.is_active() and db.actor and fight()
+		if f and f.contact and not resting(now) then
+			local ok, err = pcall(notice, f, now)
+			if not ok then
+				zch_main.log("! garrison: notice: %s", tostring(err))
+			end
+		end
+	end
 	if now < next_check then
 		return
 	end
@@ -867,11 +960,12 @@ local function on_hit(npc, amount, dir, who)
 			reveal(npc)
 			return
 		end
-		if o and o.kind ~= FLANK then
-			return   -- уже отходит или меняет место
+		if o and (o.kind == PUSH or o.kind == FLANK) and db.storage[npc:id()] then
+			face(f, npc, rec, time_global(), "hit")
+			return
 		end
 		if o then
-			clear_order(npc, rec)
+			return   -- уже отходит или меняет место
 		end
 		if pressing(f) then
 			if attacks(f, rec) then
@@ -1010,10 +1104,10 @@ local function patch()
 end
 
 local function on_game_load()
-	next_check, next_reveal, stall = 0, 0, 0
+	next_check, next_notice, next_reveal, stall = 0, 0, 0, 0
 	camp, thrown, breather, next_attack, last_pos = {}, nil, {}, 0, nil
 	for _, rec in pairs((fight() or { npcs = {} }).npcs) do
-		rec.order, rec.provoked, rec.heard = nil, nil, nil   -- сроки приказов — по часам прошлого запуска
+		rec.order, rec.provoked, rec.heard, rec.face_next = nil, nil, nil, nil   -- сроки приказов — по часам прошлого запуска
 	end
 end
 

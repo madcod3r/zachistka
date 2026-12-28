@@ -44,6 +44,12 @@ attack_pause  = 5    ; s: an attacker is dead - the next one starts after this
 lost_sec      = 4    ; s: an attacker does not see the player for this long - walks to him again
 stuck_sec     = 5    ; s: a man on his way has not moved for this long - gives the way up and tries again
 walk_dist     = 15   ; m: closer than this he walks, farther - runs (steps are heard)
+; On the way he looks only ahead, so (author 2026-12-28: a sniper ran past the player 5 m away and did not notice the shots):
+notice_dist   = 15   ; m: the player is this close on the same floor and not behind a wall - stops and aims at him
+notice_shot   = 30   ; m: the player shoots this close - the same; a hit - at any distance
+face_sec      = 3    ; s: how long he looks for the player before he goes on
+flank_close   = 8    ; m: the player is this close - the way round is given up
+flank_stale   = 15   ; m: the player has gone this far from where he was - the same
 ; Character by rank, chances 0..1. hold - the first wound does not make his group attack, he changes his place instead;
 ; panic - wounded, he runs to the fall-back place alone; flank - goes round when he may (otherwise straight ahead).
 hold_chance  = novice:0, trainee:0.15, experienced:0.5, professional:0.7, veteran:0.85, expert:0.95

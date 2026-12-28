@@ -308,6 +308,12 @@ function hold_position(action)
 	if not (post and post.lvid) then
 		return
 	end
+	if zch_garrison.is_facing(npc:id()) then
+		npc:set_desired_position()
+		stand_up(npc)
+		state_mgr.set_state(npc, "threat", nil, nil, { look_object = db.actor })
+		return
+	end
 	local goal = zch_garrison.goal(npc:id())   -- отход или обход
 	local chase = goal or zch_garrison.is_awake(npc:id())
 	if chase or npc:position():distance_to(level.vertex_position(post.lvid)) > HOLD_REACHED then

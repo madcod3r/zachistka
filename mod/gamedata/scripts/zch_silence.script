@@ -6,6 +6,8 @@
 	  - выбросы и пси-штормы не начинаются (on_before_surge / on_before_psi_storm → flags.allow = false);
 	    Пси-шторм в GAMMA («Short Psi Storms») разрешения не спрашивает, поэтому его запуск ещё и обёрнут (wrap_psi_storm,
 	    автор 2026-12-28: шторм начался сразу после зачистки);
+	    Перед выбросом GAMMA за pre_emission_lead часов ставит грозу (w_heavy_storm). Выброса в режиме нет, а гроза висела
+	    поверх «ясно» после энкаунтера — тоже выключена (wrap_pre_blowout, автор 2026-12-28);
 	  - переходы на другие локации убраны из сети (changers_off): зоны меняются только через режим, а спуск в X18
 	    стоит посреди боя на заводе (автор 2026-12-28);
 	  - «уборщик» удаляет любой посторонний отряд (люди и мутанты): кроме смартов отряды создают моды
@@ -148,6 +150,27 @@ function wrap_psi_storm(module)
 	return true
 end
 
+-- Погода «перед выбросом»: в режиме её нет. Уже поставленную менеджер сменит сам (check_day_plan, blowout_override).
+function wrap_pre_blowout(module)
+	local cls = module and module.WeatherManager
+	if not (cls and cls.check_pre_blowout) or module.zch_wrapped then
+		return false
+	end
+	local original = cls.check_pre_blowout
+	cls.check_pre_blowout = function(self)
+		if not zch_main.is_active() then
+			return original(self)
+		end
+		self.pre_blowout_period = false
+		if self.preset and self.presets_pre_blowout and self.presets_pre_blowout[self.preset] then
+			self.blowout_override = true   -- гроза осталась из сохранения: вернуть погоду цикла
+			zch_main.log("silence: pre-emission weather %s is off", tostring(self.preset))
+		end
+	end
+	module.zch_wrapped = true
+	return true
+end
+
 -- Шторм, который шёл в сохранении, — закончить.
 local function stop_psi_storm()
 	if psi_storm_manager and psi_storm_manager.is_started() then
@@ -253,6 +276,10 @@ function on_game_start()
 	local ok, res = pcall(wrap_psi_storm, psi_storm_manager)
 	if not (ok and res) then
 		zch_main.log("! silence: psi storm not wrapped: %s", tostring(res))
+	end
+	ok, res = pcall(wrap_pre_blowout, level_weathers)
+	if not (ok and res) then
+		zch_main.log("! silence: pre-emission weather not wrapped: %s", tostring(res))
 	end
 	RegisterScriptCallback("on_try_respawn", on_try_respawn)
 	RegisterScriptCallback("on_before_surge", on_before_storm)

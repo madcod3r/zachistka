@@ -6,8 +6,9 @@ function ini_file() return { r_string_ex = function(_, s, k) return s == "garris
 local clock, f = 0, nil
 function time_global() return clock end
 function IsWounded() return false end
-zch_main = { dbg = function() end, is_active = function() return true end, log = function() end }
+zch_main = { dbg = function() end, is_active = function() return true end, log = function(m, e) if m:sub(1, 1) == "!" then error(m .. tostring(e)) end end }
 zch_fight = { current = function() return f end }
+local wall = true; zch_spots = { covered = function() return wall end }
 local cb = {}
 function RegisterScriptCallback(n, fn) cb[n] = fn end
 danger_object = { grenade = 9 }
@@ -221,6 +222,20 @@ assert(state[5] == "assault"); tick(5); assert(not f.npcs[5].slow); tick(2)
 assert(f.npcs[5].slow and G.goal(5) == 77 and f.npcs[5].order.slow)
 go(); objs[5].pos.x = 54; go(); assert(state[5] == "raid", "walks all the way")
 tick(8); assert(G.goal(5) == nil, "stuck at a walk - the engine takes over for lost_sec"); tick(5); assert(G.goal(5) == 77)
+-- на бегу оглядывается: игрок рядом и не за стеной, выстрелы, попадание — встаёт и целится; не увидел — идёт дальше
+local function flanker(x) start(); f.flank = {}; f.contact = true; tick(); objs[7].pos = { x = x, y = 0, z = 0 }
+	f.npcs[7].order = { kind = "flank", lvid = 202, till = clock + 60000, px = 100, pz = 0 } end
+flanker(88); tick(); assert(f.npcs[7].order.kind == "flank", "behind a wall"); wall = false; tick()
+assert(G.is_facing(7) and G.goal(7) == nil and db.storage[7].script_combat_type == "camper")
+w = { object = objs[7], zch_goal = 202 }; xr_combat_camper.action_look_around.execute(w); assert(state[7] == "threat" and not w.zch_goal)
+tick(4); assert(f.npcs[7].order.kind == "push" and not G.is_facing(7)); tick(); assert(not G.is_facing(7), "a pause first"); tick(2); assert(G.is_facing(7))
+objs[7].sees = true; tick(); assert(f.npcs[7].order == nil, "sees him - fights"); wall = true
+flanker(75); cb.npc_on_hear_callback(objs[7], 0, "WPN_shoot", 1600); assert(not G.is_facing(7), "40 m")
+cb.npc_on_hear_callback(objs[7], 0, "WPN_shoot", 625); assert(G.is_facing(7))
+f.npcs[7].order = { kind = "push", lvid = 77 }; cb.npc_on_hit_callback(objs[7], 0.1, nil, db.actor); assert(G.is_facing(7), "a hit - at once")
+-- обход бросает: игрок рядом (на том же этаже) или ушёл с прежнего места
+flanker(93); objs[7].pos.y = 5; tick(); assert(f.npcs[7].order.kind == "flank"); objs[7].pos.y = 0; tick(); assert(f.npcs[7].order.kind == "push")
+flanker(70); actor_pos = { x = 100, y = 0, z = 14 }; tick(); assert(f.npcs[7].order.kind == "flank"); actor_pos.z = 16; tick(); assert(f.npcs[7].order.kind == "push")
 -- снайпер и пулемётчик выходят последними
 start(); f.flank = {}; f.contact = true; f.npcs[5].alive = false; f.npcs[7].alive = false; f.npcs[6].role = "sniper"; f.npcs[4].role = "mg"
 tick(); assert(active() == "2,3", active())

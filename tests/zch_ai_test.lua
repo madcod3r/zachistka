@@ -166,7 +166,8 @@ assert(ltx2:find("behavior_state = zch_hold", 1, true) and ltx2:find("target = l
 local awake, sent, state, extra = false, nil, nil, nil
 local goal, noise
 db.storage = {}
-zch_garrison = { is_awake = function() return awake end, goal = function() return goal end, heard = function() return noise end }
+zch_garrison = { is_awake = function() return awake end, goal = function() return goal end, heard = function() return noise end,
+	is_facing = function() return facing end }
 game_object = { level_path = 1 }
 utils_obj = { send_to_nearest_accessible_vertex = function(_, l) sent = l; return l end }
 state_mgr = { set_state = function(_, s, _, _, e) state, extra = s, e end }
@@ -178,6 +179,7 @@ local act = { object = n101, st = { desired_target = { level_vertex_id = 5, posi
 zch_ai.hold_position(act); assert(sent == 5 and state == "assault", "goes to the post")
 n101.pos = vector():set(0.5, 0, 0); zch_ai.hold_position(act)
 assert(state == "guard" and math.abs(extra.look_position.x - 10.5) < 0.01 and math.abs(extra.look_position.z) < 0.01, "calm, looks east")
+facing = true; zch_ai.hold_position(act); assert(state == "threat" and extra.look_object == db.actor); facing = nil
 noise = vector():set(3, 0, 4); zch_ai.hold_position(act); assert(extra.look_position == noise, "turns to the noise at once"); noise = nil
 zch_ai.hold_position(act); assert(math.abs(extra.look_position.x - 10.5) < 0.01, "and back")
 entry.alarm = zch_ai.LEVEL_COMBAT; now = now + 5000; zch_ai.hold_position(act); assert(state == "hide")
