@@ -4,12 +4,16 @@
 ; bloodsuckers and psysuckers on the swamp island). Keys - see encounters_escape.ltx.
 ; Tier: SPEC 3.2 gives Yantar T3-T4. The zone is tier 3 (outfits, trader stock), commanders and machine
 ; gunners (tier_bonus) and the lair backpack carry T4 guns.
-; Landing points: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
+; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with yan_: encounter statuses of all zones share one table in the save.
+; Reworked 2026-12-28 like Dark Valley: 3 big fights (the transformer booth - free, the hangar, the factory - the final fight).
 
 [zone]
 name = yantar
 tier = 3
+; Encounters taken out of the mode on 2026-12-28 (open ground, no cover). Their markers are removed from the map of old
+; saves (zch_map).
+removed = yan_smart_terrain_3_6, yan_smart_terrain_6_2, yan_smart_terrain_4_4
 
 [hideout]
 smart  = yan_smart_terrain_6_4      ; Scientists' camp
@@ -22,107 +26,114 @@ trader_point = auto                ; the trader stands here (zch_hideout keeps h
 ; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
 
 [encounters]
-yan_lowland
-yan_swamp_camp
-yan_hilltop
 yan_transformer
 yan_hangar
 yan_factory
 yan_lair_zombies
 yan_lair_psysuckers
 
-[yan_lowland]
-free       = true   ; stage 7: free, repeatable, not needed to move on (the easiest squad of the zone)
-smart      = yan_smart_terrain_3_6          ; Artefact lowland
-difficulty = 2
-radius     = 60
-faction    = killer
-descr      = st_zch_enc_yan_lowland_descr
-entries    = auto
-npc_1      = assault, experienced
-npc_2      = assault, experienced
-npc_3      = assault, experienced
-npc_4      = shotgun, experienced
-npc_5      = sniper, experienced
-npc_6      = commander, professional
-
-[yan_swamp_camp]
-smart      = yan_smart_terrain_6_2          ; Camp beyond the swamp
-difficulty = 3
-radius     = 60
-faction    = killer
-descr      = st_zch_enc_yan_swamp_camp_descr
-entries    = auto
-npc_1      = assault, professional
-npc_2      = assault, experienced
-npc_3      = assault, experienced
-npc_4      = shotgun, professional
-npc_5      = mg, experienced
-npc_6      = commander, professional
-
-[yan_hilltop]
-smart      = yan_smart_terrain_4_4          ; Hilltop
-difficulty = 4
-radius     = 70
-faction    = killer
-descr      = st_zch_enc_yan_hilltop_descr
-entries    = auto
-npc_1      = assault, professional
-npc_2      = assault, professional
-npc_3      = assault, professional
-npc_4      = assault, experienced
-npc_5      = sniper, professional
-npc_6      = sniper, experienced
-npc_7      = mg, professional
-npc_8      = commander, veteran
-
 [yan_transformer]
+free       = true   ; free, repeatable, not needed to move on (the easiest squad of the zone)
 smart      = yan_smart_terrain_4_5          ; Transformer booth
-difficulty = 3
-radius     = 60
+difficulty = 1
+radius     = 70
 faction    = monolith
 descr      = st_zch_enc_yan_transformer_descr
-entries    = auto
-npc_1      = assault, professional
-npc_2      = assault, experienced
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = shotgun, experienced
+post_1     = containers, 74592, 105
+npc_2      = assault, trainee
+post_2     = containers, 78665, 120
 npc_3      = assault, experienced
-npc_4      = shotgun, experienced
-npc_5      = mg, experienced
-npc_6      = commander, professional
+post_3     = booth, 105089, 270
+npc_4      = assault, trainee
+post_4     = booth, 106231, 270
+npc_5      = assault, experienced
+post_5     = hunt, 91239, 180
+npc_6      = assault, trainee
+post_6     = hunt, 85062, 240
+flank      = 75907, 100429, 98162, 117587, 77920, 113878, 91863, 113091, 109667 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = 104.30, 1.08, -126.00, -1.212, 115474, 2206, l08_yantar
+back       = 104.30, 1.08, -126.00, -1.212, 115474, 2206, l08_yantar
+exact      = true
 
 [yan_hangar]
 smart      = yan_smart_terrain_3_4          ; Hangar
 difficulty = 4
-radius     = 70
+radius     = 90
 faction    = monolith
 descr      = st_zch_enc_yan_hangar_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, professional
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = shotgun, professional
+post_1     = hangar, 74377, 225
+npc_2      = shotgun, experienced
+post_2     = hangar, 89000, 330
 npc_3      = assault, professional
-npc_4      = assault, professional
-npc_5      = shotgun, professional
+post_3     = hangar, 76270, 45
+npc_4      = mg, experienced
+post_4     = hangar, 86694, 315
+npc_5      = assault, professional
+post_5     = hangar, 74847, 75
 npc_6      = sniper, professional
-npc_7      = mg, professional
-npc_8      = commander, veteran
+post_6     = ruins, 101822, 315
+npc_7      = commander, veteran
+post_7     = ruins, 108886, 0
+npc_8      = assault, experienced
+post_8     = ruins, 106807, 270
+npc_9      = assault, professional
+post_9     = hunt, 91936, 45
+npc_10     = assault, experienced
+post_10    = hunt, 92288, 30
+grenades   = 3, 10 ; numbers of the men who carry a grenade
+flank      = 60993, 72295, 93454, 100131, 100429, 115114, 117269, 79391, 79477, 88339 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = 16.80, 0.24, -37.80, -2.447, 73873, 2216, l08_yantar
+back       = 16.80, 0.24, -37.80, -2.447, 73873, 2216, l08_yantar
+exact      = true
 
 [yan_factory]
 smart      = yan_smart_terrain_2_5          ; Factory checkpoint
 difficulty = 5
-radius     = 90
+radius     = 100
 faction    = monolith
 descr      = st_zch_enc_yan_factory_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, veteran
-npc_3      = assault, veteran
-npc_4      = assault, professional
-npc_5      = assault, professional
-npc_6      = assault, professional
-npc_7      = shotgun, veteran
-npc_8      = mg, veteran
-npc_9      = sniper, veteran
-npc_10     = commander, master
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = mg, professional
+post_1     = gatehouse, 106834, 240
+npc_2      = commander, expert
+post_2     = gatehouse, 109174, 0
+npc_3      = assault, professional
+post_3     = gatehouse, 108908, 240
+npc_4      = assault, experienced
+post_4     = workhall, 81154, 150
+npc_5      = shotgun, professional
+post_5     = workhall, 79844, 330
+npc_6      = shotgun, experienced
+post_6     = workhall, 77316, 60
+npc_7      = assault, professional
+post_7     = yard, 101854, 225
+npc_8      = assault, experienced
+post_8     = yard, 102503, 270
+npc_9      = assault, professional
+post_9     = yard, 97283, 345
+npc_10     = sniper, veteran
+post_10    = block, 67937, 120
+npc_11     = shotgun, professional
+post_11    = block, 63716, 315
+npc_12     = assault, experienced
+post_12    = hunt, 81805, 15
+npc_13     = assault, professional
+post_13    = hunt, 91996, 15
+grenades   = 3, 13 ; numbers of the men who carry a grenade
+flank      = 52957, 70182, 71047, 87184, 90635, 92286, 113190, 114297, 121574, 61386, 125908, 106534, 100894 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = -2.10, 0.17, -40.60, -1.052, 65673, 2246, l08_yantar
+back       = -2.10, 0.17, -40.60, -1.052, 65673, 2246, l08_yantar
+exact      = true
 
 [yan_lair_zombies]
 smart      = yan_smart_terrain_zombi_spawn  ; Pipe exit

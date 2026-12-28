@@ -288,7 +288,7 @@ for _, enc in ipairs(E.list()) do
 end
 assert(vsq == 3 and vlr == 2 and top == 5, "3 squads + 2 lairs, up to 5 stars, got " .. vsq .. "+" .. vlr)
 for _, e in ipairs(E.errors()) do assert(not e:find("val_"), e) end
--- зона 5 (этап 5): Бар — T3, малая (4 отряда Долга + 2 логова), хайдаут на месте Барыги (якорь — путь)
+-- зона 5 (этап 5): Бар — T3, малая (3 отряда Долга + 2 логова), хайдаут на месте Барыги (якорь — путь)
 assert(E.zone_tier_of("bar") == 3)
 local bh = E.hideout_of("bar")
 assert(bh.smart == "bar_visitors" and bh.anchor == "barman_hole_walk" and bh.trader == "zch_hideout_trader_bar"
@@ -299,9 +299,9 @@ for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^bar_"), "bar groups are prefixed: " .. enc.group)
 	if E.is_lair(enc) then blr = blr + 1 else bsq = bsq + 1; assert(enc.faction == "dolg") end
 end
-assert(bsq == 4 and blr == 2, "4 squads + 2 lairs, got " .. bsq .. "+" .. blr)
+assert(bsq == 3 and blr == 2, "3 squads + 2 lairs, got " .. bsq .. "+" .. blr)
 for _, e in ipairs(E.errors()) do assert(not e:find("bar_"), e) end
--- зона 6 (этап 5): Дикая территория — T3, малая (4 отряда наёмников + 2 логова), центр хайдаута — смарт
+-- зона 6 (этап 5): Дикая территория — T3, малая (3 отряда наёмников + 2 логова), центр хайдаута — смарт
 assert(E.zone_tier_of("rostok") == 3)
 local rh = E.hideout_of("rostok")
 assert(rh.smart == "ros_smart_stalker1" and rh.anchor == "smart" and rh.trader == "zch_hideout_trader_ros"
@@ -312,7 +312,7 @@ for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^ros_"), "rostok groups are prefixed: " .. enc.group)
 	if E.is_lair(enc) then rlr = rlr + 1 else rsq = rsq + 1; assert(enc.faction == "killer") end
 end
-assert(rsq == 4 and rlr == 2, "4 squads + 2 lairs, got " .. rsq .. "+" .. rlr)
+assert(rsq == 3 and rlr == 2, "3 squads + 2 lairs, got " .. rsq .. "+" .. rlr)
 for _, e in ipairs(E.errors()) do assert(not e:find("ros_"), e) end
 -- зона 7 (этап 5): Янтарь — T3 (командиры с T4), хайдаут у костра Лагеря учёных, наёмники и Монолит
 assert(E.zone_tier_of("yantar") == 3)
@@ -325,7 +325,7 @@ for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^yan_"), "yantar groups are prefixed: " .. enc.group)
 	if E.is_lair(enc) then ylr = ylr + 1 else ysq = ysq + 1; assert(enc.faction == "killer" or enc.faction == "monolith") end
 end
-assert(ysq == 6 and ylr == 2, "6 squads + 2 lairs, got " .. ysq .. "+" .. ylr)
+assert(ysq == 3 and ylr == 2, "3 squads + 2 lairs, got " .. ysq .. "+" .. ylr)
 for _, e in ipairs(E.errors()) do assert(not e:find("yan_"), e) end
 -- зона 8 (этап 5): Армейские склады — T4 (командиры с T5), центр хайдаута — смарт Кривой балки
 assert(E.zone_tier_of("military") == 4)
@@ -338,7 +338,7 @@ for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^mil_"), "military groups are prefixed: " .. enc.group)
 	if E.is_lair(enc) then mlr = mlr + 1 else msq = msq + 1; assert(enc.faction == "freedom" or enc.faction == "monolith") end
 end
-assert(msq == 6 and mlr == 2, "6 squads + 2 lairs, got " .. msq .. "+" .. mlr)
+assert(msq == 3 and mlr == 2, "3 squads + 2 lairs, got " .. msq .. "+" .. mlr)
 for _, e in ipairs(E.errors()) do assert(not e:find("mil_"), e) end
 -- зона 9 (этап 5): Рыжий лес — T4, хайдаут у костра Казарм в шахте, военные и Монолит
 assert(E.zone_tier_of("red_forest") == 4)
@@ -351,7 +351,7 @@ for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^red_"), "red forest groups are prefixed: " .. enc.group)
 	if E.is_lair(enc) then rfl = rfl + 1 else rfs = rfs + 1; assert(enc.faction == "army" or enc.faction == "monolith") end
 end
-assert(rfs == 6 and rfl == 2, "6 squads + 2 lairs, got " .. rfs .. "+" .. rfl)
+assert(rfs == 3 and rfl == 2, "3 squads + 2 lairs, got " .. rfs .. "+" .. rfl)
 for _, e in ipairs(E.errors()) do assert(not e:find("red_"), e) end
 -- зона 10 (этап 5): Радар — T5, центр хайдаута — смарт Брошенного танка, только Монолит
 assert(E.zone_tier_of("radar") == 5)
@@ -364,7 +364,7 @@ for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^rad_"), "radar groups are prefixed: " .. enc.group)
 	if E.is_lair(enc) then rdl = rdl + 1 else rds = rds + 1; assert(enc.faction == "monolith") end
 end
-assert(rds == 6 and rdl == 2, "6 squads + 2 lairs, got " .. rds .. "+" .. rdl)
+assert(rds == 3 and rdl == 2, "3 squads + 2 lairs, got " .. rds .. "+" .. rdl)
 for _, e in ipairs(E.errors()) do assert(not e:find("rad_"), e) end
 -- зона 11 (этап 5, последняя): Припять — T5, хайдаут у костра Прачечной, Грех и Монолит
 assert(E.zone_tier_of("pripyat") == 5)
@@ -444,7 +444,7 @@ assert(moved.lvid == 77 and moved.look == 90 and moved.group == "north", "F8 pos
 -- у каждого большого боя свои места, без повторов; у каждой группы есть название для F8 (eng)
 spot_lines = {}; zch_points.reset_file_cache(); E.reset_cache()
 local eng = assert(io.open(SCRIPTS .. "/../configs/text/eng/st_zch.xml")):read("*a")
-for _, zone in ipairs({ "darkvalley", "agroprom", "garbage", "cordon" }) do
+for _, zone in ipairs({ "bar", "rostok", "yantar", "military", "red_forest", "radar", "pripyat", "darkvalley", "agroprom", "garbage", "cordon" }) do
 	E.set_zone(zone); E.reset_cache()
 	assert(#E.errors() == 0, E.errors()[1])
 	for _, enc in ipairs(E.list()) do

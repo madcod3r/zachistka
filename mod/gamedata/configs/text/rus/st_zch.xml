@@ -424,16 +424,13 @@
 		<text>Тёмная долина</text>
 	</string>
 	<string id="st_zch_enc_bar_south_descr">
-		<text>Южная застава «Долга» у въезда в Бар: бетонные блоки, пулемётчик и опытный командир.</text>
+		<text>Южный блокпост Долга: заслон на дороге, будка и двое во дворе. Самый слабый отряд зоны.</text>
 	</string>
 	<string id="st_zch_enc_bar_west_descr">
-		<text>Западную заставу держат долговцы со снайпером. Подход открытый, укрыться почти негде.</text>
-	</string>
-	<string id="st_zch_enc_bar_barracks_descr">
-		<text>Казармы «Долга»: профессионалы с пулемётом и снайпером, ветеран-командир. Бой в тесных проходах между зданиями.</text>
+		<text>Долг держит длинный цех, навес и комнаты к западу от арены. Бой внутри, среди стен и станков.</text>
 	</string>
 	<string id="st_zch_enc_bar_base_descr">
-		<text>База «Долга» — штаб генерала: ветераны, снайпер и пулемёт. Главный бой зоны.</text>
+		<text>База Долга: бункер, дома у ворот и длинный зал. Снайпер, пулемётчик и эксперт-командир. Главный бой зоны.</text>
 	</string>
 	<string id="st_zch_enc_bar_lair_snorks_descr">
 		<text>Во рву за заставой засели снорки. На последней волне приходит бюрер — выбивает оружие из рук.</text>
@@ -445,16 +442,13 @@
 		<text>Бар</text>
 	</string>
 	<string id="st_zch_enc_ros_pass_descr">
-		<text>Наёмники перекрыли проход на Дикую территорию со стороны Бара: снайпер на насыпи, все опытные.</text>
+		<text>Наёмники сидят под навесом у железной дороги, ещё двое бродят рядом. Самый слабый отряд зоны.</text>
 	</string>
 	<string id="st_zch_enc_ros_tunnel_descr">
-		<text>В обрушенном тоннеле засели наёмники с пулемётом. Узко, темно, гранаты летят из-за завалов.</text>
-	</string>
-	<string id="st_zch_enc_ros_train_descr">
-		<text>У брошенного поезда стоят наёмники-профессионалы: вагоны дают укрытие обеим сторонам.</text>
+		<text>Наёмники держат цех и обрушенный тоннель под ним. Узко, темно, много завалов для укрытия.</text>
 	</string>
 	<string id="st_zch_enc_ros_site_descr">
-		<text>Стройплощадка — база наёмников: краны, бетонные коробки и снайпер наверху. Главный бой зоны.</text>
+		<text>Стройплощадка — база наёмников: несколько этажей голого бетона, снайпер наверху, пулемёт. Главный бой зоны.</text>
 	</string>
 	<string id="st_zch_enc_ros_lair_poltergeists_descr">
 		<text>На ж/д станции хозяйничают полтергейсты: швыряют ящики и бочки, огненные поджигают всё вокруг.</text>
@@ -465,23 +459,14 @@
 	<string id="st_zch_zone_rostok">
 		<text>Дикая территория</text>
 	</string>
-	<string id="st_zch_enc_yan_lowland_descr">
-		<text>Наёмники собирают артефакты в низине. Снайпер прикрывает сборщиков, все опытные.</text>
-	</string>
-	<string id="st_zch_enc_yan_swamp_camp_descr">
-		<text>На стоянке за болотом засели наёмники с пулемётом. Подход через воду — как на ладони.</text>
-	</string>
-	<string id="st_zch_enc_yan_hilltop_descr">
-		<text>Вершину холма держат наёмники-профессионалы: два снайпера, пулемёт и ветеран-командир.</text>
-	</string>
 	<string id="st_zch_enc_yan_transformer_descr">
-		<text>У трансформаторной будки — передовой пост Монолита. Фанатики не отступают.</text>
+		<text>Передовой пост Монолита у стены завода: трансформаторная будка и контейнеры. Самый слабый отряд зоны.</text>
 	</string>
 	<string id="st_zch_enc_yan_hangar_descr">
-		<text>В ангаре завода стоит отряд Монолита: ветеран, снайпер и пулемёт. Бой среди цехов.</text>
+		<text>Отряд Монолита держит ангар завода и развалины рядом: снайпер, пулемёт и ветеран-командир.</text>
 	</string>
 	<string id="st_zch_enc_yan_factory_descr">
-		<text>Проходная завода «Янтарь» — оплот Монолита. Ветераны, снайпер, пулемёт и мастер-командир. Главный бой зоны.</text>
+		<text>Завод «Янтарь» — оплот Монолита: проходная, цех, двор и западный корпус. Главный бой зоны.</text>
 	</string>
 	<string id="st_zch_enc_yan_lair_zombies_descr">
 		<text>Из трубы лезут зомби, волна за волной. Ими управляют два контролёра — они придут последними. Прими Этаперазин и не подпускай контролёра ближе 10 метров: он отводит ствол к твоей голове.</text>
@@ -493,22 +478,13 @@
 		<text>Янтарь</text>
 	</string>
 	<string id="st_zch_enc_mil_barracks_descr">
-		<text>Свобода держит лагерь между бараками: снайпер на крыше, опытный командир.</text>
-	</string>
-	<string id="st_zch_enc_mil_camp_descr">
-		<text>Лагерь Свободы у дороги: профессионалы с пулемётом и снайпером, ветеран-командир.</text>
+		<text>Свобода держит два длинных барака: снайпер, пулемёт и эксперт-командир. Бой от стены к стене.</text>
 	</string>
 	<string id="st_zch_enc_mil_base_descr">
-		<text>База Свободы на Армейских складах: ангары, вышки и заборы. Ветераны, снайпер, пулемёт и мастер-командир. Главный бой зоны.</text>
+		<text>База Свободы: два этажа штаба, склад и ангар. Главный бой зоны.</text>
 	</string>
 	<string id="st_zch_enc_mil_farm_descr">
-		<text>На дальнем хуторе засел отряд Монолита с пулемётом. Фанатики не отступают.</text>
-	</string>
-	<string id="st_zch_enc_mil_fort_descr">
-		<text>Дальнюю укрепточку держит Монолит: два снайпера, пулемёт и ветеран-командир.</text>
-	</string>
-	<string id="st_zch_enc_mil_barrier_descr">
-		<text>«Барьер» на пути к Радару захватил Монолит. Ветераны в укреплениях, эксперт-командир.</text>
+		<text>Монолит держит дальний хутор: сарай и дом. Самый слабый отряд зоны.</text>
 	</string>
 	<string id="st_zch_enc_mil_lair_bloodsuckers_descr">
 		<text>Деревня кровососов: они прячутся в домах и нападают из невидимости. Последняя волна — тёмные.</text>
@@ -519,23 +495,14 @@
 	<string id="st_zch_zone_military">
 		<text>Армейские склады</text>
 	</string>
-	<string id="st_zch_enc_red_road_descr">
-		<text>Военные встали лагерем у дороги через Рыжий лес: пулемётчик и ветеран-командир.</text>
-	</string>
 	<string id="st_zch_enc_red_headframe_descr">
-		<text>У шахтного копра — лагерь военных со снайпером. Профессионалы, прикрывают друг друга.</text>
-	</string>
-	<string id="st_zch_enc_red_dark_yar_descr">
-		<text>В Тёмном яру засел ударный отряд военных: ветераны, снайпер, пулемёт и эксперт-командир.</text>
-	</string>
-	<string id="st_zch_enc_red_lodge_descr">
-		<text>Монолит занял сталкерскую лёжку в чаще. Фанатики стреляют из-за деревьев.</text>
+		<text>Небольшой лагерь военных у шахтного копра: вагончик, брёвна и камни для укрытия. Самый слабый отряд зоны.</text>
 	</string>
 	<string id="st_zch_enc_red_tunnel_descr">
-		<text>Тоннель в Лиманск держит Монолит: ветераны, пулемёт и эксперт-командир. Бой в тесноте.</text>
+		<text>Монолит держит тоннель в Лиманск и развалины у входа. Бой в тесноте.</text>
 	</string>
 	<string id="st_zch_enc_red_bridge_descr">
-		<text>Мост в Лиманск — оплот Монолита. Ветераны на мосту и под ним, снайпер, пулемёт и мастер-командир. Главный бой зоны.</text>
+		<text>Мост в Лиманск — оплот Монолита: башня, тоннель и двор между ними. Главный бой зоны.</text>
 	</string>
 	<string id="st_zch_enc_red_lair_psydogs_descr">
 		<text>В Ведьмином круге стая псевдособак. Пси-собаки наводят фантомов — бей настоящую.</text>
@@ -546,23 +513,14 @@
 	<string id="st_zch_zone_red_forest">
 		<text>Рыжий лес</text>
 	</string>
-	<string id="st_zch_enc_rad_checkpoint_descr">
-		<text>Разрушенный КПП на въезде на Радар держит Монолит: ветераны, пулемёт и эксперт-командир.</text>
-	</string>
 	<string id="st_zch_enc_rad_slabs_descr">
-		<text>На бетонных плитах засел Монолит с двумя снайперами. Открытое место — ищи укрытие.</text>
-	</string>
-	<string id="st_zch_enc_rad_road_descr">
-		<text>Дорогу в Припять перекрыл отряд Монолита: ветераны, пулемёт, снайпер и эксперт-командир.</text>
-	</string>
-	<string id="st_zch_enc_rad_pass_descr">
-		<text>Проход к «Выжигателю мозгов» стережёт элита Монолита. Мастер-командир, бой на подступах.</text>
+		<text>Монолит засел среди бетонных плит и под эстакадой. Двигайся от укрытия к укрытию.</text>
 	</string>
 	<string id="st_zch_enc_rad_x10_descr">
-		<text>У входа в лабораторию X-10 — монолитовцы с дробовиками и пулемётом. Мастер-командир.</text>
+		<text>Монолит стережёт вход в X-10: длинный тоннель вниз и двор над ним. Бой в тесноте.</text>
 	</string>
 	<string id="st_zch_enc_rad_scorcher_descr">
-		<text>«Выжигатель мозгов» — сердце Монолита на Радаре. Двенадцать бойцов, два пулемёта, два снайпера и легендарный командир. Главный бой зоны.</text>
+		<text>«Выжигатель мозгов» — сердце Монолита на Радаре: западный корпус, цех и двор. Легендарный командир. Главный бой зоны.</text>
 	</string>
 	<string id="st_zch_enc_rad_lair_chimeras_descr">
 		<text>Логово мутантов на Радаре: стая химер. Последняя волна — три сильные. Не стой на открытом.</text>
@@ -574,22 +532,22 @@
 		<text>Радар</text>
 	</string>
 	<string id="st_zch_enc_pri_grocery_descr">
-		<text>Гастроном держит Грех: фанатики в тяжёлой броне, пулемёт и эксперт-командир.</text>
+		<text>Гастроном держит Грех: большой торговый зал и подсобки. Фанатики в тяжёлой броне, пулемёт и эксперт-командир.</text>
 	</string>
 	<string id="st_zch_enc_pri_port_descr">
-		<text>У речного порта засел отряд Греха: ветераны, снайпер, пулемёт. Позиции у воды.</text>
+		<text>Отряд Греха держит речной порт: зал ожидания и комнаты за ним.</text>
 	</string>
 	<string id="st_zch_enc_pri_dorm_descr">
-		<text>Общежитие занял Грех. Бой по этажам и коридорам — дробовики и пулемёт.</text>
+		<text>Общежитие занял Грех: вестибюль, комнаты и проход. Бой в тесноте.</text>
 	</string>
 	<string id="st_zch_enc_pri_school_descr">
-		<text>В школе засел Монолит с двумя снайперами в окнах. Эксперт-командир.</text>
+		<text>Монолит держит три этажа школы. Снайпер, пулемёт и эксперт-командир.</text>
 	</string>
 	<string id="st_zch_enc_pri_kbo_descr">
-		<text>КБО «Юбилейный» — укрепление Монолита на подступах к центру. Ветераны, пулемёт, снайпер и мастер-командир.</text>
+		<text>КБО «Юбилейный» — укрепление Монолита: четыре этажа залов и коридоров. Мастер-командир.</text>
 	</string>
 	<string id="st_zch_enc_pri_cinema_descr">
-		<text>Кинотеатр «Прометей» — последний оплот Монолита. Двенадцать бойцов, два мастера, два пулемёта и легендарный командир. Главный бой зоны.</text>
+		<text>Кинотеатр «Прометей» — последний оплот Монолита: вестибюль, лестницы и зрительный зал. Легендарный командир. Главный бой зоны.</text>
 	</string>
 	<string id="st_zch_enc_pri_lair_chimeras_descr">
 		<text>Госпиталь — логово химер. Тесные коридоры, химеры прыгают из темноты. Последняя волна — три сильные.</text>
@@ -1154,5 +1112,116 @@
 	</string>
 	<string id="st_zch_post_west">
 		<text>западный корпус</text>
+	</string>
+	<string id="st_zch_post_annex">
+		<text>пристройка</text>
+	</string>
+	<string id="st_zch_post_auditorium">
+		<text>зрительный зал</text>
+	</string>
+	<string id="st_zch_post_backrooms">
+		<text>подсобки</text>
+	</string>
+	<string id="st_zch_post_barrack_e">
+		<text>восточный барак</text>
+	</string>
+	<string id="st_zch_post_barrack_w">
+		<text>западный барак</text>
+	</string>
+	<string id="st_zch_post_block">
+		<text>западный корпус</text>
+	</string>
+	<string id="st_zch_post_booth">
+		<text>будка</text>
+	</string>
+	<string id="st_zch_post_bunker">
+		<text>бункер</text>
+	</string>
+	<string id="st_zch_post_canopy">
+		<text>навес</text>
+	</string>
+	<string id="st_zch_post_containers">
+		<text>контейнеры</text>
+	</string>
+	<string id="st_zch_post_depot">
+		<text>склад</text>
+	</string>
+	<string id="st_zch_post_gate">
+		<text>дома на севере</text>
+	</string>
+	<string id="st_zch_post_gatehouse">
+		<text>проходная</text>
+	</string>
+	<string id="st_zch_post_hangar">
+		<text>ангар</text>
+	</string>
+	<string id="st_zch_post_lobby">
+		<text>вестибюль</text>
+	</string>
+	<string id="st_zch_post_logs">
+		<text>брёвна</text>
+	</string>
+	<string id="st_zch_post_longhall">
+		<text>длинный зал</text>
+	</string>
+	<string id="st_zch_post_longshop">
+		<text>длинный цех</text>
+	</string>
+	<string id="st_zch_post_outhouse">
+		<text>пристройка</text>
+	</string>
+	<string id="st_zch_post_passage">
+		<text>проход</text>
+	</string>
+	<string id="st_zch_post_quarters">
+		<text>дома у ворот</text>
+	</string>
+	<string id="st_zch_post_roadblock">
+		<text>заслон на дороге</text>
+	</string>
+	<string id="st_zch_post_roof">
+		<text>верхний этаж</text>
+	</string>
+	<string id="st_zch_post_rooms">
+		<text>комнаты</text>
+	</string>
+	<string id="st_zch_post_ruins">
+		<text>развалины</text>
+	</string>
+	<string id="st_zch_post_slabs">
+		<text>плиты</text>
+	</string>
+	<string id="st_zch_post_southrooms">
+		<text>южные комнаты</text>
+	</string>
+	<string id="st_zch_post_stable">
+		<text>сарай</text>
+	</string>
+	<string id="st_zch_post_stairs">
+		<text>лестницы</text>
+	</string>
+	<string id="st_zch_post_tradehall">
+		<text>торговый зал</text>
+	</string>
+	<string id="st_zch_post_trailer">
+		<text>вагончик</text>
+	</string>
+	<string id="st_zch_post_underbridge">
+		<text>под мостом</text>
+	</string>
+	<string id="st_zch_post_underpass">
+		<text>под эстакадой</text>
+	</string>
+	<string id="st_zch_post_waiting">
+		<text>зал ожидания</text>
+	</string>
+	<string id="st_zch_post_watch">
+		<text>башня</text>
+	</string>
+	<string id="st_zch_post_workhall">
+		<text>цех</text>
+	</string>
+	<string id="st_zch_post_yard">
+		<text>двор</text>
 	</string>
 </string_table>

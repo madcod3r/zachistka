@@ -3,8 +3,9 @@
 ; stars, the Prometheus cinema is the final fight) + 2 mutant lairs (chimeras in the hospital, poltergeists
 ; in the kindergarten). Keys - see encounters_escape.ltx. Zone tier 5: commanders and MGs carry T5 guns.
 ; The end of the run after Pripyat is stage 6.
-; Landing points: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
+; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with pri_: encounter statuses of all zones share one table in the save.
+; Reworked 2026-12-28 like Dark Valley: all 6 fights are big ones inside buildings, no free one.
 
 [zone]
 name = pripyat
@@ -35,81 +36,189 @@ pri_lair_poltergeists
 [pri_grocery]
 smart      = pri_a21_smart_terrain          ; Grocery
 difficulty = 4
-radius     = 60
+radius     = 90
 faction    = greh
 descr      = st_zch_enc_pri_grocery_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, veteran
-npc_3      = assault, professional
-npc_4      = shotgun, veteran
-npc_5      = sniper, professional
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = shotgun, veteran
+post_1     = tradehall, 30865, 270
+npc_2      = assault, professional
+post_2     = tradehall, 28456, 270
+npc_3      = sniper, veteran
+post_3     = tradehall, 28767, 270
+npc_4      = assault, professional
+post_4     = tradehall, 31290, 285
+npc_5      = commander, expert
+post_5     = tradehall, 21913, 270
 npc_6      = mg, professional
-npc_7      = commander, expert
+post_6     = backrooms, 37858, 75
+npc_7      = assault, veteran
+post_7     = backrooms, 35775, 195
+npc_8      = shotgun, professional
+post_8     = backrooms, 33964, 255
+npc_9      = assault, veteran
+post_9     = hunt, 12076, 0
+npc_10     = assault, professional
+post_10    = hunt, 16357, 255
+grenades   = 2, 10 ; numbers of the men who carry a grenade
+flank      = 1705, 1757, 24356, 24470, 41377, 52812, 48963, 17720, 64943 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = -146.30, -0.35, -223.30, -1.471, 56498, 4888, pripyat
+back       = -146.30, -0.35, -223.30, -1.471, 56498, 4888, pripyat
+exact      = true
 
 [pri_port]
 smart      = pri_b36_smart_terrain          ; River port
 difficulty = 4
-radius     = 70
+radius     = 90
 faction    = greh
 descr      = st_zch_enc_pri_port_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, veteran
-npc_3      = assault, veteran
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = mg, professional
+post_1     = waiting, 472538, 315
+npc_2      = shotgun, professional
+post_2     = waiting, 473006, 30
+npc_3      = commander, expert
+post_3     = waiting, 468792, 255
 npc_4      = assault, professional
-npc_5      = shotgun, veteran
+post_4     = waiting, 471122, 270
+npc_5      = assault, veteran
+post_5     = rooms, 479775, 105
 npc_6      = sniper, veteran
-npc_7      = mg, veteran
-npc_8      = commander, expert
+post_6     = rooms, 476232, 15
+npc_7      = assault, veteran
+post_7     = rooms, 475967, 105
+npc_8      = shotgun, professional
+post_8     = rooms, 474011, 180
+npc_9      = assault, veteran
+post_9     = hunt, 471086, 135
+npc_10     = assault, professional
+post_10    = hunt, 465897, 75
+grenades   = 4, 10 ; numbers of the men who carry a grenade
+flank      = 447425, 456364, 468838, 473438, 481563, 486498, 485324, 465920, 477489 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = 285.60, -0.37, 273.00, 3.142, 473548, 4895, pripyat
+back       = 285.60, -0.37, 273.00, 3.142, 473548, 4895, pripyat
+exact      = true
 
 [pri_dorm]
 smart      = pri_b35_mercs                  ; Dormitory
 difficulty = 4
-radius     = 60
+radius     = 90
 faction    = greh
 descr      = st_zch_enc_pri_dorm_descr
-entries    = auto
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
 npc_1      = assault, veteran
-npc_2      = assault, veteran
-npc_3      = assault, professional
-npc_4      = shotgun, veteran
-npc_5      = shotgun, professional
-npc_6      = mg, veteran
-npc_7      = commander, expert
+post_1     = lobby, 242926, 0
+npc_2      = sniper, veteran
+post_2     = lobby, 252959, 180
+npc_3      = shotgun, veteran
+post_3     = lobby, 249114, 120
+npc_4      = assault, professional
+post_4     = rooms, 258046, 90
+npc_5      = assault, veteran
+post_5     = rooms, 255992, 60
+npc_6      = commander, expert
+post_6     = rooms, 260685, 15
+npc_7      = shotgun, veteran
+post_7     = rooms, 242908, 90
+npc_8      = mg, professional
+post_8     = passage, 235190, 180
+npc_9      = assault, veteran
+post_9     = hunt, 221878, 180
+npc_10     = assault, professional
+post_10    = hunt, 238076, 225
+grenades   = 1, 10 ; numbers of the men who carry a grenade
+flank      = 268442, 206303, 226767, 236111, 282238, 269344, 302355, 193249, 226728 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = 2.80, -0.42, -240.80, 2.214, 200899, 4910, pripyat
+back       = 2.80, -0.42, -240.80, 2.214, 200899, 4910, pripyat
+exact      = true
 
 [pri_school]
 smart      = pri_b301                       ; School
 difficulty = 4
-radius     = 70
+radius     = 90
 faction    = monolith
 descr      = st_zch_enc_pri_school_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, veteran
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = mg, professional
+post_1     = ground, 271468, 195
+npc_2      = shotgun, professional
+post_2     = ground, 294905, 345
 npc_3      = assault, veteran
+post_3     = ground, 283516, 0
 npc_4      = assault, professional
-npc_5      = sniper, veteran
-npc_6      = sniper, veteran
-npc_7      = mg, veteran
-npc_8      = commander, expert
+post_4     = ground, 260254, 315
+npc_5      = assault, veteran
+post_5     = second, 248586, 285
+npc_6      = commander, expert
+post_6     = second, 203028, 90
+npc_7      = assault, veteran
+post_7     = second, 294103, 90
+npc_8      = shotgun, professional
+post_8     = second, 265436, 270
+npc_9      = assault, veteran
+post_9     = top, 290925, 270
+npc_10     = sniper, veteran
+post_10    = top, 232782, 90
+npc_11     = assault, veteran
+post_11    = hunt, 253360, 300
+npc_12     = assault, professional
+post_12    = hunt, 286846, 210
+grenades   = 3, 12 ; numbers of the men who carry a grenade
+flank      = 262785, 273305, 342142, 284273, 175889, 187991, 331986, 204822, 262715, 329488, 214681, 224282 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = 46.90, -0.35, 181.30, -1.052, 261235, 4974, pripyat
+back       = 46.90, -0.35, 181.30, -1.052, 261235, 4974, pripyat
+exact      = true
 
 [pri_kbo]
 smart      = pri_b306                       ; KBO "Yubileyny"
 difficulty = 5
-radius     = 80
+radius     = 100
 faction    = monolith
 descr      = st_zch_enc_pri_kbo_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, veteran
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = mg, veteran
+post_1     = ground, 143680, 135
+npc_2      = commander, master
+post_2     = ground, 107224, 315
 npc_3      = assault, veteran
-npc_4      = assault, veteran
-npc_5      = assault, professional
-npc_6      = shotgun, veteran
-npc_7      = sniper, veteran
-npc_8      = mg, veteran
-npc_9      = commander, master
+post_3     = ground, 129681, 270
+npc_4      = assault, professional
+post_4     = second, 113561, 255
+npc_5      = assault, veteran
+post_5     = second, 147231, 180
+npc_6      = shotgun, professional
+post_6     = second, 134201, 270
+npc_7      = assault, veteran
+post_7     = second, 143709, 270
+npc_8      = shotgun, professional
+post_8     = second, 135628, 210
+npc_9      = assault, veteran
+post_9     = top, 138204, 0
+npc_10     = assault, professional
+post_10    = top, 140963, 90
+npc_11     = shotgun, veteran
+post_11    = top, 147262, 180
+npc_12     = sniper, veteran
+post_12    = roof, 113628, 285
+npc_13     = assault, veteran
+post_13    = hunt, 114150, 285
+npc_14     = assault, professional
+post_14    = hunt, 98587, 150
+grenades   = 3, 14 ; numbers of the men who carry a grenade
+flank      = 131182, 143516, 144907, 175889, 67976, 204822, 89956, 90619, 104756, 164820, 179615 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = -21.00, -0.51, 106.40, -1.571, 169085, 4930, pripyat
+back       = -21.00, -0.51, 106.40, -1.571, 169085, 4930, pripyat
+exact      = true
 
 [pri_cinema]
 smart      = pri_sim_1                      ; Prometheus cinema
@@ -117,19 +226,38 @@ difficulty = 5
 radius     = 100
 faction    = monolith
 descr      = st_zch_enc_pri_cinema_descr
-entries    = auto
-npc_1      = assault, master
-npc_2      = assault, master
-npc_3      = assault, veteran
-npc_4      = assault, veteran
-npc_5      = assault, veteran
-npc_6      = assault, veteran
-npc_7      = shotgun, veteran
-npc_8      = shotgun, veteran
-npc_9      = mg, veteran
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = mg, veteran
+post_1     = lobby, 244849, 270
+npc_2      = assault, professional
+post_2     = lobby, 236960, 285
+npc_3      = shotgun, veteran
+post_3     = lobby, 260573, 345
+npc_4      = assault, professional
+post_4     = lobby, 260597, 195
+npc_5      = sniper, veteran
+post_5     = stairs, 219653, 0
+npc_6      = shotgun, professional
+post_6     = stairs, 228411, 345
+npc_7      = commander, legend
+post_7     = auditorium, 305673, 285
+npc_8      = assault, professional
+post_8     = auditorium, 288013, 0
+npc_9      = assault, veteran
+post_9     = auditorium, 303958, 255
 npc_10     = mg, veteran
-npc_11     = sniper, veteran
-npc_12     = commander, legend
+post_10    = annex, 295206, 90
+npc_11     = assault, veteran
+post_11    = hunt, 232151, 30
+npc_12     = assault, professional
+post_12    = hunt, 264802, 300
+grenades   = 2, 12 ; numbers of the men who carry a grenade
+flank      = 263935, 267344, 270995, 311463, 182980, 323501, 213974, 212232, 189099, 231309 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = 30.80, -0.32, 391.30, -2.447, 238906, 4908, pripyat
+back       = 30.80, -0.32, 391.30, -2.447, 238906, 4908, pripyat
+exact      = true
 
 [pri_lair_chimeras]
 smart      = pri_a17                        ; Hospital

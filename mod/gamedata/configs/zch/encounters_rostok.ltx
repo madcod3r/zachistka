@@ -3,12 +3,16 @@
 ; collapsed tunnel 3 stars, the train 4, the construction site 5 - the final fight) + 2 mutant lairs
 ; (poltergeists at the railway station, fractures and snorks under the radioactive shed).
 ; Keys - see encounters_escape.ltx. Zone tier 3: commanders and MGs carry T4 guns.
-; Landing points: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
+; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with ros_: encounter statuses of all zones share one table in the save.
+; Reworked 2026-12-28 like Dark Valley: 3 big fights (the pass - free, the tunnel, the construction site - the final fight).
 
 [zone]
 name = rostok
 tier = 3
+; Encounters taken out of the mode on 2026-12-28 (open ground, no cover). Their markers are removed from the map of old
+; saves (zch_map).
+removed = ros_smart_monster4
 
 [hideout]
 smart  = ros_smart_stalker1         ; Building materials
@@ -24,73 +28,112 @@ trader_point = auto                ; the trader stands here (zch_hideout keeps h
 [encounters]
 ros_pass
 ros_tunnel
-ros_train
 ros_site
 ros_lair_poltergeists
 ros_lair_fractures
 
 [ros_pass]
-free       = true   ; stage 7: free, repeatable, not needed to move on (the easiest squad of the zone)
+free       = true   ; free, repeatable, not needed to move on (the easiest squad of the zone)
 smart      = ros_smart_killers1             ; Pass to the Wild Territory
-difficulty = 2
-radius     = 60
+difficulty = 1
+radius     = 70
 faction    = killer
 descr      = st_zch_enc_ros_pass_descr
-entries    = auto
-npc_1      = assault, experienced
-npc_2      = assault, experienced
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = shotgun, experienced
+post_1     = canopy, 44577, 315
+npc_2      = assault, trainee
+post_2     = canopy, 40291, 105
 npc_3      = assault, experienced
-npc_4      = shotgun, experienced
-npc_5      = sniper, experienced
-npc_6      = commander, professional
+post_3     = canopy, 40918, 150
+npc_4      = assault, trainee
+post_4     = canopy, 43938, 255
+npc_5      = assault, experienced
+post_5     = hunt, 44751, 285
+npc_6      = assault, trainee
+post_6     = hunt, 44662, 255
+flank      = 33334, 43689, 51529, 36979, 38815, 47925, 42085, 45462, 40025 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = -150.50, -0.01, 142.10, 1.446, 38762, 1822, l06_rostok
+back       = -150.50, -0.01, 142.10, 1.446, 38762, 1822, l06_rostok
+exact      = true
 
 [ros_tunnel]
 smart      = ros_smart_monster5             ; Collapsed tunnel
-difficulty = 3
-radius     = 60
+difficulty = 4
+radius     = 90
 faction    = killer
 descr      = st_zch_enc_ros_tunnel_descr
-entries    = auto
-npc_1      = assault, professional
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = commander, veteran
+post_1     = tunnel, 6927, 330
 npc_2      = assault, experienced
-npc_3      = assault, experienced
-npc_4      = shotgun, professional
-npc_5      = mg, experienced
-npc_6      = commander, professional
-
-[ros_train]
-smart      = ros_smart_monster4             ; The train
-difficulty = 4
-radius     = 70
-faction    = killer
-descr      = st_zch_enc_ros_train_descr
-entries    = auto
-npc_1      = assault, professional
-npc_2      = assault, professional
-npc_3      = assault, professional
-npc_4      = assault, experienced
-npc_5      = shotgun, professional
-npc_6      = sniper, professional
-npc_7      = mg, professional
-npc_8      = commander, veteran
+post_2     = tunnel, 8594, 135
+npc_3      = mg, experienced
+post_3     = tunnel, 4124, 330
+npc_4      = shotgun, experienced
+post_4     = tunnel, 3973, 300
+npc_5      = assault, professional
+post_5     = workhall, 6088, 300
+npc_6      = shotgun, experienced
+post_6     = workhall, 5357, 120
+npc_7      = sniper, professional
+post_7     = workhall, 7403, 0
+npc_8      = assault, experienced
+post_8     = workhall, 7376, 0
+npc_9      = assault, professional
+post_9     = hunt, 15598, 0
+npc_10     = assault, experienced
+post_10    = hunt, 10139, 30
+grenades   = 2, 10 ; numbers of the men who carry a grenade
+flank      = 4, 5144, 15878, 20320, 11156, 27046, 6177, 24493, 596 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = -275.10, -0.01, 143.50, 2.447, 2969, 1858, l06_rostok
+back       = -275.10, -0.01, 143.50, 2.447, 2969, 1858, l06_rostok
+exact      = true
 
 [ros_site]
 smart      = ros_smart_stalker_killers1     ; Construction site (mercenary base)
 difficulty = 5
-radius     = 80
+radius     = 100
 faction    = killer
 descr      = st_zch_enc_ros_site_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, veteran
-npc_3      = assault, professional
-npc_4      = assault, professional
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = mg, professional
+post_1     = ground, 17461, 225
+npc_2      = commander, expert
+post_2     = ground, 21973, 330
+npc_3      = shotgun, professional
+post_3     = ground, 8527, 30
+npc_4      = shotgun, experienced
+post_4     = second, 12534, 120
 npc_5      = assault, professional
-npc_6      = assault, professional
-npc_7      = shotgun, veteran
-npc_8      = mg, professional
-npc_9      = sniper, veteran
-npc_10     = commander, expert
+post_5     = second, 15834, 135
+npc_6      = shotgun, experienced
+post_6     = second, 16919, 330
+npc_7      = assault, professional
+post_7     = second, 20521, 15
+npc_8      = sniper, veteran
+post_8     = top, 13238, 240
+npc_9      = assault, professional
+post_9     = top, 13208, 60
+npc_10     = assault, experienced
+post_10    = yard, 1873, 90
+npc_11     = assault, professional
+post_11    = yard, 7862, 30
+npc_12     = assault, experienced
+post_12    = hunt, 13166, 180
+npc_13     = assault, professional
+post_13    = hunt, 11808, 45
+grenades   = 5, 13 ; numbers of the men who carry a grenade
+flank      = 1472, 3374, 13595, 14132, 23704, 28261, 5073, 18446, 12161, 22213, 2482 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = -260.40, -0.01, 79.10, -2.090, 6549, 1921, l06_rostok
+back       = -260.40, -0.01, 79.10, -2.090, 6549, 1921, l06_rostok
+exact      = true
 
 [ros_lair_poltergeists]
 smart      = ros_smart_poltergeist2         ; Railway station

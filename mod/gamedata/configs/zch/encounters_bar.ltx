@@ -2,12 +2,17 @@
 ; has only 7 smarts. Hideout in the "100 Rads" bar, 4 Duty squads (outposts 3 stars, barracks 4, the Duty
 ; base 5 - the final fight) + 2 mutant lairs (snorks and a burer in the Ditch, dark bloodsuckers in the
 ; mutant lair). Keys - see encounters_escape.ltx. Zone tier 3: commanders and MGs carry T4 guns.
-; Landing points: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
+; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with bar_: encounter statuses of all zones share one table in the save.
+; Reworked 2026-12-28 like Dark Valley: 3 big fights (the southern outpost - free, the workshops in the west, the Duty
+; base - the final fight); the barracks were taken out, the bunker is a part of the base now.
 
 [zone]
 name = bar
 tier = 3
+; Encounters taken out of the mode on 2026-12-28 (open ground, no cover). Their markers are removed from the map of old
+; saves (zch_map).
+removed = bar_dolg_bunker
 
 [hideout]
 smart  = bar_visitors               ; Bar "100 Rads"
@@ -24,73 +29,114 @@ trader_point = auto                ; the trader stands here (zch_hideout keeps h
 [encounters]
 bar_south
 bar_west
-bar_barracks
 bar_base
 bar_lair_snorks
 bar_lair_bloodsuckers
 
 [bar_south]
-free       = true   ; stage 7: free, repeatable, not needed to move on (the easiest squad of the zone)
+free       = true   ; free, repeatable, not needed to move on (the easiest squad of the zone)
 smart      = bar_zastava                    ; Southern outpost
-difficulty = 2
-radius     = 60
+difficulty = 1
+radius     = 70
 faction    = dolg
 descr      = st_zch_enc_bar_south_descr
-entries    = auto
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
 npc_1      = assault, experienced
-npc_2      = assault, experienced
-npc_3      = assault, trainee
-npc_4      = shotgun, experienced
-npc_5      = mg, experienced
-npc_6      = commander, professional
+post_1     = hut, 52114, 165
+npc_2      = assault, trainee
+post_2     = roadblock, 63359, 75
+npc_3      = shotgun, experienced
+post_3     = roadblock, 63369, 105
+npc_4      = assault, trainee
+post_4     = roadblock, 68311, 285
+npc_5      = assault, experienced
+post_5     = hunt, 60408, 255
+npc_6      = assault, trainee
+post_6     = hunt, 61008, 315
+flank      = 68629, 49109, 55831, 56052, 64260, 64490, 49864, 57105, 56285 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = 224.70, -0.02, -4.20, 3.042, 57493, 1766, l05_bar
+back       = 224.70, -0.02, -4.20, 3.042, 57493, 1766, l05_bar
+exact      = true
 
 [bar_west]
 smart      = bar_zastava_2                  ; Western outpost
-difficulty = 3
-radius     = 60
+difficulty = 4
+radius     = 90
 faction    = dolg
 descr      = st_zch_enc_bar_west_descr
-entries    = auto
-npc_1      = assault, experienced
-npc_2      = assault, experienced
-npc_3      = assault, experienced
-npc_4      = sniper, experienced
-npc_5      = shotgun, trainee
-npc_6      = commander, professional
-
-[bar_barracks]
-smart      = bar_dolg_bunker                ; Barracks
-difficulty = 4
-radius     = 60
-faction    = dolg
-descr      = st_zch_enc_bar_barracks_descr
-entries    = auto
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
 npc_1      = assault, professional
-npc_2      = assault, professional
-npc_3      = assault, experienced
-npc_4      = assault, experienced
-npc_5      = shotgun, professional
-npc_6      = sniper, professional
-npc_7      = mg, experienced
-npc_8      = commander, veteran
+post_1     = longshop, 31832, 195
+npc_2      = shotgun, experienced
+post_2     = longshop, 32268, 285
+npc_3      = commander, veteran
+post_3     = longshop, 32264, 90
+npc_4      = mg, experienced
+post_4     = longshop, 30862, 0
+npc_5      = assault, professional
+post_5     = canopy, 34848, 180
+npc_6      = assault, experienced
+post_6     = canopy, 32716, 165
+npc_7      = sniper, professional
+post_7     = southrooms, 35224, 105
+npc_8      = shotgun, experienced
+post_8     = southrooms, 33266, 285
+npc_9      = assault, professional
+post_9     = hunt, 30236, 45
+npc_10     = assault, experienced
+post_10    = hunt, 32318, 330
+grenades   = 1, 10 ; numbers of the men who carry a grenade
+flank      = 32768, 38486, 40587, 25577, 30077, 30910, 45331, 44301, 31074, 38828 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = 145.60, -0.00, 130.90, -1.930, 39296, 1709, l05_bar
+back       = 145.60, -0.00, 130.90, -1.930, 39296, 1709, l05_bar
+exact      = true
 
 [bar_base]
 smart      = bar_dolg_general               ; Duty base
 difficulty = 5
-radius     = 80
+radius     = 100
 faction    = dolg
 descr      = st_zch_enc_bar_base_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, veteran
-npc_3      = assault, professional
-npc_4      = assault, professional
-npc_5      = assault, professional
-npc_6      = assault, experienced
-npc_7      = shotgun, professional
-npc_8      = mg, professional
-npc_9      = sniper, veteran
-npc_10     = commander, expert
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = shotgun, professional
+post_1     = bunker, 56988, 90
+npc_2      = commander, expert
+post_2     = bunker, 59556, 165
+npc_3      = shotgun, professional
+post_3     = bunker, 58478, 225
+npc_4      = shotgun, experienced
+post_4     = bunker, 54242, 0
+npc_5      = sniper, veteran
+post_5     = outhouse, 53742, 180
+npc_6      = mg, professional
+post_6     = quarters, 50899, 270
+npc_7      = assault, professional
+post_7     = quarters, 52921, 0
+npc_8      = assault, experienced
+post_8     = quarters, 52912, 0
+npc_9      = assault, professional
+post_9     = longhall, 52658, 0
+npc_10     = assault, experienced
+post_10    = longhall, 49620, 60
+npc_11     = assault, professional
+post_11    = longhall, 43403, 15
+npc_12     = assault, experienced
+post_12    = gate, 46026, 300
+npc_13     = assault, professional
+post_13    = hunt, 52440, 270
+npc_14     = assault, experienced
+post_14    = hunt, 49424, 210
+grenades   = 7, 14 ; numbers of the men who carry a grenade
+flank      = 34928, 43384, 45305, 53170, 50473, 35939, 52952, 59251, 40303, 39160, 45568, 46299 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = 228.20, -0.02, 30.80, -1.471, 59014, 1680, l05_bar
+back       = 228.20, -0.02, 30.80, -1.471, 59014, 1680, l05_bar
+exact      = true
 
 [bar_lair_snorks]
 smart      = bar_zastava_dogs_lair          ; The Ditch

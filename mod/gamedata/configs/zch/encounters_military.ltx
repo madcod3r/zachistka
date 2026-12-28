@@ -2,12 +2,16 @@
 ; the "Crooked gully" camp, 6 squads (Freedom at its base and around it - the base is the final fight;
 ; Monolith at the Barrier and in the north) + 2 mutant lairs (the bloodsucker village, chimeras at the fallen
 ; helicopter). Keys - see encounters_escape.ltx. Zone tier 4: commanders and MGs carry T5 guns.
-; Landing points: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
+; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with mil_: encounter statuses of all zones share one table in the save.
+; Reworked 2026-12-28 like Dark Valley: 3 big fights (the farmstead - free, the barracks, the Freedom base - the final fight).
 
 [zone]
 name = military
 tier = 4
+; Encounters taken out of the mode on 2026-12-28 (open ground, no cover). Their markers are removed from the map of old
+; saves (zch_map).
+removed = mil_smart_terrain_4_8, mil_smart_terrain_2_2, mil_smart_terrain_3_8
 
 [hideout]
 smart  = mil_smart_terrain_4_5      ; Crooked gully
@@ -22,44 +26,45 @@ trader_point = auto                ; the trader stands here (zch_hideout keeps h
 
 [encounters]
 mil_barracks
-mil_camp
 mil_base
 mil_farm
-mil_fort
-mil_barrier
 mil_lair_bloodsuckers
 mil_lair_chimeras
 
 [mil_barracks]
-free       = true   ; stage 7: free, repeatable, not needed to move on (the easiest squad of the zone)
 smart      = mil_smart_terrain_7_12         ; Camp between the barracks
-difficulty = 2
-radius     = 60
+difficulty = 4
+radius     = 90
 faction    = freedom
 descr      = st_zch_enc_mil_barracks_descr
-entries    = auto
-npc_1      = assault, professional
-npc_2      = assault, experienced
-npc_3      = assault, experienced
-npc_4      = shotgun, professional
-npc_5      = sniper, experienced
-npc_6      = commander, professional
-
-[mil_camp]
-smart      = mil_smart_terrain_4_8          ; The camp
-difficulty = 4
-radius     = 70
-faction    = freedom
-descr      = st_zch_enc_mil_camp_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, professional
-npc_3      = assault, professional
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = sniper, veteran
+post_1     = barrack_w, 319047, 60
+npc_2      = shotgun, professional
+post_2     = barrack_w, 296461, 75
+npc_3      = shotgun, veteran
+post_3     = barrack_w, 295169, 105
 npc_4      = assault, professional
-npc_5      = shotgun, professional
-npc_6      = sniper, professional
-npc_7      = mg, professional
-npc_8      = commander, veteran
+post_4     = barrack_w, 317494, 105
+npc_5      = commander, expert
+post_5     = barrack_e, 348882, 270
+npc_6      = mg, professional
+post_6     = barrack_e, 327604, 90
+npc_7      = assault, veteran
+post_7     = barrack_e, 327613, 105
+npc_8      = assault, professional
+post_8     = barrack_e, 348888, 270
+npc_9      = assault, veteran
+post_9     = hunt, 332312, 60
+npc_10     = assault, professional
+post_10    = hunt, 318011, 285
+grenades   = 4, 10 ; numbers of the men who carry a grenade
+flank      = 295808, 315981, 332354, 360406, 316946, 271777, 363283, 310433, 346711 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = 31.50, -11.06, 37.10, 2.783, 318555, 2165, l07_military
+back       = 31.50, -11.06, 37.10, 2.783, 318555, 2165, l07_military
+exact      = true
 
 [mil_base]
 smart      = mil_smart_terrain_7_7          ; Sports ground (Freedom base)
@@ -67,63 +72,67 @@ difficulty = 5
 radius     = 100
 faction    = freedom
 descr      = st_zch_enc_mil_base_descr
-entries    = auto
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
 npc_1      = assault, veteran
-npc_2      = assault, veteran
-npc_3      = assault, veteran
-npc_4      = assault, professional
-npc_5      = assault, professional
-npc_6      = assault, professional
-npc_7      = shotgun, veteran
-npc_8      = mg, veteran
-npc_9      = sniper, veteran
-npc_10     = commander, master
+post_1     = ground, 269122, 90
+npc_2      = shotgun, professional
+post_2     = ground, 271722, 165
+npc_3      = mg, veteran
+post_3     = ground, 272441, 180
+npc_4      = sniper, veteran
+post_4     = second, 274910, 60
+npc_5      = assault, veteran
+post_5     = second, 274933, 90
+npc_6      = shotgun, professional
+post_6     = depot, 293274, 165
+npc_7      = commander, master
+post_7     = depot, 301039, 345
+npc_8      = assault, professional
+post_8     = depot, 292649, 30
+npc_9      = shotgun, veteran
+post_9     = hangar, 226997, 165
+npc_10     = assault, professional
+post_10    = hangar, 223405, 165
+npc_11     = assault, veteran
+post_11    = hangar, 222145, 0
+npc_12     = assault, professional
+post_12    = hunt, 252175, 0
+npc_13     = assault, veteran
+post_13    = hunt, 243515, 165
+grenades   = 1, 13 ; numbers of the men who carry a grenade
+flank      = 262266, 262311, 291474, 302951, 194480, 218129, 224584, 229236, 316423, 323851, 255678, 194407, 232036 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = -83.30, -12.71, -6.30, -0.100, 219930, 2150, l07_military
+back       = -83.30, -12.71, -6.30, -0.100, 219930, 2150, l07_military
+exact      = true
 
 [mil_farm]
+free       = true   ; free, repeatable, not needed to move on (the easiest squad of the zone)
 smart      = mil_smart_terrain_2_4          ; Far farmstead
-difficulty = 3
-radius     = 60
-faction    = monolith
-descr      = st_zch_enc_mil_farm_descr
-entries    = auto
-npc_1      = assault, professional
-npc_2      = assault, professional
-npc_3      = assault, experienced
-npc_4      = shotgun, professional
-npc_5      = mg, experienced
-npc_6      = commander, professional
-
-[mil_fort]
-smart      = mil_smart_terrain_2_2          ; Far stronghold
-difficulty = 4
+difficulty = 1
 radius     = 70
 faction    = monolith
-descr      = st_zch_enc_mil_fort_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, professional
+descr      = st_zch_enc_mil_farm_descr
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = assault, professional
+post_1     = stable, 129715, 150
+npc_2      = assault, experienced
+post_2     = stable, 123161, 195
 npc_3      = assault, professional
-npc_4      = assault, professional
-npc_5      = sniper, veteran
-npc_6      = sniper, professional
-npc_7      = mg, professional
-npc_8      = commander, veteran
-
-[mil_barrier]
-smart      = mil_smart_terrain_3_8          ; The Barrier
-difficulty = 4
-radius     = 80
-faction    = monolith
-descr      = st_zch_enc_mil_barrier_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, veteran
-npc_3      = assault, professional
-npc_4      = assault, professional
-npc_5      = shotgun, veteran
-npc_6      = sniper, professional
-npc_7      = mg, veteran
-npc_8      = commander, expert
+post_3     = house, 138261, 165
+npc_4      = shotgun, experienced
+post_4     = house, 138253, 75
+npc_5      = assault, professional
+post_5     = house, 142282, 195
+npc_6      = assault, experienced
+post_6     = hunt, 130270, 165
+flank      = 131982, 161572, 93442, 159047, 119586, 113673, 175903, 139883, 140484 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = -188.30, -12.10, 403.90, 2.923, 129159, 2034, l07_military
+back       = -188.30, -12.10, 403.90, 2.923, 129159, 2034, l07_military
+exact      = true
 
 [mil_lair_bloodsuckers]
 smart      = mil_smart_terrain_2_10         ; Bloodsucker village

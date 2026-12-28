@@ -3,12 +3,16 @@
 ; stars, the bridge is the final fight) + 2 mutant lairs (pseudodogs and psy-dogs in the Witch circle,
 ; zombies, controllers and a chimera in the forest lair). Keys - see encounters_escape.ltx.
 ; Zone tier 4: commanders and MGs carry T5 guns.
-; Landing points: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
+; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with red_: encounter statuses of all zones share one table in the save.
+; Reworked 2026-12-28 like Dark Valley: 3 big fights (the headframe - free, the tunnel, the bridge - the final fight).
 
 [zone]
 name = red_forest
 tier = 4
+; Encounters taken out of the mode on 2026-12-28 (open ground, no cover). Their markers are removed from the map of old
+; saves (zch_map).
+removed = red_smart_terrain_3_1, red_smart_terrain_6_6, red_smart_terrain_5_5
 
 [hideout]
 smart  = red_smart_terrain_3_2      ; Mine barracks
@@ -23,113 +27,115 @@ trader_point = auto                ; the trader stands here (zch_hideout keeps h
 ; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
 
 [encounters]
-red_road
 red_headframe
-red_dark_yar
-red_lodge
 red_tunnel
 red_bridge
 red_lair_psydogs
 red_lair_controllers
 
-[red_road]
-free       = true   ; stage 7: free, repeatable, not needed to move on (the easiest squad of the zone)
-smart      = red_smart_terrain_3_1          ; Camp by the road
-difficulty = 2
-radius     = 60
-faction    = army
-descr      = st_zch_enc_red_road_descr
-entry_1    = -61.75, -0.00, 91.03, -2.911, 21105, 2803, l10_red_forest ; f8, chosen by the author in game
-back       = -61.75, -0.00, 91.03, -2.911, 21105, 2803, l10_red_forest
-exact      = true
-npc_1      = assault, professional
-npc_2      = assault, professional
-npc_3      = assault, experienced
-npc_4      = shotgun, professional
-npc_5      = mg, experienced
-npc_6      = commander, veteran
-
 [red_headframe]
+free       = true   ; free, repeatable, not needed to move on (the easiest squad of the zone)
 smart      = red_smart_terrain_4_2          ; Camp by the headframe
-difficulty = 3
-radius     = 60
+difficulty = 1
+radius     = 70
 faction    = army
 descr      = st_zch_enc_red_headframe_descr
-entries    = auto
-npc_1      = assault, professional
-npc_2      = assault, professional
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = shotgun, professional
+post_1     = trailer, 73743, 240
+npc_2      = assault, experienced
+post_2     = logs, 64474, 300
 npc_3      = assault, professional
-npc_4      = sniper, professional
-npc_5      = shotgun, experienced
-npc_6      = commander, veteran
-
-[red_dark_yar]
-smart      = red_smart_terrain_6_6          ; Dark ravine
-difficulty = 4
-radius     = 70
-faction    = army
-descr      = st_zch_enc_red_dark_yar_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, veteran
-npc_3      = assault, professional
-npc_4      = assault, professional
-npc_5      = shotgun, professional
-npc_6      = sniper, veteran
-npc_7      = mg, professional
-npc_8      = commander, expert
-
-[red_lodge]
-smart      = red_smart_terrain_5_5          ; Stalker lodge
-difficulty = 4
-radius     = 70
-faction    = monolith
-descr      = st_zch_enc_red_lodge_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, professional
-npc_3      = assault, professional
-npc_4      = assault, professional
-npc_5      = shotgun, veteran
-npc_6      = sniper, professional
-npc_7      = mg, professional
-npc_8      = commander, veteran
+post_3     = logs, 68357, 120
+npc_4      = assault, experienced
+post_4     = logs, 63909, 60
+npc_5      = assault, professional
+post_5     = hunt, 79507, 270
+npc_6      = assault, experienced
+post_6     = hunt, 57002, 165
+flank      = 22893, 50581, 64911, 69913, 80499, 37047, 89296, 25165, 39187 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = -21.70, -0.01, -20.30, 1.930, 47189, 2770, l10_red_forest
+back       = -21.70, -0.01, -20.30, 1.930, 47189, 2770, l10_red_forest
+exact      = true
 
 [red_tunnel]
 smart      = red_bridge_bandit_smart_skirmish   ; Tunnel to Limansk
 difficulty = 4
-radius     = 70
+radius     = 90
 faction    = monolith
 descr      = st_zch_enc_red_tunnel_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, veteran
-npc_3      = assault, professional
-npc_4      = assault, professional
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = mg, professional
+post_1     = tunnel, 2531, 210
+npc_2      = commander, expert
+post_2     = tunnel, 3851, 75
+npc_3      = assault, veteran
+post_3     = tunnel, 2941, 255
+npc_4      = shotgun, professional
+post_4     = tunnel, 3226, 240
 npc_5      = shotgun, veteran
-npc_6      = mg, veteran
-npc_7      = sniper, professional
-npc_8      = commander, expert
+post_5     = tunnel, 1710, 225
+npc_6      = assault, professional
+post_6     = ruins, 5616, 90
+npc_7      = sniper, veteran
+post_7     = ruins, 3427, 90
+npc_8      = assault, professional
+post_8     = ruins, 3409, 45
+npc_9      = assault, veteran
+post_9     = hunt, 5288, 15
+npc_10     = assault, professional
+post_10    = hunt, 5159, 120
+grenades   = 3, 10 ; numbers of the men who carry a grenade
+flank      = 2177, 4761, 7995, 879, 6329, 5116, 4557, 71, 8641 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = -194.60, 6.08, -263.20, 2.090, 1384, 2789, l10_red_forest
+back       = -194.60, 6.08, -263.20, 2.090, 1384, 2789, l10_red_forest
+exact      = true
 
 [red_bridge]
 smart      = red_smart_terrain_bridge       ; Bridge to Limansk
 difficulty = 5
-radius     = 90
+radius     = 100
 faction    = monolith
 descr      = st_zch_enc_red_bridge_descr
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = sniper, veteran
+post_1     = watch, 7604, 165
+npc_2      = shotgun, professional
+post_2     = watch, 7347, 345
+npc_3      = shotgun, veteran
+post_3     = watch, 8128, 270
+npc_4      = assault, professional
+post_4     = watch, 7358, 255
+npc_5      = mg, veteran
+post_5     = tunnel, 7536, 150
+npc_6      = commander, master
+post_6     = tunnel, 7649, 45
+npc_7      = assault, veteran
+post_7     = tunnel, 8397, 15
+npc_8      = shotgun, professional
+post_8     = tunnel, 8694, 15
+npc_9      = assault, veteran
+post_9     = underbridge, 7004, 285
+npc_10     = assault, professional
+post_10    = yard, 11870, 105
+npc_11     = assault, veteran
+post_11    = yard, 12605, 15
+npc_12     = assault, professional
+post_12    = yard, 10987, 165
+npc_13     = assault, veteran
+post_13    = hunt, 12977, 240
+npc_14     = assault, professional
+post_14    = hunt, 11856, 195
+grenades   = 4, 14 ; numbers of the men who carry a grenade
+flank      = 2774, 36327, 5048, 7302, 13058, 23168, 7203, 15511, 31020, 11430, 31497, 5004 ; points to go round through; the line turns the pressure on (zch_garrison)
 entry_1    = -116.17, -0.64, -283.22, 0.545, 8106, 2792, l10_red_forest ; f8, chosen by the author in game
 back       = -116.17, -0.64, -283.22, 0.545, 8106, 2792, l10_red_forest
 exact      = true
-npc_1      = assault, veteran
-npc_2      = assault, veteran
-npc_3      = assault, veteran
-npc_4      = assault, veteran
-npc_5      = assault, professional
-npc_6      = assault, professional
-npc_7      = shotgun, veteran
-npc_8      = mg, veteran
-npc_9      = sniper, veteran
-npc_10     = commander, master
 
 [red_lair_psydogs]
 smart      = red_smart_terrain_4_5          ; Witch circle

@@ -424,16 +424,13 @@
 		<text>Dark Valley</text>
 	</string>
 	<string id="st_zch_enc_bar_south_descr">
-		<text>Duty's southern outpost at the Bar entrance: concrete blocks, a machine gunner and a seasoned commander.</text>
+		<text>Duty's southern outpost: a roadblock, a hut and two men roaming the yard. The weakest squad of the zone.</text>
 	</string>
 	<string id="st_zch_enc_bar_west_descr">
-		<text>Duty holds the western outpost with a sniper. The approach is open, there is hardly any cover.</text>
-	</string>
-	<string id="st_zch_enc_bar_barracks_descr">
-		<text>Duty barracks: professionals with a machine gun and a sniper, a veteran commander. A fight in the narrow passages between the buildings.</text>
+		<text>Duty holds the long workshop, the shed and the rooms to the west of the arena. A fight inside, among walls and machines.</text>
 	</string>
 	<string id="st_zch_enc_bar_base_descr">
-		<text>The Duty base - the general's headquarters: veterans, a sniper and a machine gun. The main fight of the zone.</text>
+		<text>The Duty base: the bunker, the houses by the gate and the long hall. A sniper, a machine gunner and an expert commander. The main fight of the zone.</text>
 	</string>
 	<string id="st_zch_enc_bar_lair_snorks_descr">
 		<text>Snorks hide in the ditch behind the outpost. The last wave brings a burer - he tears the gun out of your hands.</text>
@@ -445,16 +442,13 @@
 		<text>Bar</text>
 	</string>
 	<string id="st_zch_enc_ros_pass_descr">
-		<text>Mercenaries block the pass to the Wild Territory from the Bar: a sniper on the embankment, all of them experienced.</text>
+		<text>Mercenaries sit under the shed by the railway, two more roam nearby. The weakest squad of the zone.</text>
 	</string>
 	<string id="st_zch_enc_ros_tunnel_descr">
-		<text>Mercenaries with a machine gun hold the collapsed tunnel. Narrow and dark, grenades fly from behind the rubble.</text>
-	</string>
-	<string id="st_zch_enc_ros_train_descr">
-		<text>Professional mercenaries stand by the abandoned train: the wagons give cover to both sides.</text>
+		<text>Mercenaries hold the workshop and the collapsed tunnel below it. Narrow and dark, plenty of rubble to hide behind.</text>
 	</string>
 	<string id="st_zch_enc_ros_site_descr">
-		<text>The construction site is the mercenary base: cranes, concrete shells and a sniper up high. The main fight of the zone.</text>
+		<text>The construction site is the mercenary base: several floors of bare concrete, a sniper up high, a machine gun. The main fight of the zone.</text>
 	</string>
 	<string id="st_zch_enc_ros_lair_poltergeists_descr">
 		<text>Poltergeists rule the railway station: they throw crates and barrels, the fiery ones set everything on fire.</text>
@@ -465,23 +459,14 @@
 	<string id="st_zch_zone_rostok">
 		<text>Wild Territory</text>
 	</string>
-	<string id="st_zch_enc_yan_lowland_descr">
-		<text>Mercenaries collect artefacts in the lowland. A sniper covers the collectors, all of them experienced.</text>
-	</string>
-	<string id="st_zch_enc_yan_swamp_camp_descr">
-		<text>Mercenaries with a machine gun hold the camp beyond the swamp. The approach through the water is wide open.</text>
-	</string>
-	<string id="st_zch_enc_yan_hilltop_descr">
-		<text>Professional mercenaries hold the hilltop: two snipers, a machine gun and a veteran commander.</text>
-	</string>
 	<string id="st_zch_enc_yan_transformer_descr">
-		<text>The transformer booth is Monolith's forward post. The fanatics never retreat.</text>
+		<text>Monolith's forward post by the factory wall: the transformer booth and the containers. The weakest squad of the zone.</text>
 	</string>
 	<string id="st_zch_enc_yan_hangar_descr">
-		<text>A Monolith squad holds the factory hangar: a veteran, a sniper and a machine gun. A fight among the workshops.</text>
+		<text>A Monolith squad holds the factory hangar and the ruins next to it: a sniper, a machine gun and a veteran commander.</text>
 	</string>
 	<string id="st_zch_enc_yan_factory_descr">
-		<text>The Yantar factory checkpoint is Monolith's stronghold. Veterans, a sniper, a machine gun and a master commander. The main fight of the zone.</text>
+		<text>The Yantar factory is Monolith's stronghold: the gatehouse, the workshop, the yard and the west block. The main fight of the zone.</text>
 	</string>
 	<string id="st_zch_enc_yan_lair_zombies_descr">
 		<text>Zombies crawl out of the pipe, wave after wave. Two controllers drive them - they come last. Take Etaperazine and keep the controller farther than 10 metres: he turns your gun to your own head.</text>
@@ -493,22 +478,13 @@
 		<text>Yantar</text>
 	</string>
 	<string id="st_zch_enc_mil_barracks_descr">
-		<text>Freedom holds the camp between the barracks: a sniper on the roof, a seasoned commander.</text>
-	</string>
-	<string id="st_zch_enc_mil_camp_descr">
-		<text>A Freedom camp by the road: professionals with a machine gun and a sniper, a veteran commander.</text>
+		<text>Freedom holds two long barracks: a sniper, a machine gun and an expert commander. A fight from room to room.</text>
 	</string>
 	<string id="st_zch_enc_mil_base_descr">
-		<text>The Freedom base at the Military Warehouses: hangars, towers and fences. Veterans, a sniper, a machine gun and a master commander. The main fight of the zone.</text>
+		<text>The Freedom base: two floors of the headquarters, the depot and the hangar. The main fight of the zone.</text>
 	</string>
 	<string id="st_zch_enc_mil_farm_descr">
-		<text>A Monolith squad with a machine gun holds the far farmstead. The fanatics never retreat.</text>
-	</string>
-	<string id="st_zch_enc_mil_fort_descr">
-		<text>Monolith holds the far stronghold: two snipers, a machine gun and a veteran commander.</text>
-	</string>
-	<string id="st_zch_enc_mil_barrier_descr">
-		<text>Monolith took the Barrier on the way to the Radar. Veterans behind fortifications, an expert commander.</text>
+		<text>Monolith holds the far farmstead: a barn and a house. The weakest squad of the zone.</text>
 	</string>
 	<string id="st_zch_enc_mil_lair_bloodsuckers_descr">
 		<text>The bloodsucker village: they hide in the houses and strike while invisible. The last wave brings the dark ones.</text>
@@ -519,23 +495,14 @@
 	<string id="st_zch_zone_military">
 		<text>Military Warehouses</text>
 	</string>
-	<string id="st_zch_enc_red_road_descr">
-		<text>The military camped by the road through the Red Forest: a machine gunner and a veteran commander.</text>
-	</string>
 	<string id="st_zch_enc_red_headframe_descr">
-		<text>A military camp with a sniper by the mine headframe. Professionals who cover each other.</text>
-	</string>
-	<string id="st_zch_enc_red_dark_yar_descr">
-		<text>A military strike team holds the Dark ravine: veterans, a sniper, a machine gun and an expert commander.</text>
-	</string>
-	<string id="st_zch_enc_red_lodge_descr">
-		<text>Monolith took the stalker lodge in the thicket. The fanatics shoot from behind the trees.</text>
+		<text>A small military camp by the mine headframe: a trailer, timber piles and rocks for cover. The weakest squad of the zone.</text>
 	</string>
 	<string id="st_zch_enc_red_tunnel_descr">
-		<text>Monolith holds the tunnel to Limansk: veterans, a machine gun and an expert commander. A close-quarters fight.</text>
+		<text>Monolith holds the tunnel to Limansk and the ruins at its entrance. A close-quarters fight.</text>
 	</string>
 	<string id="st_zch_enc_red_bridge_descr">
-		<text>The bridge to Limansk is Monolith's stronghold. Veterans on the bridge and under it, a sniper, a machine gun and a master commander. The main fight of the zone.</text>
+		<text>The bridge to Limansk is Monolith's stronghold: the tower, the tunnel and the yard between them. The main fight of the zone.</text>
 	</string>
 	<string id="st_zch_enc_red_lair_psydogs_descr">
 		<text>A pack of pseudodogs in the Witch circle. Psy-dogs send phantoms - hit the real one.</text>
@@ -546,23 +513,14 @@
 	<string id="st_zch_zone_red_forest">
 		<text>Red Forest</text>
 	</string>
-	<string id="st_zch_enc_rad_checkpoint_descr">
-		<text>Monolith holds the ruined checkpoint at the Radar entrance: veterans, a machine gun and an expert commander.</text>
-	</string>
 	<string id="st_zch_enc_rad_slabs_descr">
-		<text>Monolith with two snipers dug in on the concrete slabs. Open ground - find cover.</text>
-	</string>
-	<string id="st_zch_enc_rad_road_descr">
-		<text>A Monolith squad blocks the road to Pripyat: veterans, a machine gun, a sniper and an expert commander.</text>
-	</string>
-	<string id="st_zch_enc_rad_pass_descr">
-		<text>Monolith's elite guards the pass to the Brain Scorcher. A master commander, a fight on the approaches.</text>
+		<text>Monolith dug in among the concrete slabs and under the overpass. Move from cover to cover.</text>
 	</string>
 	<string id="st_zch_enc_rad_x10_descr">
-		<text>Monolith fighters with shotguns and a machine gun at the entrance to lab X-10. A master commander.</text>
+		<text>Monolith guards the entrance to X-10: a long tunnel going down and the yard above it. A close-quarters fight.</text>
 	</string>
 	<string id="st_zch_enc_rad_scorcher_descr">
-		<text>The Brain Scorcher is Monolith's heart at the Radar. Twelve fighters, two machine guns, two snipers and a legendary commander. The main fight of the zone.</text>
+		<text>The Brain Scorcher is Monolith's heart at the Radar: the west block, the workshop and the yard. A legendary commander. The main fight of the zone.</text>
 	</string>
 	<string id="st_zch_enc_rad_lair_chimeras_descr">
 		<text>The mutant lair at the Radar: a pack of chimeras. The last wave brings three strong ones. Do not stand in the open.</text>
@@ -574,22 +532,22 @@
 		<text>Radar</text>
 	</string>
 	<string id="st_zch_enc_pri_grocery_descr">
-		<text>The Sin holds the grocery: fanatics in heavy armor, a machine gun and an expert commander.</text>
+		<text>The Sin holds the grocery: the big sales hall and the back rooms. Fanatics in heavy armor, a machine gun and an expert commander.</text>
 	</string>
 	<string id="st_zch_enc_pri_port_descr">
-		<text>A Sin squad holds the river port: veterans, a sniper, a machine gun. Positions by the water.</text>
+		<text>A Sin squad holds the river port: the waiting hall and the rooms behind it.</text>
 	</string>
 	<string id="st_zch_enc_pri_dorm_descr">
-		<text>The Sin took the dormitory. A fight through floors and corridors - shotguns and a machine gun.</text>
+		<text>The Sin took the dormitory: the lobby, the rooms and the passage. A close-quarters fight.</text>
 	</string>
 	<string id="st_zch_enc_pri_school_descr">
-		<text>Monolith holds the school with two snipers in the windows. An expert commander.</text>
+		<text>Monolith holds three floors of the school. A sniper, a machine gun and an expert commander.</text>
 	</string>
 	<string id="st_zch_enc_pri_kbo_descr">
-		<text>KBO Yubileyny is a Monolith stronghold on the way to the centre. Veterans, a machine gun, a sniper and a master commander.</text>
+		<text>KBO Yubileyny is a Monolith stronghold: four floors of halls and corridors. A master commander.</text>
 	</string>
 	<string id="st_zch_enc_pri_cinema_descr">
-		<text>The Prometheus cinema is Monolith's last stronghold. Twelve fighters, two masters, two machine guns and a legendary commander. The main fight of the zone.</text>
+		<text>The Prometheus cinema is Monolith's last stronghold: the lobby, the stairs and the auditorium. A legendary commander. The main fight of the zone.</text>
 	</string>
 	<string id="st_zch_enc_pri_lair_chimeras_descr">
 		<text>The hospital is a chimera lair. Narrow corridors, chimeras leap from the dark. The last wave brings three strong ones.</text>
@@ -1154,5 +1112,116 @@
 	</string>
 	<string id="st_zch_post_west">
 		<text>west building</text>
+	</string>
+	<string id="st_zch_post_annex">
+		<text>annex</text>
+	</string>
+	<string id="st_zch_post_auditorium">
+		<text>auditorium</text>
+	</string>
+	<string id="st_zch_post_backrooms">
+		<text>back rooms</text>
+	</string>
+	<string id="st_zch_post_barrack_e">
+		<text>eastern barracks</text>
+	</string>
+	<string id="st_zch_post_barrack_w">
+		<text>western barracks</text>
+	</string>
+	<string id="st_zch_post_block">
+		<text>west block</text>
+	</string>
+	<string id="st_zch_post_booth">
+		<text>booth</text>
+	</string>
+	<string id="st_zch_post_bunker">
+		<text>bunker</text>
+	</string>
+	<string id="st_zch_post_canopy">
+		<text>shed</text>
+	</string>
+	<string id="st_zch_post_containers">
+		<text>containers</text>
+	</string>
+	<string id="st_zch_post_depot">
+		<text>depot</text>
+	</string>
+	<string id="st_zch_post_gate">
+		<text>northern houses</text>
+	</string>
+	<string id="st_zch_post_gatehouse">
+		<text>gatehouse</text>
+	</string>
+	<string id="st_zch_post_hangar">
+		<text>hangar</text>
+	</string>
+	<string id="st_zch_post_lobby">
+		<text>lobby</text>
+	</string>
+	<string id="st_zch_post_logs">
+		<text>timber piles</text>
+	</string>
+	<string id="st_zch_post_longhall">
+		<text>long hall</text>
+	</string>
+	<string id="st_zch_post_longshop">
+		<text>long workshop</text>
+	</string>
+	<string id="st_zch_post_outhouse">
+		<text>outbuilding</text>
+	</string>
+	<string id="st_zch_post_passage">
+		<text>passage</text>
+	</string>
+	<string id="st_zch_post_quarters">
+		<text>houses by the gate</text>
+	</string>
+	<string id="st_zch_post_roadblock">
+		<text>roadblock</text>
+	</string>
+	<string id="st_zch_post_roof">
+		<text>upper floor</text>
+	</string>
+	<string id="st_zch_post_rooms">
+		<text>rooms</text>
+	</string>
+	<string id="st_zch_post_ruins">
+		<text>ruins</text>
+	</string>
+	<string id="st_zch_post_slabs">
+		<text>slabs</text>
+	</string>
+	<string id="st_zch_post_southrooms">
+		<text>southern rooms</text>
+	</string>
+	<string id="st_zch_post_stable">
+		<text>barn</text>
+	</string>
+	<string id="st_zch_post_stairs">
+		<text>stairs</text>
+	</string>
+	<string id="st_zch_post_tradehall">
+		<text>sales hall</text>
+	</string>
+	<string id="st_zch_post_trailer">
+		<text>trailer</text>
+	</string>
+	<string id="st_zch_post_underbridge">
+		<text>under the bridge</text>
+	</string>
+	<string id="st_zch_post_underpass">
+		<text>under the overpass</text>
+	</string>
+	<string id="st_zch_post_waiting">
+		<text>waiting hall</text>
+	</string>
+	<string id="st_zch_post_watch">
+		<text>tower</text>
+	</string>
+	<string id="st_zch_post_workhall">
+		<text>workshop</text>
+	</string>
+	<string id="st_zch_post_yard">
+		<text>yard</text>
 	</string>
 </string_table>

@@ -3,12 +3,16 @@
 ; itself is the final fight) + 2 mutant lairs (chimeras in the mutant lair, burers in the Dead forest).
 ; The Brain Scorcher is off in the mode (zch_hazards, bar_deactivate_radar_done). Keys - see
 ; encounters_escape.ltx. Zone tier 5: the top tier, commanders and MGs carry T5 guns too.
-; Landing points: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
+; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with rad_: encounter statuses of all zones share one table in the save.
+; Reworked 2026-12-28 like Dark Valley: 3 big fights (the slabs, X-10, the Brain Scorcher - the final fight), no free one.
 
 [zone]
 name = radar
 tier = 5
+; Encounters taken out of the mode on 2026-12-28 (open ground, no cover). Their markers are removed from the map of old
+; saves (zch_map).
+removed = rad_entrance, rad_freedom_vs_duty, rad_antenna_patrol
 
 [hideout]
 smart  = rad_valley                 ; Abandoned tank
@@ -23,104 +27,79 @@ trader_point = auto                ; the trader stands here (zch_hideout keeps h
 ; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
 
 [encounters]
-rad_checkpoint
 rad_slabs
-rad_road
-rad_pass
 rad_x10
 rad_scorcher
 rad_lair_chimeras
 rad_lair_burers
 
-[rad_checkpoint]
-smart      = rad_entrance                   ; Ruined checkpoint
-difficulty = 4
-radius     = 70
-faction    = monolith
-descr      = st_zch_enc_rad_checkpoint_descr
-entry_1    = 600.16, -51.34, -350.00, 0.104, 214525, 2503, l10_radar ; f8, chosen by the author in game
-back       = 600.16, -51.34, -350.00, 0.104, 214525, 2503, l10_radar
-exact      = true
-npc_1      = assault, veteran
-npc_2      = assault, veteran
-npc_3      = assault, professional
-npc_4      = assault, professional
-npc_5      = shotgun, veteran
-npc_6      = sniper, professional
-npc_7      = mg, professional
-npc_8      = commander, expert
-
 [rad_slabs]
 smart      = rad_prip_road                  ; Concrete slabs
 difficulty = 4
-radius     = 70
+radius     = 90
 faction    = monolith
 descr      = st_zch_enc_rad_slabs_descr
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = sniper, veteran
+post_1     = underpass, 77139, 90
+npc_2      = shotgun, professional
+post_2     = underpass, 97629, 285
+npc_3      = shotgun, veteran
+post_3     = underpass, 80290, 105
+npc_4      = commander, expert
+post_4     = underpass, 73271, 90
+npc_5      = mg, professional
+post_5     = slabs, 105067, 75
+npc_6      = assault, professional
+post_6     = slabs, 96542, 0
+npc_7      = assault, veteran
+post_7     = slabs, 104604, 105
+npc_8      = assault, professional
+post_8     = slabs, 88325, 180
+npc_9      = assault, veteran
+post_9     = hunt, 130235, 30
+npc_10     = assault, professional
+post_10    = hunt, 122496, 30
+grenades   = 6, 10 ; numbers of the men who carry a grenade
+flank      = 132144, 133043, 60833, 67105, 69553, 87478, 91234, 103399, 116658, 133427, 107872, 90266, 114199 ; points to go round through; the line turns the pressure on (zch_garrison)
 entry_1    = 393.63, -49.41, 22.69, -2.205, 120793, 2545, l10_radar ; f8, chosen by the author in game
 back       = 393.63, -49.41, 22.69, -2.205, 120793, 2545, l10_radar
 exact      = true
-npc_1      = assault, veteran
-npc_2      = assault, veteran
-npc_3      = assault, veteran
-npc_4      = assault, professional
-npc_5      = sniper, veteran
-npc_6      = sniper, professional
-npc_7      = mg, veteran
-npc_8      = commander, expert
-
-[rad_road]
-smart      = rad_freedom_vs_duty            ; Road to Pripyat
-difficulty = 4
-radius     = 80
-faction    = monolith
-descr      = st_zch_enc_rad_road_descr
-entries    = auto
-npc_1      = assault, veteran
-npc_2      = assault, veteran
-npc_3      = assault, veteran
-npc_4      = assault, professional
-npc_5      = shotgun, veteran
-npc_6      = mg, veteran
-npc_7      = sniper, veteran
-npc_8      = commander, expert
-
-[rad_pass]
-smart      = rad_antenna_patrol             ; Pass to the Brain Scorcher
-difficulty = 5
-radius     = 80
-faction    = monolith
-descr      = st_zch_enc_rad_pass_descr
-entry_1    = 50.66, -4.51, -49.62, 0.668, 27496, 2610, l10_radar ; f8, chosen by the author in game
-back       = 50.66, -4.51, -49.62, 0.668, 27496, 2610, l10_radar
-exact      = true
-npc_1      = assault, veteran
-npc_2      = assault, veteran
-npc_3      = assault, veteran
-npc_4      = assault, veteran
-npc_5      = assault, professional
-npc_6      = shotgun, veteran
-npc_7      = sniper, veteran
-npc_8      = mg, veteran
-npc_9      = commander, master
 
 [rad_x10]
 smart      = rad_antenna_camper             ; Entrance to X-10 (X-19)
-difficulty = 5
-radius     = 80
+difficulty = 4
+radius     = 90
 faction    = monolith
 descr      = st_zch_enc_rad_x10_descr
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = sniper, veteran
+post_1     = tunnel, 45091, 90
+npc_2      = assault, professional
+post_2     = tunnel, 47960, 90
+npc_3      = assault, veteran
+post_3     = tunnel, 50676, 75
+npc_4      = commander, expert
+post_4     = tunnel, 53044, 255
+npc_5      = shotgun, veteran
+post_5     = tunnel, 52661, 75
+npc_6      = mg, professional
+post_6     = yard, 46815, 75
+npc_7      = shotgun, veteran
+post_7     = yard, 44281, 285
+npc_8      = assault, professional
+post_8     = yard, 41704, 105
+npc_9      = assault, veteran
+post_9     = hunt, 35946, 255
+npc_10     = assault, professional
+post_10    = hunt, 39411, 255
+grenades   = 2, 10 ; numbers of the men who carry a grenade
+flank      = 32794, 33312, 40586, 40664, 40724, 24797, 30299, 40622, 33065, 40694 ; points to go round through; the line turns the pressure on (zch_garrison)
 entry_1    = 63.76, -4.36, -46.91, 0.163, 32047, 2610, l10_radar ; f8, chosen by the author in game
 back       = 63.76, -4.36, -46.91, 0.163, 32047, 2610, l10_radar
 exact      = true
-npc_1      = assault, veteran
-npc_2      = assault, veteran
-npc_3      = assault, veteran
-npc_4      = assault, veteran
-npc_5      = shotgun, veteran
-npc_6      = shotgun, veteran
-npc_7      = sniper, veteran
-npc_8      = mg, veteran
-npc_9      = commander, master
 
 [rad_scorcher]
 smart      = rad_antenna_monolith           ; Brain Scorcher
@@ -128,19 +107,42 @@ difficulty = 5
 radius     = 100
 faction    = monolith
 descr      = st_zch_enc_rad_scorcher_descr
-entries    = auto
-npc_1      = assault, master
-npc_2      = assault, veteran
+; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
+; geometry on 2026-12-28, not played yet.
+npc_1      = sniper, veteran
+post_1     = block, 7864, 120
+npc_2      = assault, professional
+post_2     = block, 6989, 120
 npc_3      = assault, veteran
-npc_4      = assault, veteran
+post_3     = block, 6097, 0
+npc_4      = assault, professional
+post_4     = block, 6083, 0
 npc_5      = assault, veteran
-npc_6      = assault, veteran
+post_5     = block, 7196, 60
+npc_6      = mg, veteran
+post_6     = workhall, 20611, 90
 npc_7      = shotgun, veteran
-npc_8      = mg, veteran
-npc_9      = mg, veteran
-npc_10     = sniper, veteran
-npc_11     = sniper, veteran
-npc_12     = commander, legend
+post_7     = workhall, 22800, 105
+npc_8      = shotgun, professional
+post_8     = workhall, 20624, 150
+npc_9      = commander, legend
+post_9     = booth, 1051, 165
+npc_10     = mg, veteran
+post_10    = booth, 1462, 15
+npc_11     = assault, veteran
+post_11    = yard, 26994, 105
+npc_12     = shotgun, professional
+post_12    = yard, 30047, 75
+npc_13     = assault, veteran
+post_13    = hunt, 18027, 0
+npc_14     = assault, professional
+post_14    = hunt, 17643, 15
+grenades   = 2, 14 ; numbers of the men who carry a grenade
+flank      = 25, 6593, 10827, 18336, 22297, 31063, 33191, 38888, 10421, 20631, 282, 337, 20785 ; points to go round through; the line turns the pressure on (zch_garrison)
+; behind cover, out of sight of every post
+entry_1    = 67.20, -4.64, -39.90, -1.930, 33245, 2591, l10_radar
+back       = 67.20, -4.64, -39.90, -1.930, 33245, 2591, l10_radar
+exact      = true
 
 [rad_lair_chimeras]
 smart      = rad_zombied1                   ; Mutant lair
