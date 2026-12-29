@@ -262,8 +262,8 @@ tick(10)
 local aim = statics[101].child
 assert(created == 1 and aim.shown and aim.enabled == false and aim.tex.x1 == 0 and aim.tex.y1 == 0, "first frame, red")
 assert(aim.rect.x1 == -24 and aim.rect.y1 == -28 and aim.rect.x2 == 72 and aim.rect.y2 == 68)
-tick(100); assert(aim.tex.x1 == 3 * 128, aim.tex.x1)
-tick(400); assert(aim.tex.x1 >= 14 * 128 or aim.tex.y1 == 128, "breathing")
+tick(100); assert(aim.tex.x1 == 5 * 128, aim.tex.x1)
+tick(400); assert(aim.tex.x1 >= 8 * 128 or aim.tex.y1 == 128, "breathing")
 for ms = 0, 5000, 7 do local f = M.aim_frame(ms); assert(f >= 0 and f < M.AIM_ENTRY + M.AIM_LOOP) end
 statics[102].over, cursor.x = true, 103
 tick(10); assert(statics[102].child.shown and created == 2, "the nearest one")

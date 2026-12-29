@@ -151,25 +151,21 @@ RELOCATE_TOP = ICON_TOP + len(KINDS) * len(STATES) * ICON_CELL
 # ---- the aim around the spot under the cursor: a flipbook, two rows of 16 frames per colour (zch_map.script reads
 # the same numbers). A cell covers 96x96 units of the 48x48 spot grid, centred on the plate (24, 20).
 AIM_CELL, AIM_COLS = 128, 16
-AIM_ENTRY, AIM_LOOP = 14, 18      # frames: brackets fly in / breathe
-AIM_ENTRY_SEC, AIM_LOOP_SEC = 0.45, 2 * math.pi / 5
+AIM_ENTRY, AIM_LOOP = 8, 24       # frames: the corners appear / breathe
+AIM_ENTRY_SEC, AIM_LOOP_SEC = 0.16, 1.6
 AIM_COLOURS = ("#ff8a5c", "#ffcf5e", "#c3e07a", "#9fd6ea")   # not cleared, active, cleared, zone exit
 
 
 def aim_svg(t, colour):
-    k = min(1.0, t / 0.22)
-    e = 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2   # overshoot
-    d = 42 - 19 * e + math.sin(t * 5) * 0.9
-    tick = max(0.0, min(1.0, (t - 0.25) * 5)) * 7
+    """Four corners and nothing else (author 2026-12-29): fade in while closing a little, then breathe."""
+    k = min(1.0, t / AIM_ENTRY_SEC)
+    d = 23 + 5 * (1 - k) ** 2 + (1 - math.cos((t - AIM_ENTRY_SEC) * 2 * math.pi / AIM_LOOP_SEC)) * 1.1 * (t > AIM_ENTRY_SEC)
     body = ""
-    for stroke, width in ((DARK, 5), (colour, 2.4)):
+    for stroke, width in ((DARK, 4.6), (colour, 2.2)):
         for a in (0, 90, 180, 270):
             body += (f'<path transform="rotate({a})" d="M{-d:.3f} {-d + 8:.3f}V{-d:.3f}H{-d + 8:.3f}" stroke="{stroke}" '
                      f'stroke-width="{width}" fill="none"/>')
-    if tick > 0:
-        for a in (0, 90, 180, 270):
-            body += f'<path transform="rotate({a})" d="M0 {-d - 6:.3f}v{tick:.3f}" stroke="{BONE}" stroke-width="1.5"/>'
-    return f'<g transform="rotate({(1 - e) * 120:.2f})" opacity="{min(1, k * 2):.2f}">{body}</g>'
+    return f'<g opacity="{k:.2f}">{body}</g>'
 
 
 def aim_sheet():
