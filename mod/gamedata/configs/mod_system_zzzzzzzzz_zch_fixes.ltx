@@ -1,0 +1,10 @@
+; Zachistka (DLTX): guns left without a world model by GAMMA. "Burn's Optimised World Models"
+; (mod_system_zzzzzzzz_burn_world_models.ltx) deletes "visual" of these two, but in the 3DSS version they have no
+; parent gun to inherit it from: the game crashed when an enemy came online with one ("Model isn't assigned for
+; object, but cform requisted", wpn_ak105_swamp, 2026-12-29). The models are those of the 3DSS mod.
+; The file name must sort after Burn's file: the last one wins.
+![wpn_ak105_swamp]
+visual = dynamics\weapons\wpn_ak105\wpn_ak105_swamp_45_world.ogf
+
+![wpn_ak105_shakal]
+visual = dynamics\weapons\wpn_ak105\wpn_ak105_shakal_45_world.ogf

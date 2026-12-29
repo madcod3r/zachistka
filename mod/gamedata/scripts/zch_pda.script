@@ -9,18 +9,107 @@
 
 	Слот в руках до КПК: закрывая 3D КПК после «Начать зачистку», zch_ui.close_pda возвращает его, а не
 	убирает оружие, как activate_slot(0) (решение автора 2026-12-19).
+
+	Иногда в руках оставался КПК (автор 2026-12-29). Движок молча не меняет слот, если нужный пуст, а клавиша
+	КПК, нажатая, пока он убирается, отменяет смену или достаёт его снова. Поэтому put_away берёт слот, где
+	что-то есть, и GUARD_MS следит, чтобы в руках было оно; случаи — в zch.log («pda: ...»).
 ]]
 
 local PDA_SLOTS = { [8] = true, [14] = true }   -- 8 — КПК, 14 — КПК NPC
 local NO_SLOT = 0
 local last_slot = NO_SLOT
+local WEAPON_SLOTS = { 3, 2, 1 }   -- прежний слот опустел: основное, второе, нож
+local GUARD_MS = 2500        -- столько после put_away КПК обратно в руки не пускаем
+local RETRY_MS = 400
+local STUCK_MS = 1500        -- КПК всё ещё в руках: анимация уже должна была кончиться
+local WATCH_MS = 60000       -- столько после put_away появление КПК пишется в лог
+local guard = nil            -- { want, at, next, left }
+local key_at = nil           -- когда нажали клавишу КПК (или Esc)
 
 function weapon_slot()
 	return last_slot
 end
 
+-- Прежний слот, если в нём что-то есть; иначе первое оружие. Руки были пусты — пустые.
+local function usable_slot(slot)
+	if slot == NO_SLOT or db.actor:item_in_slot(slot) then
+		return slot
+	end
+	for _, s in ipairs(WEAPON_SLOTS) do
+		if db.actor:item_in_slot(s) then
+			return s
+		end
+	end
+	return NO_SLOT
+end
+
+-- Убрать 3D КПК и вернуть в руки то, что было до него.
+function put_away()
+	local want = usable_slot(last_slot)
+	if want ~= last_slot then
+		zch_main.log("pda: slot %s is empty, slot %s instead", last_slot, want)
+	end
+	local now = time_global()
+	guard = { want = want, at = now, next = now + RETRY_MS, left = false }
+	db.actor:activate_slot(want)
+end
+
+local function key_note(now)
+	return key_at and string.format("pda key %d ms ago", now - key_at) or "no pda key"
+end
+
+local function check_guard(slot)
+	if not guard then
+		return
+	end
+	local now = time_global()
+	local passed = now - guard.at
+	local is_pda = PDA_SLOTS[slot]
+	if passed > WATCH_MS then
+		guard = nil
+		return
+	end
+	if passed > GUARD_MS then
+		-- дальше игрок достаёт КПК сам: только записать, один раз
+		if is_pda then
+			zch_main.log("pda: in hands %d ms after it was put away (%s)", passed, key_note(now))
+			guard = nil
+		end
+		return
+	end
+	if not is_pda and slot ~= NO_SLOT and slot ~= guard.want then
+		guard = nil   -- игрок взял другое оружие
+		return
+	end
+	if slot == guard.want then
+		guard.left = true
+		return
+	end
+	-- руки пустые не из-за клавиши КПК — это чужая анимация (аптечка и т.п.), не мешаем
+	if slot == NO_SLOT and not (key_at and key_at >= guard.at) then
+		return
+	end
+	if now < guard.next or (is_pda and not guard.left and passed < STUCK_MS) then
+		return
+	end
+	guard.next = now + RETRY_MS
+	zch_main.log("pda: slot %s in hands instead of %s, %d ms after it was put away (%s), fixing", slot, guard.want,
+		passed, key_note(now))
+	db.actor:activate_slot(guard.want)
+end
+
+local function on_key_press(key)
+	local bind = dik_to_bind(key)
+	if key == DIK_keys.DIK_ESCAPE or bind == key_bindings.kACTIVE_JOBS or bind == key_bindings.kCUSTOM20 then
+		key_at = time_global()
+	end
+end
+
 local function track_slot()
 	local slot = db.actor and db.actor:active_slot()
+	if slot then
+		check_guard(slot)
+	end
 	if slot and not PDA_SLOTS[slot] then
 		last_slot = slot
 	end
@@ -46,4 +135,5 @@ end
 function on_game_start()
 	RegisterScriptCallback("actor_on_first_update", on_first_update)
 	RegisterScriptCallback("actor_on_update", track_slot)
+	RegisterScriptCallback("on_key_press", on_key_press)
 end

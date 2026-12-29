@@ -67,7 +67,7 @@ for _, file in ipairs({ "mod_system_zch_npc.ltx", "misc/squad_descr/squad_descr_
 	end
 end
 ini_sys = { section_exist = function(_, s) return sys[s] or s:match("^wpn_") or s:match("_outfit$") or s:match("^helm_")
-	or s == "tch_helmet" end }
+	or s == "tch_helmet" end, r_string_ex = function() return "x.ogf" end }
 
 local gs = {}
 alife_storage_manager = { get_state = function() return gs end }

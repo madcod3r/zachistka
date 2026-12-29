@@ -34,8 +34,15 @@ local function item_exists(sec)
 	return ini_sys ~= nil and ini_sys:section_exist(sec)
 end
 
+-- Ствол без модели в мире (visual) роняет игру, как только враг с ним выходит в сеть (wpn_ak105_swamp,
+-- 2026-12-29: visual стёр мод сборки) — такой не выдаём.
+local function has_model(sec)
+	local visual = ini_sys:r_string_ex(sec, "visual")
+	return visual ~= nil and visual ~= ""
+end
+
 -- "a, b, c" -> список существующих секций без повторов; ошибки — через err.
-local function read_list(value, err, where)
+local function read_list(value, err, where, weapons)
 	local out, seen = {}, {}
 	for raw in string.gmatch(value or "", "[^,]+") do
 		local sec = trim(raw)
@@ -44,6 +51,8 @@ local function read_list(value, err, where)
 				err("%s: %s listed twice", where, sec)
 			elseif not item_exists(sec) then
 				err("%s: no item section %s", where, sec)
+			elseif weapons and not has_model(sec) then
+				err("%s: %s has no visual, skipped", where, sec)
 			else
 				seen[sec] = true
 				out[#out + 1] = sec
@@ -62,7 +71,7 @@ local function read_tier(f, n, err)
 		local where = section .. "." .. key
 		local faction = string.match(key, "^outfit_([%w_]+)$")
 		if WEAPON_CLASSES[key] then
-			tier.weapons[key] = read_list(value, err, where)
+			tier.weapons[key] = read_list(value, err, where, true)
 		elseif faction then
 			if faction ~= ANY_FACTION and not (zch_encounters.FACTIONS and zch_encounters.FACTIONS[faction]) then
 				err("%s: unknown faction %s", where, faction)

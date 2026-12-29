@@ -40,7 +40,9 @@ function ini_file(path) return ini_from(fake or parse_file(path)) end
 
 -- все секции предметов «есть», кроме перечисленных
 local missing = {}
-ini_sys = { section_exist = function(_, s) return not missing[s] end }
+local no_model = {}
+ini_sys = { section_exist = function(_, s) return not missing[s] end,
+	r_string_ex = function(_, s, k) assert(k == "visual"); return not no_model[s] and "x.ogf" or nil end }
 
 local function load()
 	local chunk = assert(loadfile(SCRIPTS .. "/zch_tiers.script"))
@@ -55,6 +57,11 @@ local tiers = load()
 local order = tiers.tiers()
 assert(#order == 5 and order[1] == 1 and order[5] == 5, "tiers 1-5 in config")
 assert(#tiers.errors() == 0, "real config has no errors: " .. table.concat(tiers.errors(), "; "))
+no_model.wpn_ak105_swamp = true
+local t3 = load()
+for _, w in ipairs(t3.weapons(3, "rifle")) do assert(w ~= "wpn_ak105_swamp", "a gun without a model is not given") end
+assert(#t3.weapons(3, "rifle") == #tiers.weapons(3, "rifle") - 1 and log_has("wpn_ak105_swamp has no visual"))
+no_model = {}; logged = {}
 assert(#tiers.weapons(1, "pistol") >= 5 and tiers.weapons(1, "pistol")[1] == "wpn_pm")
 assert(#tiers.weapons(1, "rifle") == 0, "no assault rifles in T1")
 assert(#tiers.weapons(2, "rifle") >= 5)

@@ -127,7 +127,7 @@ end
 -- оружие, как actor_effects для клавиши карты.
 function close_pda()
 	if get_console_cmd(1, "g_3d_pda") then
-		db.actor:activate_slot(zch_pda.weapon_slot())
+		zch_pda.put_away()
 		return
 	end
 	local menu = ActorMenu.get_pda_menu()

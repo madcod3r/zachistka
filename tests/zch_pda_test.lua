@@ -49,7 +49,13 @@ assert(X.patch_pda_tabs(xml2) == nil and #buttons2 == 3, "our tab once")
 local callbacks, unregistered = {}, {}
 RegisterScriptCallback = function(name, fn) callbacks[name] = fn end
 UnregisterScriptCallback = function(name, fn) unregistered[#unregistered + 1] = { name, fn } end
-zch_main = { dbg = function() end }
+local logs = {}
+zch_main = { dbg = function() end, log = function(f, ...) logs[#logs + 1] = string.format(f, ...) end }
+local clock = 0
+function time_global() return clock end
+DIK_keys = { DIK_ESCAPE = 1 }
+key_bindings = { kACTIVE_JOBS = 51, kCUSTOM20 = 86 }
+function dik_to_bind(k) return k == 25 and 51 or 0 end
 local P = load("zch_pda")
 P.on_game_start()
 assert(P.unbind_taskboard_key() == false, "no taskboard module")
@@ -64,4 +70,26 @@ assert(P.weapon_slot() == 0)
 callbacks.actor_on_update(); slot = 8; callbacks.actor_on_update()
 assert(P.weapon_slot() == 2, "pda slot not remembered")
 slot = 3; callbacks.actor_on_update(); assert(P.weapon_slot() == 3)
+-- убрать КПК: в руки — оружие, что было до него
+local items, asked = { [2] = true, [3] = true }, {}
+db.actor.item_in_slot = function(_, s) return items[s] and {} or nil end
+db.actor.activate_slot = function(_, s) asked[#asked + 1] = s end
+local function at(ms, s) clock, slot = ms, s; callbacks.actor_on_update() end
+slot = 8; P.put_away(); assert(#asked == 1 and asked[1] == 3)
+at(500, 8); assert(#asked == 1, "the hide animation is still going")
+at(900, 3); assert(#asked == 1 and #logs == 0, "the normal case: nothing to fix")
+-- КПК вернулся в руки — снова оружие, и строка в логе
+callbacks.on_key_press(25); at(1300, 8)
+assert(#asked == 2 and asked[2] == 3 and logs[1]:find("pda key 400 ms ago", 1, true), logs[1])
+at(1400, 8); assert(#asked == 2, "not every frame")
+at(1500, 3); at(5000, 8); assert(#asked == 2 and logs[2]:find("in hands 5000 ms", 1, true), "later the player takes it himself")
+at(5100, 8); assert(#logs == 2, "logged once")
+-- КПК так и не ушёл; клавиша отменила смену — руки пустые; чужая анимация — не трогаем
+at(10000, 3); P.put_away(); at(11600, 8); assert(#asked == 4)
+P.put_away(); at(12200, 0); assert(#asked == 5, "another animation: empty hands are left alone")
+callbacks.on_key_press(25); at(12300, 0); assert(#asked == 6 and asked[6] == 3)
+-- игрок взял другое оружие — не мешаем
+at(20000, 3); P.put_away(); at(20500, 2); at(20600, 8); assert(#asked == 7)
+-- прежний слот опустел — другое оружие, а не КПК
+at(30000, 3); items[3] = nil; slot = 8; P.put_away(); assert(asked[#asked] == 2 and logs[#logs]:find("slot 3 is empty", 1, true))
 print("ALL OK")

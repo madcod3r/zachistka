@@ -36,7 +36,7 @@ function ini_file(path)
 		r_string_ex = function(_, s, k) if secs[s] and secs[s][k] and secs[s][k] ~= "" then return secs[s][k] end end,
 	}
 end
-ini_sys = { section_exist = function() return true end }
+ini_sys = { section_exist = function() return true end, r_string_ex = function() return "x.ogf" end }
 
 zch_mcm = { get = function() return nil end }   -- без MCM: заряженных стволов нет (charged_chance 0)
 local run_id, rolls, zone_tier = "run-a", {}, 1
@@ -257,7 +257,7 @@ utils_item = { get_upgrades_tree = function(w)
 local variants = {}
 ini_sys = {
 	section_exist = function(_, s) return variants[s] ~= false end,
-	r_string_ex = function(_, s, k) if k == "scopes" then return "kobra, nope, okp, ots2_upgr_kit" end end,
+	r_string_ex = function(_, s, k) if k == "scopes" then return "kobra, nope, okp, ots2_upgr_kit" end; return k == "visual" and "x.ogf" or nil end,
 }
 mcm = { cond_min = 50, cond_max = 80, cond_cmd_min = 80, cond_cmd_max = 95, enemy_mult = 1, charged_chance = 100 }
 L.reload()
