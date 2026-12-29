@@ -302,7 +302,7 @@ for _, enc in ipairs(E.list()) do
 end
 assert(bsq == 3 and blr == 2, "3 squads + 2 lairs, got " .. bsq .. "+" .. blr)
 for _, e in ipairs(E.errors()) do assert(not e:find("bar_"), e) end
--- зона 6 (этап 5): Дикая территория — T3, малая (3 отряда наёмников + 2 логова), центр хайдаута — смарт
+-- зона 6 (этап 5): Дикая территория — T3, малая (2 отряда наёмников + 2 логова), центр хайдаута — смарт
 assert(E.zone_tier_of("rostok") == 3)
 local rh = E.hideout_of("rostok")
 assert(rh.smart == "ros_smart_stalker1" and rh.anchor == "smart" and rh.trader == "zch_hideout_trader_ros"
@@ -313,7 +313,7 @@ for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^ros_"), "rostok groups are prefixed: " .. enc.group)
 	if E.is_lair(enc) then rlr = rlr + 1 else rsq = rsq + 1; assert(enc.faction == "killer") end
 end
-assert(rsq == 3 and rlr == 2, "3 squads + 2 lairs, got " .. rsq .. "+" .. rlr)
+assert(rsq == 2 and rlr == 2, "2 squads + 2 lairs, got " .. rsq .. "+" .. rlr)
 for _, e in ipairs(E.errors()) do assert(not e:find("ros_"), e) end
 -- зона 7 (этап 5): Янтарь — T3 (командиры с T4), хайдаут у костра Лагеря учёных, наёмники и Монолит
 assert(E.zone_tier_of("yantar") == 3)

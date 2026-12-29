@@ -5,14 +5,15 @@
 ; Keys - see encounters_escape.ltx. Zone tier 3: commanders and MGs carry T4 guns.
 ; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with ros_: encounter statuses of all zones share one table in the save.
-; Reworked 2026-12-28 like Dark Valley: 3 big fights (the pass - free, the tunnel, the construction site - the final fight).
+; Reworked 2026-12-28 like Dark Valley: 2 big fights (the tunnel, the construction site - the final fight). The pass (the free
+; one) was taken out on 2026-12-29 (author): open ground, all six men are seen right from the landing.
 
 [zone]
 name = rostok
 tier = 3
 ; Encounters taken out of the mode on 2026-12-28 (open ground, no cover). Their markers are removed from the map of old
 ; saves (zch_map).
-removed = ros_smart_monster4
+removed = ros_smart_monster4, ros_smart_killers1
 
 [hideout]
 smart  = ros_smart_stalker1         ; Building materials
@@ -22,45 +23,17 @@ anchor = smart
 trader = zch_hideout_trader_ros     ; story_id of the Wild Territory trader (mod_system_zch.ltx)
 trader_squad = zch_hideout_trader_ros_squad
 workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
-; Picked by the level geometry on 2026-12-29: all three see each other, no walls between; not checked in game yet.
-trader_point = -25.20, 0.12, 151.20, -1.789, 63793, 1957, l06_rostok
+; workbench_point is picked by the level geometry.
+trader_point = -30.93, 0.13, 151.25, -3.484, 62737, 1957, l06_rostok ; f8, chosen by the author in game 2026-12-29
 workbench_point = -28.00, 0.12, 151.20, 3.142, 63297, 1957, l06_rostok
-portal = -31.50, 0.00, 149.80, 1.352, 62583, 1957, l06_rostok
+portal = -29.40, 0.00, 146.06, 0.022, 63012, 1957, l06_rostok ; f8, the same
 ; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
 
 [encounters]
-ros_pass
 ros_tunnel
 ros_site
 ros_lair_poltergeists
 ros_lair_fractures
-
-[ros_pass]
-free       = true   ; free, repeatable, not needed to move on (the easiest squad of the zone)
-smart      = ros_smart_killers1             ; Pass to the Wild Territory
-difficulty = 1
-radius     = 70
-faction    = killer
-descr      = st_zch_enc_ros_pass_descr
-; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry on 2026-12-28, not played yet.
-npc_1      = shotgun, experienced
-post_1     = canopy, 44577, 315
-npc_2      = assault, trainee
-post_2     = canopy, 40291, 105
-npc_3      = assault, experienced
-post_3     = canopy, 40918, 150
-npc_4      = assault, trainee
-post_4     = canopy, 43938, 255
-npc_5      = assault, experienced
-post_5     = hunt, 44751, 285
-npc_6      = assault, trainee
-post_6     = hunt, 44662, 255
-flank      = 33334, 43689, 51529, 36979, 38815, 47925, 42085, 45462, 40025 ; points to go round through; the line turns the pressure on (zch_garrison)
-; behind cover, out of sight of every post
-entry_1    = -150.50, -0.01, 142.10, 1.446, 38762, 1822, l06_rostok
-back       = -150.50, -0.01, 142.10, 1.446, 38762, 1822, l06_rostok
-exact      = true
 
 [ros_tunnel]
 smart      = ros_smart_monster5             ; Collapsed tunnel

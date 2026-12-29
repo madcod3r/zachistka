@@ -129,6 +129,31 @@ function finish(result)
 	return true
 end
 
+-- Сейв с открытым порталом на бой, которого в режиме больше нет (Проход Дикой территории, 2026-12-29): всё как при
+-- отмене (zch_ui.try_cancel), иначе игрок уйдёт в место без врагов и без портала обратно.
+function drop_unknown()
+	local t = current()
+	if not (t and t.stage == "portal") or zch_encounters.get(t.group) then
+		return false
+	end
+	zch_main.log("task: %s is not in the mode any more, the portal is closed", t.group)
+	zch_portal.close("encounter is gone")
+	zch_challenges.drop("encounter is gone")
+	zch_modifiers.drop("encounter is gone")
+	finish("fail")
+	zch_loot_trips.open_home()
+	return true
+end
+
+local function actor_on_first_update()
+	if zch_main.is_active() then
+		local ok, err = pcall(drop_unknown)
+		if not ok then
+			zch_main.log("! task: %s", tostring(err))
+		end
+	end
+end
+
 ---------------------------------------------------------------- функции задания для task_objects
 
 local function enc_of_task()
@@ -173,6 +198,7 @@ local function target_fn(id, field, p, tsk)
 end
 
 function on_game_start()
+	RegisterScriptCallback("actor_on_first_update", actor_on_first_update)
 	task_functor.zch_task_title = title_fn
 	task_functor.zch_task_descr = descr_fn
 	task_functor.zch_task_target = target_fn

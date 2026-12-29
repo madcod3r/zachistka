@@ -441,9 +441,6 @@
 	<string id="st_zch_zone_bar">
 		<text>Bar</text>
 	</string>
-	<string id="st_zch_enc_ros_pass_descr">
-		<text>Mercenaries sit under the shed by the railway, two more roam nearby. The weakest squad of the zone.</text>
-	</string>
 	<string id="st_zch_enc_ros_tunnel_descr">
 		<text>Mercenaries hold the workshop and the collapsed tunnel below it. Narrow and dark, plenty of rubble to hide behind.</text>
 	</string>

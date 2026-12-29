@@ -441,9 +441,6 @@
 	<string id="st_zch_zone_bar">
 		<text>Бар</text>
 	</string>
-	<string id="st_zch_enc_ros_pass_descr">
-		<text>Наёмники сидят под навесом у железной дороги, ещё двое бродят рядом. Самый слабый отряд зоны.</text>
-	</string>
 	<string id="st_zch_enc_ros_tunnel_descr">
 		<text>Наёмники держат цех и обрушенный тоннель под ним. Узко, темно, много завалов для укрытия.</text>
 	</string>
