@@ -6,6 +6,7 @@
 	Вещи игрок хранит в нём же (скрытый ящик HF): своего ящика у режима нет (решение автора 2026-12-19).
 	Режим: в хайдауте новой зоны верстак есть всегда.
 	  - верстак у игрока в рюкзаке или уже стоит на этом уровне — ничего не делаем;
+	  - стоит и здесь, и на другом уровне — вещи оттуда забираем сюда (adopt);
 	  - стоит на другом уровне (прошлая зона) — переносим к хайдауту целиком (он вне сети), вместе с его
 	    скрытым ящиком HF (`workshop_stashes`, в 50 м под верстаком);
 	  - нет нигде — ставим новый.
@@ -95,8 +96,9 @@ end
 -- хранит положение костей физической модели в мировых координатах и на новом уровне ставит верстак
 -- по ним, то есть за пределами карты. Поэтому старый верстак удаляется (он вне сети), на точке ставится
 -- новый, и ему передаётся хранилище старого — ящик без физики, его можно переносить.
-local function move(se, p)
-	local old, section = se.id, se:section_name()
+-- Верстак убрать, его хранилище оставить. -> id хранилища или nil.
+local function release_bench(se)
+	local old = se.id
 	local m = alife_storage_manager.get_state()
 	local stash = stash_of(old)
 	alife_release(se)
@@ -106,12 +108,24 @@ local function move(se, p)
 	if m.workshop_stashes then
 		m.workshop_stashes[old] = nil
 	end
-	local id = create(section, p)
+	return stash
+end
+
+-- Хранилище — верстаку id, который стоит в точке p.
+local function give_stash(id, stash, p)
 	if id and stash and alife_object(stash) then
+		local m = alife_storage_manager.get_state()
 		m.workshop_stashes = m.workshop_stashes or {}
 		m.workshop_stashes[id] = stash
 		alife():teleport_object(stash, p.gvid, p.lvid, vector():set(p.x, p.y - STASH_DEPTH, p.z))
 	end
+end
+
+local function move(se, p)
+	local old, section = se.id, se:section_name()
+	local stash = release_bench(se)
+	local id = create(section, p)
+	give_stash(id, stash, p)
 	zch_main.log("workbench: %s from the last zone -> %s at %s (stash %s)", old, tostring(id),
 		zch_travel.format_point(p), tostring(stash))
 	if stash then
@@ -121,16 +135,63 @@ local function move(se, p)
 	return id
 end
 
+local function has_items(stash)
+	local sim = alife()
+	for id = 1, MAX_OBJECT_ID do
+		local se = sim:object(id)
+		if se and se.parent_id == stash then
+			return true
+		end
+	end
+	return false
+end
+
+-- Здесь верстак уже стоит (here), а в прошлой зоне остался старый (se) с вещами (Бар 2026-12-29: новый
+-- поставлен из F8, пока хайдаут не обустроился). Здешний пуст — хранилище старого переходит к нему;
+-- в обоих есть вещи — старый встаёт рядом, ничего не пропадает. n — который по счёту.
+local function adopt(here, se, n)
+	local p = { x = here.position.x, y = here.position.y, z = here.position.z,
+		lvid = here.m_level_vertex_id, gvid = here.m_game_vertex_id }
+	local mine, theirs = stash_of(here.id), stash_of(se.id)
+	mine = mine and alife_object(mine) and mine or nil
+	theirs = theirs and alife_object(theirs) and theirs or nil
+	if theirs and mine and has_items(mine) then
+		if has_items(theirs) then
+			p.x = p.x + n
+			move(se, p)
+			placed_id = here.id
+			return
+		end
+		theirs = nil
+	end
+	local old = se.id
+	release_bench(se)
+	if theirs then
+		if mine then
+			alife_release(alife_object(mine))
+		end
+		give_stash(here.id, theirs, p)
+	end
+	zch_main.log("workbench: %s from the last zone -> its stash %s goes to %s", old, tostring(theirs), here.id)
+end
+
 -- Поставить верстак этого уровня в точку p (меню F8 «Верстак сюда»): стоящий здесь — переставить (с его
--- хранилищем), нет его — поставить. -> id или nil и причина.
+-- хранилищем), остался в прошлой зоне — забрать оттуда, нет нигде — поставить. -> id или nil и причина.
 function place_at(p, section)
 	section = section or SECTION
 	local item = item_section(section)
 	if item and db.actor:object(item) then
 		return nil, "st_zch_dev_workbench_carried"
 	end
-	local here = find_placed(section).here[1]
-	local id = here and move(here, p) or create(section, p)
+	local found = find_placed(section)
+	-- здесь нет — забрать из прошлой зоны вместе с вещами
+	local se = found.here[1] or found.elsewhere[1]
+	local id
+	if se then
+		id = move(se, p)
+	else
+		id = create(section, p)
+	end
 	if not id then
 		return nil, "st_zch_dev_point_failed"
 	end
@@ -148,6 +209,9 @@ function ensure(p, section)
 	end
 	local found = find_placed(section)
 	if #found.here > 0 then
+		for i, se in ipairs(found.elsewhere) do
+			adopt(found.here[1], se, i)
+		end
 		return "here"
 	end
 	if not p then

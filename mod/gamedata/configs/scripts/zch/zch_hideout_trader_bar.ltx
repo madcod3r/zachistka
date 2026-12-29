@@ -1,5 +1,5 @@
 ; Zachistka: the hideout trader's job at the Bar "100 Rads" (bar_visitors, see
-; scripts\bar\smart\mod_bar_visitors_zch.ltx). Stands at the Barman's place (remark),
+; scripts\bar\smart\mod_bar_visitors_zch.ltx). Stands in the yard near the bar (remark),
 ; day and night. Trade and rules - as the Cordon one (zch\zch_hideout_trader.ltx): the mode's own
 ; trade config, never fights, can't be killed.
 [logic@zch_hideout_trader_bar]
@@ -11,7 +11,7 @@ level_spot = trader
 trade = items\trade\trade_zch_hideout.ltx
 
 ; remark: stands where he is (the animpoint at the campfire let him wander, run 2026-12-19); zch_hideout
-; keeps him at [hideout] trader_point (auto - at the Barman's place, or the point set from the F8 menu).
+; keeps him at [hideout] trader_point (the author's point in the yard near the bar).
 [remark@zch_hideout_trader_bar]
 meet = meet@zch_hideout_trader_bar
 anim = wait

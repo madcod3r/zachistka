@@ -157,7 +157,8 @@ local function anchor_position(name)
 		local id = zch_hideout.find_id_by_name(name)
 		local se = id and alife():object(id)
 		local p = se and se.position
-		-- не объект — патрульный путь уровня (Бар: Барыга стоит на пути barman_hole_walk), его первая точка
+		-- не объект — патрульный путь уровня, его первая точка. Имя пути смарта — с приставкой смарта, как в
+		-- all.spawn: bar_visitors_barman_hole_walk (в логике NPC она опущена, её добавляет xr_logic)
 		if not p and level.patrol_path_exists and level.patrol_path_exists(name) then
 			p = patrol(name):point(0)
 		end
@@ -185,7 +186,8 @@ function hideout_center(h, smart)
 		return smart and smart.position or nil
 	end
 	if h.anchor then
-		return anchor_position(h.anchor)
+		-- якоря нет — сам смарт: иначе хайдаут не обустроится вовсе (Бар 2026-12-29: ни торговца, ни верстака)
+		return anchor_position(h.anchor) or (smart and smart.position) or nil
 	end
 	if not smart then
 		return nil

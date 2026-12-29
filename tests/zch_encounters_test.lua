@@ -288,10 +288,11 @@ for _, enc in ipairs(E.list()) do
 end
 assert(vsq == 3 and vlr == 2 and top == 5, "3 squads + 2 lairs, up to 5 stars, got " .. vsq .. "+" .. vlr)
 for _, e in ipairs(E.errors()) do assert(not e:find("val_"), e) end
--- зона 5 (этап 5): Бар — T3, малая (3 отряда Долга + 2 логова), хайдаут на месте Барыги (якорь — путь)
+-- зона 5 (этап 5): Бар — T3, малая (3 отряда Долга + 2 логова), хайдаут во дворе у бара (точки автора)
 assert(E.zone_tier_of("bar") == 3)
 local bh = E.hideout_of("bar")
-assert(bh.smart == "bar_visitors" and bh.anchor == "barman_hole_walk" and bh.trader == "zch_hideout_trader_bar"
+assert(bh.smart == "bar_visitors" and bh.anchor == nil and bh.center and bh.trader_point.lvid == 36447
+	and bh.workbench_point.lvid == 36100 and bh.portal.lvid == 36436 and bh.trader == "zch_hideout_trader_bar"
 	and bh.trader_squad == "zch_hideout_trader_bar_squad")
 assert(E.set_zone("bar") and E.zone_name() == "bar" and E.zone_tier() == 3 and E.next_zone() == "rostok")
 local bsq, blr = 0, 0

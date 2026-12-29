@@ -57,6 +57,28 @@ hf_obj_manager = { delete_data = function(id) released["hf" .. id] = true end }
 assert(W.ensure(P) == "moved" and released[12] and released.hf12 and #created == 3 and created[3].pos.x == 10)
 assert(teleported[12] == nil and teleported[13].y == 1 - 50, "stash moved under the new workbench")
 assert(gs.workshop_stashes[900] == 13 and gs.workshop_stashes[12] == nil, "stash belongs to the new workbench")
+-- F8 «Верстак сюда», а старый ещё в прошлой зоне: переезжает он, с вещами, пустой новый не создаётся
+objects[13].m_game_vertex_id = 1
+obj(14, "placeable_workshop", 2); gs.workshop_stashes = { [14] = 13 }
+assert(W.place_at(P) == 900 and released[14] and gs.workshop_stashes[900] == 13)
+-- верстак стоит и здесь, и в прошлой зоне (сейв Бара 2026-12-29): вещи старого — здешнему, если тот пуст
+local function both(mine)
+	obj(20, "placeable_workshop", 1); objects[20].position = vector():set(3, 1, 4); objects[20].m_level_vertex_id = 7
+	obj(21, "placeable_workshop", 2); obj(22, "workshop_stash", 2); obj(23, "wpn_pm", 2, 22)
+	gs.workshop_stashes = { [21] = 22, [20] = mine }; released = {}
+end
+both(nil); local made = #created
+assert(W.ensure(P) == "here" and released[21] and not released[20] and #created == made)
+assert(gs.workshop_stashes[20] == 22 and gs.workshop_stashes[21] == nil and teleported[22].x == 3)
+-- здешний открывали, но он пуст: его пустое хранилище убирается
+both(24); obj(24, "workshop_stash", 1)
+W.ensure(P); assert(released[24] and not released[22] and gs.workshop_stashes[20] == 22)
+-- вещи в обоих: старый встаёт рядом, ничего не пропадает
+both(24); obj(24, "workshop_stash", 1); obj(25, "wpn_pm", 1, 24)
+W.ensure(P); assert(#created == made + 1 and created[#created].pos.x == 4 and not released[24] and not released[22])
+assert(gs.workshop_stashes[20] == 24 and gs.workshop_stashes[900] == 22)
+for id = 20, 25 do objects[id] = nil end
+gs.workshop_stashes = {}
 -- без точки — ничего не ломается
 assert(W.ensure(nil) == nil)
 -- без Hideout Furniture — без вылета

@@ -16,15 +16,14 @@ removed = bar_dolg_bunker
 
 [hideout]
 smart  = bar_visitors               ; Bar "100 Rads"
-; hideout center = the Barman's place behind the counter: the first point of his patrol path (an anchor
-; that is not an all.spawn object is looked up as a patrol path). Start spot, workbench and trader are around
-; it, the portal - under the open sky 10-25 m away (the bar is indoors: if none, set it from the F8 menu).
-anchor = barman_hole_walk
+; The author's place in the yard near the bar (F8, 2026-12-29); center = the trader's point.
+center = 133.25, 0.10, 62.79
 trader = zch_hideout_trader_bar     ; story_id of the Bar trader (mod_system_zch.ltx)
 trader_squad = zch_hideout_trader_bar_squad
 workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
-trader_point = auto                ; the trader stands here (zch_hideout keeps him); auto - 2.5 m from the center
-; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
+trader_point = 133.25, 0.10, 62.79, -2.255, 36447, 1732, l05_bar ; f8, chosen by the author in game 2026-12-29
+workbench_point = 130.12, 0.10, 64.24, -3.142, 36100, 1732, l05_bar ; f8, the same
+portal = 133.16, 0.10, 55.32, -0.504, 36436, 1732, l05_bar ; f8, the same
 
 [encounters]
 bar_south
