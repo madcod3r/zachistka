@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zachistka (zch): the animated aim around the encounter spot under the cursor (zch_map.script sets the place,
+     the size and the frame itself). -->
+<zch_map_aim>
+	<aim x="0" y="0" width="88" height="88" stretch="1">
+		<texture>ui_zch_aim</texture>
+	</aim>
+</zch_map_aim>

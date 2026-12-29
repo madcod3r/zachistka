@@ -227,40 +227,58 @@ local lair = { group = "lair", lair = true, waves = { { { section = "chimera_nor
 	{ { section = "chimera_normal", count = 1 }, { section = "chimera_strong", count = 2 }, { section = "dog_weak", count = 1 } } } }
 assert(M.hint(lair) == "T_lair\\nW1: Chimera\\nW2: Chimera, Chimera (strong) x2, Dog", M.hint(lair))
 statuses.farm = "cleared"; assert(M.hint(squad) == "T_farm")
--- подсветка: метка под курсором — светлая текстура; из нескольких — ближайшая к курсору; закрытый КПК — обычная
+-- прицел у метки под курсором; из нескольких — у ближайшей к курсору; закрытый КПК — прячется
 statuses, encs = {}, { encs[1], encs[2] }
 assert(M.refresh() == 2)
-local statics, cursor = {}, { x = 0, y = 0 }
+local statics, cursor, created = {}, { x = 0, y = 0 }, 0
 function GetCursorPosition() return cursor end
-function Frect() return { is_frect = true } end
+function Frect()
+	return { is_frect = true, set = function(s, x1, y1, x2, y2) s.x1, s.y1, s.x2, s.y2 = x1, y1, x2, y2; return s end }
+end
+function CScriptXmlInit()
+	return { ParseFile = function(_, f) assert(f == "zch_map_aim.xml") end, InitStatic = function(_, node, parent)
+		assert(node == "aim"); created = created + 1
+		parent.child = { shown = true, SetWindowName = function(s, n) s.name = n end, Enable = function(s, e) s.enabled = e end,
+			SetWndRect = function(s, r) s.rect = r end, SetTextureRect = function(s, r) s.tex = r end,
+			Show = function(s, v) s.shown = v end, cast_Static = function(s) return s end }
+		return parent.child
+	end }
+end
 level.map_get_object_spot_static = function(id, spot)
 	assert(spots[id][spot], "static of a live spot")
-	statics[id] = statics[id] or { over = false, x = id, IsCursorOverWindow = function(s) return s.over end, inits = 0,
-		InitTexture = function(s, t) s.tex = t; s.inits = s.inits + 1 end,
+	statics[id] = statics[id] or { over = false, x = id, IsCursorOverWindow = function(s) return s.over end,
+		GetWidth = function() return 48 end, GetHeight = function() return 48 end,
+		FindChild = function(s, n) return s.child and s.child.name == n and s.child or nil end,
 		-- как в движке: пишет в переданный Frect, без него — ошибка
 		GetAbsoluteRect = function(s, r) assert(r and r.is_frect, "GetAbsoluteRect needs a Frect"); r.x1, r.x2, r.y1, r.y2 = s.x, s.x + 2, 0, 2 end }
 	return statics[id]
 end
-callbacks.actor_on_update(); assert(not statics[101], "PDA closed - nothing to do")
+local function tick(ms) now = now + ms; callbacks.actor_on_update() end
+tick(10); assert(not statics[101], "PDA closed - nothing to do")
 pda_shown = true
-callbacks.actor_on_update(); assert(statics[101].inits == 0)
+tick(10); assert(created == 0)
 statics[101].over = true
-callbacks.actor_on_update(); callbacks.actor_on_update()
-assert(statics[101].tex == "ui_zch_enc_2_hover" and statics[101].inits == 1 and statics[102].inits == 0, statics[101].tex)
+tick(10)
+local aim = statics[101].child
+assert(created == 1 and aim.shown and aim.enabled == false and aim.tex.x1 == 0 and aim.tex.y1 == 0, "first frame, red")
+assert(aim.rect.x1 == -24 and aim.rect.y1 == -28 and aim.rect.x2 == 72 and aim.rect.y2 == 68)
+tick(100); assert(aim.tex.x1 == 3 * 128, aim.tex.x1)
+tick(400); assert(aim.tex.x1 >= 14 * 128 or aim.tex.y1 == 128, "breathing")
+for ms = 0, 5000, 7 do local f = M.aim_frame(ms); assert(f >= 0 and f < M.AIM_ENTRY + M.AIM_LOOP) end
 statics[102].over, cursor.x = true, 103
-callbacks.actor_on_update(); assert(statics[101].tex == "ui_zch_enc_2" and statics[102].tex == "ui_zch_enc_1_hover", "the nearest one")
+tick(10); assert(statics[102].child.shown and created == 2, "the nearest one")
+tick(1000); assert(not aim.shown, "the other one is gone")
 pda_shown = false
-callbacks.actor_on_update(); assert(statics[102].tex == "ui_zch_enc_1", "PDA closed - back to normal")
--- загрузка с КПК в руках: метки из сейва подсвечиваются сразу, без пересоздания
+tick(10); tick(1000); assert(not statics[102].child.shown, "PDA closed - hidden")
+-- загрузка с КПК в руках: у меток из сейва прицел есть сразу, без пересоздания
 M = load("zch_map")
 pda_shown = true; statics = {}
 assert(M.refresh() == 0 and M.pending)
 M.update_hover(); statics[101].over = true; M.update_hover()
-assert(statics[101].tex == "ui_zch_enc_2_hover", "spots of the save are watched")
+assert(statics[101].child.shown, "spots of the save are watched")
 pda_shown = false
--- все текстуры подсветки описаны
+-- текстура прицела описана
 local f = assert(io.open((SCRIPTS:gsub("scripts$", "configs/ui/textures_descr/ui_zch.xml")))); local xml = f:read("*a"); f:close()
-for id in xml:gmatch('id="([%w_]-)_hover"') do assert(xml:find('id="' .. id .. '"', 1, true), id) end
-assert(select(2, xml:gsub('_hover"', "")) == 46, "45 encounter spots and the zone exit")
+assert(xml:find('id="ui_zch_aim" x="0" y="0" width="128" height="128"', 1, true) and not xml:find("_hover", 1, true))
 for _, l in ipairs(logged) do assert(not l:find("hover is off"), l) end
 print("ALL OK")

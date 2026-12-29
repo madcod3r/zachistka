@@ -4,9 +4,10 @@ sewing_kit_b: GAMMA's icon says ">85" (repair threshold), the mode lowers it to 
 so the icon gets ">40".
 Map spots of encounters: 48x48 cells, the spot with difficulty stars under it ("staff map" style, author's pick
 2026-12-26, drafts in tools/icons/drafts): squads - diamond with a gas mask, mutant lairs - disc with a paw. Muted colours
-of the PDA map; a lighter copy (*_hover) for the spot under the cursor. Colour - state: rust red not cleared, ochre active, olive cleared (+ check badge in the corner).
+of the PDA map. Colour - state: rust red not cleared, ochre active, olive cleared (+ check badge in the corner).
 Rows from y=64: squad states, then lair states; x = (stars-1)*48. The script also writes the texture ids
-(configs/ui/textures_descr/ui_zch.xml) and the spot types (configs/ui/map_spots_zch.xml):
+(configs/ui/textures_descr/ui_zch.xml), the frames of the aim around the spot under the cursor (ui_zch_aim.dds, author's
+pick 2026-12-29, drafts/hover_10.html, variant 1) and the spot types (configs/ui/map_spots_zch.xml):
 zch_enc_[lair_|free_][active_|cleared_]<stars>_location. Free encounters: the squad icon with a crossed gold coin. Needs rsvg-convert.
 Run: python3 tools/icons/make_zch_icons.py <ui_tisk_repair.dds | mod/gamedata/textures/ui/ui_zch_icons.dds> <mod/gamedata>
 """
@@ -44,12 +45,6 @@ BONE, DARK = "#d3c9ab", "#191813"
 STATES = ("not_cleared", "active", "cleared")
 STATE_FILL = {"not_cleared": "#b0553a", "active": "#d2a044", "cleared": "#8b9a63"}
 RELOCATE_FILL = "#5f8794"
-# Under the cursor (zch_map.update_hover): the same icon, lighter, with a muted rim.
-HOVER_FILL = {"not_cleared": "#d9704c", "active": "#e3ac3c", "cleared": "#a0b566"}
-RELOCATE_HOVER = "#74aabb"
-HOVER_SYMBOL = "#ece3c8"
-HOVER_RIM = "#8f8465"   # author 2026-12-26: a white rim was too bright next to the lighter icon
-
 
 def gas_mask():
     return (f'<path d="M0-11.5c6.5 0 9.5 4.5 9.5 9.5 0 5-2 8-5 9.5h-9c-3-1.5-5-4.5-5-9.5 0-5 3-9.5 9.5-9.5z" fill="{BONE}"/>'
@@ -70,16 +65,14 @@ def symbol(body, y=19, scale=0.8):
     return f'<g transform="translate(24 {y}) scale({scale})">{body}</g>'
 
 
-def diamond(fill, hover=False):
-    rim, opacity = (HOVER_RIM, ".62") if hover else (DARK, ".5")
-    return (f'<path d="M24-1l20 20-20 20L4 19z" fill="{rim}"/><path d="M24 .8l18.2 18.2L24 37.2 5.8 19z" fill="{DARK}"/>'
-            f'<path d="M24 2.7L40.3 19 24 35.3 7.7 19z" fill="{fill}" fill-opacity="{opacity}" stroke="{fill}" stroke-width="1.8"/>')
+def diamond(fill):
+    return (f'<path d="M24-1l20 20-20 20L4 19z" fill="{DARK}"/><path d="M24 .8l18.2 18.2L24 37.2 5.8 19z" fill="{DARK}"/>'
+            f'<path d="M24 2.7L40.3 19 24 35.3 7.7 19z" fill="{fill}" fill-opacity=".5" stroke="{fill}" stroke-width="1.8"/>')
 
 
-def disc(fill, hover=False):
-    rim, opacity = (HOVER_RIM, ".62") if hover else (DARK, ".5")
-    return (f'<circle cx="24" cy="19" r="17" fill="{rim}"/><circle cx="24" cy="19" r="15.7" fill="{DARK}"/>'
-            f'<circle cx="24" cy="19" r="14" fill="{fill}" fill-opacity="{opacity}" stroke="{fill}" stroke-width="1.8"/>')
+def disc(fill):
+    return (f'<circle cx="24" cy="19" r="17" fill="{DARK}"/><circle cx="24" cy="19" r="15.7" fill="{DARK}"/>'
+            f'<circle cx="24" cy="19" r="14" fill="{fill}" fill-opacity=".5" stroke="{fill}" stroke-width="1.8"/>')
 
 
 def check_badge(x=36.5, y=31):
@@ -111,9 +104,9 @@ def render(body):
     return Image.open(io.BytesIO(png)).convert("RGBA")
 
 
-def relocate_icon(hover=False):
+def relocate_icon():
     """Zone exit at the hideout (step 4.2): the same diamond, muted blue, with an arrow to the right."""
-    return render(diamond(RELOCATE_HOVER if hover else RELOCATE_FILL, hover) + f'<path d="M13.5 16h10v-5.5l11 8.5-11 8.500V22h-10z" fill="{BONE}" stroke="{DARK}" '
+    return render(diamond(RELOCATE_FILL) + f'<path d="M13.5 16h10v-5.5l11 8.5-11 8.500V22h-10z" fill="{BONE}" stroke="{DARK}" '
                   'stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"/>')
 
 
@@ -126,24 +119,24 @@ STATE_PREFIX = {"not_cleared": "", "active": "active_", "cleared": "cleared_"}
 SPOT_SIZE = 44
 
 
-def spot_row(state, kind, hover=False):
-    return (HOVER_TOP if hover else ICON_TOP) + (KINDS.index(kind) * len(STATES) + STATES.index(state)) * ICON_CELL
+def spot_row(state, kind):
+    return ICON_TOP + (KINDS.index(kind) * len(STATES) + STATES.index(state)) * ICON_CELL
 
 
 def spot_name(state, kind, stars):
     return KIND_PREFIX[kind] + STATE_PREFIX[state] + str(stars)
 
 
-def spot_with_stars(state, kind, stars, hover=False):
+def spot_with_stars(state, kind, stars):
     """Squad - diamond with a gas mask, lair - disc with a paw, free - squad with a crossed coin; colour = state."""
-    fill = (HOVER_FILL if hover else STATE_FILL)[state]
-    body = disc(fill, hover) + symbol(paw()) if kind == "lair" else diamond(fill, hover) + symbol(gas_mask(), 19.5, 0.78)
+    fill = STATE_FILL[state]
+    body = disc(fill) + symbol(paw()) if kind == "lair" else diamond(fill) + symbol(gas_mask(), 19.5, 0.78)
     if state == "cleared":
         body += check_badge()
     if kind == "free":
         body += free_badge()
     body += star_row(stars)
-    return render(body.replace(BONE, HOVER_SYMBOL) if hover else body)
+    return render(body)
 
 
 def cells():
@@ -154,20 +147,56 @@ def cells():
 
 
 RELOCATE_TOP = ICON_TOP + len(KINDS) * len(STATES) * ICON_CELL
-HOVER_TOP = RELOCATE_TOP + ICON_CELL   # the lighter copies of all spots; the relocate one is next to the normal
+
+# ---- the aim around the spot under the cursor: a flipbook, two rows of 16 frames per colour (zch_map.script reads
+# the same numbers). A cell covers 96x96 units of the 48x48 spot grid, centred on the plate (24, 20).
+AIM_CELL, AIM_COLS = 128, 16
+AIM_ENTRY, AIM_LOOP = 14, 18      # frames: brackets fly in / breathe
+AIM_ENTRY_SEC, AIM_LOOP_SEC = 0.45, 2 * math.pi / 5
+AIM_COLOURS = ("#ff8a5c", "#ffcf5e", "#c3e07a", "#9fd6ea")   # not cleared, active, cleared, zone exit
+
+
+def aim_svg(t, colour):
+    k = min(1.0, t / 0.22)
+    e = 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2   # overshoot
+    d = 42 - 19 * e + math.sin(t * 5) * 0.9
+    tick = max(0.0, min(1.0, (t - 0.25) * 5)) * 7
+    body = ""
+    for stroke, width in ((DARK, 5), (colour, 2.4)):
+        for a in (0, 90, 180, 270):
+            body += (f'<path transform="rotate({a})" d="M{-d:.3f} {-d + 8:.3f}V{-d:.3f}H{-d + 8:.3f}" stroke="{stroke}" '
+                     f'stroke-width="{width}" fill="none"/>')
+    if tick > 0:
+        for a in (0, 90, 180, 270):
+            body += f'<path transform="rotate({a})" d="M0 {-d - 6:.3f}v{tick:.3f}" stroke="{BONE}" stroke-width="1.5"/>'
+    return f'<g transform="rotate({(1 - e) * 120:.2f})" opacity="{min(1, k * 2):.2f}">{body}</g>'
+
+
+def aim_sheet():
+    rows = len(AIM_COLOURS) * 2
+    svg = ""
+    for c, colour in enumerate(AIM_COLOURS):
+        for i in range(AIM_ENTRY + AIM_LOOP):
+            t = (i + 1) * AIM_ENTRY_SEC / AIM_ENTRY if i < AIM_ENTRY else \
+                AIM_ENTRY_SEC + (i - AIM_ENTRY + 1) * AIM_LOOP_SEC / AIM_LOOP
+            x, y = i % AIM_COLS * 96, (c * 2 + i // AIM_COLS) * 96
+            svg += f'<svg x="{x}" y="{y}" width="96" height="96" viewBox="-48 -48 96 96">{aim_svg(t, colour)}</svg>'
+    w, h = AIM_COLS * AIM_CELL, rows * AIM_CELL
+    doc = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {AIM_COLS * 96} {rows * 96}" width="{w}" height="{h}">{svg}</svg>'
+    png = subprocess.run(["rsvg-convert"], input=doc.encode(), capture_output=True, check=True).stdout
+    return Image.open(io.BytesIO(png)).convert("RGBA")
 
 
 def write_texture_ids(path):
     lines = ['<w>', '\t<!-- Zachistka (zch): own UI icons (textures\\ui\\ui_zch_icons.dds). Generated by',
-             '\t     tools/icons/make_zch_icons.py - do not edit by hand. *_hover - under the cursor (zch_map.script). -->',
+             '\t     tools/icons/make_zch_icons.py - do not edit by hand. -->',
              '\t<file name="ui\\ui_zch_icons">']
     row = '\t\t<texture id="ui_zch_%s" x="%d" y="%d" width="%d" height="%d" />'
-    for hover in (False, True):
-        tail = "_hover" if hover else ""
-        for kind, state, stars in cells():
-            lines.append(row % ("enc_" + spot_name(state, kind, stars) + tail, (stars - 1) * ICON_CELL,
-                                spot_row(state, kind, hover), ICON_CELL, ICON_CELL))
-        lines.append(row % ("relocate" + tail, ICON_CELL if hover else 0, RELOCATE_TOP, ICON_CELL, ICON_CELL))
+    for kind, state, stars in cells():
+        lines.append(row % ("enc_" + spot_name(state, kind, stars), (stars - 1) * ICON_CELL, spot_row(state, kind),
+                            ICON_CELL, ICON_CELL))
+    lines.append(row % ("relocate", 0, RELOCATE_TOP, ICON_CELL, ICON_CELL))
+    lines += ['\t</file>', '\t<file name="ui\\ui_zch_aim">', row % ("aim", 0, 0, AIM_CELL, AIM_CELL)]
     lines += ['\t</file>', '</w>', '']
     open(path, "w", encoding="utf-8", newline="\n").write("\n".join(lines))
 
@@ -215,12 +244,11 @@ def main(src, gamedata):
             draw_digit(cell, slot, DIGIT_Y, ch)
     tex = Image.new("RGBA", (256, 1024), (0, 0, 0, 0))
     tex.paste(cell, (0, 0))
-    for hover in (False, True):
-        for kind, state, stars in cells():
-            tex.alpha_composite(spot_with_stars(state, kind, stars, hover),
-                                ((stars - 1) * ICON_CELL, spot_row(state, kind, hover)))
-        tex.alpha_composite(relocate_icon(hover), (ICON_CELL if hover else 0, RELOCATE_TOP))
+    for kind, state, stars in cells():
+        tex.alpha_composite(spot_with_stars(state, kind, stars), ((stars - 1) * ICON_CELL, spot_row(state, kind)))
+    tex.alpha_composite(relocate_icon(), (0, RELOCATE_TOP))
     tex.save(gamedata + "/textures/ui/ui_zch_icons.dds", format="DDS")
+    aim_sheet().save(gamedata + "/textures/ui/ui_zch_aim.dds", format="DDS", pixel_format="DXT5")
     write_texture_ids(gamedata + "/configs/ui/textures_descr/ui_zch.xml")
     write_spots(gamedata + "/configs/ui/map_spots_zch.xml")
 

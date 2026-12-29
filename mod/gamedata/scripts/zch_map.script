@@ -7,8 +7,8 @@
 	Бесплатный энкаунтер — ромб с перечёркнутой монетой в углу; зачищен — зелёный, но запускается снова
 	(автор 2026-12-20: «зачистил, а он красный»). Звёзды сложности нарисованы под значком, в подсказке название и состав врагов
 	(zch_enc_[lair_][active_|cleared_]<звёзды>_location, configs\ui\map_spots_zch.xml — генерирует
-	tools/icons/make_zch_icons.py). Метка под курсором светлее (update_hover, текстуры *_hover):
-	статик метки даёт level.map_get_object_spot_static.
+	tools/icons/make_zch_icons.py). Вокруг метки под курсором — прицел (автор 2026-12-29, вариант 1 из
+	tools/icons/drafts/hover_10.html): скобы слетаются с разворотом и дышат, сам значок не меняется (update_hover).
 
 	Меню правого клика в режиме — только наши пункты: обёртка pda.property_box_add_properties не
 	рассылает map_spot_menu_add_property другим модам (быстрое перемещение, маркеры...); заголовков
@@ -159,14 +159,14 @@ end
 -- откладывается до его закрытия (actor_on_update).
 pending = false
 
--- Метки на карте: { id, spot, texture, over } — для подсветки под курсором.
+-- Метки на карте: { id, spot, colour, over, ... } — для прицела под курсором.
 local shown = {}
 
 local function spot_static(rec)
 	return level.map_has_object_spot(rec.id, rec.spot) ~= 0 and level.map_get_object_spot_static(rec.id, rec.spot) or nil
 end
 
--- Расстояние от курсора до центра метки: при нескольких под курсором светлая — ближайшая.
+-- Расстояние от курсора до центра метки: при нескольких под курсором прицел у ближайшей.
 -- GetAbsoluteRect пишет в переданный Frect и ничего не возвращает; вызов без него — ошибка luabind, которую
 -- pcall не спасает («Busy Hands» и вылет при выходе в меню, 2026-12-27, Агропром: две метки рядом).
 local function cursor_dist(st)
@@ -175,10 +175,82 @@ local function cursor_dist(st)
 	return ((r.x1 + r.x2) / 2 - c.x) ^ 2 + ((r.y1 + r.y2) / 2 - c.y) ^ 2
 end
 
--- Светлая иконка у метки под курсором (автор 2026-12-26). Статик каждый раз берётся заново: движок
--- удаляет его вместе с меткой.
+-- Прицел: кадры в ui_zch_aim.dds (рисует tools/icons/make_zch_icons.py, числа те же): по две строки из 16 кадров на
+-- цвет, сначала вылет скоб, потом круг «дыхания». Клетка кадра вдвое больше значка (96 единиц его сетки 48x48), центр —
+-- середина ромба (24, 20).
+local AIM_CELL, AIM_COLS = 128, 16
+AIM_ENTRY, AIM_LOOP = 14, 18
+local AIM_ENTRY_MS, AIM_LOOP_MS = 450, 1257
+local AIM_OUT_FRAME_MS = 12    -- курсор ушёл: вылет назад, быстрее
+local AIM_COLOUR = { not_cleared = 0, active = 1, cleared = 2, exit = 3 }
+local AIM_NAME = "zch_aim"
+local aim_xml = nil
+
+-- Номер кадра через ms после наведения.
+function aim_frame(ms)
+	if ms < AIM_ENTRY_MS then
+		return math.floor(ms * AIM_ENTRY / AIM_ENTRY_MS)
+	end
+	return AIM_ENTRY + math.floor((ms - AIM_ENTRY_MS) * AIM_LOOP / AIM_LOOP_MS) % AIM_LOOP
+end
+
+-- Прицел — дочерний статик метки: движок рисует его поверх значка и удаляет вместе с меткой. Поэтому ссылку не храним,
+-- а каждый раз ищем заново.
+local function aim_of(st, create)
+	local aim = st:FindChild(AIM_NAME)
+	aim = aim and aim:cast_Static()
+	if aim or not create then
+		return aim
+	end
+	if not aim_xml then
+		aim_xml = CScriptXmlInit()
+		aim_xml:ParseFile("zch_map_aim.xml")
+	end
+	aim = aim_xml:InitStatic("aim", st)
+	aim:SetWindowName(AIM_NAME)
+	aim:Enable(false)
+	local w, h = st:GetWidth(), st:GetHeight()
+	aim:SetWndRect(Frect():set(-w / 2, -h * 28 / 48, w * 3 / 2, h * 68 / 48))
+	return aim
+end
+
+local function draw_aim(rec, now)
+	local st = spot_static(rec)
+	if not st then
+		rec.aim_on, rec.aim_out, rec.frame = nil, nil, nil
+		return
+	end
+	local frame
+	if rec.aim_on then
+		frame = aim_frame(now - rec.aim_on)
+	else
+		frame = rec.aim_from - math.floor((now - rec.aim_out) / AIM_OUT_FRAME_MS)
+	end
+	if frame < 0 then
+		local aim = aim_of(st)
+		if aim then
+			aim:Show(false)
+		end
+		rec.aim_out, rec.frame = nil, nil
+		return
+	end
+	if frame == rec.frame then
+		return
+	end
+	local fresh = rec.frame == nil
+	rec.frame = frame
+	local aim = aim_of(st, true)
+	local x = frame % AIM_COLS * AIM_CELL
+	local y = ((AIM_COLOUR[rec.colour] or 0) * 2 + math.floor(frame / AIM_COLS)) * AIM_CELL
+	aim:SetTextureRect(Frect():set(x, y, x + AIM_CELL, y + AIM_CELL))
+	if fresh then
+		aim:Show(true)
+	end
+end
+
+-- Прицел вокруг метки под курсором. Статик метки каждый раз берётся заново: движок удаляет его вместе с меткой.
 function update_hover()
-	local open = pda_open()
+	local open, now = pda_open(), time_global()
 	local best, over, best_dist = nil, {}, nil
 	if open then
 		for _, rec in ipairs(shown) do
@@ -200,17 +272,21 @@ function update_hover()
 	for _, rec in ipairs(shown) do
 		local want = rec == best
 		if rec.over ~= want then
-			local st = spot_static(rec)
-			if st then
-				st:InitTexture(rec.texture .. (want and "_hover" or ""))
-			end
 			rec.over = want
+			if want then
+				rec.aim_on, rec.aim_out = now, nil
+			else
+				rec.aim_on, rec.aim_out, rec.aim_from = nil, now, math.min(rec.frame or 0, AIM_ENTRY - 1)
+			end
+		end
+		if rec.aim_on or rec.aim_out then
+			draw_aim(rec, now)
 		end
 	end
 end
 
-local function watch(id, spot, texture)
-	shown[#shown + 1] = { id = id, spot = spot, texture = texture, over = false }
+local function watch(id, spot, colour)
+	shown[#shown + 1] = { id = id, spot = spot, colour = colour, over = false }
 end
 
 -- Поставить/обновить метки всех энкаунтеров зоны. -> число меток (0 — нет или отложено)
@@ -232,7 +308,7 @@ local function watch_existing()
 		for _, state in ipairs(id and STATES or {}) do
 			local spot = spot_type(enc.difficulty, state, kind)
 			if level.map_has_object_spot(id, spot) ~= 0 then
-				watch(id, spot, "ui_" .. spot:gsub("_location$", ""))
+				watch(id, spot, state)
 			end
 		end
 	end
@@ -264,16 +340,17 @@ function refresh()
 		local id = zch_encounters.smart_id(enc)
 		if id then
 			remove_all_spots(id)
-			local spot = spot_type(enc.difficulty, display_state(enc), kind_of(enc))
+			local state = display_state(enc)
+			local spot = spot_type(enc.difficulty, state, kind_of(enc))
 			level.map_add_object_spot_ser(id, spot, hint(enc))
-			watch(id, spot, "ui_" .. spot:gsub("_location$", ""))
+			watch(id, spot, state)
 			n = n + 1
 		end
 	end
 	-- выход в следующую зону у торговца хайдаута (метку ставит zch_relocate, позже — тоже подхватится)
 	local exit = zch_relocate.exit_object and zch_relocate.exit_object()
 	if exit then
-		watch(exit, zch_relocate.SPOT, "ui_zch_relocate")
+		watch(exit, zch_relocate.SPOT, "exit")
 	end
 	return n
 end
