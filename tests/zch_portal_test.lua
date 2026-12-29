@@ -281,11 +281,11 @@ assert(given[1] == "zch_clear_task" and zch_task.current().stage == "portal")
 assert(task_functor.zch_task_title() == "Clear: ATP")
 assert(task_functor.zch_task_descr() == "st_zch_task_descr_portal")
 assert(task_functor.zch_task_target() == p.marker_id, "target is the portal")
-assert(fx_log[#fx_log - 1] == "play anomaly2\\anomaly_teleport" and fx_log[#fx_log] == "snd anomaly\\teleport_idle")
+assert(fx_log[#fx_log - 1] == "play zch\\portal_spiral" and fx_log[#fx_log] == "snd anomaly\\teleport_idle")
 -- эффект на лету: номер из списка, имя, сброс к конфигу
-assert(zch("portal fx"):find("now anomaly2\\anomaly_teleport"))
-assert(zch("portal fx 2"):find("portal_spiral") and fx_log[#fx_log - 1] == "play zch\\portal_spiral")
-local fn, ft, fname = zch_portal.next_particles(); assert(fn == 3 and ft == 5 and fname == "zch\\portal_bubble" and gs.zch.portal_fx == fname)
+assert(zch("portal fx"):find("now zch\\portal_spiral"))
+assert(zch("portal fx 2"):find("portal_bubble") and fx_log[#fx_log - 1] == "play zch\\portal_bubble")
+local fn, ft, fname = zch_portal.next_particles(); assert(fn == 3 and ft == 5 and fname == "anomaly2\\anomaly_teleport" and gs.zch.portal_fx == fname)
 -- свои эффекты: группа и все её части на месте
 for _, n in ipairs({ "portal_spiral", "portal_bubble" }) do
 	local dir = ROOT .. "/mod/gamedata/particles/"
@@ -294,7 +294,7 @@ for _, n in ipairs({ "portal_spiral", "portal_bubble" }) do
 	end
 end
 assert(zch("portal fx anomaly2\\teleport_out"):find("teleport_out"))
-assert(zch("portal fx reset"):find("anomaly2\\anomaly_teleport$"))
+assert(zch("portal fx reset"):find("zch\\portal_spiral$"))
 
 -- портал открылся там, где стоит игрок: не срабатывает, пока игрок не отойдёт
 actor_pos = vector():set(-5, 0, 12); now = 500; fire("actor_on_update")

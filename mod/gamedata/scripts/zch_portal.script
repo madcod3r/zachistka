@@ -17,7 +17,7 @@
 local MODE_LTX = "zch\\mode.ltx"
 local DEFAULT_PARTICLES = "anomaly2\\teleport_idle"
 -- zch\portal_* — свои эффекты (gamedata\particles\zch), собраны под скриншоты автора 2026-12-29: спираль и пузырь.
-FX_CANDIDATES = { "anomaly2\\anomaly_teleport", "zch\\portal_spiral", "zch\\portal_bubble",
+FX_CANDIDATES = { "zch\\portal_spiral", "zch\\portal_bubble", "anomaly2\\anomaly_teleport",
 	"anomaly2\\anomaly_spatial_bubble_idle", "anomaly2\\teleport_idle" }
 local SOUND_IDLE = "anomaly\\teleport_idle"
 local SOUND_WORK = "anomaly\\teleport_work_2"
