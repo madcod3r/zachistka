@@ -229,6 +229,9 @@ flanker(88); tick(); assert(f.npcs[7].order.kind == "flank", "behind a wall"); w
 assert(G.is_facing(7) and G.goal(7) == nil and db.storage[7].script_combat_type == "camper")
 w = { object = objs[7], zch_goal = 202 }; xr_combat_camper.action_look_around.execute(w); assert(state[7] == "threat" and not w.zch_goal)
 tick(4); assert(f.npcs[7].order.kind == "push" and not G.is_facing(7)); tick(); assert(not G.is_facing(7), "a pause first"); tick(2); assert(G.is_facing(7))
+-- ближе stop_dist встаёт и во время паузы, но не через стену
+f.npcs[7].order = { kind = "push", lvid = 77 }; f.npcs[7].face_next = clock + 60000; tick(); assert(not G.is_facing(7), "a pause")
+objs[7].pos.x = 98; wall = true; tick(); assert(not G.is_facing(7), "behind a wall"); wall = false; tick(); assert(G.is_facing(7), "too close")
 objs[7].sees = true; tick(); assert(f.npcs[7].order == nil, "sees him - fights"); wall = true
 flanker(75); cb.npc_on_hear_callback(objs[7], 0, "WPN_shoot", 1600); assert(not G.is_facing(7), "40 m")
 cb.npc_on_hear_callback(objs[7], 0, "WPN_shoot", 625); assert(G.is_facing(7))

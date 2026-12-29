@@ -55,3 +55,8 @@ story_id = zch_hideout_trader_pri
 ; kit (sold by the hideout trader) now works from 40%.
 ![sewing_kit_b]
 repair_min_condition = 0.40
+
+; The player gets stuck in NPCs (author 2026-12-29): the extra cylinder around him that only stalkers collide with is
+; smaller (was 0.25 m). The same idea as GAMMA mod 379, but without its player mass of 220 kg.
+![actor]
+stalker_restrictor_radius = 0.05

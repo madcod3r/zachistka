@@ -98,6 +98,7 @@ function config()
 		hear_death = num("hear_death", 15), hear_sec = num("hear_sec", 6),
 		notice_dist = num("notice_dist", 15), notice_shot = num("notice_shot", 30), face_sec = num("face_sec", 3),
 		flank_close = num("flank_close", 8), flank_stale = num("flank_stale", 15),
+		stop_dist = num("stop_dist", 2.5),
 		breather_sec = num("breather_sec", 12), breather_gap = num("breather_gap", 60),
 		breather_health = num("breather_health", 0.35), breather_bleed = num("breather_bleed", 0.5),
 		breather_bleed_health = num("breather_bleed_health", 0.6),
@@ -189,7 +190,7 @@ local function face(f, npc, rec, now, why)
 	if not o or o.kind ~= PUSH and o.kind ~= FLANK or npc:see(db.actor) then
 		return false
 	end
-	if why ~= "hit" and now < (rec.face_next or 0) then
+	if why ~= "hit" and why ~= "too close" and now < (rec.face_next or 0) then
 		return false
 	end
 	rec.order = { kind = FACE, till = now + config().face_sec * 1000 }
@@ -201,16 +202,33 @@ local function face(f, npc, rec, now, why)
 	return true
 end
 
--- Игрок близко и не за стеной.
+-- Вплотную к игроку (автор 2026-12-29: «застреваю в ботах»): в лог, кто это был и чем занят.
+local TOUCH_DIST, TOUCH_LOG_MS = 0.7, 10000
+
+local function log_touch(f, npc, rec, dist, now)
+	if dist > TOUCH_DIST or now < (rec.touch_next or 0) then
+		return
+	end
+	rec.touch_next = now + TOUCH_LOG_MS
+	zch_main.log("garrison %s: %s touches the player, %.2f m, order %s, sees him: %s", f.group, npc:id(), dist,
+		rec.order and rec.order.kind or "none", tostring(npc:see(db.actor) == true))
+end
+
+-- Игрок близко и не за стеной. Ближе stop_dist идущий встаёт всегда, без паузы: дальше он вошёл бы в игрока.
 local function notice(f, now)
 	local pos = db.actor:position()
 	each_alive(f, function(id, rec, npc)
-		if rec.order and npc and npc:alive() and db.storage[id] then
+		if npc and npc:alive() and db.storage[id] then
 			local p = npc:position()
 			local dx, dz = p.x - pos.x, p.z - pos.z
-			if math.sqrt(dx * dx + dz * dz) <= config().notice_dist and same_floor(p, pos) and now >= (rec.face_next or 0)
-				and not zch_spots.covered(p, pos) then
-				face(f, npc, rec, now, "close")
+			local dist = math.sqrt(dx * dx + dz * dz)
+			if dist > config().notice_dist or not same_floor(p, pos) then
+				return
+			end
+			log_touch(f, npc, rec, dist, now)
+			local too_close = dist <= config().stop_dist
+			if rec.order and (too_close or now >= (rec.face_next or 0)) and not zch_spots.covered(p, pos) then
+				face(f, npc, rec, now, too_close and "too close" or "close")
 			end
 		end
 	end)
