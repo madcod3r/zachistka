@@ -82,6 +82,7 @@ function config()
 		stray_dist = num("lair", "stray_dist", 35),
 		stray_sec = num("lair", "stray_sec", 25),
 		mark_sec = num("lair", "mark_sec", 40),
+		rush_dist = num("lair", "rush_dist", 15),
 		money_per_star = num("reward", "money_per_star", 1000),
 		items = parse_items(f:r_string_ex("reward", "items")),
 		gun_chance = num("reward", "gun_chance", 0),
@@ -348,6 +349,69 @@ function hunt(f)
 		zch_main.log("lair %s: pack hunts the actor", f.group)
 	end
 	release_pack(f)
+	return true
+end
+
+---------------------------------------------------------------- напор стаи
+
+-- Живой мутант идущего логова, которое уже охотится на игрока.
+local function hunting(obj)
+	local f = zch_main.is_active() and zch_fight.current()
+	local rec = f and f.lair and not f.cleared and obj and f.npcs[obj:id()]
+	if not (rec and rec.alive) then
+		return false
+	end
+	local squad = alife_object(f.squad_id)
+	return squad ~= nil and squad.scripted_target == "actor"
+end
+
+-- Прогон 2026-12-29: снорки «стояли на месте и атаковали по очереди». Движок (CStateMonsterAttackCamp, есть только у
+-- снорков): враг дальше 20 м — бежать в укрытие и сидеть там, пока игрок не покажется или не выстрелит. Новый движок
+-- перед выбором приёма спрашивает _G.CMonsterCombatAction: дальше rush_dist отвечаем «бежать на врага», ближе решает
+-- движок (прыжки, удары). Бег ведёт к настоящему месту игрока, даже если его не видно. -> состояние или nil
+local STATE_ATTACK_RUN = 262145   -- eStateAttack_Run
+function combat_state(obj, enemy, dist)
+	if (dist or 0) < config().rush_dist or not (enemy and enemy:id() == AC_ID) or not hunting(obj)
+		or obj:section():sub(1, 5) ~= "snork" then
+		return nil
+	end
+	return STATE_ATTACK_RUN
+end
+
+local function patch_combat_action()
+	local original = _G.CMonsterCombatAction
+	_G.CMonsterCombatAction = function(obj, enemy, dist, ...)
+		local ok, state = pcall(combat_state, obj, enemy, dist)
+		if ok and state then
+			return state
+		end
+		return original and original(obj, enemy, dist, ...) or -1
+	end
+	zch_main.log("lair: snorks do not camp (engine hook %s)", original and "present" or "missing")
+end
+
+-- Пока мутант не заметил игрока, к цели отряда его ведёт bind_monster — шагом (в логе около 1 м/с). Стая на охоте бежит:
+-- та же команда, но бегом. Заметил — дальше управляет движок. -> true, если приказ отдан
+function run_to_actor(obj)
+	if not (obj and obj:alive() and hunting(obj)) or obj:get_enemy() or not obj:get_script() then
+		return false
+	end
+	xr_logic.mob_capture(obj, true)
+	action(obj, move(move.run_with_leader, db.actor:position()), cond(cond.move_end))
+	return true
+end
+
+local function patch_approach()
+	local cls = bind_monster and bind_monster.generic_object_binder
+	if not (cls and cls.update) or cls.zch_wrapped then
+		return false
+	end
+	local original = cls.update
+	cls.update = function(self, delta)
+		original(self, delta)
+		pcall(run_to_actor, self.object)
+	end
+	cls.zch_wrapped = true
 	return true
 end
 
@@ -660,6 +724,12 @@ local function on_monster_death(victim)
 end
 
 function on_game_start()
+	for name, patch in pairs({ combat = patch_combat_action, approach = patch_approach }) do
+		local ok, err = pcall(patch)
+		if not ok then
+			zch_main.log("! lair: patch %s: %s", name, tostring(err))
+		end
+	end
 	zch_fight.on_cleared(on_cleared)
 	RegisterScriptCallback("monster_on_death_callback", on_monster_death)
 	RegisterScriptCallback("physic_object_on_use_callback", on_use)

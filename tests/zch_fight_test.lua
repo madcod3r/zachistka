@@ -220,6 +220,15 @@ online[commander] = { id = function() return commander end, alive = function() r
 now = 5000; fire("actor_on_update")
 assert(posts[commander] and posts[commander].anim == "guard" and f.pending[commander] == nil)
 
+-- бойцы боя враждебны игроку; уже враждебных не трогаем
+game_object = { enemy = 2, neutral = 1, friend = 0 }
+local rel, set = 1, nil
+online[commander].relation = function() return rel end
+online[commander].force_set_goodwill = function(_, v, who) set, rel = v, 2; assert(who == db.actor) end
+now = now + 2000; fire("actor_on_update"); assert(set == -3000, "neutral npc made hostile")
+set = nil; assert(zch_fight.make_hostile(f) == 0 and set == nil, "once")
+assert(zch_fight.make_hostile(nil) == 0 and zch_fight.make_hostile({ lair = true, npcs = f.npcs }) == 0)
+
 -- контакт: бой чужого отряда — нет; отряд боя перешёл в бой — метка один раз
 fire("npc_on_death_callback", { id = function() return 4242 end }, nil)
 zch_ai.on_combat(function() end)

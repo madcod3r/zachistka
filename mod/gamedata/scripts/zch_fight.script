@@ -531,6 +531,25 @@ local function place_pending()
 	end
 end
 
+-- Бойцы энкаунтера — враги игрока, кем бы он ни был (прогон 2026-12-29: Долг к одиночке нейтрален и стоял, пока его не
+-- ударят). relationship = enemy у отряда не помогает: Anomaly ставит его при создании, когда отряд ещё пуст.
+-- Меняется только личное отношение этих бойцов, не фракции. -> сколько бойцов исправлено
+local ENEMY_GOODWILL = -3000   -- предел game_relations.ltx: ранг и репутация игрока его не перевесят
+function make_hostile(f)
+	local n = 0
+	for id, rec in pairs(f and not f.lair and not f.cleared and f.npcs or {}) do
+		local npc = rec.alive and level.object_by_id(id)
+		if npc and npc:alive() and npc:relation(db.actor) ~= game_object.enemy then
+			npc:force_set_goodwill(ENEMY_GOODWILL, db.actor)
+			n = n + 1
+		end
+	end
+	if n > 0 then
+		zch_main.log("fight %s: %d npc made hostile to the actor", f.group, n)
+	end
+	return n
+end
+
 local function actor_on_update()
 	local now = time_global()
 	if now < next_check then
@@ -540,6 +559,10 @@ local function actor_on_update()
 	if zch_main.is_active() then
 		place_pending()
 		local f = current()
+		local ok, err = pcall(make_hostile, f)
+		if not ok then
+			zch_main.log("! fight: hostile: %s", tostring(err))
+		end
 		for id, rec in pairs(f and f.garrison and not f.cleared and f.npcs or {}) do
 			local npc = rec.alive and rec.lvid and not f.pending[id] and level.object_by_id(id)
 			if npc and npc:alive() then

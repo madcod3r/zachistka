@@ -271,4 +271,28 @@ registered.monster_on_death_callback({ id = function() return 300 end })
 registered.monster_on_death_callback({ id = function() return 301 end })   -- любой мутант, не только логова
 L.forbid_butcher(9999)
 assert(saved_vars[300] == "looted=true" and saved_vars[301] == "looted=true" and saved_vars[9999] == nil)
+
+-- 7. напор: снорк на охоте дальше 15 м бежит на игрока, ближе — решает движок; чужих и других мутантов не трогаем
+AC_ID = 0
+local actor_obj = { id = function() return AC_ID end }
+local function mob(id, sec) return { id = function() return id end, section = function() return sec end,
+	alive = function() return true end, get_enemy = function(self) return self.enemy end,
+	get_script = function() return true end } end
+fight_now = { group = "lair_dogs", lair = true, squad_id = 2, npcs = { [61] = { alive = true }, [62] = { alive = true } } }
+objects[2] = { id = 2 }
+local snork, burer = mob(61, "snork_normal"), mob(62, "burer_normal")
+assert(L.combat_state(snork, actor_obj, 30) == nil, "not hunting yet")
+objects[2].scripted_target = "actor"
+assert(L.combat_state(snork, actor_obj, 30) == 262145 and L.combat_state(snork, actor_obj, 10) == nil)
+assert(L.combat_state(burer, actor_obj, 30) == nil and L.combat_state(mob(99, "snork_normal"), actor_obj, 30) == nil)
+assert(L.combat_state(snork, mob(5, "x"), 30) == nil, "another enemy")
+assert(CMonsterCombatAction(snork, actor_obj, 30, 1, true) == 262145 and CMonsterCombatAction(burer, actor_obj, 30) == -1)
+local order
+xr_logic = { mob_capture = function() order = nil end }
+move = setmetatable({ run_with_leader = 7 }, { __call = function(_, how, pos) return { how = how, pos = pos } end })
+cond = setmetatable({ move_end = 1 }, { __call = function() return {} end })
+function action(obj, m) order = { id = obj:id(), how = m.how } end
+assert(L.run_to_actor(burer) == true and order.id == 62 and order.how == 7, "the pack runs")
+burer.enemy = actor_obj; order = nil
+assert(L.run_to_actor(burer) == false and L.run_to_actor(mob(99, "dog")) == false and not order)
 print("ALL OK")
