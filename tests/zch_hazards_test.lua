@@ -22,6 +22,8 @@ function RegisterScriptCallback(name, fn) callbacks[name] = fn end
 local now = 0
 function time_global() return now end
 
+-- как в движке: сравнение двух game_object через == — ошибка
+local game_object = { __eq = function() error("No such operator [__eq] defined in class [game_object]") end }
 local function zone(sec, pos, anomaly, cls)
 	local z = { sec = sec, off = 0, pos = pos or { x = 0, y = 0, z = 0 }, anomaly = anomaly, cls = cls or "zone" }
 	function z:section() return self.sec end
@@ -30,7 +32,7 @@ local function zone(sec, pos, anomaly, cls)
 	function z:id() return self.zid end
 	function z:binded_object() return self.binder end
 	function z:disable_anomaly() self.off = self.off + 1 end
-	return z
+	return setmetatable(z, game_object)
 end
 local function load_hazards()
 	local env = setmetatable({}, { __index = _G }); zch_hazards = env
@@ -108,11 +110,17 @@ assert(#H.protected_points() == 7); home.hideout, bench = nil, nil
 local electra = zone("zone_mine_electra", { x = 2, y = 0, z = 0 }, true)
 electra.zid = 77; function electra:name() return "zone_mine_electra77" end
 drx_da_main = { updated_anomaly_levels = { l01_escape = { anomalies_properties = { [77] = { active = true }, [78] = {} } } } }
-level.object_by_id = function(id) return id == 77 and electra or nil end
+local wrappers = 0
+level.object_by_id = function(id)   -- каждый раз новая обёртка того же объекта
+	if id ~= 77 then return nil end
+	wrappers = wrappers + 1
+	return setmetatable({ disable_anomaly = function() electra.off = electra.off + 1 end }, { __index = electra, __eq = game_object.__eq })
+end
 db = { zone_by_name = { r = zone("zone_radioactive_weak") } }
 local online = H.online_zones()
-assert(online.r and online.zone_mine_electra77 == electra and db.zone_by_name.zone_mine_electra77 == nil)
+assert(online.r and online.zone_mine_electra77 and db.zone_by_name.zone_mine_electra77 == nil)
 assert(H.sweep(online, { radius = 15, points = { { x = 0, y = 0, z = 0 } } }).anomaly == 1 and electra.off == 1)
+assert(H.sweep(H.online_zones(), { radius = 15, points = { { x = 0, y = 0, z = 0 } } }).anomaly == 0 and electra.off == 2 and wrappers == 2)
 drx_da_main = nil
 
 -- 4. колбэк: период, режим; после загрузки — заново

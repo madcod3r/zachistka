@@ -28,6 +28,7 @@ local RADIATION_CLASS = "ZS_RADIO"
 PSI_OFF_INFOS = { "bar_deactivate_radar_done" }   -- Brain Scorcher off
 
 local next_check = 0
+local last_error = nil
 local quieted = {}        -- имя аномалии -> true: гасим каждую проверку
 local disabled = {}       -- имя зоны -> объект, который выключили
 local radio_section = {}  -- секция -> true/false (кеш)
@@ -67,13 +68,18 @@ local function reason_for(obj, rules)
 	return nil
 end
 
+-- Свойства аномалии в очереди DAO или nil.
+local function dao_props(id)
+	local levels = drx_da_main and drx_da_main.updated_anomaly_levels
+	local here = levels and levels[level.name()]
+	return here and here.anomalies_properties and here.anomalies_properties[id]
+end
+
 -- Аномалия выключена и не включится сама: очередь DAO считает её остывающей.
 local OFF_MS = 1000000000
 local function quiet(obj)
 	obj:disable_anomaly()
-	local levels = drx_da_main and drx_da_main.updated_anomaly_levels
-	local here = levels and levels[level.name()]
-	local props = here and here.anomalies_properties and here.anomalies_properties[obj:id()]
+	local props = dao_props(obj:id())
 	if props then
 		props.active, props.time_cooldown = false, OFF_MS
 	end
@@ -88,10 +94,12 @@ end
 function sweep(zones, rules)
 	local n = { radiation = 0, anomaly = 0 }
 	for name, obj in pairs(zones) do
-		if disabled[name] ~= obj then
+		-- Только rawequal: `==` у двух game_object — вылет («No such operator [__eq]», 2026-12-29), а level.object_by_id
+		-- каждый раз даёт новую обёртку. Те, что гасим каждую проверку, сравнивать незачем.
+		if not (quieted[name] or rawequal(disabled[name], obj)) then
 			local why = reason_for(obj, rules)
 			if why then
-				if why == "anomaly" then
+				if why == "anomaly" or dao_props(obj:id()) then
 					quieted[name] = true
 					quiet(obj)
 				else
@@ -126,7 +134,7 @@ function online_zones()
 	local here = levels and levels[level.name()]
 	for id in pairs(here and here.anomalies_properties or {}) do
 		local obj = level.object_by_id(id)
-		if obj and obj:id() == id then
+		if obj and obj:id() == id and not zones[obj:name()] then
 			zones[obj:name()] = obj
 		end
 	end
@@ -212,7 +220,14 @@ local function actor_on_update()
 	if psi_off() > 0 then
 		zch_main.log("hazards: Brain Scorcher off (bar_deactivate_radar_done)")
 	end
-	local n = sweep(online_zones(), rules_now())
+	local ok, n = pcall(function() return sweep(online_zones(), rules_now()) end)
+	if not ok then
+		if n ~= last_error then
+			last_error = n
+			zch_main.log("! hazards: %s", tostring(n))
+		end
+		return
+	end
 	if n.radiation + n.anomaly > 0 then
 		zch_main.log("hazards: off %d radiation field(s), %d anomaly(ies) near landings/posts", n.radiation, n.anomaly)
 	end
