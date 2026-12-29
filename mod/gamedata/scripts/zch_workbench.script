@@ -289,6 +289,14 @@ local function current_id()
 	return placed_id
 end
 
+-- Где стоит верстак этого уровня: { x, y, z, level } или nil.
+function position()
+	local id = current_id()
+	local se = id and alife_object(id)
+	local p = se and se.position
+	return p and { x = p.x, y = p.y, z = p.z, level = level.name() } or nil
+end
+
 local function actor_on_update()
 	local now = time_global()
 	if now < next_spot_check then

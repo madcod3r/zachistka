@@ -20,9 +20,14 @@ if [[ -z "${ZCH_NO_PROTON_LOG:-}" ]] && mkdir -p "$dir"; then
 	export PROTON_LOG=1 PROTON_LOG_DIR="$dir"
 	# warn+seh: код исключения и стек с адресами; +seh (trace) добавлял регистры и был втрое больше.
 	export WINEDEBUG="${WINEDEBUG:-+timestamp,+pid,+tid,warn+seh,+loaddll,fixme-all}"
+	# $$ после exec — это reaper из Steam: он ждёт всех своих потомков, и сторожа тоже (2026-12-29: игра закрыта, а в Steam
+	# «Running»). Поэтому сторож уходит, как только у reaper не осталось других потомков.
 	game=$$
 	(
-		while sleep "${ZCH_TRIM_SEC:-20}" && kill -0 "$game" 2>/dev/null; do
+		me=$BASHPID seen=0 n=0 every="${ZCH_TRIM_SEC:-20}"
+		while sleep 2 && kill -0 "$game" 2>/dev/null; do
+			if pgrep -P "$game" | grep -qvx "$me"; then seen=1; elif (( seen || n >= 10 )); then break; fi
+			(( n += 2, n % every )) && continue
 			for f in "$dir"/steam-*.log; do
 				[[ -f "$f" ]] || continue
 				cut=$(( $(stat -c %s "$f") - TAIL_MB * 1048576 ))

@@ -754,7 +754,7 @@
 		<text>I've cleared everything here. Time to move on. %c[d_orange][Move]</text>
 	</string>
 	<string id="st_zch_dlg_relocate_1">
-		<text>Then let's pack up. The things in the workbench come along. Move to the next zone?</text>
+		<text>Then let's pack up. The things in the workbench come along. The next zone is %s. Shall we move?</text>
 	</string>
 	<string id="st_zch_dlg_relocate_yes">
 		<text>Let's go. %c[d_orange][Move]</text>

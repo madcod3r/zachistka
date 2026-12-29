@@ -10,6 +10,8 @@ function IsAnomaly(o) return o.anomaly end
 local active, mcm = true, { no_radiation = true, anomaly_radius = 15 }
 zch_main = { is_active = function() return active end, dbg = function() end,
 	log = function(fmt, ...) logged[#logged + 1] = string.format(fmt, ...) end }
+local bench
+zch_workbench = { position = function() return bench end }
 zch_mcm = { get = function(k) return mcm[k] end }
 local infos = {}
 function has_alife_info(i) return infos[i] == true end
@@ -98,6 +100,20 @@ assert(#H.protected_points() == 4)
 hideout.trader_point = { x = 4, y = 4, z = 4, level = "l01_escape" }; assert(#H.protected_points() == 5)
 hideout.portal.level = "l02_garbage"; assert(#H.protected_points() == 1)
 hideout.portal = nil; home.hideout_portal = { x = 5, y = 5, z = 5, level = "l01_escape" }; assert(#H.protected_points() == 5)
+
+-- выбранное автоматически место торговца и верстак, где он стоит
+home.hideout = { trader_point = { x = 6, y = 6, z = 6, level = "l01_escape" } }; bench = { x = 8, y = 8, z = 8, level = "l01_escape" }
+assert(#H.protected_points() == 7); home.hideout, bench = nil, nil
+-- электра DAO без биндера: в db.zone_by_name её нет, берём из списка DAO
+local electra = zone("zone_mine_electra", { x = 2, y = 0, z = 0 }, true)
+electra.zid = 77; function electra:name() return "zone_mine_electra77" end
+drx_da_main = { updated_anomaly_levels = { l01_escape = { anomalies_properties = { [77] = { active = true }, [78] = {} } } } }
+level.object_by_id = function(id) return id == 77 and electra or nil end
+db = { zone_by_name = { r = zone("zone_radioactive_weak") } }
+local online = H.online_zones()
+assert(online.r and online.zone_mine_electra77 == electra and db.zone_by_name.zone_mine_electra77 == nil)
+assert(H.sweep(online, { radius = 15, points = { { x = 0, y = 0, z = 0 } } }).anomaly == 1 and electra.off == 1)
+drx_da_main = nil
 
 -- 4. колбэк: период, режим; после загрузки — заново
 H = load_hazards()

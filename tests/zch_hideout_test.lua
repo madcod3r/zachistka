@@ -167,6 +167,19 @@ zch_main.state().hideout = { trader_done = true }
 tick(); local bp = bench_calls[#bench_calls].p
 assert(math.abs(math.sqrt((bp.x - fire_pos.x)^2 + (bp.z - fire_pos.z)^2) - 3) < 0.01, "workbench 3 m from the center")
 zch_encounters.hideout = real_hideout
+-- места в 3 м нет (Дикая территория 2026-12-29) — ищем шире; старый сейв с workbench = "none" доделывается
+local real_vertex = level.vertex_id
+fire("on_game_load")
+zch_encounters.hideout = function() local h = real_hideout(); h.workbench_point = nil; return h end
+zch_portal.visible = function() return true end
+level.vertex_id = function(p) local d = math.sqrt((p.x - fire_pos.x)^2 + (p.z - fire_pos.z)^2); if d < 4.5 then return 4294967295 end; return real_vertex(p) end
+zch_main.state().hideout = { trader_done = true, workbench_done = true, workbench = "none" }
+assert(not zch_hideout.is_ready())
+tick(); bp = bench_calls[#bench_calls].p
+assert(bp and math.abs(math.sqrt((bp.x - fire_pos.x)^2 + (bp.z - fire_pos.z)^2) - 5) < 0.01, "wider ring")
+assert(zch_hideout.is_ready())
+level.vertex_id = real_vertex
+zch_encounters.hideout = real_hideout
 -- zch_portal ищет якорь хайдаута (Свалка) через zch_hideout.find_id_by_name
 assert(zch_hideout.find_id_by_name("squad") == SQUAD and zch_hideout.find_id_by_name("nope") == nil, "find_id_by_name")
 -- костра нет (Припять, 2026-12-20; без привязки к кострам): игрок у хайдаута — центр сразу (точка конфига / смарт)

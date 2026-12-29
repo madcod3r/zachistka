@@ -112,7 +112,7 @@ INSERTS = {
 				<next>1</next>
 			</phrase>
 			<phrase id="1">
-				<text>st_zch_dlg_relocate_1</text>
+				<script_text>zch_relocate.ask_text</script_text>
 				<next>2</next>
 				<next>3</next>
 			</phrase>

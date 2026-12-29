@@ -22,7 +22,10 @@ anchor = smart
 trader = zch_hideout_trader_ros     ; story_id of the Wild Territory trader (mod_system_zch.ltx)
 trader_squad = zch_hideout_trader_ros_squad
 workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
-trader_point = auto                ; the trader stands here (zch_hideout keeps him); auto - 2.5 m from the center
+; Picked by the level geometry on 2026-12-29: all three see each other, no walls between; not checked in game yet.
+trader_point = -25.20, 0.12, 151.20, -1.789, 63793, 1957, l06_rostok
+workbench_point = -28.00, 0.12, 151.20, 3.142, 63297, 1957, l06_rostok
+portal = -31.50, 0.00, 149.80, 1.352, 62583, 1957, l06_rostok
 ; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
 
 [encounters]

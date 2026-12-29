@@ -15,6 +15,11 @@
 local CHECK_PERIOD_MS = 2000
 local WORKBENCH_RADIUS = 3   -- без точки в конфиге: рядом с центром хайдаута; игрок переставит сам
 local WORKBENCH_ANGLES = { 240, 120, 270, 90 }
+-- Там места нет (Дикая территория 2026-12-29: станок с вещами остался в Баре) — шире и по кругу.
+local WIDE_RADII = { 2, 3, 4, 5, 6, 8 }
+local WIDE_ANGLES = { 0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330 }
+local WORKBENCH_TRIES = 5     -- неудачных попыток поставить верстак за загрузку
+local workbench_tries = 0
 local MAX_OBJECT_ID = 65534   -- последний id серверного объекта (65535 — «нет объекта»)
 local MAX_DY = 2
 local SNAP = 1.5
@@ -63,6 +68,25 @@ local function first_point(c, gvid, r, angles, used)
 	return nil
 end
 
+-- Место рядом с c: обычное, иначе шире; сначала то, откуда c видно (не за стеной), иначе любое.
+local function place_near(c, gvid, r, angles)
+	local p = first_point(c, gvid, r, angles, {})
+	if p then
+		return p
+	end
+	local any
+	for _, wide in ipairs(WIDE_RADII) do
+		for _, a in ipairs(WIDE_ANGLES) do
+			p = point_at(c, gvid, wide, a)
+			if p and zch_portal.visible(p, c) then
+				return p
+			end
+			any = any or p
+		end
+	end
+	return any
+end
+
 ---------------------------------------------------------------- верстак
 
 -- id серверного объекта по имени: полный перебор (alife():object() по имени не ищет). Нужен
@@ -82,12 +106,13 @@ end
 -- зоны или ничего, если игрок носит его с собой / уже поставил на этом уровне.
 local function place_workbench(h, c, gvid)
 	local st = hs()
-	if st.workbench_done then
+	if st.workbench_done and st.workbench ~= "none" then   -- none — места не нашлось (сейвы до 2026-12-29)
 		return
 	end
 	local fixed = h.workbench_point and h.workbench_point.level == level.name() and h.workbench_point or nil
-	local p = fixed or first_point(c, gvid, WORKBENCH_RADIUS, WORKBENCH_ANGLES, {})
+	local p = fixed or place_near(c, gvid, WORKBENCH_RADIUS, WORKBENCH_ANGLES)
 	st.workbench = zch_workbench.ensure(p, h.workbench) or "none"
+	workbench_tries = workbench_tries + 1
 	st.workbench_done = true
 end
 
@@ -172,7 +197,7 @@ function trader_point()
 	if not c or provisional then
 		return nil
 	end
-	st.trader_point = first_point(c, smart.m_game_vertex_id, TRADER_RADIUS, TRADER_ANGLES, {})
+	st.trader_point = place_near(c, smart.m_game_vertex_id, TRADER_RADIUS, TRADER_ANGLES)
 	if st.trader_point then
 		zch_main.log("hideout: trader point picked: %s", zch_travel.format_point(st.trader_point))
 	end
@@ -206,6 +231,7 @@ function is_ready()
 	local st = hs()
 	-- st.workbench: сейвы до переносного верстака (тиски) его не имеют — хайдаут доделается сам
 	return st.workbench_done and st.trader_done
+		and (st.workbench ~= "none" or workbench_tries >= WORKBENCH_TRIES)
 end
 
 -- Одна попытка обустроить хайдаут. Возвращает true, если всё готово; иначе nil и причина.
@@ -303,6 +329,7 @@ end
 
 local function on_game_load()
 	next_check = 0
+	workbench_tries = 0
 	last_reason = nil
 end
 

@@ -114,6 +114,25 @@ function sweep(zones, rules)
 	return n
 end
 
+-- Зоны в сети: db.zone_by_name плюс аномалии DAO. У части из них (zone_mine_electra, _acid, _springboard, _vortex,
+-- _blast, _zharka, _vapour) нет script_binding, и в db.zone_by_name они не попадают (Дикая территория 2026-12-29:
+-- электра в двух метрах от торговца).
+function online_zones()
+	local zones = {}
+	for name, obj in pairs(db.zone_by_name) do
+		zones[name] = obj
+	end
+	local levels = drx_da_main and drx_da_main.updated_anomaly_levels
+	local here = levels and levels[level.name()]
+	for id in pairs(here and here.anomalies_properties or {}) do
+		local obj = level.object_by_id(id)
+		if obj and obj:id() == id then
+			zones[obj:name()] = obj
+		end
+	end
+	return zones
+end
+
 ---------------------------------------------------------------- точки
 
 local function add_point(points, p)
@@ -141,6 +160,10 @@ function protected_points()
 			end
 		end
 	end
+	-- места, выбранные автоматически, и сам верстак: игрок мог его переставить
+	local hs = zch_main.state().hideout
+	add_point(points, hs and hs.trader_point)
+	add_point(points, zch_workbench.position())
 	local portal = zch_portal.current()
 	if portal then
 		add_point(points, portal.target)
@@ -189,7 +212,7 @@ local function actor_on_update()
 	if psi_off() > 0 then
 		zch_main.log("hazards: Brain Scorcher off (bar_deactivate_radar_done)")
 	end
-	local n = sweep(db.zone_by_name, rules_now())
+	local n = sweep(online_zones(), rules_now())
 	if n.radiation + n.anomaly > 0 then
 		zch_main.log("hazards: off %d radiation field(s), %d anomaly(ies) near landings/posts", n.radiation, n.anomaly)
 	end

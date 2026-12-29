@@ -130,6 +130,21 @@ end
 ---------------------------------------------------------------- диалог у торговца
 
 local DIALOG_GO_DELAY_SEC = 1   -- переход — когда окно диалога уже закрыто
+local DIALOG_CLOSE_TRIES = 5    -- столько раз по DIALOG_GO_DELAY_SEC ждать, пока окно закроется
+
+-- Ответ торговца: куда именно едем (автор 2026-12-29).
+function ask_text()
+	return string.format(text("st_zch_dlg_relocate_1"), zone_title(zch_encounters.next_zone()))
+end
+
+-- Окно диалога закрывает движок, когда разговор окончен.
+local function close_dialog(...)
+	for _, who in ipairs({ ... }) do
+		if who.stop_talk then
+			who:stop_talk()
+		end
+	end
+end
 
 -- Предусловие пункта «Пора переезжать» (modxml_zch): режим, следующая зона открыта, говорим с торговцем
 -- хайдаута текущей зоны.
@@ -144,7 +159,15 @@ function dialog_open(first_speaker, second_speaker)
 end
 
 function dialog_go(first_speaker, second_speaker)
+	close_dialog(first_speaker, second_speaker)
+	local tries = 0
 	CreateTimeEvent("zch_relocate", "dialog_go", DIALOG_GO_DELAY_SEC, function()
+		tries = tries + 1
+		if db.actor and db.actor.is_talking and db.actor:is_talking() and tries < DIALOG_CLOSE_TRIES then
+			close_dialog(db.actor)
+			ResetTimeEvent("zch_relocate", "dialog_go", DIALOG_GO_DELAY_SEC)
+			return false
+		end
 		local why = start(false)
 		if why and db.actor then
 			db.actor:give_game_news(text("st_zch_relocate_title"), why, "ui_inGame2_PDA_icon_secret", 0, 8000)

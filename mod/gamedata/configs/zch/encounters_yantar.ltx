@@ -22,7 +22,10 @@ smart  = yan_smart_terrain_6_4      ; Scientists' camp
 trader = zch_hideout_trader_yan     ; story_id of the Yantar trader (mod_system_zch.ltx)
 trader_squad = zch_hideout_trader_yan_squad
 workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
-trader_point = auto                ; the trader stands here (zch_hideout keeps him); auto - 2.5 m from the campfire
+; Picked by the level geometry on 2026-12-29: all three see each other, no walls between; not checked in game yet.
+trader_point = -0.70, -11.88, -273.70, 0.349, 66126, 2198, l08_yantar
+workbench_point = 2.10, -11.88, -275.10, 0.000, 67393, 2198, l08_yantar
+portal = 2.10, -11.88, -266.00, -2.793, 67406, 2198, l08_yantar
 ; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
 
 [encounters]

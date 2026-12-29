@@ -90,4 +90,20 @@ assert(R.start(true) == nil)
 level_now = "l02_garbage"
 tick(); assert(travelled and travelled.x == 5 and state.relocating == nil, "fallback to the trader")
 assert(trips_dropped == "relocate")
+-- 10. диалог: торговец называет зону; окно закрывается до переезда, ждём, пока закроется
+zone, cleared, changed = "cordon", true, nil
+local texts = { st_zch_dlg_relocate_1 = "next: %s?", st_zch_zone_garbage = "Garbage" }
+game.translate_string = function(id) return texts[id] or id end
+assert(R.ask_text() == "next: Garbage?")
+local talking, stopped, event = true, 0, nil
+db.actor.is_talking = function() return talking end
+db.actor.stop_talk = function() stopped = stopped + 1 end
+local npc = { stop_talk = function() stopped = stopped + 1 end }
+function CreateTimeEvent(_, _, _, f) event = f end
+function ResetTimeEvent() end
+R.dialog_go(db.actor, npc)
+assert(stopped == 2 and changed == nil, "dialog closed at once")
+assert(event() == false and changed == nil, "still open - wait")
+talking = false
+assert(event() == true and changed, "closed - go")
 print("ALL OK")
