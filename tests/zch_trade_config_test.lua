@@ -66,8 +66,13 @@ for _, k in ipairs({ "kobra", "okp", "eot", "1p29", "wpn_sil_tgp-a", "wpn_addon_
 	assert(sell[k] == "1, 1", k .. " must be opened in [zch_sell]")
 end
 for _ in pairs(sell) do opened = opened + 1 end
-assert(opened >= 174, "all GAMMA attachments opened, got " .. opened)
+assert(opened >= 182, "all GAMMA attachments opened, got " .. opened)
 assert(eco.addons and tonumber(eco.addons.count) >= 1, "[addons] count in economy.ltx")
+-- автор 2026-12-29: все обвесы к стволам тира зоны, без потолка цены (самый дорогой — 253200)
+for _, k in ipairs({ "dot", "optic", "silencer", "launcher" }) do
+	for v in eco.addons[k]:gmatch("%d+") do assert(tonumber(v) >= 300000, k .. ": all attachments are sold") end
+end
+for _, k in ipairs({ "pm_upgr_kit", "kurtz", "acog2x", "wpn_sil_grot" }) do assert(sell[k] == "1, 1", k .. " must be opened") end
 assert(eco.stock_t2.device_pda_2 and not eco.stock_t1.device_pda_2, "PDA 2.0 (body marks) from the second zone")
 assert(eco.stock_t3.device_pda_3 and eco.stock_t4.device_pda_milspec, "PDA 3.1 from T3, Milspec from T4")
 -- автор 2026-12-19: жгуты (лучше бинтов) с T1; рюкзаки по тирам, на T2-T3 со стартовым (+21 кг) тяжело

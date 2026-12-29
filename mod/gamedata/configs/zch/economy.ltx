@@ -129,12 +129,12 @@ exo_power_supply_military = 1   ; military exo power unit, 15956
 [addons]
 count = 1
 ; Max price (RU) of an attachment by kind, one number per zone tier 1..5 (the last one goes on); 0 - not sold.
-; dot - collimators (no magnification), optic - scopes with magnification. Author 2026-12-19: Cordon had
-; 55 attachments - T1 only collimators and silencers, optics from the 2nd zone.
-dot      = 6000, 8000, 12000, 20000, 999999
-optic    = 0, 12000, 20000, 40000, 999999
+; dot - collimators (no magnification), optic - scopes with magnification. No limits since 2026-12-29 (author: "bring
+; back all the attachments of the zone's tier"); 2026-12-19..29 the expensive ones and T1 optics were hidden.
+dot      = 999999
+optic    = 999999
 silencer = 999999
-launcher = 0, 999999
+launcher = 999999
 
 [ammo]
 main  = 15      ; 5 boxes were 75 rounds of 9x18 - one Bizon magazine (author 2026-12-25: ran out in a 4-star fight)
