@@ -4,14 +4,15 @@
 ; helicopter). Keys - see encounters_escape.ltx. Zone tier 4: commanders and MGs carry T5 guns.
 ; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with mil_: encounter statuses of all zones share one table in the save.
-; Reworked 2026-12-28 like Dark Valley: 3 big fights (the farmstead - free, the barracks, the Freedom base - the final fight).
+; Reworked 2026-12-28 like Dark Valley: 2 big fights (the barracks, the Freedom base - the final fight).
+; The free fight was taken out on 2026-12-29 (author): free ones are only on Cordon and the Garbage.
 
 [zone]
 name = military
 tier = 4
 ; Encounters taken out of the mode on 2026-12-28 (open ground, no cover). Their markers are removed from the map of old
 ; saves (zch_map).
-removed = mil_smart_terrain_4_8, mil_smart_terrain_2_2, mil_smart_terrain_3_8
+removed = mil_smart_terrain_4_8, mil_smart_terrain_2_2, mil_smart_terrain_3_8, mil_smart_terrain_2_4
 
 [hideout]
 smart  = mil_smart_terrain_4_5      ; Crooked gully
@@ -30,7 +31,6 @@ portal = -90.30, -20.32, 221.20, -0.291, 213749, 1979, l07_military
 [encounters]
 mil_barracks
 mil_base
-mil_farm
 mil_lair_bloodsuckers
 mil_lair_chimeras
 
@@ -108,33 +108,6 @@ flank      = 262266, 262311, 291474, 302951, 194480, 218129, 224584, 229236, 316
 ; behind cover, out of sight of every post
 entry_1    = -83.30, -12.71, -6.30, -0.100, 219930, 2150, l07_military
 back       = -83.30, -12.71, -6.30, -0.100, 219930, 2150, l07_military
-exact      = true
-
-[mil_farm]
-free       = true   ; free, repeatable, not needed to move on (the easiest squad of the zone)
-smart      = mil_smart_terrain_2_4          ; Far farmstead
-difficulty = 1
-radius     = 70
-faction    = monolith
-descr      = st_zch_enc_mil_farm_descr
-; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry on 2026-12-28, not played yet.
-npc_1      = assault, professional
-post_1     = stable, 129715, 150
-npc_2      = assault, experienced
-post_2     = stable, 123161, 195
-npc_3      = assault, professional
-post_3     = house, 138261, 165
-npc_4      = shotgun, experienced
-post_4     = house, 138253, 75
-npc_5      = assault, professional
-post_5     = house, 142282, 195
-npc_6      = assault, experienced
-post_6     = hunt, 130270, 165
-flank      = 131982, 161572, 93442, 159047, 119586, 113673, 175903, 139883, 140484 ; points to go round through; the line turns the pressure on (zch_garrison)
-; behind cover, out of sight of every post
-entry_1    = -188.30, -12.10, 403.90, 2.923, 129159, 2034, l07_military
-back       = -188.30, -12.10, 403.90, 2.923, 129159, 2034, l07_military
 exact      = true
 
 [mil_lair_bloodsuckers]

@@ -96,9 +96,9 @@ money = 1000; spent = 0
 assert(S.heal_can_pay() == true)
 S.heal_do(actor, trader); assert(healed == 1 and money == 600 and spent == 400)
 
--- 4. данные зон: бесплатный — ровно один на зоне, самый простой отряд (не логово); на Дикой территории (2026-12-29), Радаре и в
--- Припяти его нет
-local NO_FREE = { rostok = true, radar = true, pripyat = true }
+-- 4. данные зон: бесплатный — ровно один на Кордоне и Свалке, самый простой отряд (не логово); дальше их нет (автор
+-- 2026-12-29)
+local HAS_FREE = { escape = true, garbage = true }
 local checked = 0
 for name in io.popen('ls "' .. CONFIGS .. '/zch"'):lines() do
 	local zone = name:match("^encounters_(.+)%.ltx$")
@@ -116,7 +116,7 @@ for name in io.popen('ls "' .. CONFIGS .. '/zch"'):lines() do
 				end
 			end
 		end
-		if NO_FREE[zone] then
+		if not HAS_FREE[zone] then
 			assert(#free == 0, zone .. ": no free encounter")
 		else
 			assert(#free == 1, zone .. ": exactly one free encounter, got " .. #free)

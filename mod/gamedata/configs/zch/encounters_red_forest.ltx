@@ -5,14 +5,15 @@
 ; Zone tier 4: commanders and MGs carry T5 guns.
 ; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with red_: encounter statuses of all zones share one table in the save.
-; Reworked 2026-12-28 like Dark Valley: 3 big fights (the headframe - free, the tunnel, the bridge - the final fight).
+; Reworked 2026-12-28 like Dark Valley: 2 big fights (the tunnel, the bridge - the final fight).
+; The free fight was taken out on 2026-12-29 (author): free ones are only on Cordon and the Garbage.
 
 [zone]
 name = red_forest
 tier = 4
 ; Encounters taken out of the mode on 2026-12-28 (open ground, no cover). Their markers are removed from the map of old
 ; saves (zch_map).
-removed = red_smart_terrain_3_1, red_smart_terrain_6_6, red_smart_terrain_5_5
+removed = red_smart_terrain_3_1, red_smart_terrain_6_6, red_smart_terrain_5_5, red_smart_terrain_4_2
 
 [hideout]
 smart  = red_smart_terrain_3_2      ; Mine barracks
@@ -27,38 +28,10 @@ trader_point = auto                ; the trader stands here (zch_hideout keeps h
 ; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
 
 [encounters]
-red_headframe
 red_tunnel
 red_bridge
 red_lair_psydogs
 red_lair_controllers
-
-[red_headframe]
-free       = true   ; free, repeatable, not needed to move on (the easiest squad of the zone)
-smart      = red_smart_terrain_4_2          ; Camp by the headframe
-difficulty = 1
-radius     = 70
-faction    = army
-descr      = st_zch_enc_red_headframe_descr
-; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry on 2026-12-28, not played yet.
-npc_1      = shotgun, professional
-post_1     = trailer, 73743, 240
-npc_2      = assault, experienced
-post_2     = logs, 64474, 300
-npc_3      = assault, professional
-post_3     = logs, 68357, 120
-npc_4      = assault, experienced
-post_4     = logs, 63909, 60
-npc_5      = assault, professional
-post_5     = hunt, 79507, 270
-npc_6      = assault, experienced
-post_6     = hunt, 57002, 165
-flank      = 22893, 50581, 64911, 69913, 80499, 37047, 89296, 25165, 39187 ; points to go round through; the line turns the pressure on (zch_garrison)
-; behind cover, out of sight of every post
-entry_1    = -21.70, -0.01, -20.30, 1.930, 47189, 2770, l10_red_forest
-back       = -21.70, -0.01, -20.30, 1.930, 47189, 2770, l10_red_forest
-exact      = true
 
 [red_tunnel]
 smart      = red_bridge_bandit_smart_skirmish   ; Tunnel to Limansk

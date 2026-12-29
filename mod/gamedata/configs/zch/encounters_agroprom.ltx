@@ -1,7 +1,8 @@
 ; Zachistka (zch): Agroprom encounters (stage 5, zone 3; author decisions 2026-12-19, reworked 2026-12-26): hideout in the
-; tunnel dead end, big fights with cover (the factory, the Agroprom Research Institute), a free one at the factory's
-; eastern checkpoint + 2 mutant lairs. Keys - see encounters_escape.ltx. Group names start with agr_: encounter statuses
+; tunnel dead end, big fights with cover (the factory, the Agroprom Research Institute) + 2 mutant
+; lairs. Keys - see encounters_escape.ltx. Group names start with agr_: encounter statuses
 ; of all zones share one table in the save.
+; The free fight was taken out on 2026-12-29 (author): free ones are only on Cordon and the Garbage.
 
 [zone]
 name = agroprom
@@ -9,7 +10,7 @@ tier = 2
 ; Encounters taken out of the mode (author 2026-12-26: open ground, no cover): the boulder camp, the wagon barricades, the
 ; hill camp, the road and the underground checkpoints; the tunnel dead end (a snork lair) is the hideout now. Their
 ; markers are removed from the map of old saves (zch_map).
-removed = agr_smart_terrain_2_2, agr_smart_terrain_5_3, agr_smart_terrain_7_5, agr_smart_terrain_4_6, agr_smart_terrain_5_7, agr_smart_terrain_6_4
+removed = agr_smart_terrain_2_2, agr_smart_terrain_5_3, agr_smart_terrain_7_5, agr_smart_terrain_4_6, agr_smart_terrain_5_7, agr_smart_terrain_6_4, agr_smart_terrain_4_4_near_3
 
 [hideout]
 smart  = agr_smart_terrain_6_4      ; Tunnel dead end: a roof, one way in, two campfires (was the factory until 2026-12-26)
@@ -23,35 +24,10 @@ portal = 251.87, -0.06, 71.98, -3.730, 407169, 1031, l03_agroprom ; f8, chosen b
 ; workbench_point / trader_point - the author sets them in game from the F8 menu.
 
 [encounters]
-agr_east
 agr_factory
 agr_nii
 agr_lair_fork
 agr_lair_bloodsuckers
-
-[agr_east]
-free       = true   ; stage 7: free, repeatable, not needed to move on (the easiest squad of the zone)
-smart      = agr_smart_terrain_4_4_near_3   ; Eastern checkpoint of the factory
-difficulty = 1
-radius     = 70
-faction    = bandit
-descr      = st_zch_enc_agr_east_descr
-npc_1      = assault, experienced          ; checkpoint hut by the gate, north corner
-post_1     = hut, 256864, 255
-npc_2      = shotgun, trainee              ; checkpoint hut, south corner
-post_2     = hut, 256856, 345
-npc_3      = assault, trainee              ; rail car at the platform, east end
-post_3     = wagons, 227615, 255
-npc_4      = shotgun, novice               ; rail car by the platform, second track
-post_4     = wagons, 215297, 300
-npc_5      = assault, trainee              ; hunters: the tracks and the yard
-post_5     = hunt, 231702, 240
-npc_6      = assault, trainee              ; the yard by the pipes
-post_6     = hunt, 244068, 15
-flank      = 200287, 225818, 257479, 268792, 230005, 231109, 203305, 247072, 280940 ; points to go round through; the line turns the pressure on (zch_garrison)
-entry_1    = 87.74, 0.03, 26.70, -1.205, 271344, 961, l03_agroprom ; f8, chosen by the author in game 2026-12-27
-back       = 87.74, 0.03, 26.70, -1.205, 271344, 961, l03_agroprom
-exact      = true
 
 [agr_factory]
 smart      = agr_smart_terrain_4_4          ; Agroprom factory (was the hideout until 2026-12-26)

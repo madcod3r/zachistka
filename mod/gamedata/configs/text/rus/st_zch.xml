@@ -381,9 +381,6 @@
 	<string id="st_zch_enc_gar_lair_boars_descr">
 		<text>В Волчьем куте пасутся кабаны и плоти. Последняя волна — самые крупные кабаны Свалки.</text>
 	</string>
-	<string id="st_zch_enc_agr_east_descr">
-		<text>Бандиты держат восточный КПП завода: двое в будке у ворот, ещё двое в вагонах у перрона. Самая слабая банда Агропрома, укрытий хватает.</text>
-	</string>
 	<string id="st_zch_enc_agr_factory_descr">
 		<text>Завод «Агропром» заняла крупная банда: цех, этажи, галерея в соседний корпус. Главарь и снайпер сидят на верхнем этаже.</text>
 	</string>
@@ -405,9 +402,6 @@
 	<string id="st_zch_zone_agroprom">
 		<text>Агропром</text>
 	</string>
-	<string id="st_zch_enc_val_gas_descr">
-		<text>Бандиты засели на заправке: двое внизу, двое на втором этаже, ещё двое бродят вокруг. Самая слабая банда Тёмной долины.</text>
-	</string>
 	<string id="st_zch_enc_val_plant_descr">
 		<text>Наёмники заняли завод над X18. Держат главный корпус на трёх этажах, северный цех и южный склад. Командир и снайпер наверху, пулемётчик на складе. Высадка — в кирпичной постройке к востоку от корпуса, выход из неё один.</text>
 	</string>
@@ -422,9 +416,6 @@
 	</string>
 	<string id="st_zch_zone_darkvalley">
 		<text>Тёмная долина</text>
-	</string>
-	<string id="st_zch_enc_bar_south_descr">
-		<text>Южный блокпост Долга: заслон на дороге, будка и двое во дворе. Самый слабый отряд зоны.</text>
 	</string>
 	<string id="st_zch_enc_bar_west_descr">
 		<text>Долг держит длинный цех, навес и комнаты к западу от арены. Бой внутри, среди стен и станков.</text>
@@ -441,9 +432,6 @@
 	<string id="st_zch_zone_bar">
 		<text>Бар</text>
 	</string>
-	<string id="st_zch_enc_ros_tunnel_descr">
-		<text>Наёмники держат цех и обрушенный тоннель под ним. Узко, темно, много завалов для укрытия.</text>
-	</string>
 	<string id="st_zch_enc_ros_site_descr">
 		<text>Стройплощадка — база наёмников: несколько этажей голого бетона, снайпер наверху, пулемёт. Главный бой зоны.</text>
 	</string>
@@ -455,9 +443,6 @@
 	</string>
 	<string id="st_zch_zone_rostok">
 		<text>Дикая территория</text>
-	</string>
-	<string id="st_zch_enc_yan_transformer_descr">
-		<text>Передовой пост Монолита у стены завода: трансформаторная будка и контейнеры. Самый слабый отряд зоны.</text>
 	</string>
 	<string id="st_zch_enc_yan_hangar_descr">
 		<text>Отряд Монолита держит ангар завода и развалины рядом: снайпер, пулемёт и ветеран-командир.</text>
@@ -480,9 +465,6 @@
 	<string id="st_zch_enc_mil_base_descr">
 		<text>База Свободы: два этажа штаба, склад и ангар. Главный бой зоны.</text>
 	</string>
-	<string id="st_zch_enc_mil_farm_descr">
-		<text>Монолит держит дальний хутор: сарай и дом. Самый слабый отряд зоны.</text>
-	</string>
 	<string id="st_zch_enc_mil_lair_bloodsuckers_descr">
 		<text>Деревня кровососов: они прячутся в домах и нападают из невидимости. Последняя волна — тёмные.</text>
 	</string>
@@ -491,9 +473,6 @@
 	</string>
 	<string id="st_zch_zone_military">
 		<text>Армейские склады</text>
-	</string>
-	<string id="st_zch_enc_red_headframe_descr">
-		<text>Небольшой лагерь военных у шахтного копра: вагончик, брёвна и камни для укрытия. Самый слабый отряд зоны.</text>
 	</string>
 	<string id="st_zch_enc_red_tunnel_descr">
 		<text>Монолит держит тоннель в Лиманск и развалины у входа. Бой в тесноте.</text>

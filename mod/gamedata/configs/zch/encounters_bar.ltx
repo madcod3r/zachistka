@@ -4,15 +4,16 @@
 ; mutant lair). Keys - see encounters_escape.ltx. Zone tier 3: commanders and MGs carry T4 guns.
 ; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with bar_: encounter statuses of all zones share one table in the save.
-; Reworked 2026-12-28 like Dark Valley: 3 big fights (the southern outpost - free, the workshops in the west, the Duty
+; Reworked 2026-12-28 like Dark Valley: 2 big fights (the workshops in the west, the Duty
 ; base - the final fight); the barracks were taken out, the bunker is a part of the base now.
+; The free fight was taken out on 2026-12-29 (author): free ones are only on Cordon and the Garbage.
 
 [zone]
 name = bar
 tier = 3
 ; Encounters taken out of the mode on 2026-12-28 (open ground, no cover). Their markers are removed from the map of old
 ; saves (zch_map).
-removed = bar_dolg_bunker
+removed = bar_dolg_bunker, bar_zastava
 
 [hideout]
 smart  = bar_visitors               ; Bar "100 Rads"
@@ -26,38 +27,10 @@ workbench_point = 130.12, 0.10, 64.24, -3.142, 36100, 1732, l05_bar ; f8, the sa
 portal = 133.16, 0.10, 55.32, -0.504, 36436, 1732, l05_bar ; f8, the same
 
 [encounters]
-bar_south
 bar_west
 bar_base
 bar_lair_snorks
 bar_lair_bloodsuckers
-
-[bar_south]
-free       = true   ; free, repeatable, not needed to move on (the easiest squad of the zone)
-smart      = bar_zastava                    ; Southern outpost
-difficulty = 1
-radius     = 70
-faction    = dolg
-descr      = st_zch_enc_bar_south_descr
-; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry on 2026-12-28, not played yet.
-npc_1      = assault, experienced
-post_1     = hut, 52114, 165
-npc_2      = assault, trainee
-post_2     = roadblock, 63359, 75
-npc_3      = shotgun, experienced
-post_3     = roadblock, 63369, 105
-npc_4      = assault, trainee
-post_4     = roadblock, 68311, 285
-npc_5      = assault, experienced
-post_5     = hunt, 60408, 255
-npc_6      = assault, trainee
-post_6     = hunt, 61008, 315
-flank      = 68629, 49109, 55831, 56052, 64260, 64490, 49864, 57105, 56285 ; points to go round through; the line turns the pressure on (zch_garrison)
-; behind cover, out of sight of every post
-entry_1    = 224.70, -0.02, -4.20, 3.042, 57493, 1766, l05_bar
-back       = 224.70, -0.02, -4.20, 3.042, 57493, 1766, l05_bar
-exact      = true
 
 [bar_west]
 smart      = bar_zastava_2                  ; Western outpost

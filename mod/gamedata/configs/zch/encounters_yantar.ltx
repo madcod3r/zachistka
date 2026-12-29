@@ -6,14 +6,15 @@
 ; gunners (tier_bonus) and the lair backpack carry T4 guns.
 ; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with yan_: encounter statuses of all zones share one table in the save.
-; Reworked 2026-12-28 like Dark Valley: 3 big fights (the transformer booth - free, the hangar, the factory - the final fight).
+; Reworked 2026-12-28 like Dark Valley: 2 big fights (the hangar, the factory - the final fight).
+; The free fight was taken out on 2026-12-29 (author): free ones are only on Cordon and the Garbage.
 
 [zone]
 name = yantar
 tier = 3
 ; Encounters taken out of the mode on 2026-12-28 (open ground, no cover). Their markers are removed from the map of old
 ; saves (zch_map).
-removed = yan_smart_terrain_3_6, yan_smart_terrain_6_2, yan_smart_terrain_4_4
+removed = yan_smart_terrain_3_6, yan_smart_terrain_6_2, yan_smart_terrain_4_4, yan_smart_terrain_4_5
 
 [hideout]
 smart  = yan_smart_terrain_6_4      ; Scientists' camp
@@ -29,38 +30,10 @@ portal = 2.10, -11.88, -266.00, -2.793, 67406, 2198, l08_yantar
 ; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
 
 [encounters]
-yan_transformer
 yan_hangar
 yan_factory
 yan_lair_zombies
 yan_lair_psysuckers
-
-[yan_transformer]
-free       = true   ; free, repeatable, not needed to move on (the easiest squad of the zone)
-smart      = yan_smart_terrain_4_5          ; Transformer booth
-difficulty = 1
-radius     = 70
-faction    = monolith
-descr      = st_zch_enc_yan_transformer_descr
-; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry on 2026-12-28, not played yet.
-npc_1      = shotgun, experienced
-post_1     = containers, 74592, 105
-npc_2      = assault, trainee
-post_2     = containers, 78665, 120
-npc_3      = assault, experienced
-post_3     = booth, 105089, 270
-npc_4      = assault, trainee
-post_4     = booth, 106231, 270
-npc_5      = assault, experienced
-post_5     = hunt, 91239, 180
-npc_6      = assault, trainee
-post_6     = hunt, 85062, 240
-flank      = 75907, 100429, 98162, 117587, 77920, 113878, 91863, 113091, 109667 ; points to go round through; the line turns the pressure on (zch_garrison)
-; behind cover, out of sight of every post
-entry_1    = 104.30, 1.08, -126.00, -1.212, 115474, 2206, l08_yantar
-back       = 104.30, 1.08, -126.00, -1.212, 115474, 2206, l08_yantar
-exact      = true
 
 [yan_hangar]
 smart      = yan_smart_terrain_3_4          ; Hangar

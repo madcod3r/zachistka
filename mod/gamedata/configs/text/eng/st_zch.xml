@@ -381,9 +381,6 @@
 	<string id="st_zch_enc_gar_lair_boars_descr">
 		<text>Boars and fleshes graze in the Wolf's corner. The last wave brings the biggest boars of the Garbage.</text>
 	</string>
-	<string id="st_zch_enc_agr_east_descr">
-		<text>Bandits hold the eastern checkpoint of the factory: two in the hut by the gate, two more in the rail cars at the platform. The weakest gang of Agroprom, plenty of cover.</text>
-	</string>
 	<string id="st_zch_enc_agr_factory_descr">
 		<text>A large gang took the Agroprom factory: the hall, the floors, the gallery to the next building. The boss and a sniper sit on the upper floor.</text>
 	</string>
@@ -405,9 +402,6 @@
 	<string id="st_zch_zone_agroprom">
 		<text>Agroprom</text>
 	</string>
-	<string id="st_zch_enc_val_gas_descr">
-		<text>Bandits hold the gas station: two downstairs, two on the second floor, two more roam around. The weakest gang of Dark Valley.</text>
-	</string>
 	<string id="st_zch_enc_val_plant_descr">
 		<text>Mercenaries took the factory over X18. They hold three floors of the main building, the northern workshop and the southern warehouse. The commander and a sniper are at the top, a machine gunner in the warehouse. You land in the brick shed east of the main building, it has a single door.</text>
 	</string>
@@ -422,9 +416,6 @@
 	</string>
 	<string id="st_zch_zone_darkvalley">
 		<text>Dark Valley</text>
-	</string>
-	<string id="st_zch_enc_bar_south_descr">
-		<text>Duty's southern outpost: a roadblock, a hut and two men roaming the yard. The weakest squad of the zone.</text>
 	</string>
 	<string id="st_zch_enc_bar_west_descr">
 		<text>Duty holds the long workshop, the shed and the rooms to the west of the arena. A fight inside, among walls and machines.</text>
@@ -441,9 +432,6 @@
 	<string id="st_zch_zone_bar">
 		<text>Bar</text>
 	</string>
-	<string id="st_zch_enc_ros_tunnel_descr">
-		<text>Mercenaries hold the workshop and the collapsed tunnel below it. Narrow and dark, plenty of rubble to hide behind.</text>
-	</string>
 	<string id="st_zch_enc_ros_site_descr">
 		<text>The construction site is the mercenary base: several floors of bare concrete, a sniper up high, a machine gun. The main fight of the zone.</text>
 	</string>
@@ -455,9 +443,6 @@
 	</string>
 	<string id="st_zch_zone_rostok">
 		<text>Wild Territory</text>
-	</string>
-	<string id="st_zch_enc_yan_transformer_descr">
-		<text>Monolith's forward post by the factory wall: the transformer booth and the containers. The weakest squad of the zone.</text>
 	</string>
 	<string id="st_zch_enc_yan_hangar_descr">
 		<text>A Monolith squad holds the factory hangar and the ruins next to it: a sniper, a machine gun and a veteran commander.</text>
@@ -480,9 +465,6 @@
 	<string id="st_zch_enc_mil_base_descr">
 		<text>The Freedom base: two floors of the headquarters, the depot and the hangar. The main fight of the zone.</text>
 	</string>
-	<string id="st_zch_enc_mil_farm_descr">
-		<text>Monolith holds the far farmstead: a barn and a house. The weakest squad of the zone.</text>
-	</string>
 	<string id="st_zch_enc_mil_lair_bloodsuckers_descr">
 		<text>The bloodsucker village: they hide in the houses and strike while invisible. The last wave brings the dark ones.</text>
 	</string>
@@ -491,9 +473,6 @@
 	</string>
 	<string id="st_zch_zone_military">
 		<text>Military Warehouses</text>
-	</string>
-	<string id="st_zch_enc_red_headframe_descr">
-		<text>A small military camp by the mine headframe: a trailer, timber piles and rocks for cover. The weakest squad of the zone.</text>
 	</string>
 	<string id="st_zch_enc_red_tunnel_descr">
 		<text>Monolith holds the tunnel to Limansk and the ruins at its entrance. A close-quarters fight.</text>

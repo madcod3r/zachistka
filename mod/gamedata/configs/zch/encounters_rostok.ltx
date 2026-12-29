@@ -5,15 +5,15 @@
 ; Keys - see encounters_escape.ltx. Zone tier 3: commanders and MGs carry T4 guns.
 ; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with ros_: encounter statuses of all zones share one table in the save.
-; Reworked 2026-12-28 like Dark Valley: 2 big fights (the tunnel, the construction site - the final fight). The pass (the free
-; one) was taken out on 2026-12-29 (author): open ground, all six men are seen right from the landing.
+; Reworked 2026-12-28 like Dark Valley: the big fight is the construction site. The pass (the free one: open ground, all six
+; men are seen right from the landing) and the workshop with the tunnel were taken out on 2026-12-29 (author).
 
 [zone]
 name = rostok
 tier = 3
 ; Encounters taken out of the mode on 2026-12-28 (open ground, no cover). Their markers are removed from the map of old
 ; saves (zch_map).
-removed = ros_smart_monster4, ros_smart_killers1
+removed = ros_smart_monster4, ros_smart_killers1, ros_smart_monster5
 
 [hideout]
 smart  = ros_smart_stalker1         ; Building materials
@@ -30,45 +30,9 @@ portal = -29.40, 0.00, 146.06, 0.022, 63012, 1957, l06_rostok ; f8, the same
 ; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
 
 [encounters]
-ros_tunnel
 ros_site
 ros_lair_poltergeists
 ros_lair_fractures
-
-[ros_tunnel]
-smart      = ros_smart_monster5             ; Collapsed tunnel
-difficulty = 4
-radius     = 90
-faction    = killer
-descr      = st_zch_enc_ros_tunnel_descr
-; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry on 2026-12-28, not played yet.
-npc_1      = commander, veteran
-post_1     = tunnel, 6927, 330
-npc_2      = assault, experienced
-post_2     = tunnel, 8594, 135
-npc_3      = mg, experienced
-post_3     = tunnel, 4124, 330
-npc_4      = shotgun, experienced
-post_4     = tunnel, 3973, 300
-npc_5      = assault, professional
-post_5     = workhall, 6088, 300
-npc_6      = shotgun, experienced
-post_6     = workhall, 5357, 120
-npc_7      = sniper, professional
-post_7     = workhall, 7403, 0
-npc_8      = assault, experienced
-post_8     = workhall, 7376, 0
-npc_9      = assault, professional
-post_9     = hunt, 15598, 0
-npc_10     = assault, experienced
-post_10    = hunt, 10139, 30
-grenades   = 2, 10 ; numbers of the men who carry a grenade
-flank      = 4, 5144, 15878, 20320, 11156, 27046, 6177, 24493, 596 ; points to go round through; the line turns the pressure on (zch_garrison)
-; behind cover, out of sight of every post
-entry_1    = -275.10, -0.01, 143.50, 2.447, 2969, 1858, l06_rostok
-back       = -275.10, -0.01, 143.50, 2.447, 2969, 1858, l06_rostok
-exact      = true
 
 [ros_site]
 smart      = ros_smart_stalker_killers1     ; Construction site (mercenary base)

@@ -1,16 +1,17 @@
 ; Zachistka (zch): Dark Valley encounters (stage 5, zone 4; author decisions 2026-12-19, reworked 2026-12-26 like
-; Agroprom): hideout in the farm barn, big fights with cover (the factory over X18, the bandit base), a free one at the
-; gas station + 2 mutant lairs. Keys - see encounters_escape.ltx.
+; Agroprom): hideout in the farm barn, big fights with cover (the factory over X18, the bandit base) + 2 mutant
+; lairs. Keys - see encounters_escape.ltx.
 ; Tier: SPEC 3.2 gives Dark Valley T2-T3. The zone is tier 2 (outfits, trader stock), commanders and
 ; machine gunners (tier_bonus) and the lair backpack carry T3 guns (configs\zch\tiers.ltx [tier_3]).
 ; Group names start with val_: encounter statuses of all zones share one table in the save.
+; The free fight was taken out on 2026-12-29 (author): free ones are only on Cordon and the Garbage.
 
 [zone]
 name = darkvalley
 tier = 2
 ; Encounters taken out of the mode (author 2026-12-26: open ground, no cover): the shabby camp, the old trailer, the
 ; northern barricades, the field camp, the last checkpoint. Their markers are removed from the map of old saves (zch_map).
-removed = val_smart_terrain_6_4, val_smart_terrain_9_6, val_smart_terrain_8_6, val_smart_terrain_5_8, val_smart_terrain_5_7
+removed = val_smart_terrain_6_4, val_smart_terrain_9_6, val_smart_terrain_8_6, val_smart_terrain_5_8, val_smart_terrain_5_7, val_smart_terrain_9_4
 
 [hideout]
 smart  = val_smart_terrain_4_0      ; Farm camp
@@ -24,37 +25,10 @@ portal = -103.90, 0.98, -511.63, -3.997, 54109, 1472, l04_darkvalley ; f8, chose
 ; workbench_point / trader_point - the author sets them in game from the F8 menu.
 
 [encounters]
-val_gas
 val_plant
 val_base
 val_lair_pseudodogs
 val_lair_zombies
-
-[val_gas]
-free       = true   ; stage 7: free, repeatable, not needed to move on (the easiest squad of the zone)
-smart      = val_smart_terrain_9_4          ; Gas station, a two-floor building
-difficulty = 1
-radius     = 70
-faction    = bandit
-descr      = st_zch_enc_val_gas_descr
-; Big fight in buildings (zch_garrison, post_N - see encounters_escape.ltx). Posts are picked by the level geometry.
-npc_1      = assault, experienced          ; ground floor, the hall by the stairs
-post_1     = ground, 283848, 165
-npc_2      = shotgun, trainee              ; ground floor, the west room
-post_2     = ground, 277091, 285
-npc_3      = assault, trainee              ; second floor, by the inner wall
-post_3     = second, 285386, 180
-npc_4      = shotgun, novice               ; second floor, south-west corner
-post_4     = second, 273186, 345
-npc_5      = assault, trainee              ; hunters: behind the building
-post_5     = hunt, 274736, 210
-npc_6      = assault, trainee              ; the yard by the fence
-post_6     = hunt, 302121, 240
-flank      = 239036, 292780, 300671, 261608, 283835, 256335, 311867, 264761, 311835 ; points to go round through; the line turns the pressure on (zch_garrison)
-; behind a tree north-west of the building, out of sight of every post
-entry_1    = 86.80, -0.23, 14.70, 2.350, 264781, 1458, l04_darkvalley
-back       = 86.80, -0.23, 14.70, 2.350, 264781, 1458, l04_darkvalley
-exact      = true
 
 [val_plant]
 smart      = val_smart_terrain_1_2          ; Factory over X18 (was the zombie lair until 2026-12-26)
