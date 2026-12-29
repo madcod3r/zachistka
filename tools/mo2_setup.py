@@ -6,6 +6,8 @@
   - ссылка GAMMA/mods/"Zachistka Gamemode (dev)" -> mod/ (Linux — симлинк, Windows — junction, права не нужны);
   - строка "+Zachistka Gamemode (dev)" в modlist.txt (вверху = наивысший приоритет);
   - ярлык "Anomaly (DX11-AVX) dbg" (ключ -dbg) в ModOrganizer.ini;
+  - lock_gui=false в ModOrganizer.ini: без окна «Mod Organizer is waiting on an application to close» (MO2 всё равно
+    ждёт игру, но молча; 2.5.2, ProcessRunner::postRun);
   - плагин MO2 zch_log_keeper: прошлый лог движка -> appdata/logs/xray_history (10 последних).
 Повторный запуск ничего не дублирует. Перед изменением делает копии *.bak-zch-<дата>.
 """
@@ -48,6 +50,20 @@ def load(p):
     raw = open(p, 'rb').read()
     nl = '\r\n' if b'\r\n' in raw else '\n'
     return raw.decode('utf-8').split(nl), nl
+
+
+def hide_wait_window(gamma):
+    p = f'{gamma}/ModOrganizer.ini'
+    lines, nl = load(p)
+    if 'lock_gui=false' in lines:
+        print('ModOrganizer.ini: окно ожидания уже выключено')
+        return
+    lines = [l for l in lines if not l.startswith('lock_gui=')]
+    if '[Settings]' not in lines:
+        lines += ['[Settings]']
+    lines.insert(lines.index('[Settings]') + 1, 'lock_gui=false')
+    save(p, nl.join(lines).encode('utf-8'))
+    print('ModOrganizer.ini: окно ожидания выключено')
 
 
 def setup(gamma, mod=MOD):
@@ -108,4 +124,5 @@ if __name__ == "__main__":
     (gamma / "plugins").mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "tools/mo2/zch_log_keeper.py", gamma / "plugins/zch_log_keeper.py")
     print("плагин MO2: zch_log_keeper")
+    hide_wait_window(gamma.as_posix())
     setup(gamma.as_posix())
