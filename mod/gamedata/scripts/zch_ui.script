@@ -68,6 +68,9 @@ function blocked_reason()
 	if zch_travel.is_busy() then
 		return "st_zch_pda_busy"
 	end
+	if zch_loot_trips.is_away() then
+		return "st_zch_loot_return"   -- новый портал закрыл бы единственный выход к хайдауту
+	end
 	return nil
 end
 
@@ -120,6 +123,7 @@ function try_cancel(group)
 	zch_challenges.drop("cancel")
 	zch_modifiers.drop("cancel")
 	zch_task.finish("fail")
+	zch_loot_trips.open_home()   -- портал к прошлым трупам снова на месте
 	zch_main.log("encounter %s cancelled before the portal", group)
 	return nil
 end

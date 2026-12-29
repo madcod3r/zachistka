@@ -348,12 +348,12 @@ function on_game_start()
 		if portal.kind == "back" then
 			pay()
 			normalize("hideout")
-		else
+		elseif portal.kind == "out" then
 			apply()
 		end
 	end)
 	zch_portal.on_arrive(function(portal)
-		if zch_main.is_active() and portal.kind ~= "back" then
+		if zch_main.is_active() and portal.kind == "out" then
 			announce()
 		end
 	end)

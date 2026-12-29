@@ -154,6 +154,7 @@ local arrive_handlers = {}
 zch_portal = { on_enter = function(fn) portal_handlers[#portal_handlers + 1] = fn end,
 	on_arrive = function(fn) arrive_handlers[#arrive_handlers + 1] = fn end,
 	hideout_point = function() return HOME end,
+	current = function() return opened end, close = function() opened = nil end, mark_on_map = function() marked = true end,
 	open = function(at, target, kind) opened = { at = at, target = target, kind = kind } end }
 local task
 zch_task = { current = function() return task end,
@@ -167,6 +168,7 @@ actor_menu = { set_msg = function(_, text) msg = text end }
 game = { translate_string = function(s) return s end }
 local posts = {}
 zch_ai.set_post = function(npc, lvid, anim) posts[npc:id()] = { lvid = lvid, anim = anim } end
+load_mod("zch_loot_trips")
 load_mod("zch_fight")
 zch_main.enable("test")
 local cleared_groups = {}
@@ -256,14 +258,33 @@ assert(opened and opened.kind == "back" and opened.target == HOME and opened.at 
 assert(task.stage == "back" and msg == "st_zch_cleared")
 assert(saves.cleared == 1, "contact mark cleared on clear-out")
 -- вход в портал возврата — бой окончен
-for _, fn in ipairs(portal_handlers) do fn({ kind = "back" }) end
+local RET = { kind = "back", x = 5, y = 6, z = 7, lvid = 8, gvid = 9, level = "l01_escape", target = HOME }
+for _, fn in ipairs(portal_handlers) do fn(RET) end
 assert(zch_fight.current() == nil and zch_encounters.status("atp") == "cleared")
 task = nil
 
 -- прибытие через портал — автосейв
-for _, fn in ipairs(arrive_handlers) do fn({ kind = "out" }) end
-for _, fn in ipairs(arrive_handlers) do fn({ kind = "back" }) end
-assert(saves.autosaves[1] == "landing" and saves.autosaves[2] == "hideout")
+local function arrive(kind) for _, fn in ipairs(arrive_handlers) do fn({ kind = kind }) end end
+arrive("out"); assert(#saves.autosaves == 0, "no save after the landing")
+-- в хайдауте: портал к трупам, автосейв уже с ним
+arrive("back")
+assert(saves.autosaves[1] == "hideout" and opened.kind == "loot" and opened.at == HOME and opened.target.lvid == 8
+	and msg == "st_zch_loot_open")
+-- ходка: там — портал обратно с меткой, без сейва; вернулся — портал снова открыт
+for _, fn in ipairs(portal_handlers) do fn({ kind = "loot" }) end
+arrive("loot"); assert(opened.kind == "loot_back" and opened.at.lvid == 8 and opened.target == HOME and marked)
+assert(zch_loot_trips.is_away() and #saves.autosaves == 1 and zch_fight.current() == nil)
+arrive("loot_back"); assert(opened.kind == "loot" and not zch_loot_trips.is_away() and saves.autosaves[2] == "hideout")
+assert(zch_loot_trips.drop("test") and opened == nil and not zch_loot_trips.drop("test") and not zch_loot_trips.open_home())
+arrive("back"); assert(opened == nil, "no trip - no portal")
+-- логово и другой уровень — без ходок
+assert(not zch_loot_trips.begin("atp", { level = "x", target = HOME }))
+local real_is_lair = zch_encounters.is_lair
+zch_encounters.is_lair = function() return true end
+assert(not zch_loot_trips.begin("atp", RET))
+zch_encounters.is_lair = real_is_lair
+-- следующий бой закрывает ходки
+assert(zch_loot_trips.begin("atp", RET))
 
 -- 3. следующий бой; снайпер — на высоте (холм NE), hide
 level.object_by_id = function() return nil end
@@ -297,6 +318,7 @@ task = { group = "farm", stage = "portal" }
 local LANDING = { x = 9, y = 9, z = 9 }
 for _, fn in ipairs(portal_handlers) do fn({ kind = "out", target = LANDING }) end
 f = zch_fight.current()
+assert(zch_loot_trips.current() == nil, "the next fight ends the trips")
 assert(f and f.group == "farm" and f.landing == LANDING and zch_encounters.status("farm") == "active")
 -- зачистка: портал возврата в точке высадки
 for id in pairs(f.npcs) do objects[id].alive_flag = false; fire("npc_on_death_callback", { id = function() return id end }, nil) end

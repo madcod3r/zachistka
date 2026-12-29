@@ -4,9 +4,11 @@
 	• Ручное сохранение (F5, «Сохранить» в меню) вне энкаунтера пишется в слот забега, как автосейв
 	  (решение автора 2026-12-19); во время боя (от входа в портал до возврата) — запрещено. Портал открыт, но
 	  игрок ещё в хайдауте — можно (автор 2026-12-29: вылет на входе стоил всей подготовки).
-	• Автосейвы вокруг портала: открыт (portal open), вход (portal enter, ещё в хайдауте), высадка (landing).
-	• Один слот: автосейв режима всегда пишется в один файл забега «zachistka - run N - <зона>», новый
-	  затирает старый. Зона — [zone] name в конфиге зоны (латиницей); при смене зоны (или имени после
+	• Два слота на забег (автор 2026-12-29), новый сейв затирает старый того же слота:
+	  «zachistka - run N - <зона>» — хайдаут: возврат из боя, переезд, смерть, F5 без задания;
+	  «... - portal» — портал на энкаунтер открыт: через 3 с после открытия и F5, пока игрок не вошёл.
+	  На входе и после высадки не сохраняем. После смерти слот portal удаляется: он отменил бы смерть.
+	•  Зона — [zone] name в конфиге зоны (латиницей); при смене зоны (или имени после
 	  обновления мода) прежний файл забега после записи удаляется — имя прежнего хранится в
 	  state().save_slot. N — порядковый номер забега: счётчик в axr_main.config (профиль, вне сейва),
 	  номер берётся при первом сейве забега и хранится в state().run_no. Латиницей: строки скриптов
@@ -56,6 +58,9 @@ function run_number()
 	return st.run_no
 end
 
+PORTAL_SUFFIX = " - portal"
+
+-- Слот хайдаута; слот портала — то же имя с PORTAL_SUFFIX.
 function slot_name()
 	local zone = zch_encounters.zone_name()
 	return SLOT_PREFIX .. "run " .. run_number() .. (zone and (" - " .. zone) or "")
@@ -70,7 +75,15 @@ local function delete_later(name, what)
 	end)
 end
 
--- Автосейв режима. reason — для лога. Возвращает номер сейва или nil.
+-- Удалить слот портала, если он есть. base — имя слота хайдаута.
+local function drop_portal_slot(base, what)
+	if ui_load_dialog.file_exist(base .. PORTAL_SUFFIX .. ui_load_dialog.saved_game_extension) then
+		delete_later(base .. PORTAL_SUFFIX, what)
+	end
+end
+
+-- Автосейв режима: задание взято — в слот портала, иначе в слот хайдаута. reason — для лога.
+-- Возвращает номер сейва или nil.
 function autosave(reason)
 	if not zch_main.is_active() then
 		return nil
@@ -81,20 +94,25 @@ function autosave(reason)
 	end
 	local st = zch_main.state()
 	st.save_seq = (st.save_seq or 0) + 1
-	local name = slot_name()
+	local base = slot_name()
+	local name = zch_task.current() and base .. PORTAL_SUFFIX or base
 	-- прежний файл забега: имя из состояния; у забега, начатого до номеров (сейвы были, имени нет), —
 	-- по хэшу run_id
 	local previous = st.save_slot
 	if not previous and st.save_seq > 1 and st.run_id then
 		previous = SLOT_PREFIX .. tostring(st.run_id)
 	end
-	st.save_slot = name
+	st.save_slot = base
 	own_save = name
 	exec_console_cmd("save " .. name)
 	own_save = nil
 	zch_main.log("autosave #%s (%s) -> %s", st.save_seq, reason, name)
-	if previous and previous ~= name then
+	if previous and previous ~= base then
 		delete_later(previous, "previous run save")
+		drop_portal_slot(previous, "previous run save")
+	end
+	if reason == "death" then
+		drop_portal_slot(base, "portal save (death)")
 	end
 	return st.save_seq
 end

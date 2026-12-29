@@ -21,6 +21,7 @@ zch_buyback = { store = function(keep, done) stored = { keep = keep, done = done
 zch_stats = { on_death = function(z) stats_deaths[#stats_deaths + 1] = z end }
 zch_task = { finish = rec("task_finish") }
 local home = { x = 1, y = 2, z = 3 }
+zch_loot_trips = { drop = rec("trips_drop") }
 local enter_fns = {}
 zch_portal = { close = rec("portal_close"), hideout_point = function() return home end,
 	on_enter = function(fn) enter_fns[#enter_fns + 1] = fn end }
@@ -63,6 +64,7 @@ active = true
 -- откат: метка снята, бой сброшен, задание провалено, портал закрыт, инвентарь -> комплект, в Убежище
 zch_death.on_rollback({ encounter = "atp" })
 assert(calls.clear_contact and calls.fight_stop and calls.task_finish[1] == "fail" and calls.portal_close)
+assert(calls.trips_drop[1] == "death")
 assert(calls.fight_stop[1] == "death" and calls.fight_stop[2] == true, "cleared but not extracted: not counted")
 assert(calls.keep[1] == "device_pda" and calls.msg == "st_zch_death" and calls.travel == home)
 assert(calls.autosave == nil, "autosave after the move")

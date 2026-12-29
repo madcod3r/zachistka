@@ -27,7 +27,8 @@ function exec_console_cmd(cmd)
 	local name = cmd:match("^save (.+)$"); if name then saves[name] = true end
 	if callbacks.on_console_execute then callbacks.on_console_execute(unpack(str_explode(cmd, " "))) end
 end
-ui_load_dialog = { delete_save_game = function(name) deleted[#deleted + 1] = name; saves[name] = nil end }
+ui_load_dialog = { saved_game_extension = ".scop", file_exist = function(f) return saves[(f:gsub("%.scop$", ""))] == true end,
+	delete_save_game = function(name) deleted[#deleted + 1] = name; saves[name] = nil end }
 local events = {}
 function CreateTimeEvent(a, b, _, fn) events[a .. b] = fn end
 local function run_events() for k, fn in pairs(events) do events[k] = nil; fn() end end
@@ -147,6 +148,17 @@ zch_saves.save_portal_open(); travelling = true; run_events(); travelling = fals
 zch_saves.save_portal_open(); task.stage = "fight"; run_events()
 zch_saves.save_portal_open(); task = nil; run_events()
 assert(zch_main.state().save_seq == seq + 2, "entered or cancelled: no save")
+-- два слота: открытый портал — отдельно, хайдаут цел; возврат портал не трогает, смерть удаляет
+local HOME_SLOT = "zachistka - run 1 - garbage"
+assert(saves[HOME_SLOT] and saves[HOME_SLOT .. " - portal"] and zch_main.state().save_slot == HOME_SLOT)
+zch_saves.autosave("hideout"); run_events()
+assert(console[#console] == "save " .. HOME_SLOT and saves[HOME_SLOT .. " - portal"])
+zch_saves.autosave("death"); run_events()
+assert(saves[HOME_SLOT] and not saves[HOME_SLOT .. " - portal"], "the portal save would undo the death")
+-- смена зоны: удаляются оба прежних
+task = { stage = "portal" }; zch_saves.autosave("portal open"); task = nil
+zone = "bar"; zch_saves.autosave("relocate"); run_events()
+assert(saves["zachistka - run 1 - bar"] and not saves[HOME_SLOT] and not saves[HOME_SLOT .. " - portal"])
 
 -- следующий забег (новая игра): следующий номер, старый счётчик в профиле
 zone = "cordon"

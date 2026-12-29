@@ -657,6 +657,21 @@
 	<string id="st_zch_dev_reset">
 		<text>Encounters reset: %d</text>
 	</string>
+	<string id="st_zch_loot_return">
+		<text>Return to the hideout through the portal first</text>
+	</string>
+	<string id="st_zch_loot_open">
+		<text>The portal to the corpses stays open until the next fight: carry the loot in several trips.</text>
+	</string>
+	<string id="st_zch_loot_back_hint">
+		<text>Portal to the hideout</text>
+	</string>
+	<string id="st_zch_dev_portal_fx">
+		<text>Portal look</text>
+	</string>
+	<string id="st_zch_dev_portal_fx_now">
+		<text>Portal look %d of %d: %s</text>
+	</string>
 	<string id="st_zch_dev_to_hideout">
 		<text>To the hideout</text>
 	</string>

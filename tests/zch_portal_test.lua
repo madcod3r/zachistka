@@ -4,10 +4,10 @@ local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
 zch_challenges = { on_enemy_death = function() end, drop = function() end, begin = function() end }
 zch_modifiers = { roll = function() end, drop = function() end }
 local paid = {}
-local saved_with, open_saves = {}, 0
+local open_saves, away, reopened = 0, false, 0
+zch_loot_trips = { is_away = function() return away end, open_home = function() reopened = reopened + 1 end }
 zch_saves = { save_portal_open = function() open_saves = open_saves + 1 end,
-	autosave = function(why) local p = zch_portal.current()
-		saved_with[#saved_with + 1] = { why = why, portal = p, armed = p and p.armed, stage = zch_task.current().stage } end }
+	autosave = function() error("no save on entering") end }
 zch_services = { launch_blocked = function() return nil end, launch_price = function(e) return e.difficulty * 100 end,
 	pay = function(n, what) paid[#paid + 1] = n; return true end }
 local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
@@ -231,7 +231,8 @@ assert(zch_ui.try_choose(nil, 1) == "nothing selected" and zch_ui.try_choose("no
 -- вкладка КПК открыта в любой момент: портал — только в режиме, вне боя и переноса
 in_fight = true; assert(zch_ui.blocked_reason() == "st_zch_key_fight" and zch_ui.try_choose("atp", 1) == "st_zch_key_fight")
 in_fight, busy = false, true; assert(zch_ui.blocked_reason() == "st_zch_pda_busy")
-busy = false; zch_main.is_active = function() return false end
+busy = false; away = true; assert(zch_ui.try_choose("atp", 1) == "st_zch_loot_return", "at the corpses: the way back stays"); away = false
+zch_main.is_active = function() return false end
 assert(zch_ui.try_choose("atp", 1) == "st_zch_pda_inactive")
 -- отмена до входа в портал: портал убран, челленджи сброшены, задание провалено
 zch_main.is_active = function() return true end
@@ -245,7 +246,7 @@ assert(#paid == 1 and paid[1] == zch_encounters.get("atp").difficulty * 100 and 
 assert(zch_ui.try_cancel("farm"):find("no open portal"), "other encounter - nothing")
 in_fight = true; assert(zch_ui.try_cancel("atp") == "st_zch_key_fight"); in_fight = false
 assert(zch_ui.try_cancel("atp") == nil and zch_portal.current() == nil and zch_task.current() == nil
-	and dropped == "cancel" and forced.zch_clear_task == "fail")
+	and dropped == "cancel" and reopened == 1 and forced.zch_clear_task == "fail")
 zch_challenges.drop = function() end
 for k in pairs(given) do given[k] = nil end
 for k in pairs(forced) do forced[k] = nil end
@@ -283,7 +284,15 @@ assert(task_functor.zch_task_target() == p.marker_id, "target is the portal")
 assert(fx_log[#fx_log - 1] == "play anomaly2\\anomaly_teleport" and fx_log[#fx_log] == "snd anomaly\\teleport_idle")
 -- эффект на лету: номер из списка, имя, сброс к конфигу
 assert(zch("portal fx"):find("now anomaly2\\anomaly_teleport"))
-assert(zch("portal fx 2"):find("spatial_bubble_idle") and fx_log[#fx_log - 1] == "play anomaly2\\anomaly_spatial_bubble_idle")
+assert(zch("portal fx 2"):find("portal_spiral") and fx_log[#fx_log - 1] == "play zch\\portal_spiral")
+local fn, ft, fname = zch_portal.next_particles(); assert(fn == 3 and ft == 5 and fname == "zch\\portal_bubble" and gs.zch.portal_fx == fname)
+-- свои эффекты: группа и все её части на месте
+for _, n in ipairs({ "portal_spiral", "portal_bubble" }) do
+	local dir = ROOT .. "/mod/gamedata/particles/"
+	for e in assert(io.open(dir .. "zch/" .. n .. ".pg")):read("*a"):gmatch("effect_name%s*=%s*(%S+)") do
+		assert(io.open(dir .. e:gsub("\\", "/") .. ".pe"), e):close()
+	end
+end
 assert(zch("portal fx anomaly2\\teleport_out"):find("teleport_out"))
 assert(zch("portal fx reset"):find("anomaly2\\anomaly_teleport$"))
 
@@ -303,9 +312,6 @@ actor_pos = vector():set(0, 0, 0); now = 1000; fire("actor_on_update")
 assert(travelled == nil and zch_portal.current())
 actor_pos = vector():set(-4.5, 0.3, 12.5); now = 2000; fire("actor_on_update")
 assert(travelled and travelled.lvid == 777 and travelled.z < 40, "teleported to the landing point (pulled closer from 90 m)")
--- сейв на входе — ещё с порталом и заданием «войти», портал не взведён
-assert(#saved_with == 1 and saved_with[1].why == "portal enter" and saved_with[1].portal and saved_with[1].armed == false
-	and saved_with[1].stage == "portal")
 -- прибытие (после переноса) — обработчики on_arrive, отметка прибытия снимается
 local arrived
 zch_portal.on_arrive(function(p) arrived = p end)

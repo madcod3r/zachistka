@@ -1,0 +1,86 @@
+--[[
+	Зачистка (zch) — ходки за лутом (автор 2026-12-29: вынести лут с трупов в несколько заходов).
+
+	Бой зачищен, игрок вернулся (награда и статус — уже за ним): в хайдауте на обычном месте стоит портал к тому
+	же месту возврата (kind loot), там — портал обратно (loot_back). Ходить можно сколько угодно: врагов нет,
+	отряд убран, трупы остаются, модификатор, челленджи и статистика не трогаются, F5 работает.
+	Портал к трупам пропадает, когда игрок вошёл в портал следующего боя, переехал или погиб. Открыт портал на
+	новый бой — он занимает место этого; отмена боя возвращает этот.
+	Логова мутантов — без ходок: лута на тушах нет, награду дают сразу.
+
+	Состояние: state().loot_trip = { group, at } — энкаунтер и точка портала возврата.
+]]
+
+KIND_THERE = "loot"
+KIND_BACK = "loot_back"
+local SPOT = "zch_relocate_location"   -- значок выхода на карте и миникарте (map_spots_zch.xml)
+local MSG_SEC = 8
+
+local function st()
+	return zch_main.state()
+end
+
+function current()
+	return st().loot_trip
+end
+
+-- Игрок вышел из боя через портал возврата portal: запомнить место.
+function begin(group, portal)
+	st().loot_trip = nil
+	if zch_encounters.is_lair(zch_encounters.get(group)) or portal.level ~= portal.target.level then
+		return false   -- на другом уровне трупы при переходе убирает игра
+	end
+	st().loot_trip = { group = group, at = { x = portal.x, y = portal.y, z = portal.z, lvid = portal.lvid,
+		gvid = portal.gvid, level = portal.level } }
+	return true
+end
+
+-- Портал к трупам в хайдауте.
+function open_home()
+	local t = current()
+	local home = t and zch_portal.hideout_point()
+	if not home then
+		return false
+	end
+	zch_portal.open(home, t.at, KIND_THERE)
+	return true
+end
+
+-- Игрок у трупов: выход — только портал обратно (открыт он).
+function is_away()
+	local p = zch_portal.current()
+	return p ~= nil and p.kind == KIND_BACK
+end
+
+-- Прибыл через портал.
+function arrived(portal)
+	local t = current()
+	if not t then
+		return
+	end
+	if portal.kind == KIND_THERE then
+		local home = zch_portal.hideout_point() or { x = portal.x, y = portal.y, z = portal.z, lvid = portal.lvid,
+			gvid = portal.gvid, level = portal.level }
+		zch_portal.open(t.at, home, KIND_BACK)
+		zch_portal.mark_on_map(SPOT, game.translate_string("st_zch_loot_back_hint"))
+	elseif portal.kind == "back" or portal.kind == KIND_BACK then
+		if open_home() and portal.kind == "back" then
+			actor_menu.set_msg(1, game.translate_string("st_zch_loot_open"), MSG_SEC)
+		end
+	end
+end
+
+-- Больше не вернуться: следующий бой, переезд, смерть.
+function drop(reason)
+	local t = current()
+	if not t then
+		return false
+	end
+	st().loot_trip = nil
+	local p = zch_portal.current()
+	if p and (p.kind == KIND_THERE or p.kind == KIND_BACK) then
+		zch_portal.close(reason)
+	end
+	zch_main.log("loot trips to %s are over (%s)", t.group, tostring(reason))
+	return true
+end

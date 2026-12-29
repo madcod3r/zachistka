@@ -16,8 +16,9 @@
 -- штатный teleport_idle в GAMMA еле заметен — только искажение воздуха).
 local MODE_LTX = "zch\\mode.ltx"
 local DEFAULT_PARTICLES = "anomaly2\\teleport_idle"
-FX_CANDIDATES = { "anomaly2\\anomaly_teleport", "anomaly2\\anomaly_spatial_bubble_idle", "anomaly2\\teleport_idle" }
-local particles_override = nil   -- только в памяти (zch portal fx)
+-- zch\portal_* — свои эффекты (gamedata\particles\zch), собраны под скриншоты автора 2026-12-29: спираль и пузырь.
+FX_CANDIDATES = { "anomaly2\\anomaly_teleport", "zch\\portal_spiral", "zch\\portal_bubble",
+	"anomaly2\\anomaly_spatial_bubble_idle", "anomaly2\\teleport_idle" }
 local SOUND_IDLE = "anomaly\\teleport_idle"
 local SOUND_WORK = "anomaly\\teleport_work_2"
 local MARKER_SECTION = "space_restrictor"
@@ -68,8 +69,8 @@ local function to_vector(p)
 end
 
 function particles_name()
-	if particles_override then
-		return particles_override
+	if st().portal_fx then
+		return st().portal_fx   -- выбран в F8 или консолью, хранится в сейве
 	end
 	local ini = ini_file(MODE_LTX)
 	return ini and ini:r_string_ex("portal", "particles") or DEFAULT_PARTICLES
@@ -97,9 +98,9 @@ local function start_fx(p)
 	fx = { particle = particle, sound = sound }
 end
 
--- Отладка: сменить эффект открытого портала (до перезапуска игры). nil — вернуть из конфига.
+-- Отладка: сменить эффект портала в этом забеге. nil — вернуть из конфига.
 function set_particles(name)
-	particles_override = name
+	st().portal_fx = name
 	local p = current()
 	stop_fx()
 	if p and p.level == level.name() then
@@ -107,6 +108,18 @@ function set_particles(name)
 	end
 	zch_main.log("portal fx -> %s", particles_name())
 	return particles_name()
+end
+
+-- Следующий вид портала по кругу (кнопка F8). -> номер, всего, имя
+function next_particles()
+	local now, n = particles_name(), 0
+	for i, name in ipairs(FX_CANDIDATES) do
+		if name == now then
+			n = i
+		end
+	end
+	n = n % #FX_CANDIDATES + 1
+	return n, #FX_CANDIDATES, set_particles(FX_CANDIDATES[n])
 end
 
 local function keep_fx_running(p)
@@ -334,6 +347,9 @@ function close(reason)
 	if not p then
 		return false
 	end
+	if p.spot and p.marker_id and level.map_has_object_spot(p.marker_id, p.spot) ~= 0 then
+		level.map_remove_object_spot(p.marker_id, p.spot)
+	end
 	local se = p.marker_id and alife_object(p.marker_id)
 	if se and se:section_name() == MARKER_SECTION then
 		alife_release(se)
@@ -343,7 +359,17 @@ function close(reason)
 	return true
 end
 
--- Открыть портал в точке at; target — куда ведёт; kind — "out" (на энкаунтер) или "back".
+-- Метка открытого портала на карте (у порталов задания метку ставит само задание).
+function mark_on_map(spot, hint)
+	local p = current()
+	if p and p.marker_id then
+		level.map_add_object_spot_ser(p.marker_id, spot, hint)
+		p.spot = spot
+	end
+end
+
+-- Открыть портал в точке at; target — куда ведёт; kind — "out" (на энкаунтер), "back" (с него) или
+-- "loot" / "loot_back" (ходки за лутом, zch_loot_trips).
 function open(at, target, kind)
 	close("reopen")
 	local se = alife_create(MARKER_SECTION, to_vector(at), at.lvid, at.gvid)
@@ -358,12 +384,6 @@ function open(at, target, kind)
 end
 
 local function enter(p)
-	-- сейв до входа: вся подготовка цела, если игра упадёт при появлении врагов (2026-12-29). Портал в нём не
-	-- взведён: после загрузки игрок стоит в портале — выйти и войти снова, а не лететь в бой сразу
-	if p.kind == "out" then
-		p.armed = false
-		zch_saves.autosave("portal enter")
-	end
 	local work = sound_object(SOUND_WORK)
 	work:play_no_feedback(db.actor, sound_object.s2d, 0, VEC_ZERO, 1.0, 1.0)
 	local target = p.target

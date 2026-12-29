@@ -47,7 +47,7 @@
 	  zch ui              — окно тестовых шорткатов, как F8 (откроется после закрытия меню отладки)
 	  zch portal группа [n] — портал в хайдауте на точку n энкаунтера + задание (как кнопка в окне)
 	  zch portal close | info — закрыть портал / где он и куда ведёт
-	  zch portal fx [n|имя|reset] — эффект портала на лету: 1 anomaly_teleport, 2 spatial_bubble, 3 teleport_idle
+	  zch portal fx [n|имя|reset] — эффект портала на лету: номера — zch_portal.FX_CANDIDATES, выбор хранится в сейве
 	  zch task complete | fail | info — закрыть задание «Зачистить» / показать его
 	  zch test имя [nokit] — сценарий боя из configs\zch\test_scenarios.ltx (например, atp)
 

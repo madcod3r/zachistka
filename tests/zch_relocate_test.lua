@@ -30,6 +30,8 @@ zch_portal = { hideout_point = function() return portal_spot end }
 local spawn_spot = { x = 5, level = "l02_garbage" }
 zch_start = { spawn_point = function() return spawn_spot end }
 zch_saves = { autosave = function(r) saves[#saves + 1] = r end }
+local trips_dropped
+zch_loot_trips = { drop = function(r) trips_dropped = r end }
 local spots = {}
 level = { name = function() return level_now end,
 	map_has_object_spot = function(id, t) return spots[id .. t] and 1 or 0 end,
@@ -87,4 +89,5 @@ zone, state.hideout, portal_spot, travelled = "cordon", { boxes = { 700 } }, nil
 assert(R.start(true) == nil)
 level_now = "l02_garbage"
 tick(); assert(travelled and travelled.x == 5 and state.relocating == nil, "fallback to the trader")
+assert(trips_dropped == "relocate")
 print("ALL OK")
