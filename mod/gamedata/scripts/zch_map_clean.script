@@ -1,0 +1,120 @@
+--[[
+	Зачистка (zch) — на карте и миникарте нет меток, которые в режиме ничего не значат (автор 2026-12-29: домик ложится
+	поверх значка энкаунтера, кровати и прочее лишние).
+
+	Убираются (HIDDEN): быстрое перемещение (домик; GAMMA вешает его на тот же смарт, что и наш значок), места для сна,
+	«открытые места», переходы на другие локации (в режиме выключены, zch_silence), костры мода 226, чужие верстаки.
+	Остаются: наши метки, торговец, тайники и рюкзаки, метки заданий, свои метки игрока.
+
+	Как: level.map_add_object_spot[_ser] обёрнуты — лишняя метка не ставится; уже стоящие (из сейва) снимает sweep на
+	первом кадре. GAMMA спрашивает map_has_object_spot и, если метки нет, ставит её снова с сообщением «открыто новое место»,
+	поэтому про спрятанную отвечаем «есть».
+	Вне режима обёртки зовут оригинал.
+]]
+
+HIDDEN = {
+	fast_travel = true,
+	ui_pda2_actor_sleep_location = true,
+	primary_object = true,
+	campfire_lit = true,
+	campfire_unlit = true,
+}
+local HIDDEN_PREFIX = "level_changer_"
+
+local suppressed = {}   -- id:тип -> true: метка была бы, но спрятана
+
+local function key(id, spot)
+	return tostring(id) .. ":" .. tostring(spot)
+end
+
+-- Лишняя ли метка в режиме.
+function is_hidden(id, spot)
+	if type(spot) ~= "string" then
+		return false
+	end
+	if HIDDEN[spot] or spot:sub(1, #HIDDEN_PREFIX) == HIDDEN_PREFIX then
+		return true
+	end
+	-- верстак — только наш, переносной: стационарные GAMMA в режиме закрыты
+	if spot ~= zch_workbench.SPOT then
+		return false
+	end
+	local se = id and alife_object(id)
+	return se ~= nil and se:section_name() ~= zch_workbench.SECTION
+end
+
+local function wrap_add(name)
+	local original = level[name]
+	level[name] = function(id, spot, ...)
+		if zch_main.is_active() and is_hidden(id, spot) then
+			suppressed[key(id, spot)] = true
+			return
+		end
+		return original(id, spot, ...)
+	end
+end
+
+function patch()
+	if level.zch_spots_wrapped then
+		return false
+	end
+	wrap_add("map_add_object_spot")
+	wrap_add("map_add_object_spot_ser")
+	local has, remove = level.map_has_object_spot, level.map_remove_object_spot
+	level.map_has_object_spot = function(id, spot, ...)
+		if suppressed[key(id, spot)] and zch_main.is_active() then
+			return 1
+		end
+		return has(id, spot, ...)
+	end
+	level.map_remove_object_spot = function(id, spot, ...)
+		if suppressed[key(id, spot)] then
+			suppressed[key(id, spot)] = nil
+			if has(id, spot) == 0 then
+				return
+			end
+		end
+		return remove(id, spot, ...)
+	end
+	level.zch_spots_wrapped = true
+	return true
+end
+
+-- Снять лишние метки, которые уже на карте (из сейва). -> сколько снято
+function sweep()
+	if not (zch_main.is_active() and level.map_get_all_object_spots) then
+		return 0
+	end
+	local victims, kinds, n = {}, {}, 0
+	for _, s in pairs(level.map_get_all_object_spots()) do
+		if is_hidden(s.id, s.spot_type) then
+			victims[#victims + 1] = { id = s.id, spot = s.spot_type }
+		end
+	end
+	for _, v in ipairs(victims) do
+		level.map_remove_object_spot(v.id, v.spot)
+		suppressed[key(v.id, v.spot)] = true
+		kinds[v.spot] = (kinds[v.spot] or 0) + 1
+		n = n + 1
+	end
+	for spot, count in pairs(kinds) do
+		zch_main.log("map: hidden %s x%d", spot, count)
+	end
+	return n
+end
+
+local function on_first_update()
+	local ok, err = pcall(sweep)
+	if not ok then
+		zch_main.log("! map: spots not cleaned: %s", tostring(err))
+	end
+end
+
+function on_game_start()
+	suppressed = {}
+	local ok, err = pcall(patch)
+	if not ok then
+		zch_main.log("! map: spot filter is off: %s", tostring(err))
+	end
+	RegisterScriptCallback("actor_on_first_update", on_first_update)
+end
