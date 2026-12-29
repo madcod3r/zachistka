@@ -4,6 +4,10 @@ local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
 zch_challenges = { on_enemy_death = function() end, drop = function() end, begin = function() end }
 zch_modifiers = { roll = function() end, drop = function() end }
 local paid = {}
+local saved_with, open_saves = {}, 0
+zch_saves = { save_portal_open = function() open_saves = open_saves + 1 end,
+	autosave = function(why) local p = zch_portal.current()
+		saved_with[#saved_with + 1] = { why = why, portal = p, armed = p and p.armed, stage = zch_task.current().stage } end }
 zch_services = { launch_blocked = function() return nil end, launch_price = function(e) return e.difficulty * 100 end,
 	pay = function(n, what) paid[#paid + 1] = n; return true end }
 local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
@@ -235,6 +239,7 @@ local dropped
 zch_challenges.drop = function(r) dropped = r end
 assert(zch_ui.try_cancel("atp"):find("no open portal"))
 assert(zch_ui.try_choose("atp", 1) == nil and zch_portal.current() and zch_task.current().group == "atp")
+assert(open_saves == 1, "autosave after the portal opens")
 assert(#paid == 1 and paid[1] == zch_encounters.get("atp").difficulty * 100 and zch_task.current().paid == paid[1],
 	"launch paid when the portal opens")
 assert(zch_ui.try_cancel("farm"):find("no open portal"), "other encounter - nothing")
@@ -298,6 +303,9 @@ actor_pos = vector():set(0, 0, 0); now = 1000; fire("actor_on_update")
 assert(travelled == nil and zch_portal.current())
 actor_pos = vector():set(-4.5, 0.3, 12.5); now = 2000; fire("actor_on_update")
 assert(travelled and travelled.lvid == 777 and travelled.z < 40, "teleported to the landing point (pulled closer from 90 m)")
+-- сейв на входе — ещё с порталом и заданием «войти», портал не взведён
+assert(#saved_with == 1 and saved_with[1].why == "portal enter" and saved_with[1].portal and saved_with[1].armed == false
+	and saved_with[1].stage == "portal")
 -- прибытие (после переноса) — обработчики on_arrive, отметка прибытия снимается
 local arrived
 zch_portal.on_arrive(function(p) arrived = p end)

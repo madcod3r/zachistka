@@ -98,6 +98,7 @@ function try_choose(group, index)
 		if task then
 			task.paid = price
 		end
+		zch_saves.save_portal_open()
 	end
 	return err
 end

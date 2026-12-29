@@ -358,6 +358,12 @@ function open(at, target, kind)
 end
 
 local function enter(p)
+	-- сейв до входа: вся подготовка цела, если игра упадёт при появлении врагов (2026-12-29). Портал в нём не
+	-- взведён: после загрузки игрок стоит в портале — выйти и войти снова, а не лететь в бой сразу
+	if p.kind == "out" then
+		p.armed = false
+		zch_saves.autosave("portal enter")
+	end
 	local work = sound_object(SOUND_WORK)
 	work:play_no_feedback(db.actor, sound_object.s2d, 0, VEC_ZERO, 1.0, 1.0)
 	local target = p.target

@@ -70,9 +70,9 @@ fight = {}
 callbacks.on_before_save_input(f, 2, "save")
 assert(f.ret == true and msgs[1] == "st_zch_save_blocked", "manual save blocked in a fight")
 assert(console[#console] == "main_menu off" and next(events) == nil)
-fight, task = nil, { stage = "portal" }
+fight, task = nil, { stage = "fight" }
 f.ret = false; callbacks.on_before_save_input(f, 2, "save")
-assert(f.ret == true and msgs[2] == "st_zch_save_blocked" and next(events) == nil, "blocked with an open portal")
+assert(f.ret == true and msgs[2] == "st_zch_save_blocked" and next(events) == nil, "blocked after the portal")
 task = nil
 
 -- автосейв: один слот забега, номер растёт, свой сейв не удаляется
@@ -135,6 +135,18 @@ f.ret = false; callbacks.on_before_save_input(f, 1, "save")
 assert(f.ret == true and console[#console] == "main_menu off", "game save replaced")
 run_events()
 assert(zch_main.state().save_seq == seq + 1 and console[#console] == "save zachistka - run 1 - garbage" and msgs[#msgs] == "st_zch_save_done", "manual save into the run slot")
+
+-- портал открыт, игрок ещё в хайдауте: F5 работает; автосейв после открытия — если не вошёл и не отменил
+local travelling = false
+zch_travel = { is_busy = function() return travelling end }
+task = { stage = "portal" }; seq = zch_main.state().save_seq
+callbacks.on_before_save_input(f, 1, "save"); run_events()
+assert(zch_main.state().save_seq == seq + 1 and msgs[#msgs] == "st_zch_save_done", "manual save with an open portal")
+zch_saves.save_portal_open(); run_events(); assert(zch_main.state().save_seq == seq + 2)
+zch_saves.save_portal_open(); travelling = true; run_events(); travelling = false
+zch_saves.save_portal_open(); task.stage = "fight"; run_events()
+zch_saves.save_portal_open(); task = nil; run_events()
+assert(zch_main.state().save_seq == seq + 2, "entered or cancelled: no save")
 
 -- следующий забег (новая игра): следующий номер, старый счётчик в профиле
 zone = "cordon"
