@@ -178,6 +178,10 @@ local TARGET_HEIGHT = 1.2
 local NO_VERTEX = 4294967295
 local LEVEL_CHANGER_MIN_DIST = 60     -- м: у перехода на другой уровень — край карты с невидимой стеной
                                       -- (прогон 2026-12-19, логово кабанов: к порталу не пройти)
+-- Ничего не нашлось (логово на узкой дороге между двумя переходами — кровососы Бара, 2026-12-29): ближе к смарту, а до
+-- перехода — меньше.
+local NEAR_RADII = { 40, 50, 60 }
+local NEAR_CHANGER_MIN_DIST = 30
 local MAX_OBJECT_ID = 65534
 
 -- Позиции переходов на другие уровни (текущий уровень), один раз за сессию на уровень.
@@ -199,9 +203,9 @@ local function level_changers()
 	return out
 end
 
-function near_level_changer(p, changers)
+function near_level_changer(p, changers, min_dist)
 	for _, lc in ipairs(changers) do
-		if p:distance_to(lc) < LEVEL_CHANGER_MIN_DIST then
+		if p:distance_to(lc) < (min_dist or LEVEL_CHANGER_MIN_DIST) then
 			return true
 		end
 	end
@@ -230,12 +234,9 @@ local function angle_diff(a, b)
 	return d > 180 and 360 - d or d
 end
 
--- Кандидаты вокруг центра: { pos, lvid, angle, radius, covered, score }.
-function candidates(center)
+local function scan(center, radii, changers, changer_dist)
 	local out = {}
-	local ok, changers = pcall(level_changers)
-	changers = ok and changers or {}
-	for _, r in ipairs(RADII) do
+	for _, r in ipairs(radii) do
 		for k = 0, DIRECTIONS - 1 do
 			local ang = 360 * k / DIRECTIONS
 			local rad = math.rad(ang)
@@ -245,7 +246,7 @@ function candidates(center)
 				local p = level.vertex_position(lvid)
 				local snap = math.sqrt((p.x - want.x) ^ 2 + (p.z - want.z) ^ 2)
 				if snap <= MAX_SNAP_DIST and math.abs(p.y - center.y) <= MAX_HEIGHT_DIFF
-					and not near_level_changer(p, changers) then
+					and not near_level_changer(p, changers, changer_dist) then
 					local c = covered(p, center)
 					out[#out + 1] = { pos = p, lvid = lvid, angle = ang, radius = r, covered = c,
 						score = (c and 100 or 0) - math.abs(r - PREFERRED_RADIUS) / 10 }
@@ -257,6 +258,18 @@ function candidates(center)
 		if a.score ~= b.score then return a.score > b.score end
 		return a.angle < b.angle
 	end)
+	return out
+end
+
+-- Кандидаты вокруг центра: { pos, lvid, angle, radius, covered, score }.
+function candidates(center)
+	local ok, changers = pcall(level_changers)
+	changers = ok and changers or {}
+	local out = scan(center, RADII, changers, LEVEL_CHANGER_MIN_DIST)
+	if #out == 0 then
+		out = scan(center, NEAR_RADII, changers, NEAR_CHANGER_MIN_DIST)
+		zch_main.log("spots: nothing at 70-110 m from the center, %d closer", #out)
+	end
 	return out
 end
 

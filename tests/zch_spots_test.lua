@@ -82,6 +82,14 @@ for i = 1, #picked do for j = i + 1, #picked do
 	local d = math.abs(picked[i].angle - picked[j].angle) % 360; if d > 180 then d = 360 - d end
 	assert(d >= 100, "spread") end end
 
+-- переходы рядом со всех сторон (логово кровососов Бара): точки ближе к смарту, до перехода не меньше 30 м
+local near = zch_spots.near_level_changer
+zch_spots.near_level_changer = function(_, _, min_dist) return min_dist == 60 end
+local close = zch_spots.candidates(vector():set(0, 0, 0))
+assert(#close > 0, "fallback")
+for _, c in ipairs(close) do assert(c.radius <= 60, c.radius) end
+zch_spots.near_level_changer = near
+
 local before = #zch_spots.list("atp")
 local r = zch("spot auto")
 assert(r:find("atp: already has entries") and r:find("elevator: other level") and r:find("farm: smart not found"), r)
