@@ -101,7 +101,6 @@ function start(force, to)
 		return text("st_zch_relocate_failed")
 	end
 	remove_exit_spot()
-	zch_loot_trips.drop("relocate")
 	-- состояние до перехода: после ChangeLevel скрипты перезагружаются
 	st().relocating = { from = from, to = to, level = target.level, started = time_global() }
 	zch_encounters.set_zone(to)

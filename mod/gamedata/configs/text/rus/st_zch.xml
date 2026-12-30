@@ -438,11 +438,11 @@
 	<string id="st_zch_enc_yan_bunker_descr">
 		<text>Наёмники заняли лагерь учёных: двор за забором вокруг бункера, контейнеры и навесы. Снайпер, пулемёт и ветеран-командир.</text>
 	</string>
-	<string id="st_zch_enc_yan_hangar_descr">
-		<text>Отряд Монолита держит ангар завода и развалины рядом: снайпер, пулемёт и ветеран-командир.</text>
+	<string id="st_zch_enc_yan_gate_title">
+		<text>Блокпост у въезда</text>
 	</string>
-	<string id="st_zch_enc_yan_factory_descr">
-		<text>Завод «Янтарь» — оплот Монолита: проходная, цех, двор и западный корпус. Главный бой зоны.</text>
+	<string id="st_zch_enc_yan_gate_descr">
+		<text>Оборона: держи блокпост на дороге с Ростока. Монолит идёт тремя волнами, только по дороге. Со второй волной приходит командир, с третьей — командир и пулемётчик.</text>
 	</string>
 	<string id="st_zch_enc_yan_lair_zombies_descr">
 		<text>Из трубы лезут зомби, волна за волной. Ими управляют два контролёра — они придут последними. Прими Этаперазин и не подпускай контролёра ближе 10 метров: он отводит ствол к твоей голове.</text>
@@ -623,15 +623,6 @@
 	</string>
 	<string id="st_zch_dev_reset">
 		<text>Энкаунтеров сброшено: %d</text>
-	</string>
-	<string id="st_zch_loot_return">
-		<text>Сначала вернись в хайдаут через портал</text>
-	</string>
-	<string id="st_zch_loot_open">
-		<text>Портал к трупам останется открыт до следующего боя: лут можно вынести в несколько ходок.</text>
-	</string>
-	<string id="st_zch_loot_back_hint">
-		<text>Портал в хайдаут</text>
 	</string>
 	<string id="st_zch_dev_portal_fx">
 		<text>Вид портала</text>
@@ -1215,17 +1206,11 @@
 	<string id="st_zch_task_descr_hold">
 		<text>Держи позицию, пока не отобьёшь все волны. Далеко не уходи: враги бросятся на тебя все сразу.</text>
 	</string>
-	<string id="st_zch_def_wave">
-		<text>Волна %d из %d. Они идут!</text>
-	</string>
-	<string id="st_zch_def_pause">
-		<text>Волна отбита. Короткая передышка: перезаряжайся!</text>
-	</string>
 	<string id="st_zch_def_cleared">
 		<text>Позиция удержана. Портал возврата открыт.</text>
 	</string>
 	<string id="st_zch_def_hud">
-		<text>Волна %d из %d — врагов: %d</text>
+		<text>Волна %d из %d</text>
 	</string>
 	<string id="st_zch_def_return">
 		<text>Вернись на позицию — %d с</text>

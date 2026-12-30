@@ -4,8 +4,7 @@ local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
 zch_challenges = { on_enemy_death = function() end, drop = function() end, begin = function() end }
 zch_modifiers = { roll = function() end, drop = function() end }
 local paid = {}
-local open_saves, away, reopened = 0, false, 0
-zch_loot_trips = { is_away = function() return away end, open_home = function() reopened = reopened + 1 end }
+local open_saves = 0
 zch_saves = { save_portal_open = function() open_saves = open_saves + 1 end,
 	autosave = function() error("no save on entering") end }
 zch_services = { launch_blocked = function() return nil end, launch_price = function(e) return e.difficulty * 100 end,
@@ -232,7 +231,7 @@ assert(zch_ui.try_choose(nil, 1) == "nothing selected" and zch_ui.try_choose("no
 -- вкладка КПК открыта в любой момент: портал — только в режиме, вне боя и переноса
 in_fight = true; assert(zch_ui.blocked_reason() == "st_zch_key_fight" and zch_ui.try_choose("atp", 1) == "st_zch_key_fight")
 in_fight, busy = false, true; assert(zch_ui.blocked_reason() == "st_zch_pda_busy")
-busy = false; away = true; assert(zch_ui.try_choose("atp", 1) == "st_zch_loot_return", "at the corpses: the way back stays"); away = false
+busy = false
 zch_main.is_active = function() return false end
 assert(zch_ui.try_choose("atp", 1) == "st_zch_pda_inactive")
 -- отмена до входа в портал: портал убран, челленджи сброшены, задание провалено
@@ -247,7 +246,7 @@ assert(#paid == 1 and paid[1] == zch_encounters.get("atp").difficulty * 100 and 
 assert(zch_ui.try_cancel("farm"):find("no open portal"), "other encounter - nothing")
 in_fight = true; assert(zch_ui.try_cancel("atp") == "st_zch_key_fight"); in_fight = false
 assert(zch_ui.try_cancel("atp") == nil and zch_portal.current() == nil and zch_task.current() == nil
-	and dropped == "cancel" and reopened == 1 and forced.zch_clear_task == "fail")
+	and dropped == "cancel" and forced.zch_clear_task == "fail")
 zch_challenges.drop = function() end
 for k in pairs(given) do given[k] = nil end
 for k in pairs(forced) do forced[k] = nil end

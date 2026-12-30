@@ -3,7 +3,7 @@
 
 	Энкаунтер type = defense (zch\encounters_*.ltx): игрок высаживается прямо на точке hold и держит её, люди идут на
 	него волнами. Ход: prep_sec на осмотреться -> волна -> убиты все -> pause_sec передышки -> следующая; после последней —
-	обычная зачистка (портал возврата, награда, ходки за лутом).
+	обычная зачистка (портал возврата, награда). На экране — только номер волны и время до неё (автор 2026-12-30).
 	  side_<сторона> = lvid, ...   — где появляются (не видны с точки);
 	  cover_<сторона> = lvid, ...  — укрытия вокруг точки, куда бегут;
 	  wave_N = сторона: роль ранг [grenade] [rush], ... | сторона: ...
@@ -18,7 +18,6 @@
 
 local MODE_LTX = "zch\\mode.ltx"
 local CHECK_MS = 1000
-local MSG_SEC = 6
 local MAX_BUSY_DIST = 200   -- м: дальше от точки — игрок ещё не высадился
 
 local cfg
@@ -174,7 +173,6 @@ local function spawn_wave(f, enc, k)
 	f.last_push = nil   -- у новой волны свои командир и пулемётчик (zch_tactics)
 	zch_main.log("defense %s: wave %d/%d, %d men", enc.group, k, f.wave_total, #ids)
 	zch_fight.contact("wave " .. k)
-	actor_menu.set_msg(1, string.format(game.translate_string("st_zch_def_wave"), k, f.wave_total), MSG_SEC)
 	return #ids
 end
 
@@ -218,7 +216,6 @@ function after_death(f)
 	if not f.wave_due and alive_in_wave(f) == 0 then
 		f.wave_due, f.wave_wait, f.rush = true, config().pause_sec, nil
 		zch_main.log("defense %s: wave %d is over, the next one in %d s", f.group, f.wave, f.wave_wait)
-		actor_menu.set_msg(1, game.translate_string("st_zch_def_pause"), MSG_SEC)
 	end
 	return true
 end
@@ -350,7 +347,7 @@ function banner(f)
 	if f.wave_due then
 		return tr("st_zch_lair_wave_next", f.wave + 1, f.wave_total, math.max(0, math.ceil(f.wave_wait or 0)))
 	end
-	return tr("st_zch_def_hud", f.wave, f.wave_total, alive_in_wave(f))
+	return tr("st_zch_def_hud", f.wave, f.wave_total)
 end
 
 local next_check, last_error = 0, nil

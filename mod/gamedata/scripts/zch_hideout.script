@@ -231,6 +231,26 @@ local function pin_here(h, npc)
 	return st.trader_pin
 end
 
+-- Висит в воздухе (автор 2026-12-30, Кордон: вышел в сеть и пару секунд висел) — сразу на землю.
+local NO_VERTEX = 4294967295
+local AIR_MIN, AIR_MAX = 0.25, 3   -- м над полом: меньше — неровность, больше — другой этаж
+local function land_trader(npc, now)
+	local pos, lvid = npc:position(), npc:level_vertex_id()
+	if not lvid or lvid >= NO_VERTEX then
+		return
+	end
+	local floor = level.vertex_position(lvid).y
+	local up = pos.y - floor
+	if up < AIR_MIN or up > AIR_MAX then
+		return
+	end
+	npc:set_npc_position(vector():set(pos.x, floor, pos.z))
+	if now >= next_hold_log then
+		next_hold_log = now + HOLD_LOG_MS
+		zch_main.log("hideout: the trader hung %.2f m above the ground, put down", up)
+	end
+end
+
 -- Торговец стоит на своей точке и не ходит (автор 2026-12-30, во всех зонах). Работа у него — remark (стоит, где стоит);
 -- если его всё-таки повели (смарт дал чужую работу — так было на Янтаре), сразу назад.
 local function hold_trader(now)
@@ -239,6 +259,7 @@ local function hold_trader(now)
 	if not (npc and npc:alive()) then
 		return
 	end
+	land_trader(npc, now)
 	local p = trader_point() or pin_here(h, npc)
 	if not (p and p.level == level.name()) then
 		return

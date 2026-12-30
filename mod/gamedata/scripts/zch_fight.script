@@ -16,7 +16,7 @@
 	Вход в портал возврата — задание выполнено, бой окончен. Трупы и отряд остаются — их лутают.
 
 	Шаг 1.9 (SPEC §3.8): прибытие через портал в Убежище — автосейв (после высадки — нет, автор 2026-12-29: есть
-	сейв с открытым порталом). Портал к трупам остаётся открытым — zch_loot_trips.
+	сейв с открытым порталом).
 	Контакт — отряд боя перешёл в бой (zch_ai.on_combat: попадание, бой с игроком) или NPC боя попал по
 	игроку — метка контакта вне сейва (zch_saves.set_contact): откат на сейв до неё = смерть (zch_death).
 	Метка снимается при зачистке.
@@ -615,12 +615,8 @@ function on_game_start()
 	RegisterScriptCallback("on_game_load", on_game_load)
 	RegisterScriptCallback("actor_on_hit_callback", actor_on_hit_callback)
 	zch_ai.on_combat(on_combat)
-	-- Прибыл через портал: открыть портал для лута, если он есть, затем в Убежище — автосейв (§3.8).
+	-- Прибыл через портал в Убежище — автосейв (§3.8).
 	zch_portal.on_arrive(function(portal)
-		local ok, err = pcall(zch_loot_trips.arrived, portal)
-		if not ok then
-			zch_main.log("! loot trips: %s", tostring(err))
-		end
 		if portal.kind == "back" or portal.kind == "loot_back" then
 			zch_saves.autosave("hideout")
 		end
@@ -635,7 +631,6 @@ function on_game_start()
 				-- отряд с отставшими живыми (офлайн, сбежавшие) — убрать, чтобы не бродили по зоне
 				zch_squad.remove(f.squad_id)
 				st().fight = nil
-				zch_loot_trips.begin(f.group, portal)
 				zch_main.log("fight %s: returned to the hideout", f.group)
 				local ok, err = pcall(zch_services.pay_clear, f.group)
 				if not ok then
@@ -647,7 +642,6 @@ function on_game_start()
 		if portal.kind ~= "out" or not t then
 			return
 		end
-		zch_loot_trips.drop("next fight")
 		if not (f and not f.cleared and f.group == t.group) then
 			local ok, err = pcall(zch_bodies.clean_old, portal.target)
 			if not ok then

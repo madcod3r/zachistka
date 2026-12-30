@@ -57,8 +57,7 @@ end
 function encounter_choices()
 	local out = {}
 	for _, enc in ipairs(zch_encounters.list()) do
-		local name = game.translate_string("st_" .. enc.smart .. "_name")
-		out[#out + 1] = { enc.group, string.format("%s (%d*)", name, enc.difficulty) }
+		out[#out + 1] = { enc.group, string.format("%s (%d*)", zch_encounters.title(enc), enc.difficulty) }
 	end
 	return out
 end
@@ -379,7 +378,7 @@ function run.to_hideout()
 	if not p then
 		return text("st_zch_dev_no_hideout")
 	end
-	zch_travel.travel(p, zch_loot_trips.open_home)   -- ушёл от трупов не через портал: вернуть портал к ним
+	zch_travel.travel(p)
 	return text("st_zch_dev_traveling")
 end
 

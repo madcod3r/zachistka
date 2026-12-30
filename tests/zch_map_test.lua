@@ -35,6 +35,7 @@ zch_encounters = {
 	next_zone = function() return "garbage" end,
 	is_free = function(e) return e ~= nil and e.group == "dogs" end,
 	is_done = function(g) return statuses[g] == "cleared" and g ~= "dogs" end,
+	update_marks = function() return {} end, drop_mark = function() end,
 	foreign_smarts = function() return { "s_old", "s_missing" } end,
 }
 -- смарт прошлой зоны (s_old): его метка убирается при refresh

@@ -438,11 +438,11 @@
 	<string id="st_zch_enc_yan_bunker_descr">
 		<text>Mercenaries took the scientists' camp: a walled yard around the bunker, containers and sheds. A sniper, a machine gun and a veteran commander.</text>
 	</string>
-	<string id="st_zch_enc_yan_hangar_descr">
-		<text>A Monolith squad holds the factory hangar and the ruins next to it: a sniper, a machine gun and a veteran commander.</text>
+	<string id="st_zch_enc_yan_gate_title">
+		<text>Entrance checkpoint</text>
 	</string>
-	<string id="st_zch_enc_yan_factory_descr">
-		<text>The Yantar factory is Monolith's stronghold: the gatehouse, the workshop, the yard and the west block. The main fight of the zone.</text>
+	<string id="st_zch_enc_yan_gate_descr">
+		<text>Defense: hold the checkpoint on the road from Rostok. Monolith comes in three waves, only along the road. The second wave has a commander, the third has a commander and a machine gunner.</text>
 	</string>
 	<string id="st_zch_enc_yan_lair_zombies_descr">
 		<text>Zombies crawl out of the pipe, wave after wave. Two controllers drive them - they come last. Take Etaperazine and keep the controller farther than 10 metres: he turns your gun to your own head.</text>
@@ -623,15 +623,6 @@
 	</string>
 	<string id="st_zch_dev_reset">
 		<text>Encounters reset: %d</text>
-	</string>
-	<string id="st_zch_loot_return">
-		<text>Return to the hideout through the portal first</text>
-	</string>
-	<string id="st_zch_loot_open">
-		<text>The portal to the corpses stays open until the next fight: carry the loot in several trips.</text>
-	</string>
-	<string id="st_zch_loot_back_hint">
-		<text>Portal to the hideout</text>
 	</string>
 	<string id="st_zch_dev_portal_fx">
 		<text>Portal look</text>
@@ -1215,17 +1206,11 @@
 	<string id="st_zch_task_descr_hold">
 		<text>Hold the position until every wave is beaten. Do not go far: they will all rush you at once.</text>
 	</string>
-	<string id="st_zch_def_wave">
-		<text>Wave %d of %d. Here they come!</text>
-	</string>
-	<string id="st_zch_def_pause">
-		<text>The wave is beaten. A short breather: reload!</text>
-	</string>
 	<string id="st_zch_def_cleared">
 		<text>The position is held. The return portal is open.</text>
 	</string>
 	<string id="st_zch_def_hud">
-		<text>Wave %d of %d - enemies: %d</text>
+		<text>Wave %d of %d</text>
 	</string>
 	<string id="st_zch_def_return">
 		<text>Get back to the position - %d s</text>

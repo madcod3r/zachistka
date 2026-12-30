@@ -35,7 +35,6 @@ local function reset_fight()
 		zch_fight.stop("death", true)   -- погиб до возврата: энкаунтер не засчитан, даже если зачищен (§3.9)
 	end
 	zch_task.finish("fail")
-	zch_loot_trips.drop("death")
 	zch_portal.close("death")
 	return f and f.group
 end

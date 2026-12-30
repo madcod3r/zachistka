@@ -342,8 +342,26 @@ for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^yan_"), "yantar groups are prefixed: " .. enc.group)
 	if E.is_lair(enc) then ylr = ylr + 1 else ysq = ysq + 1; assert(enc.faction == "killer" or enc.faction == "monolith") end
 end
-assert(ysq == 3 and ylr == 2, "3 squads + 2 lairs, got " .. ysq .. "+" .. ylr)
+assert(ysq == 2 and ylr == 2, "2 squads + 2 lairs, got " .. ysq .. "+" .. ylr)
 for _, e in ipairs(E.errors()) do assert(not e:find("yan_"), e) end
+-- оборона блокпоста (2026-12-30): своя метка у точки высадки, своё название; в другой зоне метка убирается
+do
+	local gate = E.get("yan_gate")
+	assert(E.is_defense(gate) and gate.wave_total == 3 and #gate.npcs == 15 and gate.own_mark)
+	assert(#gate.sides.road.cover >= 6 and #gate.sides.road.spawn >= 6, "a point for every man of a wave")
+	local made, gone_id, old = {}, nil, { level = level, create = alife_create, obj = alife_object, rel = alife_release, game = game }
+	level = setmetatable({ name = function() return "l08_yantar" end }, { __index = old.level })
+	alife_create = function(sec, pos, lvid, gvid) made[4242] = { id = 4242, section_name = function() return sec end, lvid = lvid }; return made[4242] end
+	alife_object = function(id) return made[id] end
+	alife_release = function(se) made[se.id] = nil; gone_id = se.id end
+	game = { translate_string = function(id) return id == "st_zch_enc_yan_gate_title" and "Gate" or id end }
+	assert(E.smart_id(gate) == nil and #E.update_marks() == 0 and E.smart_id(gate) == 4242 and made[4242].lvid == 150168)
+	E.update_marks(); assert(E.title(gate) == "Gate")
+	E.set_zone("military"); local gone = E.update_marks()
+	assert(#gone == 1 and gone[1].id == 4242); E.drop_mark(gone[1].group); assert(gone_id == 4242 and #E.update_marks() == 0)
+	E.set_zone("yantar")
+	level, alife_create, alife_object, alife_release, game = old.level, old.create, old.obj, old.rel, old.game
+end
 -- зона 8 (этап 5): Армейские склады — T4 (командиры с T5), центр хайдаута — смарт Кривой балки
 assert(E.zone_tier_of("military") == 4)
 local mh = E.hideout_of("military")

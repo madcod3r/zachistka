@@ -352,6 +352,16 @@ function refresh()
 			remove_all_spots(smart.id)
 		end
 	end
+	local fine, gone = pcall(zch_encounters.update_marks)
+	if not fine then
+		zch_main.log("! map: own marks: %s", tostring(gone))
+	end
+	for _, m in ipairs(fine and gone or {}) do
+		if m.id then
+			remove_all_spots(m.id)
+		end
+		zch_encounters.drop_mark(m.group)
+	end
 	local n = 0
 	for _, enc in ipairs(zch_encounters.list()) do
 		local id = zch_encounters.smart_id(enc)

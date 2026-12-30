@@ -9,14 +9,14 @@ setfenv(assert(loadfile(SCRIPTS .. "/zch_dev.script")), env)()
 assert(env.label("money") == "+5000 RU", env.label("money"))
 assert(env.label("clear_zone") == "st_zch_dev_clear_zone", "other labels as is")
 -- списки окна: зоны по порядку zones.ltx с названиями, энкаунтеры текущей зоны со звёздами
-env.zch_encounters = { zones = function() return { { name = "cordon" }, { name = "agroprom" } } end,
+env.zch_encounters = { title = function(e) return "T_" .. e.group end, zones = function() return { { name = "cordon" }, { name = "agroprom" } } end,
 	list = function() return { { group = "agr_nii", smart = "agr_smart_terrain_1_6", difficulty = 5 } } end,
 	get = function(g) return g == "agr_nii" and {} or nil end }
 env.zch_relocate = { zone_title = function(z) return z == "agroprom" and "Agroprom" or z end }
 local zc = env.zone_choices()
 assert(#zc == 2 and zc[2][1] == "agroprom" and zc[2][2] == "Agroprom")
 local ec = env.encounter_choices()
-assert(ec[1][1] == "agr_nii" and ec[1][2] == "st_agr_smart_terrain_1_6_name (5*)", ec[1][2])
+assert(ec[1][1] == "agr_nii" and ec[1][2] == "T_agr_nii (5*)", ec[1][2])
 -- действие получает выбранное в списке; без выбора — подсказка, неизвестное — не роняет
 local saved_point
 env.zch_fight = { current = function() return nil end }

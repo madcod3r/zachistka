@@ -144,12 +144,25 @@ function drop_unknown()
 	zch_challenges.drop("encounter is gone")
 	zch_modifiers.drop("encounter is gone")
 	finish("fail")
-	zch_loot_trips.open_home()
 	return true
+end
+
+-- Ходок за лутом больше нет (автор 2026-12-30): портал к трупам из старого сейва закрыть. Портал от трупов домой
+-- (loot_back) остаётся: игрок ещё там.
+function drop_loot_trip()
+	if not st().loot_trip then
+		return
+	end
+	st().loot_trip = nil
+	local p = zch_portal.current()
+	if p and p.kind == "loot" then
+		zch_portal.close("no loot trips any more")
+	end
 end
 
 local function actor_on_first_update()
 	if zch_main.is_active() then
+		drop_loot_trip()
 		local ok, err = pcall(drop_unknown)
 		if not ok then
 			zch_main.log("! task: %s", tostring(err))

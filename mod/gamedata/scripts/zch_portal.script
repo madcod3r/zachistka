@@ -368,8 +368,7 @@ function mark_on_map(spot, hint)
 	end
 end
 
--- Открыть портал в точке at; target — куда ведёт; kind — "out" (на энкаунтер), "back" (с него) или
--- "loot" / "loot_back" (ходки за лутом, zch_loot_trips).
+-- Открыть портал в точке at; target — куда ведёт; kind — "out" (на энкаунтер), "back" (с него).
 function open(at, target, kind)
 	close("reopen")
 	if (kind or "out") == "out" then   -- трупы прошлых боёв (автор 2026-12-30)

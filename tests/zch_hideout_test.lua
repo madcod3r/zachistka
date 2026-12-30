@@ -215,23 +215,30 @@ trip = nil; tick(); assert(not trip and #removed == 1, "once")
 assert(not log_has("follow config"), "no errors")
 -- торговец стоит на своей точке: увели — сразу назад, сколько бы раз ни уводили; рядом — не трогаем
 do
-	local h, back = zch_encounters.hideout(), 0
+	local h, back, put = zch_encounters.hideout(), 0, nil
+	local old_vp, floor = level.vertex_position, 0
+	level.vertex_position = function(v) if v == 5 then return vector():set(0, floor, 0) end return old_vp(v) end
 	local at = vector():set(5, 0, 0)
 	local npc = { alive = function() return true end, id = function() return 77 end, position = function() return at end,
-		set_npc_position = function(_, p) back = back + 1 end }
+		level_vertex_id = function() return 5 end, set_npc_position = function(_, p) back = back + 1; put = p end }
 	db.storage = db.storage or {}
 	function get_story_object(sid) return sid == h.trader and npc or nil end
 	h.trader_point = { x = 0, y = 0, z = 0, level = level.name() }
 	zch_encounters.hideout = function() return h end
 	for _ = 1, 12 do tick() end
 	assert(back == 12 and log_has("trader back to his point"), back)
-	at = vector():set(0.4, 0.5, 0); tick(); assert(back == 12)
+	at = vector():set(0.4, 0.1, 0); tick(); assert(back == 12)
+	-- завис в воздухе — на землю, где стоит
+	at = vector():set(0.4, 0.5, 0); tick(); assert(back == 13 and put.y == 0 and put.x == 0.4)
+	at = vector():set(0.4, 5, 0); tick(); assert(back == 13, "another floor"); back = 12
+	floor = (h.center or { y = -20.2 }).y
 	-- точки нет (Кордон): где постоял — там и остаётся
 	h.trader_point = nil
 	local c = h.center or { x = -206.6, y = -20.2, z = -140.5 }
 	at = vector():set(c.x + 2, c.y, c.z); for _ = 1, 7 do tick() end
 	assert(back == 12 and zch_main.state().hideout.trader_pin, "pinned")
 	at = vector():set(c.x + 5, c.y, c.z); tick(); assert(back == 13)
+	level.vertex_position = old_vp
 end
 -- в каждой зоне у смарта убежища есть работа этого торговца (Янтарь 2026-12-30: смарт сменили, а работа осталась у старого — ушёл)
 do
