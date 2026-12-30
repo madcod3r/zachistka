@@ -57,6 +57,11 @@ cleared = true
 tick(); assert(spots["500" .. R.SPOT] and #news == 1 and news[1] == "st_zch_relocate_opened")
 assert(R.is_exit(500) and not R.is_exit(501))
 tick(); assert(#news == 1, "news once per zone")
+-- зону сбросили: метка пропадает (не под открытым КПК), зачистили снова — вернулась
+local pda_shown = true; zch_map = { pda_open = function() return pda_shown end }
+cleared = false; tick(); assert(spots["500" .. R.SPOT], "not under the open PDA")
+pda_shown = false; tick(); assert(not spots["500" .. R.SPOT] and not R.is_exit(500))
+cleared = true; tick(); assert(R.is_exit(500) and #news == 1)
 -- 3. бой / портал / перенос — нельзя
 fight = {}; assert(R.start() == "st_zch_key_fight"); fight = nil
 task = { stage = "portal" }; assert(R.start() == "st_zch_relocate_portal"); task = { stage = "back" }

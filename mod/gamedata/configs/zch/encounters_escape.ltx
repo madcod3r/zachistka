@@ -22,7 +22,7 @@
 ;                or defense - a position to hold (zch_defense, [defense] in mode.ltx): the player lands on the spot, men of
 ;                the faction come in waves. hold = lvid of the spot, radius - how far he may go from it; sides = names;
 ;                side_<name> - lvids where they appear (out of sight), cover_<name> - lvids of covers they run to;
-;                wave_N = side: role rank [grenade] [rush], ... | side: ... (rush - attacks at once, takes no cover)
+;                wave_N = side: role/rank[/grenade][/rush], ... | side: ... (no spaces inside: the engine drops them) (rush - attacks at once, takes no cover)
 ;   entries    - optional "auto": landing points are picked in game at the first portal (zch_spots)
 ; Entry points were picked in game by "zch spot auto" (2026-12-18).
 
@@ -190,9 +190,9 @@ side_west  = 281843, 285495, 282750, 271784, 246022, 270878     ; the valley beh
 cover_west = 298644, 292092, 294993, 299505, 295966, 288368     ; the slope over the western wall
 side_north = 342615, 343499, 344381, 341726, 342607             ; the road from the Garbage, 42-48 m
 cover_north = 339887, 336420, 338146                            ; the back room of the building
-wave_1     = road: assault novice, assault trainee, assault trainee, shotgun trainee
-wave_2     = road: assault trainee, assault experienced grenade | west: assault trainee, assault trainee, shotgun trainee
-wave_3     = road: commander professional, assault experienced grenade | west: assault trainee, assault experienced | north: shotgun experienced rush, assault trainee rush
+wave_1     = road: assault/novice, assault/trainee, assault/trainee, shotgun/trainee
+wave_2     = road: assault/trainee, assault/experienced/grenade | west: assault/trainee, assault/trainee, shotgun/trainee
+wave_3     = road: commander/professional, assault/experienced/grenade | west: assault/trainee, assault/experienced | north: shotgun/experienced/rush, assault/trainee/rush
 flank      = 317225, 330221, 339887, 332913, 333769, 346912, 314460, 321048, 341681 ; points to go round through, inside the walls
 entry_1    = 9.80, 16.27, 676.20, 2.810, 315390, 567, l01_escape ; by the western wall, hidden from outside, looks at the gate
 back       = 9.80, 16.27, 676.20, 2.810, 315390, 567, l01_escape

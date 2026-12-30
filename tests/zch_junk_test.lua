@@ -6,7 +6,8 @@ function ini_file(path)
 	for line in io.lines(CONFIGS .. "/" .. path:gsub("\\", "/")) do
 		line = line:gsub(";.*$", ""):gsub("^%s+", ""):gsub("%s+$", "")
 		local s = line:match("^%[([^%]]+)%]")
-		if s then cur = s; secs[s] = {} elseif cur and line ~= "" then local k, v = line:match("^([^=]-)%s*=%s*(.*)$"); if k then secs[cur][k] = v end end
+		if s then cur = s; secs[s] = {} elseif cur and line ~= "" then local k, v = line:match("^([^=]-)%s*=%s*(.*)$"); if v and not v:find('"') then v = v:gsub("%s", "") end -- пробелы выкидывает и движок
+			; if k then secs[cur][k] = v end end
 	end
 	return { r_string_ex = function(_, s, k) return secs[s] and secs[s][k] end }
 end

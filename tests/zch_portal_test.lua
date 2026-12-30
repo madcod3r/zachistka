@@ -35,7 +35,8 @@ function ini_file(path)
 		local s = line:match("^%[([^%]]+)%]")
 		if s then cur = s; secs[s] = {}; order[s] = {}
 		elseif cur and line ~= "" then
-			local k, v = line:match("^([^=]-)%s*=%s*(.*)$")
+			local k, v = line:match("^([^=]-)%s*=%s*(.*)$"); if v and not v:find('"') then v = v:gsub("%s", "") end -- пробелы выкидывает и движок
+			
 			k = k or line
 			secs[cur][k] = v or ""; order[cur][#order[cur] + 1] = k
 		end

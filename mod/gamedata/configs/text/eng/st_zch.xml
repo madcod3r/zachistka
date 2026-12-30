@@ -588,9 +588,6 @@
 	<string id="st_zch_relocate_go">
 		<text>Move to %s</text>
 	</string>
-	<string id="st_zch_relocate_note">
-		<text>The workbench and your things in it come with you</text>
-	</string>
 	<string id="st_zch_relocate_done">
 		<text>Welcome to %s. The workbench with your things is at the new hideout.</text>
 	</string>

@@ -193,9 +193,9 @@ assert(#items == 0, "new menu over a campfire only - nothing")
 -- 6. метка выхода из зоны (zch_relocate, шаг 4.2): «Переехать» + пояснение, клик — переезд
 now = 20000; closed = false
 menu(900)
-assert(#items == 2 and items[1] == "st_zch_relocate_go" and items[2] == "st_zch_relocate_note", "exit menu")
+assert(#items == 1 and items[1] == "st_zch_relocate_go", "exit menu")
 menu(900, 998)
-assert(#items == 2 and items[1] == "st_zch_relocate_go", "campfire next to the stash - exit menu stays")
+assert(#items == 1 and items[1] == "st_zch_relocate_go", "campfire next to the stash - exit menu stays")
 callbacks.map_spot_menu_property_clicked(box, 900, "l01_escape", items[1])
 assert(relocate_started and closed, "click - relocation starts, the PDA closes")
 relocate_started = false; now = 40000; items = {}

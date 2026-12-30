@@ -588,9 +588,6 @@
 	<string id="st_zch_relocate_go">
 		<text>Переехать: %s</text>
 	</string>
-	<string id="st_zch_relocate_note">
-		<text>Верстак с вещами поедет с тобой</text>
-	</string>
 	<string id="st_zch_relocate_done">
 		<text>Зона «%s». Верстак с вещами уже в новом хайдауте.</text>
 	</string>

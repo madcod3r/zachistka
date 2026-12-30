@@ -14,7 +14,8 @@ local function read_ini(path)
 			secs[cur] = {}
 			order[#order + 1] = cur
 		elseif cur and line ~= "" then
-			local k, v = line:match("^([^=]-)%s*=%s*(.*)$")
+			local k, v = line:match("^([^=]-)%s*=%s*(.*)$"); if v and not v:find('"') then v = v:gsub("%s", "") end -- пробелы выкидывает и движок
+			
 			if k then secs[cur][k] = v end
 		end
 	end

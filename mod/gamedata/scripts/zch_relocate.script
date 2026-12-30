@@ -223,7 +223,15 @@ end
 -- Метка выхода на торговце хайдаута и новость — один раз на зону.
 local function check_open()
 	local id = exit_object()
-	if not id or not is_open() then
+	if not id then
+		return
+	end
+	if not is_open() then
+		-- зону сбросили (F8) или в ней появился новый бой: выхода снова нет. Под открытым КПК метку не трогаем (вылет)
+		if level.map_has_object_spot(id, SPOT) ~= 0 and not zch_map.pda_open() then
+			remove_exit_spot()
+			zch_main.log("relocate: zone %s is not cleared any more, exit closed", zch_encounters.current_zone())
+		end
 		return
 	end
 	if level.map_has_object_spot(id, SPOT) == 0 then

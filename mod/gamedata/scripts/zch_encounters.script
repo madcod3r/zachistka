@@ -377,8 +377,8 @@ local function lvid_list(text)
 	return out
 end
 
--- Волна обороны: "road: assault trainee, assault novice grenade | west: shotgun trainee rush" ->
--- { {side, role, rank, grenade, rush} } или nil и причина.
+-- Волна обороны: "road: assault/trainee, assault/novice/grenade | west: shotgun/trainee/rush" ->
+-- { {side, role, rank, grenade, rush} } или nil и причина. Слова через «/»: движок выкидывает пробелы из значений ltx.
 function parse_defense_wave(text)
 	local out = {}
 	for part in string.gmatch(text or "", "[^|]+") do
@@ -388,7 +388,7 @@ function parse_defense_wave(text)
 		end
 		for man in string.gmatch(men, "[^,]+") do
 			local words = {}
-			for w in string.gmatch(man, "%S+") do
+			for w in string.gmatch(man, "[^/%s]+") do
 				words[#words + 1] = w
 			end
 			local npc = { side = side, role = words[1], rank = words[2] }

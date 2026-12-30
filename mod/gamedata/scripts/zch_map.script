@@ -458,7 +458,7 @@ function fill_menu(property_ui, id)
 	local items
 	if zch_relocate.is_exit(id) then
 		menu_enc, menu_exit = nil, true
-		items = { relocate_label(), text("st_zch_relocate_note") }
+		items = { relocate_label() }
 	elseif encounter_at(id) then
 		menu_enc, menu_exit = encounter_at(id), false
 		items = { item_of(menu_enc) }

@@ -34,7 +34,8 @@ local function ini_file_real(path)
 		local s = line:match("^%[([^%]]+)%]")
 		if s then cur = s; t[s] = {}
 		elseif cur and line ~= "" then
-			local k, v = line:match("^([^=]-)%s*=%s*(.*)$")
+			local k, v = line:match("^([^=]-)%s*=%s*(.*)$"); if v and not v:find('"') then v = v:gsub("%s", "") end -- пробелы выкидывает и движок
+			
 			t[cur][#t[cur] + 1] = { k or line, v or "" }
 		end
 	end
@@ -169,9 +170,9 @@ do
 		end
 	end
 end
-local w = E.parse_defense_wave("road: assault novice, mg veteran grenade | west: shotgun trainee rush")
+local w = E.parse_defense_wave("road:assault/novice,mg/veteran/grenade|west:shotgun/trainee/rush")
 assert(#w == 3 and w[2].grenade and not w[2].rush and w[3].side == "west" and w[3].rush)
-for _, bad in ipairs({ "", "assault novice", "road: tank novice", "road: assault", "road: assault novice fly" }) do
+for _, bad in ipairs({ "", "assault/novice", "road:tank/novice", "road:assault", "road:assault/novice/fly", "road:assaultnovice" }) do
 	assert(select(2, E.parse_defense_wave(bad)), bad)
 end
 
