@@ -282,6 +282,11 @@ function follow_config()
 		or zch_portal.hideout_center(h, smart)
 	if not c or st.moved_to == h.smart or squad.position:distance_to(c) <= MOVED_DIST
 		or squad.position:distance_to(smart.position) <= MOVED_DIST then
+		-- точки те же, а смарт в конфиге другой (Янтарь 2026-12-30): A-Life не должна вести торговца на старый
+		if squad.scripted_target and squad.scripted_target ~= h.smart then
+			zch_main.log("hideout: the trader now belongs to %s, not %s", h.smart, tostring(squad.scripted_target))
+			squad.scripted_target = h.smart
+		end
 		return false
 	end
 	zch_main.log("hideout: moved in the config to %s, moving the trader, the workbench and the player", h.smart)

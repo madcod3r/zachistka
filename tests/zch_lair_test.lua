@@ -125,6 +125,10 @@ end
 assert(h.wave == 2 and not h.wave_due and not h.wave_wait, "wave 2 after the pause")
 for _, rec in pairs(h.npcs) do rec.alive = false end
 L.after_death(h); assert(h.wave_wait == 3 and L.skip_waves(h) and not h.wave_wait)
+-- отсчёт обороны ведёт zch_defense: логово его не трогает (2026-12-30: паузы шли вдвое быстрее)
+fight_now = { defense = true, npcs = {}, wave_due = true, wave_wait = 7 }
+clock = clock + 1000; registered.actor_on_update()
+assert(fight_now.wave_wait == 7, "the defense pause is not ours")
 enc.difficulty = 2; fight_now = f
 
 -- 3. рюкзак: предметы, ствол тира+1 (шанс 100), деньги при первом открытии

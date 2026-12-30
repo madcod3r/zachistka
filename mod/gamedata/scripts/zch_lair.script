@@ -226,7 +226,7 @@ end
 
 -- Отсчёт передышки, раз в CHECK_MS. Остаток лежит в бою (в сейве): time_global после загрузки начинается заново.
 local function tick_pause(f)
-	if f and f.wave_wait then
+	if f and f.lair and f.wave_wait then   -- у обороны (zch_defense) свой отсчёт
 		f.wave_wait = f.wave_wait - CHECK_MS / 1000
 		if f.wave_wait <= 0 then
 			f.wave_wait = nil

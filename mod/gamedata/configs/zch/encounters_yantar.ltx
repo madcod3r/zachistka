@@ -6,7 +6,7 @@
 ; gunners (tier_bonus) and the lair backpack carry T4 guns.
 ; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with yan_: encounter statuses of all zones share one table in the save.
-; Reworked 2026-12-28 like Dark Valley: 2 big fights (the hangar, the factory - the final fight).
+; Reworked 2026-12-28 like Dark Valley: 2 big fights (the hangar, the factory - the final fight). 2026-12-30: the bunker.
 ; The free fight was taken out on 2026-12-29 (author): free ones are only on Cordon and the Garbage.
 
 [zone]
@@ -17,23 +17,57 @@ tier = 3
 removed = yan_smart_terrain_3_6, yan_smart_terrain_6_2, yan_smart_terrain_4_4, yan_smart_terrain_4_5
 
 [hideout]
-smart  = yan_smart_terrain_6_4      ; Scientists' camp
-; hideout center = the camp campfire nearest to the smart centre (no center/anchor key): start spot,
-; workbench and trader around it; the portal - under the open sky 10-25 m away (zch_portal).
+smart  = yan_smart_terrain_5_5      ; by the campfire north-east of the bunker (author 2026-12-30; it was the scientists' camp before)
 trader = zch_hideout_trader_yan     ; story_id of the Yantar trader (mod_system_zch.ltx)
 trader_squad = zch_hideout_trader_yan_squad
 workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
-; Picked by the level geometry on 2026-12-29: all three see each other, no walls between; not checked in game yet.
-trader_point = -0.70, -11.88, -273.70, 0.349, 66126, 2198, l08_yantar
-workbench_point = 2.10, -11.88, -275.10, 0.000, 67393, 2198, l08_yantar
-portal = 2.10, -11.88, -266.00, -2.793, 67406, 2198, l08_yantar
+; Author's points from F8 (2026-12-30).
+trader_point = 96.87, -9.24, -225.43, 0.788, 111473, 2199, l08_yantar
+workbench_point = 99.90, -9.12, -226.44, 0.092, 112989, 2200, l08_yantar
+portal = 96.66, -9.03, -218.75, -3.601, 111482, 2200, l08_yantar
 ; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
 
 [encounters]
+yan_bunker
 yan_hangar
 yan_factory
 yan_lair_zombies
 yan_lair_psysuckers
+
+; Author 2026-12-30: the walled yard around the scientists' bunker. Posts, landing and flank points are picked by the level
+; geometry (1.1 enemies seen on average from a point of the yard), not played yet. Nobody stands inside the bunker: its doors.
+[yan_bunker]
+smart      = yan_smart_terrain_6_4          ; Scientists' camp
+difficulty = 4
+radius     = 90
+faction    = killer
+descr      = st_zch_enc_yan_bunker_descr
+npc_1      = shotgun, professional
+post_1     = containers, 66809, 180
+npc_2      = assault, professional
+post_2     = containers, 78887, 165
+npc_3      = assault, experienced
+post_3     = containers, 84235, 180
+npc_4      = commander, veteran
+post_4     = canopy, 84885, 300
+npc_5      = mg, experienced
+post_5     = canopy, 89466, 30
+npc_6      = sniper, professional
+post_6     = yard, 93295, 210
+npc_7      = assault, experienced
+post_7     = yard, 93657, 210
+npc_8      = shotgun, experienced
+post_8     = bunker, 85252, 75
+npc_9      = assault, professional
+post_9     = hunt, 65165, 195
+npc_10     = assault, experienced
+post_10    = hunt, 84550, 255
+grenades   = 2, 9 ; numbers of the men who carry a grenade
+flank      = 68371, 89460, 93669, 68893, 88126, 64797, 63468, 92848, 64827, 91058, 83208, 78527 ; points to go round through; the line turns the pressure on (zch_garrison)
+; outside the western wall by the gap, out of sight of every post
+entry_1    = -11.90, -12.31, -294.00, 1.087, 60781, 2261, l08_yantar
+back       = -11.90, -12.31, -294.00, 1.087, 60781, 2261, l08_yantar
+exact      = true
 
 [yan_hangar]
 smart      = yan_smart_terrain_3_4          ; Hangar

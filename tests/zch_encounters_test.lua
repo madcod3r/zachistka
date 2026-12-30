@@ -88,7 +88,7 @@ for _, n in ipairs({ "esc_smart_terrain_7_11", "esc_smart_terrain_5_9", "esc_sma
 	"bar_zastava_dogs_lair_2",
 	"ros_smart_stalker1", "ros_smart_killers1", "ros_smart_monster5", "ros_smart_monster4", "ros_smart_stalker_killers1",
 	"ros_smart_poltergeist2", "ros_smart_snork1",
-	"yan_smart_terrain_6_4", "yan_smart_terrain_3_6", "yan_smart_terrain_6_2", "yan_smart_terrain_4_4", "yan_smart_terrain_4_5",
+	"yan_smart_terrain_6_4", "yan_smart_terrain_5_5", "yan_smart_terrain_3_6", "yan_smart_terrain_6_2", "yan_smart_terrain_4_4", "yan_smart_terrain_4_5",
 	"yan_smart_terrain_3_4", "yan_smart_terrain_2_5", "yan_smart_terrain_zombi_spawn", "yan_smart_terrain_5_3",
 	"mil_smart_terrain_4_5", "mil_smart_terrain_7_12", "mil_smart_terrain_4_8", "mil_smart_terrain_7_7", "mil_smart_terrain_2_4",
 	"mil_smart_terrain_2_2", "mil_smart_terrain_3_8", "mil_smart_terrain_2_10", "mil_smart_terrain_2_6",
@@ -332,7 +332,7 @@ assert(rem.ros_smart_stalker_killers1 and rem.ros_smart_snork1, "markers of the 
 -- зона 7 (этап 5): Янтарь — T3 (командиры с T4), хайдаут у костра Лагеря учёных, наёмники и Монолит
 assert(E.zone_tier_of("yantar") == 3)
 local yh = E.hideout_of("yantar")
-assert(yh.smart == "yan_smart_terrain_6_4" and yh.anchor == nil and yh.trader == "zch_hideout_trader_yan"
+assert(yh.smart == "yan_smart_terrain_5_5" and yh.anchor == nil and yh.trader == "zch_hideout_trader_yan"
 	and yh.trader_squad == "zch_hideout_trader_yan_squad")
 assert(E.set_zone("yantar") and E.zone_name() == "yantar" and E.next_zone() == "military")
 local ysq, ylr = 0, 0
@@ -340,7 +340,7 @@ for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^yan_"), "yantar groups are prefixed: " .. enc.group)
 	if E.is_lair(enc) then ylr = ylr + 1 else ysq = ysq + 1; assert(enc.faction == "killer" or enc.faction == "monolith") end
 end
-assert(ysq == 2 and ylr == 2, "2 squads + 2 lairs, got " .. ysq .. "+" .. ylr)
+assert(ysq == 3 and ylr == 2, "3 squads + 2 lairs, got " .. ysq .. "+" .. ylr)
 for _, e in ipairs(E.errors()) do assert(not e:find("yan_"), e) end
 -- зона 8 (этап 5): Армейские склады — T4 (командиры с T5), центр хайдаута — смарт Кривой балки
 assert(E.zone_tier_of("military") == 4)

@@ -435,6 +435,9 @@
 	<string id="st_zch_zone_rostok">
 		<text>Дикая территория</text>
 	</string>
+	<string id="st_zch_enc_yan_bunker_descr">
+		<text>Наёмники заняли лагерь учёных: двор за забором вокруг бункера, контейнеры и навесы. Снайпер, пулемёт и ветеран-командир.</text>
+	</string>
 	<string id="st_zch_enc_yan_hangar_descr">
 		<text>Отряд Монолита держит ангар завода и развалины рядом: снайпер, пулемёт и ветеран-командир.</text>
 	</string>

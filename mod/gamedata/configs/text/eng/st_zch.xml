@@ -435,6 +435,9 @@
 	<string id="st_zch_zone_rostok">
 		<text>Wild Territory</text>
 	</string>
+	<string id="st_zch_enc_yan_bunker_descr">
+		<text>Mercenaries took the scientists' camp: a walled yard around the bunker, containers and sheds. A sniper, a machine gun and a veteran commander.</text>
+	</string>
 	<string id="st_zch_enc_yan_hangar_descr">
 		<text>A Monolith squad holds the factory hangar and the ruins next to it: a sniper, a machine gun and a veteran commander.</text>
 	</string>
