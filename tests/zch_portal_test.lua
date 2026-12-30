@@ -285,7 +285,6 @@ assert(fx_log[#fx_log - 1] == "play zch\\portal_spiral" and fx_log[#fx_log] == "
 -- эффект на лету: номер из списка, имя, сброс к конфигу
 assert(zch("portal fx"):find("now zch\\portal_spiral"))
 assert(zch("portal fx 2"):find("portal_bubble") and fx_log[#fx_log - 1] == "play zch\\portal_bubble")
-local fn, ft, fname = zch_portal.next_particles(); assert(fn == 3 and ft == 5 and fname == "anomaly2\\anomaly_teleport" and gs.zch.portal_fx == fname)
 -- свои эффекты: группа и все её части на месте
 for _, n in ipairs({ "portal_spiral", "portal_bubble" }) do
 	local dir = ROOT .. "/mod/gamedata/particles/"

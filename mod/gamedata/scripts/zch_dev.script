@@ -20,7 +20,6 @@
 	Хайдаут текущей зоны (точки — zch_points: сразу в силе и в zch_spots.txt для конфига):
 	  portal_here, trader_here, workbench_here — портал / торговец / верстак здесь (верстак переставляется с вещами);
 	  to_hideout    — телепорт в хайдаут (не во время боя);
-	  portal_fx     — следующий вид портала (zch_portal.FX_CANDIDATES), запоминается в сейве;
 	  restock       — обновить магазин: запас торговца — до нормы тира зоны, скупленное убирается.
 	Прочее: relocate_test (переезд на следующую зону как есть), clear_zone, reset_zone (энкаунтеры зоны
 	зачищены / снова не начаты), kill_fight, money ([dev] money_step).
@@ -36,7 +35,7 @@ ZONE_ACTIONS = { "jump" }
 KIT_ACTIONS = { "give_kit" }
 ENC_ACTIONS = { "enc_go", "enc_portal" }
 POST_ACTIONS = { "post_next", "post_go", "post_here" }
-HIDEOUT_ACTIONS = { "portal_here", "trader_here", "workbench_here", "to_hideout", "restock", "portal_fx" }
+HIDEOUT_ACTIONS = { "portal_here", "trader_here", "workbench_here", "to_hideout", "restock" }
 OTHER_ACTIONS = { "clear_zone", "reset_zone", "relocate_test", "kill_fight", "money", "stats", "modifier", "safe_death" }
 
 -- Варианты выпадающих списков: { {id, текст}, ... }.
@@ -380,12 +379,6 @@ function run.to_hideout()
 	end
 	zch_travel.travel(p)
 	return text("st_zch_dev_traveling")
-end
-
--- Следующий вид портала: видно сразу, если портал открыт рядом.
-function run.portal_fx()
-	local n, total, name = zch_portal.next_particles()
-	return string.format(text("st_zch_dev_portal_fx_now"), n, total, name)
 end
 
 -- Обновить магазин сейчас; торговец должен быть в сети (игрок у хайдаута).

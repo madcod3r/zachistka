@@ -642,12 +642,6 @@
 	<string id="st_zch_dev_reset">
 		<text>Энкаунтеров сброшено: %d</text>
 	</string>
-	<string id="st_zch_dev_portal_fx">
-		<text>Вид портала</text>
-	</string>
-	<string id="st_zch_dev_portal_fx_now">
-		<text>Вид портала %d из %d: %s</text>
-	</string>
 	<string id="st_zch_dev_to_hideout">
 		<text>В хайдаут</text>
 	</string>

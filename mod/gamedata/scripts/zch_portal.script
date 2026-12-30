@@ -70,7 +70,7 @@ end
 
 function particles_name()
 	if st().portal_fx then
-		return st().portal_fx   -- выбран в F8 или консолью, хранится в сейве
+		return st().portal_fx   -- выбран консолью, хранится в сейве
 	end
 	local ini = ini_file(MODE_LTX)
 	return ini and ini:r_string_ex("portal", "particles") or DEFAULT_PARTICLES
@@ -108,18 +108,6 @@ function set_particles(name)
 	end
 	zch_main.log("portal fx -> %s", particles_name())
 	return particles_name()
-end
-
--- Следующий вид портала по кругу (кнопка F8). -> номер, всего, имя
-function next_particles()
-	local now, n = particles_name(), 0
-	for i, name in ipairs(FX_CANDIDATES) do
-		if name == now then
-			n = i
-		end
-	end
-	n = n % #FX_CANDIDATES + 1
-	return n, #FX_CANDIDATES, set_particles(FX_CANDIDATES[n])
 end
 
 local function keep_fx_running(p)
