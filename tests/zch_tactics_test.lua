@@ -192,3 +192,24 @@ start(squad); tick(30); assert(not logged("goes round"), "everything is in the o
 start(squad); f.front = { x = 0, z = -1 }; hidden = function() return true end; tick(30)
 assert(logged("goes round") and not logged("through " .. vert(100, 130)), "not behind his back")
 print("ALL OK")
+
+-- отряды: воюет тот, до кого дошло; командир ведёт своих; отряд выбит и тихо — подходит следующий
+local function squads(list)
+	start(list); f.squads = {}
+	for id, r in pairs(f.npcs) do r.group = id < 10 and "near" or "far" end
+end
+local two = { { 1, "commander", 130, 100 }, { 2, "assault", 125, 110 }, { 3, "assault", 125, 90 }, { 4, "assault", 120, 80 },
+	{ 11, "commander", 100, 150 }, { 12, "assault", 95, 145 }, { 13, "mg", 105, 145 }, { 14, "assault", 110, 145 } }
+squads(two); hidden = function() return true end; tick(2)
+assert(not f.squads.near and not f.squads.far and attackers() == 0, "nobody has noticed him yet")
+objs[2].sees = true; tick(1); objs[2].sees = false; assert(f.squads.near and not f.squads.far and logged("squad near joins"))
+tick(30); for id = 11, 14 do assert(not G.is_awake(id) and not kind(id), "the far squad stays") end
+assert(attackers() == 3 and logged("commander 1 ") and not logged("commander 11 "))
+-- командир ближних убит — на одного меньше; дальние вступили — их командир ведёт
+kill(1); assert(T.headless(f)); fire("npc_on_hit_callback", objs[12], 0.1, nil, db.actor)
+assert(f.squads.far and not T.headless(f)); logs = {}; tick(20); assert(logged("commander 11 ") and not logged("commander 1 "))
+squads(two); hidden = function() return true end; objs[2].sees = true; tick(1)
+for id = 1, 4 do kill(id) end
+tick(10); assert(not f.squads.far); tick(8); assert(f.squads.far and logged("squad far joins the fight (it is quiet)")); tick(3); assert(attackers() > 0)
+-- игрок подошёл
+squads(two); hidden = function() return true end; me:set(100, 0, 170); tick(1); assert(f.squads.far and not f.squads.near)

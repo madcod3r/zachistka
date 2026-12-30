@@ -456,11 +456,17 @@
 	<string id="st_zch_zone_yantar">
 		<text>Янтарь</text>
 	</string>
-	<string id="st_zch_enc_mil_barracks_descr">
-		<text>Свобода держит два длинных барака: снайпер, пулемёт и эксперт-командир. Бой от стены к стене.</text>
+	<string id="st_zch_enc_mil_freedom_title">
+		<text>База Свободы</text>
 	</string>
-	<string id="st_zch_enc_mil_base_descr">
-		<text>База Свободы: два этажа штаба, склад и ангар. Главный бой зоны.</text>
+	<string id="st_zch_enc_mil_freedom_descr">
+		<text>Свобода держит всю базу: двое на воротах, дальше три отряда — западная казарма, штаб и восточные бараки. У каждого свой командир, и в бой они вступают по очереди. Главный бой зоны.</text>
+	</string>
+	<string id="st_zch_enc_mil_road_title">
+		<text>Дорога к блокпосту</text>
+	</string>
+	<string id="st_zch_enc_mil_road_descr">
+		<text>Оборона: держи дорогу. Военные идут тремя волнами со стороны своего блокпоста. Со второй волной приходит командир, с третьей — командир и пулемётчик.</text>
 	</string>
 	<string id="st_zch_enc_mil_lair_bloodsuckers_descr">
 		<text>Деревня кровососов: они прячутся в домах и нападают из невидимости. Последняя волна — тёмные.</text>
@@ -1172,6 +1178,9 @@
 	</string>
 	<string id="st_zch_post_stable">
 		<text>сарай</text>
+	</string>
+	<string id="st_zch_post_staff">
+		<text>штаб</text>
 	</string>
 	<string id="st_zch_post_stairs">
 		<text>лестницы</text>

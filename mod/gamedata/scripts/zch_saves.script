@@ -5,9 +5,10 @@
 	  (решение автора 2026-12-19); во время боя (от входа в портал до возврата) — запрещено. Портал открыт, но
 	  игрок ещё в хайдауте — можно (автор 2026-12-29: вылет на входе стоил всей подготовки).
 	• Два слота на забег (автор 2026-12-29), новый сейв затирает старый того же слота:
-	  «zachistka - run N - <зона> 3 of 6 - easy» (зачищено боёв, сложность; автор 2026-12-30) — хайдаут: возврат из боя, переезд, смерть, F5 без задания;
-	  «... - portal» — портал на энкаунтер открыт: через 3 с после открытия и F5, пока игрок не вошёл.
-	  На входе и после высадки не сохраняем. После смерти слот portal удаляется: он отменил бы смерть.
+	  «zachistka - run N - <зона> 3 of 6 - easy» (зачищено боёв, сложность; автор 2026-12-30) и чем сделан (автор: «portal» непонятно, F5 не отличить):
+	  «... - hideout» — сам, в убежище: возврат из боя, переезд, смерть; «... - manual» — F5 там же. Это один слот;
+	  «... - before fight» — портал на бой открыт, игрок ещё в убежище: через 3 с после открытия и F5.
+	  На входе и после высадки не сохраняем. После смерти слот before fight удаляется: он отменил бы смерть.
 	• Имя меняется со счётом, зоной и сложностью, поэтому после записи прочие файлы забега убираются (stale_saves):
 	  сейв хайдаута — прежний хайдаут, сейв портала — прежний портал, а из другой зоны — оба.
 	  Зона — [zone] name в конфиге зоны (латиницей). N — порядковый номер забега: счётчик в axr_main.config (профиль, вне сейва),
@@ -58,9 +59,11 @@ function run_number()
 	return st.run_no
 end
 
-PORTAL_SUFFIX = " - portal"
+FIGHT_SUFFIX = " - before fight"
+HIDEOUT_SUFFIX, MANUAL_SUFFIX = " - hideout", " - manual"
+local OLD_FIGHT_SUFFIX = " - portal"   -- так назывался до 2026-12-30
 
--- Слот хайдаута; слот портала — то же имя с PORTAL_SUFFIX.
+-- Общая часть имени; дальше — чем сделан сейв (…_SUFFIX).
 function slot_name()
 	local zone = zch_encounters.zone_name()
 	return run_prefix() .. (zone and (" - " .. zone .. progress_text() .. difficulty_text()) or "")
@@ -90,7 +93,7 @@ function stale_saves(name, all)
 		if file:sub(1, #prefix) ~= prefix then
 			return nil
 		end
-		return file:match("^[%w_]+", #prefix + 1), file:sub(-#PORTAL_SUFFIX) == PORTAL_SUFFIX
+		return file:match("^[%w_]+", #prefix + 1), (file:sub(-#FIGHT_SUFFIX) == FIGHT_SUFFIX or file:sub(-#OLD_FIGHT_SUFFIX) == OLD_FIGHT_SUFFIX)
 	end
 	local zone, portal = parse(name)
 	local files, out = getFS():file_list_open_ex("$game_saves$", bit_or(FS.FS_ListFiles, FS.FS_RootOnly), "*" .. ext), {}
@@ -149,7 +152,7 @@ function autosave(reason)
 	local st = zch_main.state()
 	st.save_seq = (st.save_seq or 0) + 1
 	local base = slot_name()
-	local name = zch_task.current() and base .. PORTAL_SUFFIX or base
+	local name = base .. (zch_task.current() and FIGHT_SUFFIX or reason == "manual" and MANUAL_SUFFIX or HIDEOUT_SUFFIX)
 	-- забег, начатый до номеров (сейвы были, имени нет): файл назван по хэшу run_id
 	local legacy = not st.save_slot and st.save_seq > 1 and st.run_id and SLOT_PREFIX .. tostring(st.run_id)
 	st.save_slot = base

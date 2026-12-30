@@ -85,7 +85,7 @@ task = nil
 -- автосейв: один слот забега, номер растёт, свой сейв не удаляется
 assert(zch_saves.autosave("portal") == 1)
 assert(zch_saves.autosave("return") == 2)
-assert(saves["zachistka - run 1 - cordon"] and zch_main.state().run_no == 1, "slot: run number and zone")
+assert(saves["zachistka - run 1 - cordon - hideout"] and zch_main.state().run_no == 1, "slot: run number and zone")
 assert(cfg["zch&run_counter"] == "1", "run counter kept in the profile")
 run_events(); assert(#deleted == 0, "own save kept")
 
@@ -126,7 +126,7 @@ assert(zch_saves.is_rollback(), "same seq is rollback")
 local n_deleted = #deleted
 zone = "garbage"
 zch_saves.autosave("new zone"); run_events()
-assert(saves["zachistka - run 1 - garbage"] and deleted[#deleted] == "zachistka - run 1 - cordon"
+assert(saves["zachistka - run 1 - garbage - hideout"] and deleted[#deleted] == "zachistka - run 1 - cordon - hideout"
 	and #deleted == n_deleted + 1, "previous zone file deleted")
 zch_saves.autosave("again"); run_events()
 assert(#deleted == n_deleted + 1, "same name: nothing deleted")
@@ -141,7 +141,7 @@ local seq = zch_main.state().save_seq
 f.ret = false; callbacks.on_before_save_input(f, 1, "save")
 assert(f.ret == true and console[#console] == "main_menu off", "game save replaced")
 run_events()
-assert(zch_main.state().save_seq == seq + 1 and console[#console] == "save zachistka - run 1 - garbage" and msgs[#msgs] == "st_zch_save_done", "manual save into the run slot")
+assert(zch_main.state().save_seq == seq + 1 and console[#console] == "save zachistka - run 1 - garbage - manual" and msgs[#msgs] == "st_zch_save_done", "manual save into the run slot")
 
 -- портал открыт, игрок ещё в хайдауте: F5 работает; автосейв после открытия — если не вошёл и не отменил
 local travelling = false
@@ -156,24 +156,30 @@ zch_saves.save_portal_open(); task = nil; run_events()
 assert(zch_main.state().save_seq == seq + 2, "entered or cancelled: no save")
 -- два слота: открытый портал — отдельно, хайдаут цел; возврат портал не трогает, смерть удаляет
 local HOME_SLOT = "zachistka - run 1 - garbage"
-assert(saves[HOME_SLOT] and saves[HOME_SLOT .. " - portal"] and zch_main.state().save_slot == HOME_SLOT)
+assert(saves[HOME_SLOT .. " - manual"] and saves[HOME_SLOT .. " - before fight"] and zch_main.state().save_slot == HOME_SLOT)
 zch_saves.autosave("hideout"); run_events()
-assert(console[#console] == "save " .. HOME_SLOT and saves[HOME_SLOT .. " - portal"])
+assert(console[#console] == "save " .. HOME_SLOT .. " - hideout" and saves[HOME_SLOT .. " - before fight"])
 zch_saves.autosave("death"); run_events()
-assert(saves[HOME_SLOT] and not saves[HOME_SLOT .. " - portal"], "the portal save would undo the death")
+assert(saves[HOME_SLOT .. " - hideout"] and not saves[HOME_SLOT .. " - before fight"], "the portal save would undo the death")
+-- F5 в убежище виден по имени и заменяет сейв убежища; сейв со старым именем "- portal" тоже убирается
+saves[HOME_SLOT .. " - portal"] = true
+zch_saves.autosave("manual"); run_events()
+assert(saves[HOME_SLOT .. " - manual"] and not saves[HOME_SLOT .. " - hideout"] and saves[HOME_SLOT .. " - portal"])
+task = { stage = "portal" }; zch_saves.autosave("manual"); task = nil; run_events()
+assert(saves[HOME_SLOT .. " - before fight"] and not saves[HOME_SLOT .. " - portal"] and saves[HOME_SLOT .. " - manual"])
 -- смена зоны: удаляются оба прежних
 task = { stage = "portal" }; zch_saves.autosave("portal open"); task = nil
 zone = "bar"; zch_saves.autosave("relocate"); run_events()
-assert(saves["zachistka - run 1 - bar"] and not saves[HOME_SLOT] and not saves[HOME_SLOT .. " - portal"])
+assert(saves["zachistka - run 1 - bar - hideout"] and not saves[HOME_SLOT .. " - hideout"] and not saves[HOME_SLOT .. " - before fight"])
 
 -- счёт боёв и сложность в имени: прежний файл хайдаута убран, портал и чужие забеги целы
 done, difficulty = 2, 1; saves["zachistka - run 11 - bar"] = true
 task = { stage = "portal" }; zch_saves.autosave("portal open"); task = nil; run_events()
-assert(saves["zachistka - run 1 - bar 2 of 6 - easy - portal"] and saves["zachistka - run 1 - bar"])
+assert(saves["zachistka - run 1 - bar 2 of 6 - easy - before fight"] and saves["zachistka - run 1 - bar - hideout"])
 done = 3; zch_saves.autosave("hideout"); run_events()
-assert(saves["zachistka - run 1 - bar 3 of 6 - easy"] and not saves["zachistka - run 1 - bar"]
-	and saves["zachistka - run 1 - bar 2 of 6 - easy - portal"] and saves["zachistka - run 11 - bar"])
-zch_saves.autosave("death"); run_events(); assert(not saves["zachistka - run 1 - bar 2 of 6 - easy - portal"])
+assert(saves["zachistka - run 1 - bar 3 of 6 - easy - hideout"] and not saves["zachistka - run 1 - bar - hideout"]
+	and saves["zachistka - run 1 - bar 2 of 6 - easy - before fight"] and saves["zachistka - run 11 - bar"])
+zch_saves.autosave("death"); run_events(); assert(not saves["zachistka - run 1 - bar 2 of 6 - easy - before fight"])
 done, difficulty = 0, 0
 
 -- следующий забег (новая игра): следующий номер, старый счётчик в профиле
@@ -181,5 +187,5 @@ zone = "cordon"
 gs.zch = nil
 zch_main.enable("test")
 zch_saves.autosave("start")
-assert(saves["zachistka - run 2 - cordon"] and cfg["zch&run_counter"] == "2", "next run gets the next number")
+assert(saves["zachistka - run 2 - cordon - hideout"] and cfg["zch&run_counter"] == "2", "next run gets the next number")
 print("ALL OK")

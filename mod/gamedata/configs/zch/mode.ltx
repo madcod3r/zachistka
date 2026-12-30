@@ -26,6 +26,7 @@ particles = zch\portal_spiral
 ; Big fights inside buildings (zch_garrison, author 2026-12-25): encounters with post_N lines. Every group keeps
 ; its rooms and joins the fight on its own; the group "hunt" goes for the player as soon as the fight starts.
 wake_dist   = 6     ; m: the player came this close to a post - its whole group attacks
+squad_dist  = 25    ; m: fights with squads = true: the player came this close to a man - his squad joins the fight (also: sees him, hit, killed)
 final_count = 3     ; this many enemies left (or fewer, but at most a third of the squad) - all of them go for the player
 reveal_sec  = 15    ; an attacking enemy is told where the player is this often; bigger - easier to shake off
 stall_sec   = 20    ; nobody attacks and nobody sees the player for this long - the nearest group attacks

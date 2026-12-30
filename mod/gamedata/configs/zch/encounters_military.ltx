@@ -4,7 +4,7 @@
 ; helicopter). Keys - see encounters_escape.ltx. Zone tier 4: commanders and MGs carry T5 guns.
 ; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with mil_: encounter statuses of all zones share one table in the save.
-; Reworked 2026-12-28 like Dark Valley: 2 big fights (the barracks, the Freedom base - the final fight).
+; 2026-12-30 (author): one big fight over the whole Freedom base instead of two, and a defense by the road.
 ; The free fight was taken out on 2026-12-29 (author): free ones are only on Cordon and the Garbage.
 
 [zone]
@@ -12,7 +12,7 @@ name = military
 tier = 4
 ; Encounters taken out of the mode on 2026-12-28 (open ground, no cover). Their markers are removed from the map of old
 ; saves (zch_map).
-removed = mil_smart_terrain_4_8, mil_smart_terrain_2_2, mil_smart_terrain_3_8, mil_smart_terrain_2_4
+removed = mil_smart_terrain_4_8, mil_smart_terrain_2_2, mil_smart_terrain_3_8, mil_smart_terrain_2_4, mil_smart_terrain_7_12
 
 [hideout]
 smart  = mil_smart_terrain_4_5      ; Crooked gully
@@ -22,92 +22,93 @@ anchor = smart
 trader = zch_hideout_trader_mil     ; story_id of the Military Warehouses trader (mod_system_zch.ltx)
 trader_squad = zch_hideout_trader_mil_squad
 workbench = placeable_workshop     ; portable Hideout Furniture workbench (zch_workbench), travels along with the player
-; Picked by the level geometry on 2026-12-29: all three see each other, no walls between; not checked in game yet.
-trader_point = -92.40, -20.15, 228.20, 2.850, 211842, 1979, l07_military
-workbench_point = -90.30, -20.08, 225.40, 0.000, 213755, 1979, l07_military
-portal = -90.30, -20.32, 221.20, -0.291, 213749, 1979, l07_military
+; Author's points from F8 (2026-12-30).
+trader_point = -93.83, -20.80, 220.08, -4.396, 210578, 1979, l07_military
+workbench_point = -91.90, -20.84, 216.15, 0.338, 212467, 1979, l07_military
+portal = -87.77, -19.35, 222.01, -2.286, 216371, 1979, l07_military
 ; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
 
 [encounters]
-mil_barracks
-mil_base
+mil_freedom
+mil_road
 mil_lair_bloodsuckers
 mil_lair_chimeras
 
-[mil_barracks]
-smart      = mil_smart_terrain_7_12         ; Camp between the barracks
-difficulty = 4
-radius     = 90
+; Author 2026-12-30: one big fight instead of the barracks and the sports ground: Freedom all over its base, in squads with their
+; own commanders, a couple of men at the gate, the portal near it. squads = true (zch_garrison): a group is a squad, it joins the
+; fight on its own. Posts, landing and flank points are picked by the level geometry, not played yet.
+[mil_freedom]
+smart      = mil_smart_terrain_7_7          ; Sports ground (Freedom base)
+title      = st_zch_enc_mil_freedom_title
+difficulty = 5
+radius     = 130
 faction    = freedom
-descr      = st_zch_enc_mil_barracks_descr
-; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry on 2026-12-28, not played yet.
-npc_1      = sniper, veteran
-post_1     = barrack_w, 319047, 60
+descr      = st_zch_enc_mil_freedom_descr
+squads     = true
+npc_1      = assault, professional
+post_1     = roadblock, 282811, 0
 npc_2      = shotgun, professional
-post_2     = barrack_w, 296461, 75
-npc_3      = shotgun, veteran
-post_3     = barrack_w, 295169, 105
-npc_4      = assault, professional
-post_4     = barrack_w, 317494, 105
-npc_5      = commander, expert
-post_5     = barrack_e, 348882, 270
-npc_6      = mg, professional
-post_6     = barrack_e, 327604, 90
-npc_7      = assault, veteran
-post_7     = barrack_e, 327613, 105
-npc_8      = assault, professional
-post_8     = barrack_e, 348888, 270
-npc_9      = assault, veteran
-post_9     = hunt, 332312, 60
-npc_10     = assault, professional
-post_10    = hunt, 318011, 285
-grenades   = 4, 10 ; numbers of the men who carry a grenade
-flank      = 295808, 315981, 332354, 360406, 316946, 271777, 363283, 310433, 346711 ; points to go round through; the line turns the pressure on (zch_garrison)
-; behind cover, out of sight of every post
-entry_1    = 31.50, -11.06, 37.10, 2.783, 318555, 2165, l07_military
-back       = 31.50, -11.06, 37.10, 2.783, 318555, 2165, l07_military
+post_2     = roadblock, 293972, 345
+npc_3      = commander, expert
+post_3     = barrack_w, 243001, 75
+npc_4      = assault, veteran
+post_4     = barrack_w, 252806, 180
+npc_5      = shotgun, professional
+post_5     = barrack_w, 222145, 0
+npc_6      = assault, professional
+post_6     = barrack_w, 237136, 105
+npc_7      = assault, professional
+post_7     = barrack_w, 249961, 165
+npc_8      = commander, expert
+post_8     = staff, 274933, 30
+npc_9      = sniper, veteran
+post_9     = staff, 278197, 165
+npc_10     = shotgun, veteran
+post_10    = staff, 271768, 15
+npc_11     = assault, professional
+post_11    = staff, 272402, 330
+npc_12     = assault, veteran
+post_12    = staff, 309346, 285
+npc_13     = assault, professional
+post_13    = staff, 292642, 315
+npc_14     = commander, expert
+post_14    = barrack_e, 318536, 60
+npc_15     = mg, veteran
+post_15    = barrack_e, 316970, 150
+npc_16     = shotgun, professional
+post_16    = barrack_e, 308825, 0
+npc_17     = assault, veteran
+post_17    = barrack_e, 327610, 105
+npc_18     = assault, professional
+post_18    = barrack_e, 348882, 285
+flank      = 280827, 327604, 308837, 267831, 348886, 294550, 290939, 280291, 259140, 228125, 340933, 336291, 326593, 301726, 255677, 250504, 232578, 223348, 222754, 256840, 264103, 303008, 275061 ; points to go round through; the line turns the pressure on (zch_garrison)
+; outside, 30 m from the gate, behind the trees, nobody sees it; 3 m free around
+entry_1    = -28.00, -1.96, 107.80, 2.475, 266105, 2013, l07_military
+back       = -28.00, -1.96, 107.80, 2.475, 266105, 2013, l07_military
 exact      = true
 
-[mil_base]
-smart      = mil_smart_terrain_7_7          ; Sports ground (Freedom base)
-difficulty = 5
-radius     = 100
-faction    = freedom
-descr      = st_zch_enc_mil_base_descr
-; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry on 2026-12-28, not played yet.
-npc_1      = assault, veteran
-post_1     = ground, 269122, 90
-npc_2      = shotgun, professional
-post_2     = ground, 271722, 165
-npc_3      = mg, veteran
-post_3     = ground, 272441, 180
-npc_4      = sniper, veteran
-post_4     = second, 274910, 60
-npc_5      = assault, veteran
-post_5     = second, 274933, 90
-npc_6      = shotgun, professional
-post_6     = depot, 293274, 165
-npc_7      = commander, master
-post_7     = depot, 301039, 345
-npc_8      = assault, professional
-post_8     = depot, 292649, 30
-npc_9      = shotgun, veteran
-post_9     = hangar, 226997, 165
-npc_10     = assault, professional
-post_10    = hangar, 223405, 165
-npc_11     = assault, veteran
-post_11    = hangar, 222145, 0
-npc_12     = assault, professional
-post_12    = hunt, 252175, 0
-npc_13     = assault, veteran
-post_13    = hunt, 243515, 165
-grenades   = 1, 13 ; numbers of the men who carry a grenade
-flank      = 262266, 262311, 291474, 302951, 194480, 218129, 224584, 229236, 316423, 323851, 255678, 194407, 232036 ; points to go round through; the line turns the pressure on (zch_garrison)
-; behind cover, out of sight of every post
-entry_1    = -83.30, -12.71, -6.30, -0.100, 219930, 2150, l07_military
-back       = -83.30, -12.71, -6.30, -0.100, 219930, 2150, l07_military
+; Author 2026-12-30 (his point on the map): the road by the wreck, the army comes from the checkpoint in the west. Men appear 42-66 m
+; away, behind the hump of the road, nearer than the checkpoint itself (110 m), not to wander round the sides.
+; Points are picked by the level geometry, not played yet.
+[mil_road]
+type       = defense
+smart      = mil_smart_terrain_2_2   ; the squad belongs to it; it is 110 m away
+own_mark   = true                    ; so the map mark stands on the landing point
+title      = st_zch_enc_mil_road_title
+difficulty = 4
+radius     = 35
+faction    = army
+descr      = st_zch_enc_mil_road_descr
+hold       = 74632
+sides      = road
+side_road  = 43995, 41873, 37853, 35757, 31366, 26083
+cover_road = 63018, 58791, 61385, 44504, 47203, 45556, 45022, 44484, 42939     ; 17-42 m
+wave_1     = road: assault/professional, assault/professional, shotgun/professional, assault/experienced
+wave_2     = road: assault/professional, assault/veteran, assault/professional, shotgun/professional, commander/veteran
+wave_3     = road: commander/expert, mg/professional, assault/veteran, assault/professional, shotgun/veteran/rush, assault/professional/rush
+flank      = 63018, 63567, 64083, 61385, 58791, 47203
+entry_1    = -250.60, -16.11, 361.20, 4.840, 79094, 2159, l07_military ; 4 m from his point, 2.6 m free around
+back       = -250.60, -16.11, 361.20, 4.840, 79094, 2159, l07_military
 exact      = true
 
 [mil_lair_bloodsuckers]

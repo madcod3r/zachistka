@@ -318,7 +318,7 @@ local function read_npcs(f, enc, err)
 		local npc, why = parse_npc(text)
 		if not npc then
 			err(enc.group, "npc_%d skipped: %s", k, why)
-		elseif npc.role == "commander" and enc.commander then
+		elseif npc.role == "commander" and enc.commander and not enc.squads then
 			err(enc.group, "npc_%d skipped: second commander", k)
 		else
 			npc.index = k
@@ -464,7 +464,8 @@ local function read_encounter(f, group, err)
 		tier_bonus = tonumber(f:r_string_ex(group, "tier_bonus")),
 		type = f:r_string_ex(group, "type") or TYPE_SQUAD, waves = {},
 		free = f:r_string_ex(group, "free") == "true",
-		title = f:r_string_ex(group, "title"), own_mark = f:r_string_ex(group, "own_mark") == "true" }
+		title = f:r_string_ex(group, "title"), own_mark = f:r_string_ex(group, "own_mark") == "true",
+		squads = f:r_string_ex(group, "squads") == "true" }
 	if not enc.smart then
 		return nil, "no smart"
 	end

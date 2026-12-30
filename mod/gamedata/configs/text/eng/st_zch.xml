@@ -456,11 +456,17 @@
 	<string id="st_zch_zone_yantar">
 		<text>Yantar</text>
 	</string>
-	<string id="st_zch_enc_mil_barracks_descr">
-		<text>Freedom holds two long barracks: a sniper, a machine gun and an expert commander. A fight from room to room.</text>
+	<string id="st_zch_enc_mil_freedom_title">
+		<text>Freedom base</text>
 	</string>
-	<string id="st_zch_enc_mil_base_descr">
-		<text>The Freedom base: two floors of the headquarters, the depot and the hangar. The main fight of the zone.</text>
+	<string id="st_zch_enc_mil_freedom_descr">
+		<text>Freedom holds the whole base: two men at the gate, then three squads - the western barrack, the headquarters and the eastern barracks. Each has its own commander and joins the fight in its turn. The main fight of the zone.</text>
+	</string>
+	<string id="st_zch_enc_mil_road_title">
+		<text>Road to the checkpoint</text>
+	</string>
+	<string id="st_zch_enc_mil_road_descr">
+		<text>Defense: hold the road. The army comes in three waves from its checkpoint. The second wave has a commander, the third has a commander and a machine gunner.</text>
 	</string>
 	<string id="st_zch_enc_mil_lair_bloodsuckers_descr">
 		<text>The bloodsucker village: they hide in the houses and strike while invisible. The last wave brings the dark ones.</text>
@@ -1172,6 +1178,9 @@
 	</string>
 	<string id="st_zch_post_stable">
 		<text>barn</text>
+	</string>
+	<string id="st_zch_post_staff">
+		<text>headquarters</text>
 	</string>
 	<string id="st_zch_post_stairs">
 		<text>stairs</text>

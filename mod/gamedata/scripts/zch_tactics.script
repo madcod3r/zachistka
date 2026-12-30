@@ -32,7 +32,7 @@ local OPEN_PART = 0.7          -- доля пути до места игрока
 
 local cfg
 local know = nil               -- { x, y, z, t }: где игрок, по мнению отряда
-local next_order, next_throw, quiet = 0, 0, 0
+local next_throw, quiet = 0, 0
 
 function config()
 	if not cfg then
@@ -59,25 +59,32 @@ function is_support(f, rec)
 	return enabled(f) and not f.last_push and not f.rush and SUPPORT[rec.role or ""] == true
 end
 
--- Живой командир: id, запись, объект — или nil.
-local function boss(f)
-	local id, rec, npc
+-- Живые командиры, чьи отряды уже в бою: { { id, rec, npc } }. Обычно один; в бою с отрядами (squads) — у каждого свой.
+local function bosses(f)
+	local list = {}
 	zch_garrison.each_alive(f, function(i, r, n)
-		if r.role == "commander" and n and n:alive() and db.storage[i] and not zch_garrison.is_down(n) then
-			id, rec, npc = i, r, n
+		if r.role == "commander" and not zch_garrison.is_dormant(f, r) and n and n:alive() and db.storage[i]
+			and not zch_garrison.is_down(n) then
+			list[#list + 1] = { id = i, rec = r, npc = n }
 		end
 	end)
-	return id, rec, npc
+	table.sort(list, function(a, b) return a.id < b.id end)
+	return list
 end
 
--- Командир был и убит; в обороне — командир этой волны.
+-- Командир rec ведёт бойца other: своего отряда, а без отрядов — любого.
+local function same_squad(f, rec, other)
+	return not f.squads or rec.group == other.group
+end
+
+-- Командир был и убит; в обороне — командир этой волны, в бою с отрядами — все командиры, вступившие в бой.
 function headless(f)
 	if not enabled(f) then
 		return false
 	end
 	local had, alive = false, false
 	for _, rec in pairs(f.npcs) do
-		if rec.role == "commander" and (not f.defense or rec.wave == f.wave) then
+		if rec.role == "commander" and (not f.defense or rec.wave == f.wave) and not zch_garrison.is_dormant(f, rec) then
 			had, alive = true, alive or rec.alive
 		end
 	end
@@ -188,7 +195,7 @@ end
 local function men_left(f)
 	local n = 0
 	zch_garrison.each_alive(f, function(_, rec)
-		n = n + (SUPPORT[rec.role or ""] and 0 or 1)
+		n = n + ((SUPPORT[rec.role or ""] or zch_garrison.is_dormant(f, rec)) and 0 or 1)
 	end)
 	return n
 end
@@ -286,13 +293,13 @@ end
 ---------------------------------------------------------------- командир
 
 -- Кому прижать игрока огнём: пулемётчик, потом ближайшие. -> id того, кто стреляет, или nil
-local function pin(f, now, except, why)
+local function pin(f, now, except, why, chief)
 	if not know then
 		return nil
 	end
 	local list = {}
 	zch_garrison.each_alive(f, function(id, rec, npc)
-		if id ~= except and rec.role ~= "commander" and npc and npc:alive() and db.storage[id] and not rec.order
+		if id ~= except and rec.role ~= "commander" and not zch_garrison.is_dormant(f, rec) and same_squad(f, chief or rec, rec) and npc and npc:alive() and db.storage[id] and not rec.order
 			and not npc:see(db.actor) then
 			list[#list + 1] = { id = id, rec = rec, npc = npc, turn = rec.role == "mg" and 0 or 1,
 				d = zch_garrison.dist2d(npc:position(), know) }
@@ -313,10 +320,10 @@ local function pin(f, now, except, why)
 end
 
 -- Кого послать в обход: атакующие, которые игрока не видят и давно не обходили.
-local function to_flank(f, now)
+local function to_flank(f, now, chief)
 	local list, out, pos = {}, {}, db.actor:position()
 	zch_garrison.each_alive(f, function(id, rec, npc)
-		if zch_garrison.attacks(f, rec) and npc and npc:alive() and db.storage[id] and not npc:see(db.actor)
+		if zch_garrison.attacks(f, rec) and same_squad(f, chief, rec) and npc and npc:alive() and db.storage[id] and not npc:see(db.actor)
 			and (not rec.order or rec.order.kind == PUSH) and now - (rec.flank_at or -1e9) >= config().flank_again * 1000 then
 			list[#list + 1] = { id = id, d = zch_garrison.dist2d(npc:position(), pos) }
 		end
@@ -381,13 +388,13 @@ end
 local function command(f, id, rec, npc, now)
 	local pos = db.actor:position()
 	grenade(f, id, rec, npc, now)
-	if now < next_order then
+	if now < (rec.order_next or 0) then
 		return
 	end
-	next_order = now + config().order_sec * 1000
-	local called = to_flank(f, now)
+	rec.order_next = now + config().order_sec * 1000
+	local called = to_flank(f, now, rec)
 	local sent = called and zch_garrison.send_flankers(f, now, called) or {}
-	local pinned = pin(f, now, id, "ordered")
+	local pinned = pin(f, now, id, "ordered", rec)
 	if #sent > 0 then
 		zch_main.log("tactics %s: commander %s sends %d men round", f.group, id, #sent)
 		zch_voice.say(npc, "order_" .. side(npc:position(), pos, level.vertex_position(sent[1].lvid)), sent[1].id)
@@ -437,7 +444,7 @@ function watch_edges(f, now)
 		end
 		zch_garrison.give_order(npc, rec, { kind = FACE, back = o, since = now, till = now + config().edge_sec * 1000 }, now)
 		zch_main.dbg("tactics %s: %s waits at the corner, %.0f m", f.group, id, d)
-		if select(1, boss(f)) then
+		if #bosses(f) > 0 then
 			pin(f, now, id, "covers a mate")
 		end
 		zch_voice.say(npc, "edge")
@@ -471,33 +478,38 @@ function check(f, now)
 	if not enabled(f) or f.last_push or f.rush then
 		return
 	end
-	local id, rec, npc = boss(f)
+	local chiefs = bosses(f)
 	local seen, p = false, db.actor:position()
 	zch_garrison.each_alive(f, function(_, _, man)
 		seen = seen or man ~= nil and man:alive() and man:see(db.actor) == true
 	end)
-	if id or seen then
+	if #chiefs > 0 or seen then
 		know = { x = p.x, y = p.y, z = p.z, t = now }
 	end
 	local men = men_left(f)
 	quiet = (men > 0 or seen) and 0 or quiet + CHECK_SEC
+	if quiet >= config().last_sec and zch_garrison.engage_next(f, "it is quiet") then
+		quiet = 0
+		return
+	end
 	if quiet >= config().last_sec then
 		f.last_push = true
 		zch_main.log("tactics %s: only the support is left and it is quiet, all attack", f.group)
 		return
 	end
 	zch_garrison.each_alive(f, function(i, r, man)
-		if man and man:alive() and db.storage[i] and is_support(f, r) and not zch_garrison.attacks(f, r) then
+		if man and man:alive() and db.storage[i] and is_support(f, r) and not zch_garrison.attacks(f, r)
+			and not zch_garrison.is_dormant(f, r) then
 			step_support(f, i, r, man, now, men == 0)
 		end
 	end)
-	if id then
-		command(f, id, rec, npc, now)
+	for _, m in ipairs(chiefs) do
+		command(f, m.id, m.rec, m.npc, now)
 	end
 end
 
 local function on_game_load()
-	know, next_order, next_throw, quiet = nil, 0, 0, 0
+	know, next_throw, quiet = nil, 0, 0
 end
 
 function on_game_start()

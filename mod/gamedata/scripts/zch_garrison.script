@@ -54,6 +54,10 @@
 	    движку. Теперь огонь длится, пока видно игрока, а молчащий ствол (watch_gun) сдвигает бойца вбок;
 	  • не в линию: свой на линии огня — шаг вбок (SIDE), к игроку идут разными полосами (lane) и с промежутком (space);
 	  • держащий место и долго не видящий игрока бьёт по его месту или идёт в атаку (hold_idle).
+	  • отряды (автор 2026-12-30, база Воли: «по группам, со своими отрядами и командирами»; squads = true у боя): каждая группа
+	    post_N — отряд. В бой он вступает, когда его боец увидел игрока, ранен или убит, либо игрок подошёл ближе squad_dist;
+	    до того стоит на местах, на игрока не идёт. Отряд выбит и тихо — подходит ближайший (zch_tactics.check).
+	    Командир ведёт только своих. f.squads = { [группа] = true } — кто уже в бою.
 	Приказ — rec.order = { kind, lvid, look, till }. Пока он есть, боец в схеме camper, а её действия (wrap_camper_action)
 	вместо стрельбы с места ведут его к цели; врага он не «забывает». Без врага туда же ведёт zch_ai.hold_position.
 
@@ -109,7 +113,7 @@ function config()
 	local function num(key, def)
 		return tonumber(f:r_string_ex("garrison", key) or "") or def
 	end
-	cfg = { wake_dist = num("wake_dist", 6), final_count = num("final_count", 3), reveal_sec = num("reveal_sec", 15),
+	cfg = { wake_dist = num("wake_dist", 6), squad_dist = num("squad_dist", 25), final_count = num("final_count", 3), reveal_sec = num("reveal_sec", 15),
 		stall_sec = num("stall_sec", 90), fall_health = num("fall_health", 0.4), fall_sec = num("fall_sec", 20),
 		flank_sec = num("flank_sec", 40), flank_min = num("flank_min", 10), flank_max = num("flank_max", 45),
 		move_sec = num("move_sec", 8), grenade_camp = num("grenade_camp", 20), grenade_radius = num("grenade_radius", 4),
@@ -166,6 +170,34 @@ end
 
 function attacks(f, rec)
 	return f.awake[rec.group] == true or rec.active == true
+end
+
+-- Отряд бойца ещё не в бою (f.squads). Охотники вне отрядов — в бою сразу.
+function is_dormant(f, rec)
+	return f.squads ~= nil and rec.group ~= HUNT and not f.squads[rec.group or ""]
+end
+
+function engage(f, rec, why)
+	if not is_dormant(f, rec) then
+		return false
+	end
+	f.squads[rec.group] = true
+	zch_main.log("garrison %s: squad %s joins the fight (%s)", f.group, tostring(rec.group), why)
+	return true
+end
+
+-- Ближайший к игроку отряд, который ещё не в бою, вступает. -> true, если такой был
+function engage_next(f, why)
+	local best, least, pos = nil, nil, db.actor:position()
+	each_alive(f, function(_, rec, npc)
+		if is_dormant(f, rec) and npc then
+			local d = dist2d(npc:position(), pos)
+			if not least or d < least then
+				best, least = rec, d
+			end
+		end
+	end)
+	return best ~= nil and engage(f, best, why)
 end
 
 -- Боец держит место (его группа ещё спит).
@@ -336,6 +368,9 @@ local function on_hear(npc, who_id, s_type, dist_sqr)
 	local rec = f and f.npcs[npc:id()]
 	if rec and rec.alive and math.sqrt(dist_sqr or 0) <= config().hear_shot then
 		hear(f, npc, rec, db.actor:position(), time_global())
+		if is_dormant(f, rec) then
+			return   -- насторожился, но это не его бой
+		end
 		if f.contact and db.storage[npc:id()] and math.sqrt(dist_sqr or 0) <= config().snap_shot
 			and (rec.order or not attacks(f, rec)) and snap(f, npc, rec, time_global(), "shots") then
 			return
@@ -1334,6 +1369,7 @@ local function count_attackers(f)
 end
 
 local function activate(f, id, rec, npc, why)
+	engage(f, rec, why)
 	rec.active, rec.order, rec.lost = true, nil, config().lost_sec
 	db.storage[id].__wounded_execution_lockout = nil
 	apply_combat_type(npc)
@@ -1371,7 +1407,7 @@ local LAST_ROLES = { sniper = true, mg = true }
 local function reserve(f)
 	local list, pos = {}, db.actor:position()
 	each_alive(f, function(id, rec, npc)
-		if not attacks(f, rec) and npc and npc:alive() and db.storage[id] and not is_down(npc)
+		if not attacks(f, rec) and not is_dormant(f, rec) and npc and npc:alive() and db.storage[id] and not is_down(npc)
 			and not zch_tactics.is_support(f, rec) then
 			list[#list + 1] = { id = id, rec = rec, npc = npc, d = dist2d(npc:position(), pos), 
 				turn = (rec.group == HUNT or rec.role == "shotgun") and 1 or LAST_ROLES[rec.role] and 3 or 2 }
@@ -1437,7 +1473,7 @@ local function shake_idle(f, now)
 	end
 	local searched = false
 	each_alive(f, function(id, rec, npc)
-		if attacks(f, rec) or rec.order or not (npc and npc:alive() and db.storage[id]) or f.pending and f.pending[id]
+		if attacks(f, rec) or is_dormant(f, rec) or rec.order or not (npc and npc:alive() and db.storage[id]) or f.pending and f.pending[id]
 			or zch_tactics.is_support(f, rec) or is_down(npc) or npc:see(db.actor) then
 			return
 		end
@@ -1538,6 +1574,18 @@ function check(f, now)
 	end)
 	if not f.contact then
 		return
+	end
+	if f.squads then
+		local pos = db.actor:position()
+		each_alive(f, function(_, rec, npc)
+			if is_dormant(f, rec) and npc and npc:alive() then
+				if npc:see(db.actor) then
+					engage(f, rec, "sees the player")
+				elseif dist2d(npc:position(), pos) <= config().squad_dist then
+					engage(f, rec, "the player is close")
+				end
+			end
+		end)
 	end
 	if config().snap_sec > 0 then
 		pass_bodies(f)
@@ -1676,6 +1724,9 @@ local function on_hit(npc, amount, dir, who)
 	local f = npc and who and fight()
 	local rec = f and f.npcs[npc:id()]
 	local mine = rec and npc:alive() and (amount or 0) > 0 and db.actor and who:id() == db.actor:id()
+	if mine then
+		engage(f, rec, "hit")
+	end
 	-- шёл — сперва стреляет; стоял — решает, что делать дальше, но тоже сперва стреляет
 	if mine and rec.order and rec.order.kind ~= WAIT and f.contact and snap(f, npc, rec, time_global(), "hit") then
 		return
@@ -1702,6 +1753,7 @@ local function on_death(npc)
 	local f = npc and fight()
 	local rec = f and f.npcs[npc:id()]
 	if rec and f.contact then
+		engage(f, rec, "one is dead")
 		local at, now = npc:position(), time_global()
 		each_alive(f, function(id, mate, obj)
 			if obj and id ~= npc:id() and obj:alive() and db.storage[id] and dist2d(obj:position(), at) <= config().hear_death
@@ -1825,7 +1877,7 @@ local function on_game_load()
 		rec.side_next, rec.space_next, rec.idle = nil, nil, nil
 		rec.order, rec.provoked, rec.heard, rec.face_next = nil, nil, nil, nil
 		rec.spot, rec.sup_next, rec.snap_next, rec.spot_next = nil, nil, nil, nil
-		rec.move_next, rec.edge_next, rec.flank_at = nil, nil, nil   -- сроки приказов — по часам прошлого запуска
+		rec.move_next, rec.edge_next, rec.flank_at, rec.order_next = nil, nil, nil, nil   -- сроки приказов — по часам прошлого запуска
 	end
 end
 

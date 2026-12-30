@@ -374,10 +374,23 @@ assert(E.set_zone("military") and E.zone_name() == "military" and E.zone_tier() 
 local msq, mlr = 0, 0
 for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^mil_"), "military groups are prefixed: " .. enc.group)
-	if E.is_lair(enc) then mlr = mlr + 1 else msq = msq + 1; assert(enc.faction == "freedom" or enc.faction == "monolith") end
+	if E.is_lair(enc) then mlr = mlr + 1 else msq = msq + 1; assert(enc.faction == "freedom" or enc.faction == "army") end
 end
 assert(msq == 2 and mlr == 2, "2 squads + 2 lairs, got " .. msq .. "+" .. mlr)
 for _, e in ipairs(E.errors()) do assert(not e:find("mil_"), e) end
+-- база Свободы: отряды, у каждого, кроме ворот, один командир
+do
+	local base, squads, boss = E.get("mil_freedom"), {}, {}
+	assert(base.squads and base.garrison and #base.npcs == 18 and #base.flank > 10)
+	for _, npc in ipairs(base.npcs) do
+		local g = npc.post.group
+		squads[g] = (squads[g] or 0) + 1
+		boss[g] = (boss[g] or 0) + (npc.role == "commander" and 1 or 0)
+	end
+	assert(squads.roadblock == 2 and boss.roadblock == 0 and boss.barrack_w == 1 and boss.staff == 1 and boss.barrack_e == 1)
+	local road = E.get("mil_road")
+	assert(E.is_defense(road) and road.wave_total == 3 and #road.npcs == 15 and road.own_mark and #road.sides.road.spawn >= 6)
+end
 -- зона 9 (этап 5): Рыжий лес — T4, хайдаут у костра Казарм в шахте, военные и Монолит
 assert(E.zone_tier_of("red_forest") == 4)
 local rfh = E.hideout_of("red_forest")
