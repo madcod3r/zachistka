@@ -21,7 +21,6 @@ local ROLL = 0.3                       -- доля скорости после �
 
 local BOUNCES = { "material\\grenade\\collide\\grenade_concrete1", "material\\grenade\\collide\\grenade_concrete3" }
 local BOUNCE_GAP_MS = 280
-local WARN_DIST = 9                    -- м: ближе — ещё и надпись на экране
 
 local flights = {}
 
@@ -37,15 +36,6 @@ local function bounce(fl)
 	fl.sound[#fl.sound + 1] = s
 	s:play_at_pos(db.actor, obj:position(), 0, sound_object.s3d)
 	s.volume = 1
-end
-
-local function landed(fl)
-	local obj = level.object_by_id(fl.id)
-	local d = obj and obj:position():distance_to(db.actor:position())
-	if d and d <= WARN_DIST then
-		actor_menu.set_msg(1, game.translate_string("st_zch_grenade_near"), 2)
-	end
-	bounce(fl)
 end
 
 function position(arc, t)
@@ -163,7 +153,7 @@ function step.fly(fl, now)
 		shell:set_linear_vel(vector():set(a.vx * k, k < 1 and 0 or a.vy - G * t, a.vz * k))
 	end
 	if fl.land then
-		pcall(landed, fl)   -- звук и надпись взрыву не мешают
+		pcall(bounce, fl)   -- сбой звука взрыву не мешает
 	end
 	return true
 end

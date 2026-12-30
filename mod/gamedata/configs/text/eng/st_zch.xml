@@ -1302,9 +1302,6 @@
 	<string id="st_zch_say_order_pin">
 		<text>Pin him down!</text>
 	</string>
-	<string id="st_zch_grenade_near">
-		<text>Grenade nearby!</text>
-	</string>
 	<string id="st_zch_say_grenade">
 		<text>He sits still, grenade!</text>
 	</string>
