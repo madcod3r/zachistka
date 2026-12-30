@@ -57,6 +57,8 @@
 	  • отряды (автор 2026-12-30, база Воли: «по группам, со своими отрядами и командирами»; squads = true у боя): каждая группа
 	    post_N — отряд. В бой он вступает, когда его боец увидел игрока, ранен или убит, либо игрок подошёл ближе squad_dist;
 	    до того стоит на местах, на игрока не идёт. Отряд выбит и тихо — подходит ближайший (zch_tactics.check).
+	    Автор 2026-12-30: увидел издали (дальше squad_see) — вступает он один (rec.joined), отряд остаётся; ранен или убит
+	    издали — отряд вступает, только если другие отряды не воюют. squad_wait с тихо — вступает следующий.
 	    Командир ведёт только своих. f.squads = { [группа] = true } — кто уже в бою.
 	Приказ — rec.order = { kind, lvid, look, till }. Пока он есть, боец в схеме camper, а её действия (wrap_camper_action)
 	вместо стрельбы с места ведут его к цели; врага он не «забывает». Без врага туда же ведёт zch_ai.hold_position.
@@ -113,7 +115,7 @@ function config()
 	local function num(key, def)
 		return tonumber(f:r_string_ex("garrison", key) or "") or def
 	end
-	cfg = { wake_dist = num("wake_dist", 6), squad_dist = num("squad_dist", 25), final_count = num("final_count", 3), reveal_sec = num("reveal_sec", 15),
+	cfg = { wake_dist = num("wake_dist", 6), squad_dist = num("squad_dist", 25), squad_see = num("squad_see", 40), final_count = num("final_count", 3), reveal_sec = num("reveal_sec", 15),
 		stall_sec = num("stall_sec", 90), fall_health = num("fall_health", 0.4), fall_sec = num("fall_sec", 20),
 		flank_sec = num("flank_sec", 40), flank_min = num("flank_min", 10), flank_max = num("flank_max", 45),
 		move_sec = num("move_sec", 8), grenade_camp = num("grenade_camp", 20), grenade_radius = num("grenade_radius", 4),
@@ -174,7 +176,7 @@ end
 
 -- Отряд бойца ещё не в бою (f.squads). Охотники вне отрядов — в бою сразу.
 function is_dormant(f, rec)
-	return f.squads ~= nil and rec.group ~= HUNT and not f.squads[rec.group or ""]
+	return f.squads ~= nil and rec.group ~= HUNT and not rec.joined and not f.squads[rec.group or ""]
 end
 
 function engage(f, rec, why)
@@ -183,6 +185,32 @@ function engage(f, rec, why)
 	end
 	f.squads[rec.group] = true
 	zch_main.log("garrison %s: squad %s joins the fight (%s)", f.group, tostring(rec.group), why)
+	return true
+end
+
+-- Дошло до одного бойца. Близко — вступает весь отряд; издали — он один, а отряд, только если он ранен (hurt) или убит ("dead"),
+-- и другие отряды не воюют. -> true, если кто-то вступил
+local function engage_by(f, rec, pos, why, hurt)
+	if not f.squads or rec.group == HUNT or f.squads[rec.group or ""] then
+		return false
+	end
+	local whole = dist2d(pos, db.actor:position()) <= config().squad_see
+	if not whole and hurt then
+		whole = true
+		each_alive(f, function(_, mate)
+			whole = whole and not f.squads[mate.group or ""]
+		end)
+	end
+	if whole then
+		f.squads[rec.group] = true
+		zch_main.log("garrison %s: squad %s joins the fight (%s)", f.group, tostring(rec.group), why)
+		return true
+	end
+	if rec.joined or hurt == "dead" then
+		return false
+	end
+	rec.joined = true
+	zch_main.log("garrison %s: one man of %s (%s) joins the fight (%s from afar)", f.group, tostring(rec.group), tostring(rec.role), why)
 	return true
 end
 
@@ -1583,7 +1611,7 @@ function check(f, now)
 		each_alive(f, function(_, rec, npc)
 			if is_dormant(f, rec) and npc and npc:alive() then
 				if npc:see(db.actor) then
-					engage(f, rec, "sees the player")
+					engage_by(f, rec, npc:position(), "sees the player")
 				elseif dist2d(npc:position(), pos) <= config().squad_dist then
 					engage(f, rec, "the player is close")
 				end
@@ -1728,7 +1756,7 @@ local function on_hit(npc, amount, dir, who)
 	local rec = f and f.npcs[npc:id()]
 	local mine = rec and npc:alive() and (amount or 0) > 0 and db.actor and who:id() == db.actor:id()
 	if mine then
-		engage(f, rec, "hit")
+		engage_by(f, rec, npc:position(), "hit", true)
 	end
 	-- шёл — сперва стреляет; стоял — решает, что делать дальше, но тоже сперва стреляет
 	if mine and rec.order and rec.order.kind ~= WAIT and f.contact and snap(f, npc, rec, time_global(), "hit") then
@@ -1756,7 +1784,8 @@ local function on_death(npc)
 	local f = npc and fight()
 	local rec = f and f.npcs[npc:id()]
 	if rec and f.contact then
-		engage(f, rec, "one is dead")
+		f.calm = 0
+		engage_by(f, rec, npc:position(), "one is dead", "dead")
 		local at, now = npc:position(), time_global()
 		each_alive(f, function(id, mate, obj)
 			if obj and id ~= npc:id() and obj:alive() and db.storage[id] and dist2d(obj:position(), at) <= config().hear_death

@@ -203,13 +203,27 @@ local two = { { 1, "commander", 130, 100 }, { 2, "assault", 125, 110 }, { 3, "as
 squads(two); hidden = function() return true end; tick(2)
 assert(not f.squads.near and not f.squads.far and attackers() == 0, "nobody has noticed him yet")
 objs[2].sees = true; tick(1); objs[2].sees = false; assert(f.squads.near and not f.squads.far and logged("squad near joins"))
-tick(30); for id = 11, 14 do assert(not G.is_awake(id) and not kind(id), "the far squad stays") end
+tick(25); for id = 11, 14 do assert(not G.is_awake(id) and not kind(id), "the far squad stays") end
 assert(attackers() == 3 and logged("commander 1 ") and not logged("commander 11 "))
 -- командир ближних убит — на одного меньше; дальние вступили — их командир ведёт
-kill(1); assert(T.headless(f)); fire("npc_on_hit_callback", objs[12], 0.1, nil, db.actor)
+kill(1); assert(T.headless(f)); me:set(100, 0, 110); fire("npc_on_hit_callback", objs[12], 0.1, nil, db.actor)
 assert(f.squads.far and not T.headless(f)); logs = {}; tick(20); assert(logged("commander 11 ") and not logged("commander 1 "))
 squads(two); hidden = function() return true end; objs[2].sees = true; tick(1)
 for id = 1, 4 do kill(id) end
 tick(10); assert(not f.squads.far); tick(8); assert(f.squads.far and logged("squad far joins the fight (it is quiet)")); tick(3); assert(attackers() > 0)
+-- издали (дальше squad_see): увидел — вступает один; ранен или убит — отряд, только если другие не воюют
+squads(two); hidden = function() return true end; me:set(100, 0, 60)
+objs[12].sees = true; tick(1); objs[12].sees = false
+assert(f.npcs[12].joined and next(f.squads) == nil and logged("one man of far (assault) joins"), "only he joins")
+assert(not G.is_dormant(f, f.npcs[12]) and G.is_dormant(f, f.npcs[14]))
+fire("npc_on_hit_callback", objs[12], 0.1, nil, db.actor); assert(f.squads.far, "nobody else fights: the squad joins")
+squads(two); hidden = function() return true end; me:set(100, 0, 60); f.squads.near = true
+fire("npc_on_hit_callback", objs[12], 0.1, nil, db.actor); assert(f.npcs[12].joined and not f.squads.far)
+kill(14); assert(not f.squads.far and not f.npcs[14].joined, "another squad fights")
+-- прежний отряд жив, но давно тихо — следующий вступает; убитый или видящий игрока боец счёт сбрасывает
+squads(two); hidden = function() return true end; f.squads.near = true
+tick(20); assert(not f.squads.far); kill(4); tick(25); assert(not f.squads.far, "a kill starts the count again")
+tick(8); assert(f.squads.far and logged("squad far joins the fight (quiet for too long)"))
+squads(two); hidden = function() return true end; f.squads.near = true; objs[2].sees = true; tick(40); assert(not f.squads.far)
 -- игрок подошёл
 squads(two); hidden = function() return true end; me:set(100, 0, 170); tick(1); assert(f.squads.far and not f.squads.near)

@@ -45,7 +45,7 @@ function config()
 			spot_min = num("spot_min", 20), spot_max = num("spot_max", 60), sniper_dist = num("sniper_dist", 45),
 			mg_dist = num("mg_dist", 30), cover_dist = num("cover_dist", 25), cover_min = num("cover_min", 14), boss_dist = num("boss_dist", 28), boss_min = num("boss_min", 15),
 			move_gap = num("move_gap", 8), close = num("close", 8), edge_sec = num("edge_sec", 3), edge_gap = num("edge_gap", 6),
-			edge_dist = num("edge_dist", 45), last_sec = num("last_sec", 45), throw_max = num("throw_max", 40) }
+			edge_dist = num("edge_dist", 45), last_sec = num("last_sec", 45), squad_wait = num("squad_wait", 30), throw_max = num("throw_max", 40) }
 	end
 	return cfg
 end
@@ -479,10 +479,20 @@ function check(f, now)
 		return
 	end
 	local chiefs = bosses(f)
-	local seen, p = false, db.actor:position()
-	zch_garrison.each_alive(f, function(_, _, man)
-		seen = seen or man ~= nil and man:alive() and man:see(db.actor) == true
+	local seen, busy, p = false, false, db.actor:position()
+	zch_garrison.each_alive(f, function(_, r, man)
+		local sees = man ~= nil and man:alive() and man:see(db.actor) == true
+		seen = seen or sees
+		busy = busy or sees and not SUPPORT[r.role or ""]
 	end)
+	-- отряды: squad_wait с никого не убили и никто из обычных бойцов не видит игрока — вступает следующий, даже если прежние живы
+	if f.squads then
+		f.calm = busy and 0 or (f.calm or 0) + CHECK_SEC
+		if f.calm >= config().squad_wait then
+			f.calm = 0
+			zch_garrison.engage_next(f, "quiet for too long")
+		end
+	end
 	if #chiefs > 0 or seen then
 		know = { x = p.x, y = p.y, z = p.z, t = now }
 	end
