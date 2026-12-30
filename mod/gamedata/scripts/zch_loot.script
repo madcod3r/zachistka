@@ -310,7 +310,7 @@ end
 ]]
 
 local COND_DELAY_S = 1
-local CHARGED_MSG_SEC = 6
+local CHARGED_MSG_SEC = 12
 local PERCENT = 100
 
 local function range(role)
@@ -356,8 +356,9 @@ function charge_weapon(npc_id)
 	zch_main.log("loot: charged %s from npc %s, %d/%d upgrades", obj:section(), npc_id, n, #(ch.upgrades or {}))
 	if n > 0 then
 		local name = ui_item and ui_item.get_sec_name and ui_item.get_sec_name(obj:section()) or obj:section()
-		actor_menu.set_msg(1, string.format("%s %s", game.translate_string("st_zch_charged_found"), name),
-			CHARGED_MSG_SEC)
+-- обычное сообщение слева внизу: строку по центру тут же затирало «зачищено», если командир погиб последним
+		zch_chat.add(game.translate_string("st_zch_charged_title"),
+			string.format("%s %s", game.translate_string("st_zch_charged_found"), name), CHARGED_MSG_SEC)
 	end
 	return n
 end

@@ -23,7 +23,7 @@ local function run(sec) for _ = 1, sec * 2 do now = now + 500; cbs.actor_on_upda
 local function start() f = { group = "mil_road", defense = true, npcs = { [1] = { alive = true }, [2] = { alive = true }, [3] = { alive = true } } } end
 start(); run(5); assert(not f.report, "nothing before the contact")
 f.contact = true; run(30); ammo[1] = 20; run(1)
-cbs.actor_on_hit_callback(nil, 0.1, nil, objs[1]); cbs.actor_on_hit_callback(nil, 0.1, nil, { id = function() return 99 end })
+cbs.actor_on_before_hit({ draftsman = objs[1] }); cbs.actor_on_before_hit({ draftsman = { id = function() return 99 end } }); cbs.actor_on_before_hit({})
 cbs.actor_on_item_use({ section = function() return "bandage" end }); cbs.actor_on_item_use({ section = function() return "bread" end })
 R.on_grenade()
 R.on_death(f, 1, true); R.on_death(f, 2, true); f.npcs[1].alive, f.npcs[2].alive = false, false

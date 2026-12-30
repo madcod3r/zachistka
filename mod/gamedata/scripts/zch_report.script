@@ -152,9 +152,10 @@ function finish(f, result)
 	return true
 end
 
-local function on_actor_hit(_, amount, _, who)
-	local f = fight()
-	if f and who and (amount or 0) > 0 and f.npcs[who:id()] then
+-- GAMMA сама считает урон и обнуляет силу удара, поэтому actor_on_hit_callback от пуль не приходит: считаем до неё.
+local function on_actor_hit(shit)
+	local f, who = fight(), shit and shit.draftsman
+	if f and who and f.npcs[who:id()] then
 		rec_of(f).hits = rec_of(f).hits + 1
 	end
 end
@@ -185,7 +186,7 @@ end
 
 function on_game_start()
 	RegisterScriptCallback("actor_on_update", actor_on_update)
-	RegisterScriptCallback("actor_on_hit_callback", function(...) guarded(on_actor_hit, ...) end)
+	RegisterScriptCallback("actor_on_before_hit", function(...) guarded(on_actor_hit, ...) end)
 	RegisterScriptCallback("actor_on_item_use", function(obj) guarded(on_item_use, obj) end)
 	RegisterScriptCallback("on_game_load", function() last, next_tick, mags = nil, 0, {} end)
 	zch_fight.on_cleared(function() guarded(finish, zch_fight.current(), "cleared") end)

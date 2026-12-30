@@ -380,14 +380,16 @@ assert(msq == 2 and mlr == 2, "2 squads + 2 lairs, got " .. msq .. "+" .. mlr)
 for _, e in ipairs(E.errors()) do assert(not e:find("mil_"), e) end
 -- база Свободы: отряды, у каждого, кроме ворот, один командир
 do
-	local base, squads, boss = E.get("mil_freedom"), {}, {}
-	assert(base.squads and base.garrison and #base.npcs == 18 and #base.flank > 10)
+	local base, squads, boss, guns = E.get("mil_freedom"), {}, {}, {}
+	assert(base.squads and base.garrison and #base.npcs == 22 and #base.flank > 10)
 	for _, npc in ipairs(base.npcs) do
 		local g = npc.post.group
 		squads[g] = (squads[g] or 0) + 1
 		boss[g] = (boss[g] or 0) + (npc.role == "commander" and 1 or 0)
+		guns[g .. npc.role] = (guns[g .. npc.role] or 0) + 1
 	end
 	assert(squads.roadblock == 2 and boss.roadblock == 0 and boss.barrack_w == 1 and boss.staff == 1 and boss.barrack_e == 1)
+	for _, g in ipairs({ "barrack_w", "staff", "barrack_e" }) do assert(guns[g .. "sniper"] == 1 and guns[g .. "mg"] == 1, g) end
 	local road = E.get("mil_road")
 	assert(E.is_defense(road) and road.wave_total == 3 and #road.npcs == 18 and road.own_mark and #road.sides.north.spawn >= 4 and #road.sides.south.spawn >= 4)
 end

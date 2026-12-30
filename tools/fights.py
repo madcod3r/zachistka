@@ -29,7 +29,9 @@ def hints(rows):
     killed = sum(num(r, "killed") for r in won) or 1
     if won[0]["kind"] != "lair" and sum(num(r, "unfired") for r in won) / killed > 0.35:
         out.append("многие гибнут, не выстрелив")
-    if sum(num(r, "hits") for r in won) / killed < 0.3 and len(won) == len(rows):
+    # до 2026-12-31 попадания не считались: лечился, а попаданий 0 — числа нет
+    known = [r for r in won if num(r, "hits") or not num(r, "meds")]
+    if known and len(won) == len(rows) and sum(num(r, "hits") for r in known) / (sum(num(r, "killed") for r in known) or 1) < 0.3:
         out.append("похоже, легко")
     if won[0]["kind"] == "assault" and sum(num(r, "kills_60") for r in won) / killed > 0.6:
         out.append("почти все убиты за первую минуту")

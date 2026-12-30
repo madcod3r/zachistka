@@ -310,7 +310,7 @@ for _ = 1, 30 do local c = L.roll_charged_condition(); assert(c >= 0.95 and c <=
 -- 12. после смерти: апгрейды ставятся с force_upgrade, сообщение; без заряда — ничего
 local installed, forced, msg = {}, {}, nil
 inventory_upgrades = { force_upgrade = false }
-actor_menu = { set_msg = function(_, t) msg = t end }
+zch_chat = { add = function(_, t) msg = t end }
 game = game or {}; game.translate_string = function(id) return id end
 ui_item = { get_sec_name = function(s) return "Name " .. s end }
 local gun = { section = function() return "wpn_bizon_kobra" end,

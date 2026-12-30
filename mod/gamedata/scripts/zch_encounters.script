@@ -34,7 +34,7 @@ FACTIONS = { stalker = true, bandit = true, army = true, dolg = true, freedom = 
 	ecolog = true, killer = true, monolith = true, renegade = true, greh = true, isg = true }
 
 local MAX_ENTRIES = 9
-local MAX_NPCS = 20
+local MAX_NPCS = 24
 local MAX_WAVES = 5
 local MAX_WAVE_SIZE = 12
 TYPE_SQUAD = "squad"

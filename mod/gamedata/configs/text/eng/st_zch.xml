@@ -30,8 +30,23 @@
 	<string id="st_zch_ui_cleared">
 		<text>(cleared)</text>
 	</string>
+	<string id="st_zch_charged_title">
+		<text>Trophy</text>
+	</string>
+	<string id="ui_mcm_zch_shift_zoom">
+		<text>Shift zooms while aiming</text>
+	</string>
+	<string id="ui_mcm_zch_shift_zoom_desc">
+		<text>While you aim, the sprint key zooms in, like the side mouse button (the Free Zoom mod). Not aiming - it sprints as usual. Does not work with scopes.</text>
+	</string>
+	<string id="ui_mcm_zch_inspect_key">
+		<text>Inspect weapon</text>
+	</string>
+	<string id="ui_mcm_zch_inspect_key_desc">
+		<text>The key to inspect the gun in your hands. Not every gun has the animation.</text>
+	</string>
 	<string id="st_zch_charged_found">
-		<text>A charged gun:</text>
+		<text>An upgraded gun (a scope and GAMMA upgrades) lies on the commander's body:</text>
 	</string>
 	<string id="ui_mcm_zch_charged_chance">
 		<text>Charged gun chance, %</text>

@@ -30,8 +30,23 @@
 	<string id="st_zch_ui_cleared">
 		<text>(зачищен)</text>
 	</string>
+	<string id="st_zch_charged_title">
+		<text>Трофей</text>
+	</string>
+	<string id="ui_mcm_zch_shift_zoom">
+		<text>Shift при прицеливании — приближение</text>
+	</string>
+	<string id="ui_mcm_zch_shift_zoom_desc">
+		<text>Пока ты целишься, клавиша бега приближает, как боковая кнопка мыши (мод Free Zoom). Не целишься — обычный бег. С оптикой не работает.</text>
+	</string>
+	<string id="ui_mcm_zch_inspect_key">
+		<text>Осмотр оружия</text>
+	</string>
+	<string id="ui_mcm_zch_inspect_key_desc">
+		<text>Клавиша осмотра оружия в руках. Анимация есть не у всех стволов.</text>
+	</string>
 	<string id="st_zch_charged_found">
-		<text>Заряженный ствол:</text>
+		<text>На трупе командира лежит улучшенный ствол (прицел и апгрейды GAMMA):</text>
 	</string>
 	<string id="ui_mcm_zch_charged_chance">
 		<text>Шанс заряженного ствола, %</text>
