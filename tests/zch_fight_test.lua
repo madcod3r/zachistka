@@ -391,7 +391,7 @@ assert(#cleared_paid > 0, "clear reward is paid on return")
 -- 7. большой бой: каждый на своём месте, лишние (множитель MCM) — охотники без места
 if zch_fight.current() then zch_fight.stop("test") end
 GARRISON = true
-load_mod("zch_garrison")
+load_mod("zch_tactics"); load_mod("zch_garrison")
 zch_encounters.reset_cache(); zch_encounters.set_status("atp", "not_cleared")
 level.vertex_position = function(lvid) return vector():set(lvid, 0, 0) end
 local old_get = zch_mcm.get
@@ -417,10 +417,12 @@ load_mod("zch_defense")
 local D, post = zch_defense, zch_encounters.get("farpost")
 local where = vector():set(post.hold, 0, 0)
 db.actor = { position = function() return where end, alive = function() return true end, id = function() return 0 end }
-zch_spots = { covered = function(_, p) return p.x ~= post.sides.road.spawn[1] end }
+zch_spots = { covered = function(_, p) return p.lvid ~= post.sides.road.spawn[1] end }
 zch_travel.is_busy = function() return false end
 -- в сетке теста место = lvid: точки сторон далеко от hold, как в игре, не лежат — расстояние считаем от них
-level.vertex_position = function(lvid) return vector():set(lvid == post.hold and lvid or post.hold + 50, 0, lvid % 7) end
+level.vertex_position = function(lvid)
+	local p = vector():set(lvid == post.hold and lvid or post.hold + 50, 0, lvid % 7); p.lvid = lvid; return p
+end
 local ordered, stormed = {}, {}
 zch_garrison.come = function(id) ordered[id] = true end
 zch_garrison.storm = function(id, why) stormed[id] = why end

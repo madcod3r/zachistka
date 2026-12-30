@@ -127,13 +127,13 @@
 		<text>Держит лагерь у костра и продаёт всё, что достаёт Сидорович.</text>
 	</string>
 	<string id="st_zch_enc_atp_descr">
-		<text>Большой бой: бандиты засели в трёх зданиях автопарка. Идут на тебя по двое-трое и заходят с разных сторон, остальные ждут своей очереди.</text>
+		<text>Большой бой: бандиты засели в трёх зданиях автопарка. Идут на тебя по четверо и заходят с разных сторон, остальные ждут своей очереди.</text>
 	</string>
 	<string id="st_zch_enc_elevator_descr">
 		<text>Бандиты засели на элеваторе: по группе в каждом крыле склада и в башне, снайпер наверху держит двор.</text>
 	</string>
 	<string id="st_zch_enc_checkpoint_descr">
-		<text>Большой бой: военные заняли здание КПП, казарму и вышку, снайпер держит двор. Идут на тебя по двое-трое и заходят с разных сторон.</text>
+		<text>Большой бой: военные заняли здание КПП, казарму и вышку, снайпер держит двор. Идут на тебя по четверо и заходят с разных сторон.</text>
 	</string>
 	<string id="st_zch_enc_farm_descr">
 		<text>Бандиты заняли два длинных сарая Старой фермы, бой вплотную. Пара охотников ждёт во дворе.</text>
@@ -1018,7 +1018,7 @@
 		<text>вышка</text>
 	</string>
 	<string id="st_zch_enc_gar_depot_descr">
-		<text>Большой бой: бандиты заняли Депо. Они в комнатах, в вагонах, на верхних мостках и под навесом с юга, снайпер держит весь зал. Идут на тебя по двое-трое и заходят с разных сторон.</text>
+		<text>Большой бой: бандиты заняли Депо. Они в комнатах, в вагонах, на верхних мостках и под навесом с юга, снайпер держит весь зал. Идут на тебя по четверо и заходят с разных сторон.</text>
 	</string>
 	<string id="st_zch_post_offices">
 		<text>комнаты ангара</text>
@@ -1247,5 +1247,71 @@
 	</string>
 	<string id="st_zch_map_def_in_fight">
 		<text>Оборона идёт</text>
+	</string>
+	<string id="st_zch_death_safe">
+		<text>Вы погибли. Режим проверки: снаряжение осталось при вас (F8).</text>
+	</string>
+	<string id="st_zch_dev_safe_death_lost">
+		<text>При смерти: гир теряется</text>
+	</string>
+	<string id="st_zch_dev_safe_death_kept">
+		<text>При смерти: гир остаётся</text>
+	</string>
+	<string id="st_zch_dev_safe_death_on">
+		<text>Теперь при смерти снаряжение остаётся. Бой всё равно начнётся заново. Нажми ещё раз — выключить.</text>
+	</string>
+	<string id="st_zch_dev_safe_death_off">
+		<text>Смерть снова отбирает снаряжение, как в обычной игре.</text>
+	</string>
+	<string id="st_zch_say_suppress">
+		<text>Прижимаю огнём!</text>
+	</string>
+	<string id="st_zch_say_flank">
+		<text>Обхожу его!</text>
+	</string>
+	<string id="st_zch_say_attack">
+		<text>Иду на него, прикрой!</text>
+	</string>
+	<string id="st_zch_say_cover">
+		<text>Иди, прикрываю!</text>
+	</string>
+	<string id="st_zch_say_fall">
+		<text>Отходим!</text>
+	</string>
+	<string id="st_zch_say_panic">
+		<text>Меня зацепило, ухожу!</text>
+	</string>
+	<string id="st_zch_say_mate">
+		<text>Нашего убили!</text>
+	</string>
+	<string id="st_zch_say_lost">
+		<text>Потерял его!</text>
+	</string>
+	<string id="st_zch_say_search">
+		<text>Где он? Иду ближе.</text>
+	</string>
+	<string id="st_zch_say_spotted">
+		<text>Вот он!</text>
+	</string>
+	<string id="st_zch_say_order_left">
+		<text>Обходи слева!</text>
+	</string>
+	<string id="st_zch_say_order_right">
+		<text>Обходи справа!</text>
+	</string>
+	<string id="st_zch_say_order_pin">
+		<text>Прижми его огнём!</text>
+	</string>
+	<string id="st_zch_say_grenade">
+		<text>Засел! Кидаю гранату!</text>
+	</string>
+	<string id="st_zch_say_boss_dead">
+		<text>Командира убили!</text>
+	</string>
+	<string id="st_zch_say_move">
+		<text>Меняю позицию!</text>
+	</string>
+	<string id="st_zch_say_edge">
+		<text>Я у угла, прикройте!</text>
 	</string>
 </string_table>

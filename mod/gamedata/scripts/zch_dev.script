@@ -22,6 +22,7 @@
 	  restock       — обновить магазин: запас торговца — до нормы тира зоны, скупленное убирается.
 	Прочее: relocate_test (переезд на следующую зону как есть), clear_zone, reset_zone (энкаунтеры зоны
 	зачищены / снова не начаты), kill_fight, money ([dev] money_step).
+	safe_death — переключатель: при смерти вещи остаются (zch_death.is_safe), хранится в сейве.
 	Каждое действие возвращает текст для окна.
 ]]
 
@@ -33,7 +34,7 @@ ZONE_ACTIONS = { "jump" }
 ENC_ACTIONS = { "enc_go", "enc_portal" }
 POST_ACTIONS = { "post_next", "post_go", "post_here" }
 HIDEOUT_ACTIONS = { "portal_here", "trader_here", "workbench_here", "to_hideout", "restock", "portal_fx" }
-OTHER_ACTIONS = { "clear_zone", "reset_zone", "relocate_test", "kill_fight", "money", "stats", "modifier" }
+OTHER_ACTIONS = { "clear_zone", "reset_zone", "relocate_test", "kill_fight", "money", "stats", "modifier", "safe_death" }
 
 -- Варианты выпадающих списков: { {id, текст}, ... }.
 function zone_choices()
@@ -368,8 +369,16 @@ function run.modifier()
 	return string.format(text("st_zch_dev_modifier_set"), zch_modifiers.name(id))
 end
 
+-- Гир при смерти: теряется, как в режиме, или остаётся (для проверок).
+function run.safe_death()
+	return text(zch_death.toggle_safe() and "st_zch_dev_safe_death_on" or "st_zch_dev_safe_death_off")
+end
+
 -- Подпись кнопки действия: у денег в ней сумма шага (та же строка, что и в ответе).
 function label(name)
+	if name == "safe_death" then   -- в подписи — что включено сейчас
+		return text(zch_death.is_safe() and "st_zch_dev_safe_death_kept" or "st_zch_dev_safe_death_lost")
+	end
 	local s = text("st_zch_dev_" .. name)
 	if name == "money" then
 		return string.format(s, tonumber(cfg("money_step")) or 0)

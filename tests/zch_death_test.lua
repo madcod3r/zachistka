@@ -79,6 +79,12 @@ calls = {}; fight = nil
 zch_portal.hideout_point = function() return nil, "far" end
 zch_death.apply("killed")
 assert(not calls.fight_stop and calls.autosave[1] == "death" and calls.travel == nil)
+-- переключатель F8: вещи остаются, комплекта нет, бой сброшен, игрок в Убежище; логово — без ящика выкупа
+calls = {}; fight = { group = "lair" }; stored = nil
+assert(not zch_death.is_safe() and zch_death.toggle_safe() and zch_death.is_safe())
+zch_death.apply("killed")
+assert(calls.fight_stop and not calls.keep and not stored and calls.autosave[1] == "death" and calls.msg == "st_zch_death_safe")
+assert(not zch_death.toggle_safe() and mstate.dev_safe_death == nil)
 -- логово: сначала вещи прячутся для выкупа, инвентарь чистится только после этого; людской бой — без выкупа
 assert(stored == nil, "squad fights: no buyback")
 calls = {}; fight = { group = "lair" }

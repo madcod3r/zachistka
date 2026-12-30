@@ -319,6 +319,16 @@ local gun = { section = function() return "wpn_bizon_kobra" end,
 level = { object_by_id = function(id) return id == 900 and gun or nil end }
 fight_npcs = { [77] = { role = "commander", charged = { item_id = 900, upgrades = { "u1", "bad", "u2" } } },
 	[78] = { role = "assault" } }
+-- запасной ствол появляется только на трупе, один раз
+do
+	local made, processed = {}, nil
+	alife_object = function(id) return { id = id } end
+	alife_create_item = function(sec, se) made[#made + 1] = sec .. "@" .. se.id; return { id = 555 } end
+	itms_manager = { process_item = function(sec, id, t) processed = { sec, id, t.cond } end }
+	fight_npcs[79] = { role = "assault", sidearm = "wpn_pb" }
+	assert(L.give_sidearm(79) and made[1] == "wpn_pb@79" and processed[2] == 555 and processed[3] > 0)
+	assert(not L.give_sidearm(79) and not L.give_sidearm(78) and #made == 1); fight_npcs[79] = nil
+end
 assert(L.charge_weapon(77) == 2 and table.concat(installed, ",") == "u1,u2")
 assert(forced[1] == true and forced[3] == true and inventory_upgrades.force_upgrade == false, "force_upgrade only while installing")
 assert(log_has("! loot: upgrade bad") and log_has("charged wpn_bizon_kobra from npc 77, 2/3"))

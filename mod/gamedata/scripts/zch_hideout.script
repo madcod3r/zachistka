@@ -29,6 +29,10 @@ local TRADER_RADIUS = 2.5        -- trader_point = auto: столько от ц�
 local TRADER_ANGLES = { 0, 180, 60, 300 }
 local MOVED_DIST = 80            -- м: отряд торговца дальше от хайдаута — хайдаут зоны в конфиге сменился (старый сейв)
 local TRADER_HOLD_DIST = 2       -- м: дальше от своей точки — торговец возвращается на неё
+local PULLS_MAX = 5              -- столько раз подряд вернули, а он снова уходит...
+local SETTLE_MS = 30000          -- ...— дать дойти до своей работы на смарте, потом вернуть
+local SETTLE_DIST = 15           -- м: но не дальше этого
+local pulls, last_pull, settle_till = 0, 0, 0
 local next_check = 0
 local last_reason = nil
 
@@ -220,8 +224,20 @@ local function hold_trader()
 	if npc:position():distance_to(want) <= TRADER_HOLD_DIST or (npc.is_talking and npc:is_talking()) then
 		return
 	end
+	-- Янтарь 2026-12-30: новый смарт вёл его на своё место, а мы раз в 2 с возвращали — 4 минуты подряд
+	local now, d = time_global(), npc:position():distance_to(want)
+	if now < settle_till and d <= SETTLE_DIST then
+		return
+	end
+	pulls = now - last_pull <= 2 * CHECK_PERIOD_MS + 500 and pulls + 1 or 1
+	last_pull = now
+	if pulls > PULLS_MAX then
+		pulls, settle_till = 0, now + SETTLE_MS
+		zch_main.log("hideout: the trader keeps leaving his point (%.1f m), letting him settle for %d s", d, SETTLE_MS / 1000)
+		return
+	end
 	npc:set_npc_position(want)
-	zch_main.log("[dbg] hideout: trader back to his point")
+	zch_main.log("[dbg] hideout: trader back to his point, was %.1f m away", d)
 end
 
 ---------------------------------------------------------------- цикл
@@ -333,7 +349,7 @@ local function actor_on_update()
 end
 
 local function on_game_load()
-	next_check = 0
+	next_check, pulls, last_pull, settle_till = 0, 0, 0, 0
 	workbench_tries = 0
 	last_reason = nil
 end

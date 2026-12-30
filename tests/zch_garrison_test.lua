@@ -42,6 +42,8 @@ local function npc(id) local o = { told = 0, sees = false, danger = nil }
 local registered, setups = {}, {}
 smart_terrain = { se_smart_terrain = { register_npc = function(_, o) registered[o.id] = true end },
 	setup_gulag_and_logic_on_spawn = function(_, _, se) setups[se.id] = se.m_smart_terrain_id end }
+zch_tactics = setmetatable({}, { __index = _G })   -- роли выключены (on = 0), они — в zch_tactics_test
+setfenv(assert(loadfile(SCRIPTS .. "/zch_tactics.script")), zch_tactics)()
 local G = setmetatable({}, { __index = _G }); zch_garrison = G
 setfenv(assert(loadfile(SCRIPTS .. "/zch_garrison.script")), G)()
 G.on_game_start()
@@ -158,7 +160,7 @@ tick(); assert(not may()); tick(19); assert(not may()); tick(1); assert(may() an
 tick(23); assert(may()); actor_pos.x = 110; tick(4); assert(not may(), "the player has moved")
 f.flank = nil; assert(may(), "no tactics - the engine decides"); assert(may({ id = function() return 99 end }))
 local given = {}; function alife_create_item(sec, se) given[#given + 1] = sec; return {} end
-G.give_grenade({ id = 1 }, true); G.give_grenade({ id = 2 }, nil); assert(#given == 1 and given[1] == "grenade_rgd5")
+G.give_grenade({ id = 1 }, 1); G.give_grenade({ id = 2 }, nil); assert(#given == 1 and given[1] == "grenade_rgd5")
 
 -- передышка: игрок тяжело ранен — атакующие ждут в укрытии, спящие и отходящие не тронуты
 local function hurt(h, b) db.actor.health, db.actor.bleeding = h, b or 0 end
@@ -290,8 +292,10 @@ f.npcs[1].order = nil; lose(1); assert(kind(1) ~= "suppress", "a pause of the sa
 -- сцена сменилась посреди огня — не остаётся в стрельбе
 calm(); lose(2); local a2 = { object = objs[2] }; clock = f.npcs[2].order.start; look.execute(a2); assert(state[2] == "hide_fire")
 look.finalize(a2); assert(state[2] == "threat" and fin == 1 and not a2.zch_suppress)
--- увидел игрока — обычная стрельба
-objs[2].sees = true; qt(); assert(kind(2) == nil); objs[2].sees = false
+-- увидел игрока — очередь не бросает, переносит на него; время вышло — обычная стрельба
+objs[2].sees = true; qt(); assert(kind(2) == "suppress"); local shoot = { object = objs[2] }
+xr_combat_camper.action_shoot.execute(shoot); assert(state[2] == "hide_fire" and f.npcs[2].order.fired)
+clock = f.npcs[2].order.till; tick(); assert(kind(2) == nil); objs[2].sees = false
 -- снайпер, дробовик, стена у носа, свой на линии, слишком близко, лежачий — нет; не больше двоих
 local function no(why, fn) calm(); fn(); lose(1); assert(kind(1) ~= "suppress", why) end
 no("sniper", function() f.npcs[1].role = "sniper" end); no("shotgun", function() f.npcs[1].role = "shotgun" end)

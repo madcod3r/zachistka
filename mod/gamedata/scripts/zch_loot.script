@@ -381,6 +381,24 @@ function apply_conditions(npc_id)
 	return n
 end
 
+-- Запасной ствол — сразу на труп: у живого его нет. -> true, если положен
+function give_sidearm(npc_id)
+	local rec = zch_fight.npc_record(npc_id)
+	local sec = rec and rec.sidearm
+	local se = sec and alife_object(npc_id)
+	if not se then
+		return false
+	end
+	rec.sidearm = nil
+	local item = alife_create_item(sec, se)
+	if not item then
+		zch_main.log("! loot: side arm %s not given to the corpse %s", sec, npc_id)
+		return false
+	end
+	itms_manager.process_item(sec, item.id, { cond = roll_condition(rec.role) })
+	return true
+end
+
 ---------------------------------------------------------------- превью лута (шаг 2.4)
 --[[
 	Карточка энкаунтера в окне показывает лут следующего боя: тот же состав с множителем MCM и тот же
@@ -588,6 +606,10 @@ local function on_death(victim)
 		local npc = level.object_by_id(id)
 		if npc then
 			strip_corpse(npc)
+		end
+		local ok_arm, err_arm = pcall(give_sidearm, id)
+		if not ok_arm then
+			zch_main.log("! loot: side arm of npc %s: %s", id, tostring(err_arm))
 		end
 		return true
 	end)

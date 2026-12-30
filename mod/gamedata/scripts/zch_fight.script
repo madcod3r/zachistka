@@ -159,8 +159,7 @@ end
 local function equip(se_npc, gear, role)
 	local cond, charged = {}, nil
 	local weapon = zch_loot.weapon_section(gear)
-	for i, sec in ipairs({ weapon or false, gear.secondary or false, gear.outfit or false,
-		gear.helmet or false }) do
+	for i, sec in ipairs({ weapon or false, gear.outfit or false, gear.helmet or false }) do
 		local se_item = sec and alife_create_item(sec, se_npc)
 		if se_item then
 			if i == 1 and gear.charged then
@@ -195,7 +194,8 @@ local function add_member(squad, smart, enc, npc, gear, on_level, taken, used)
 	local cond, charged = equip(se, gear, npc.role)
 	zch_main.dbg("fight %s: %s %s %s: %s", enc.group, id, npc.role, sec, zch_loot.describe(gear))
 	local f = current()
-	f.npcs[id] = { role = npc.role, alive = true, cond = cond, charged = charged }
+	-- запасной ствол — только в добычу, после смерти (zch_loot.give_sidearm): в бою враги доставали пистолет (2026-12-30)
+	f.npcs[id] = { role = npc.role, alive = true, cond = cond, charged = charged, sidearm = gear.secondary }
 	if f.garrison then
 		f.npcs[id].born = npc.born
 		f.npcs[id].group = place and place.group or zch_garrison.HUNT
@@ -204,7 +204,7 @@ local function add_member(squad, smart, enc, npc, gear, on_level, taken, used)
 		f.npcs[id].alt = place and npc.alt
 		f.npcs[id].look = place and place.look
 		f.npcs[id].rank = npc.rank
-		zch_garrison.give_grenade(se, place and npc.grenade)
+		zch_garrison.give_grenade(se, place and zch_garrison.grenades_for(enc, npc) or 0)
 	end
 	f.pending[id] = place and { lvid = place.lvid, anim = "hide", look = place.look }
 		or post_for(npc, enc, smart, on_level, taken)

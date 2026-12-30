@@ -10,6 +10,9 @@ function IsWounded(n) return down[n:id()] == true end
 zch_main = { is_active = function() return true end, dbg = function() end, log = function(m, ...) logged[#logged + 1] = string.format(m, ...) end }
 zch_fight = { current = function() return f end }
 local awake = {}
+local wrote = {}
+zch_chat = { add = function(who, what, sec) assert(sec == 5); wrote[#wrote + 1] = who .. ":" .. what end }
+game = { translate_string = function(s) return (s:gsub("^st_zch_", "")) end }
 zch_garrison = { is_awake = function(id) return awake[id] == true end }
 stalker_ids = setmetatable({}, { __index = function(_, k) return k end })
 local function at(x) return { x = x, distance_to = function(s, o) return math.abs(s.x - o.x) end } end
@@ -53,9 +56,17 @@ objs[3].sees = false; run(1); assert(got() == "3:sound_search1_with_allies", got
 -- все виды звучат именами из lua_help движка; сбой звука не роняет бой
 local ids = { sound_need_backup = 1, sound_detour = 1, sound_backup = 1, sound_panic_human = 1, sound_wounded = 1,
 	sound_enemy_lost_with_allies = 1, sound_search1_with_allies = 1, sound_attack_allies_single_enemy = 1 }
-for _, k in ipairs({ "suppress", "flank", "attack", "cover", "fall", "panic", "mate", "lost", "search", "spotted" }) do
-	start(); assert(V.say(objs[1], k), k); assert(ids[played[1]:match(":(.*)")], played[1])
+for _, k in ipairs({ "suppress", "flank", "attack", "cover", "fall", "panic", "mate", "lost", "search", "spotted",
+	"order_left", "order_right", "order_pin", "grenade", "boss_dead", "move", "edge" }) do
+	start(); wrote = {}; assert(V.say(objs[1], k), k); assert(wrote[1] == "foe_assault:say_" .. k)
+	for _, lang in ipairs({ "rus", "eng" }) do   -- текст есть в обоих языках
+		local xml = assert(io.open(ROOT .. "/mod/gamedata/configs/text/" .. lang .. "/st_zch.xml")):read("*a")
+		assert(xml:find('id="st_zch_say_' .. k .. '"', 1, true), lang .. " " .. k)
+	end assert(ids[played[1]:match(":(.*)")], played[1])
 end
 assert(#logged == 0, logged[1])
 start(); objs[1].play_sound = function() error("no sound") end; assert(V.say(objs[1], "search") == false and #logged == 1)
+-- приказ командира: отвечает тот, кому приказано, а не ближайший
+start(); f.npcs[1].role = "commander"; wrote = {}; assert(V.say(objs[1], "order_left", 3)); run(3)
+assert(got() == "1:sound_detour 3:sound_detour" and wrote[1] == "foe_commander:say_order_left" and wrote[2] == "foe_assault:say_flank", got())
 print("ALL OK")

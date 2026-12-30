@@ -56,6 +56,7 @@ function UIDev:Buttons(names, y, template, x, arg)
 		local w = btn:GetWidth()
 		btn:SetWndPos(vector2():set(x + (i - 1) * (w + GAP), y))
 		btn:TextControl():SetText(zch_dev.label(name))
+		self.buttons[name] = btn
 		local id = "act_" .. name
 		self:Register(btn, id)
 		self:AddCallback(id, ui_events.BUTTON_CLICKED, function() self:Act(name, arg and arg()) end, self)
@@ -115,6 +116,7 @@ function UIDev:InitControls()
 	local xml = CScriptXmlInit()
 	xml:ParseFile(XML_FILE)
 	self.xml = xml
+	self.buttons = {}
 	local bg = xml:InitStatic("background", self)
 	local title = xml:InitStatic("title", self)
 	local top = bg:GetWndPos().y
@@ -200,6 +202,9 @@ function UIDev:Act(name, arg)
 	if closes then
 		self:Close()
 		return
+	end
+	if self.buttons[name] then   -- у переключателя подпись меняется
+		self.buttons[name]:TextControl():SetText(zch_dev.label(name))
 	end
 	self:SetInfo(message)
 end

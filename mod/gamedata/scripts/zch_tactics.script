@@ -1,0 +1,457 @@
+--[[
+	Зачистка (zch) — роли и приказы в большом бою (автор 2026-12-30, бой у бункера: «снайпер и пулемётчик не должны пушить»,
+	«командир должен отдавать приказы», «все равно выходили широко»). Работает поверх напора zch_garrison, кроме обороны.
+
+	  • снайпер и пулемётчик на игрока не идут: ищут место, откуда его видно (огневая точка), в него попали — меняют место.
+	    Пулемётчик, не видя игрока, раз в несколько секунд бьёт туда, где тот был;
+	  • командир держится позади, без прямой видимости. Жив — отряд всегда знает, где игрок, и раз в order_sec он даёт приказ:
+	    двоих в обход с разных сторон, одному прижать огнём; игрок засел — кидает гранату (бросает движок, мы на grenade_wait
+	    отдаём ему командира). Убит — приказов нет, место игрока известно, только пока его видят, атакующих на одного меньше;
+	  • угол: идущий к игроку перед открытым местом встаёт и целится, ждёт, пока другой откроет огонь (не дольше edge_sec);
+	  • остались только эти трое, и давно тихо — идут на игрока и они, чтобы не искать последних.
+
+	Настройки — [tactics] в zch\mode.ltx. Приказы и схема боя — zch_garrison (rec.order).
+]]
+
+local MODE_LTX = "zch\\mode.ltx"
+local CHECK_SEC = 1
+local SUPPORT = { sniper = true, mg = true, commander = true }
+local SPOT, FACE, PUSH, FLANK, SUPPRESS = "spot", "face", "push", "flank", "suppress"
+local EYE_KNEEL, EYE_STAND, CHEST, GUN = 0.9, 1.5, 1.2, 0.9   -- м: стреляет с места присев
+local SPOT_SEC = 25            -- с: дойти до огневой точки
+local RING = { 25, 35, 45 }    -- м от игрока: где ещё искать место
+local RING_STEPS = 12
+local RAYS_MAX = 30            -- проверок видимости за один поиск
+local SNAP = 1.5               -- м: вершина сетки рядом с точкой кольца
+local MATE_DIST = 4            -- м: не вставать к своему
+local KNOWN_BONUS = 12         -- м: место из конфига (оно у укрытия) лучше просто точки на карте
+local EDGE_AHEAD = 1.8         -- м: столько впереди идущего проверяем
+local EDGE_MIN_MS = 700
+local OPEN_PART = 0.7          -- доля пути до места игрока, свободная для огня
+
+local cfg
+local know = nil               -- { x, y, z, t }: где игрок, по мнению отряда
+local next_order, next_throw, quiet = 0, 0, 0
+
+function config()
+	if not cfg then
+		local f = ini_file(MODE_LTX)
+		local function num(key, def)
+			return tonumber(f:r_string_ex("tactics", key) or "") or def
+		end
+		cfg = { on = num("on", 0), order_sec = num("order_sec", 6), flankers = num("flankers", 2),
+			flank_again = num("flank_again", 15), know_sec = num("know_sec", 20), spot_sec = num("spot_sec", 4),
+			spot_min = num("spot_min", 20), spot_max = num("spot_max", 60), sniper_dist = num("sniper_dist", 45),
+			mg_dist = num("mg_dist", 30), boss_dist = num("boss_dist", 28), boss_min = num("boss_min", 15),
+			move_gap = num("move_gap", 8), close = num("close", 8), edge_sec = num("edge_sec", 3), edge_gap = num("edge_gap", 6),
+			edge_dist = num("edge_dist", 45), last_sec = num("last_sec", 45), throw_max = num("throw_max", 40) }
+	end
+	return cfg
+end
+
+local function enabled(f)
+	return f ~= nil and config().on > 0 and f.garrison and f.flank and not f.defense and zch_garrison.config().attackers > 0
+end
+
+-- Держит место и бьёт издалека: снайпер, пулемётчик, командир.
+function is_support(f, rec)
+	return enabled(f) and not f.last_push and SUPPORT[rec.role or ""] == true
+end
+
+-- Живой командир: id, запись, объект — или nil.
+local function boss(f)
+	local id, rec, npc
+	zch_garrison.each_alive(f, function(i, r, n)
+		if r.role == "commander" and n and n:alive() and db.storage[i] and not zch_garrison.is_down(n) then
+			id, rec, npc = i, r, n
+		end
+	end)
+	return id, rec, npc
+end
+
+-- Командир был и убит.
+function headless(f)
+	if not enabled(f) then
+		return false
+	end
+	local had, alive = false, false
+	for _, rec in pairs(f.npcs) do
+		if rec.role == "commander" then
+			had, alive = true, alive or rec.alive
+		end
+	end
+	return had and not alive
+end
+
+---------------------------------------------------------------- огневое место
+
+local function look_at(from, to)
+	return math.floor(math.deg(math.atan2(to.x - from.x, to.z - from.z)) + 0.5) % 360
+end
+
+-- Места, куда можно встать: из конфига этого боя и кольца вокруг игрока. -> { {lvid, pos, known} }
+local function candidates(f, pos)
+	local out, seen = {}, {}
+	local function add(lvid, known)
+		if lvid and not seen[lvid] then
+			seen[lvid] = true
+			out[#out + 1] = { lvid = lvid, pos = level.vertex_position(lvid), known = known }
+		end
+	end
+	for _, list in ipairs({ f.posts or {}, f.flank or {} }) do
+		for _, lvid in ipairs(list) do
+			add(lvid, true)
+		end
+	end
+	for _, r in ipairs(RING) do
+		for k = 0, RING_STEPS - 1 do
+			local a = 2 * math.pi * k / RING_STEPS
+			local want = vector():set(pos.x + math.sin(a) * r, pos.y, pos.z + math.cos(a) * r)
+			local lvid = level.vertex_id(want)
+			if lvid and lvid < 4294967295 then
+				local p = level.vertex_position(lvid)
+				if zch_garrison.dist2d(p, want) <= SNAP and zch_garrison.same_floor(p, pos) then
+					add(lvid, false)
+				end
+			end
+		end
+	end
+	return out
+end
+
+local function occupied(f, id, p)
+	local yes = false
+	zch_garrison.each_alive(f, function(other, rec, npc)
+		if other ~= id then
+			local at = rec.order and rec.order.lvid and level.vertex_position(rec.order.lvid) or npc and npc:position()
+			yes = yes or at ~= nil and zch_garrison.dist2d(at, p) < MATE_DIST
+		end
+	end)
+	return yes
+end
+
+-- Лучшее место: o = { ideal, min, max, seen (видно ли оттуда игрока), away (м: не ближе к нынешнему) }. -> lvid или nil
+function find_place(f, id, npc, pos, o)
+	local from, list = npc:position(), {}
+	for _, c in ipairs(candidates(f, pos)) do
+		local d, way = zch_garrison.dist2d(c.pos, pos), zch_garrison.dist2d(c.pos, from)
+		if d >= o.min and d <= o.max and way >= (o.away or 0)
+			and zch_garrison.path_dist(from, c.pos, pos) >= math.min(config().close, zch_garrison.dist2d(from, pos)) - 0.01 then
+			c.score = math.abs(d - o.ideal) + way * 0.5 - (c.known and KNOWN_BONUS or 0)
+			list[#list + 1] = c
+		end
+	end
+	table.sort(list, function(a, b) return a.score < b.score or a.score == b.score and a.lvid < b.lvid end)
+	for i = 1, math.min(#list, RAYS_MAX) do
+		local c = list[i]
+		if zch_spots.sees(c.pos, pos, EYE_KNEEL, CHEST) == o.seen and not occupied(f, id, c.pos) then
+			local ok, can = pcall(npc.accessible, npc, c.lvid)
+			if not ok or can ~= false then
+				return c.lvid
+			end
+		end
+	end
+	return nil
+end
+
+local function go(f, id, npc, rec, lvid, pos, now, why, force)
+	local look = look_at(level.vertex_position(lvid), pos)
+	rec.lvid, rec.look, rec.alt, rec.blind = lvid, look, nil, 0
+	zch_ai.move_post(id, lvid, look)
+	zch_garrison.give_order(npc, rec, { kind = SPOT, lvid = lvid, look = look, till = now + SPOT_SEC * 1000, force = force }, now)
+	rec.move_next = now + config().move_gap * 1000
+	zch_main.log("tactics %s: %s (%s) moves to %d, %.0f m from the player (%s)", f.group, id, rec.role, lvid,
+		zch_garrison.dist2d(level.vertex_position(lvid), pos), why)
+	zch_voice.say(npc, "move")
+end
+
+-- Командир прячется; остался без обычных бойцов — стреляет, как пулемётчик.
+local function place_for(f, rec, alone)
+	local c = config()
+	if rec.role == "commander" and not alone then
+		return { ideal = c.boss_dist, min = c.boss_min, max = c.throw_max, seen = false }
+	end
+	return { ideal = rec.role == "sniper" and c.sniper_dist or c.mg_dist, min = c.spot_min, max = c.spot_max, seen = true }
+end
+
+local function men_left(f)
+	local n = 0
+	zch_garrison.each_alive(f, function(_, rec)
+		n = n + (SUPPORT[rec.role or ""] and 0 or 1)
+	end)
+	return n
+end
+
+-- Ранен игроком — на другое место, под огнём не останавливаясь.
+function hurt(f, npc, rec, now)
+	if rec.order or now < (rec.move_next or 0) or not db.storage[npc:id()] then
+		return false
+	end
+	local pos = db.actor:position()   -- попали в него: откуда стреляли, он понял
+	local o = place_for(f, rec, men_left(f) == 0)
+	o.away = config().close
+	local lvid = find_place(f, npc:id(), npc, pos, o)
+	if lvid then
+		go(f, npc:id(), npc, rec, lvid, pos, now, "wounded", true)
+	end
+	return lvid ~= nil
+end
+
+-- Огонь туда, где игрок, если до места почти нет стен. -> true, если приказ отдан
+local function fire_at(f, npc, rec, pos, now, why)
+	local p = npc:position()
+	if zch_spots.free_dist(p, pos, GUN) < OPEN_PART * zch_garrison.dist2d(p, pos) then
+		return false
+	end
+	return zch_garrison.suppress(f, npc, rec, pos, now, why)
+end
+
+local function step_support(f, id, rec, npc, now, alone)
+	if rec.throwing or rec.order or f.pending and f.pending[id] or zch_garrison.is_down(npc) then
+		return
+	end
+	if npc:see(db.actor) then
+		rec.blind = 0
+		return
+	end
+	rec.blind = (rec.blind or 0) + CHECK_SEC
+	local p, real = npc:position(), db.actor:position()
+	local d = zch_garrison.dist2d(p, real)
+	if d <= config().close and zch_garrison.same_floor(p, real) and not zch_spots.covered(p, real) then   -- подошёл вплотную
+		zch_garrison.give_order(npc, rec, { kind = FACE, till = now + 2000 }, now)
+		return
+	end
+	if not know or now - know.t > config().know_sec * 1000 then
+		return
+	end
+	if rec.role == "mg" and fire_at(f, npc, rec, know, now, "pins him down") then
+		return
+	end
+	if now < (rec.move_next or 0) or now < (rec.spot_next or 0) then
+		return
+	end
+	local o = place_for(f, rec, alone)
+	local kd = zch_garrison.dist2d(p, know)
+	if o.seen then
+		if rec.blind < config().spot_sec then
+			return
+		end
+		if kd >= o.min and kd <= o.max and zch_spots.sees(p, know, EYE_KNEEL, CHEST) then
+			return   -- место хорошее, просто игрок спрятался
+		end
+	elseif kd >= o.min and kd <= o.max then
+		return
+	end
+	rec.spot_next = now + config().spot_sec * 1000
+	local lvid = find_place(f, id, npc, know, o)
+	if lvid and lvid ~= rec.lvid then
+		go(f, id, npc, rec, lvid, know, now, o.seen and "looks for a line of fire" or kd < o.min and "keeps away" or "comes nearer")
+	end
+end
+
+---------------------------------------------------------------- командир
+
+-- Кому прижать игрока огнём: пулемётчик, потом ближайшие. -> id того, кто стреляет, или nil
+local function pin(f, now, except, why)
+	if not know then
+		return nil
+	end
+	local list = {}
+	zch_garrison.each_alive(f, function(id, rec, npc)
+		if id ~= except and rec.role ~= "commander" and npc and npc:alive() and db.storage[id] and not rec.order
+			and not npc:see(db.actor) then
+			list[#list + 1] = { id = id, rec = rec, npc = npc, turn = rec.role == "mg" and 0 or 1,
+				d = zch_garrison.dist2d(npc:position(), know) }
+		end
+	end)
+	table.sort(list, function(a, b)
+		if a.turn ~= b.turn then
+			return a.turn < b.turn
+		end
+		return a.d < b.d or a.d == b.d and a.id < b.id
+	end)
+	for _, m in ipairs(list) do
+		if fire_at(f, m.npc, m.rec, know, now, why) then
+			return m.id
+		end
+	end
+	return nil
+end
+
+-- Кого послать в обход: атакующие, которые игрока не видят и давно не обходили.
+local function to_flank(f, now)
+	local list, out, pos = {}, {}, db.actor:position()
+	zch_garrison.each_alive(f, function(id, rec, npc)
+		if zch_garrison.attacks(f, rec) and npc and npc:alive() and db.storage[id] and not npc:see(db.actor)
+			and (not rec.order or rec.order.kind == PUSH) and now - (rec.flank_at or -1e9) >= config().flank_again * 1000 then
+			list[#list + 1] = { id = id, d = zch_garrison.dist2d(npc:position(), pos) }
+		end
+	end)
+	table.sort(list, function(a, b) return a.d > b.d or a.d == b.d and a.id < b.id end)
+	for i = 1, math.min(#list, config().flankers) do
+		out[list[i].id] = true
+	end
+	return #list > 0 and out or nil
+end
+
+-- С какой стороны от игрока точка, если смотреть глазами командира.
+local function side(from, pos, to)
+	local cross = (pos.z - from.z) * (to.x - pos.x) - (pos.x - from.x) * (to.z - pos.z)
+	return cross >= 0 and "right" or "left"
+end
+
+local function command(f, id, rec, npc, now)
+	local pos = db.actor:position()
+	local d = zch_garrison.dist2d(npc:position(), pos)
+	if zch_garrison.throw_ready(now) and now >= next_throw and not npc:see(db.actor) and d >= 10 and d <= config().throw_max
+		and (not rec.order or rec.order.kind == SUPPRESS) and npc:object(zch_garrison.config().grenade_item) then
+		zch_garrison.clear_order(npc, rec)
+		rec.throwing = { since = now, till = now + zch_garrison.config().grenade_wait * 1000 }
+		next_throw = now + zch_garrison.config().grenade_gap * 1000
+		zch_garrison.clear_order(npc, rec)   -- боевая схема уже без camper
+		zch_garrison.reveal(npc)
+		zch_main.log("tactics %s: commander %s gets a grenade ready, %.0f m", f.group, id, d)
+		zch_voice.say(npc, "grenade")
+	end
+	if now < next_order then
+		return
+	end
+	next_order = now + config().order_sec * 1000
+	local called = to_flank(f, now)
+	local sent = called and zch_garrison.send_flankers(f, now, called) or {}
+	local pinned = pin(f, now, id, "ordered")
+	if #sent > 0 then
+		zch_main.log("tactics %s: commander %s sends %d men round", f.group, id, #sent)
+		zch_voice.say(npc, "order_" .. side(npc:position(), pos, level.vertex_position(sent[1].lvid)), sent[1].id)
+	elseif pinned then
+		zch_main.log("tactics %s: commander %s orders to pin the player down", f.group, id)
+		zch_voice.say(npc, "order_pin", pinned)
+	end
+end
+
+-- Граната брошена, время вышло или игрок показался — командир снова держит место.
+local function check_throwing(f, id, rec, npc, now)
+	local t = rec.throwing
+	if not t then
+		return
+	end
+	local done = zch_garrison.threw_after(t.since)
+	if done and not t.done then
+		t.done, t.till = true, now + 3000   -- движок доводит бросок
+	end
+	if now < t.till and (done or not npc:see(db.actor)) then
+		return
+	end
+	rec.throwing = nil
+	zch_garrison.clear_order(npc, rec)
+	zch_main.log("tactics %s: commander %s: %s", f.group, id, done and "grenade thrown" or
+		npc:see(db.actor) and "no grenade, sees the player" or "no grenade, the engine did not throw")
+end
+
+---------------------------------------------------------------- угол
+
+-- Кто-то, кроме id, видит игрока или бьёт по его месту.
+local function covering(f, id)
+	local yes = false
+	zch_garrison.each_alive(f, function(other, rec, npc)
+		if other ~= id and npc and npc:alive() then
+			yes = yes or npc:see(db.actor) or rec.order ~= nil and rec.order.kind == SUPPRESS and rec.order.fired == true
+		end
+	end)
+	return yes
+end
+
+-- Раз в четверть секунды: следующий шаг откроет идущего игроку — встать у края и целиться.
+function watch_edges(f, now)
+	if not enabled(f) or config().edge_sec <= 0 then
+		return
+	end
+	local pos = db.actor:position()
+	zch_garrison.each_alive(f, function(id, rec, npc)
+		local o = rec.order
+		if not (o and (o.kind == PUSH or o.kind == FLANK) and npc and npc:alive() and db.storage[id])
+			or now < (rec.edge_next or 0) or npc:see(db.actor) then
+			return
+		end
+		local p, last = npc:position(), o.edge_p
+		o.edge_p = { x = p.x, y = p.y, z = p.z }
+		local d = zch_garrison.dist2d(p, pos)
+		local moved = last and zch_garrison.dist2d(p, last) or 0
+		if moved < 0.3 or d > config().edge_dist or d < config().close then
+			return
+		end
+		local k = EDGE_AHEAD / moved
+		local ahead = { x = p.x + (p.x - last.x) * k, y = p.y, z = p.z + (p.z - last.z) * k }
+		if zch_spots.sees(p, pos, EYE_STAND, CHEST) or not zch_spots.sees(ahead, pos, EYE_STAND, CHEST)
+			or zch_spots.free_dist(p, ahead, 1) < EDGE_AHEAD - 0.1 then
+			return
+		end
+		zch_garrison.give_order(npc, rec, { kind = FACE, back = o, since = now, till = now + config().edge_sec * 1000 }, now)
+		zch_main.dbg("tactics %s: %s waits at the corner, %.0f m", f.group, id, d)
+		if select(1, boss(f)) then
+			pin(f, now, id, "covers a mate")
+		end
+		zch_voice.say(npc, "edge")
+	end)
+end
+
+-- Стоит у угла: дождался прикрытия или времени — идёт дальше. Зовёт zch_garrison.check_order.
+function check_edge(f, id, rec, npc, now)
+	local o = rec.order
+	if npc:see(db.actor) then
+		zch_garrison.clear_order(npc, rec)
+		zch_garrison.reveal(npc)
+		return
+	end
+	local covered = now - o.since >= EDGE_MIN_MS and covering(f, id)
+	if now < o.till and not covered then
+		db.storage[id].__wounded_execution_lockout = now + 3000
+		return
+	end
+	local back = o.back
+	back.from, back.since, back.edge_p = nil, nil, nil
+	back.till = back.till and back.till + now - o.since
+	rec.edge_next = now + config().edge_gap * 1000
+	zch_garrison.give_order(npc, rec, back, now)
+	zch_main.dbg("tactics %s: %s goes out%s", f.group, id, covered and ", he is covered" or "")
+end
+
+---------------------------------------------------------------- раз в секунду (zch_garrison.check, не в передышку)
+
+function check(f, now)
+	if not enabled(f) or f.last_push then
+		return
+	end
+	local id, rec, npc = boss(f)
+	local seen, p = false, db.actor:position()
+	zch_garrison.each_alive(f, function(_, _, man)
+		seen = seen or man ~= nil and man:alive() and man:see(db.actor) == true
+	end)
+	if id or seen then
+		know = { x = p.x, y = p.y, z = p.z, t = now }
+	end
+	local men = men_left(f)
+	quiet = (men > 0 or seen) and 0 or quiet + CHECK_SEC
+	if quiet >= config().last_sec then
+		f.last_push = true
+		zch_main.log("tactics %s: only the support is left and it is quiet, all attack", f.group)
+		return
+	end
+	zch_garrison.each_alive(f, function(i, r, man)
+		if man and man:alive() and db.storage[i] and is_support(f, r) and not zch_garrison.attacks(f, r) then
+			check_throwing(f, i, r, man, now)
+			step_support(f, i, r, man, now, men == 0)
+		end
+	end)
+	if id and not rec.throwing then
+		command(f, id, rec, npc, now)
+	end
+end
+
+local function on_game_load()
+	know, next_order, next_throw, quiet = nil, 0, 0, 0
+end
+
+function on_game_start()
+	RegisterScriptCallback("on_game_load", on_game_load)
+end

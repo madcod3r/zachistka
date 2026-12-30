@@ -7,6 +7,7 @@
 	действий, а бойцов ведёт схема camper.
 	say(npc, вид) зовёт zch_garrison, когда отдаёт приказ. Говорит один на отряд, с паузами ([voice] в zch\mode.ltx); на часть
 	реплик через секунду-другую отвечает ближайший товарищ. Важное (отход, обход, потеря бойца) ждёт паузу короче.
+	Вместе со звуком на экране появляется строка (zch_chat): смысл сказанного, st_zch_say_<вид>. text = 0 — без строк.
 	До начала боя (f.contact) все молчат: засаду голосом не выдаём.
 ]]
 
@@ -21,6 +22,14 @@ local KINDS = {
 	mate     = { "sound_wounded", reply = "search", urgent = true },            -- «нашего зацепило»
 	lost     = { "sound_enemy_lost_with_allies", reply = "search" },            -- «где он прячется»
 	search   = { "sound_search1_with_allies" },                                 -- «выходи, не прячься»
+	-- приказы командира (zch_tactics): отвечает тот, кому приказано
+	order_left  = { "sound_detour", reply = "flank", urgent = true },
+	order_right = { "sound_detour", reply = "flank", urgent = true },
+	order_pin   = { "sound_need_backup", reply = "suppress", urgent = true },
+	grenade  = { "sound_need_backup", urgent = true },
+	boss_dead = { "sound_wounded", urgent = true },
+	move     = { "sound_backup" },                                              -- снайпер, пулемётчик, командир меняет место
+	edge     = { "sound_need_backup" },                                         -- ждёт у угла, пока прикроют
 	spotted  = { "sound_attack_allies_single_enemy" },                          -- «вот он, гаси»
 }
 local MODE_LTX = "zch\\mode.ltx"
@@ -41,7 +50,8 @@ function config()
 		end
 		cfg = { on = num("on", 1), gap = num("gap", 3), gap_urgent = num("gap_urgent", 1), gap_man = num("gap_man", 7),
 			gap_kind = num("gap_kind", 8), dist = num("dist", 60), reply = num("reply", 0.7), reply_dist = num("reply_dist", 30),
-			silence = num("silence", 14) }
+			silence = num("silence", 14),
+			text = num("text", 1), text_sec = num("text_sec", 5) }
 	end
 	return cfg
 end
@@ -75,15 +85,24 @@ local function mate_of(f, npc)
 	return best
 end
 
+local function show_text(f, id, kind)
+	if config().text <= 0 then
+		return
+	end
+	local role = f.npcs[id].role or "assault"
+	zch_chat.add(game.translate_string("st_zch_foe_" .. role), game.translate_string("st_zch_say_" .. kind), config().text_sec)
+end
+
 local function speak(f, npc, kind, now)
 	local k, id = KINDS[kind], npc:id()
 	npc:play_sound(stalker_ids[k[1]], 1, 0, 1, 0)
 	last_any, last_kind[kind], last_man[id] = now, now, now
 	next_any = now + config().gap * 1000
+	show_text(f, id, kind)
 	zch_main.dbg("voice %s: %s says %s, %.0f m", f.group, id, kind, npc:position():distance_to(db.actor:position()))
 end
 
-local function try_say(npc, kind)
+local function try_say(npc, kind, replier)
 	local f, now, c = fight(), time_global(), config()
 	local k = KINDS[kind]
 	if not (f and k and db.actor) or c.on <= 0 or not f.npcs[npc:id()] or not can_speak(npc) then
@@ -96,16 +115,16 @@ local function try_say(npc, kind)
 	end
 	answer = nil
 	speak(f, npc, kind, now)
-	if k.reply and math.random() < c.reply then
-		local mate = mate_of(f, npc)
+	if k.reply and (replier or math.random() < c.reply) then
+		local mate = replier or mate_of(f, npc)
 		answer = mate and { id = mate, kind = k.reply, at = now + 1500 + math.random() * 1000 } or nil
 	end
 	return true
 end
 
--- Реплика бойца. -> true, если сказал. Ошибка звука бой не ломает.
-function say(npc, kind)
-	local ok, res = pcall(try_say, npc, kind)
+-- Реплика бойца; replier — id того, кто ответит. -> true, если сказал. Ошибка звука бой не ломает.
+function say(npc, kind, replier)
+	local ok, res = pcall(try_say, npc, kind, replier)
 	if not ok then
 		zch_main.log("! voice: %s: %s", tostring(kind), tostring(res))
 		return false

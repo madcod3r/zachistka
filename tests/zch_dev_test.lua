@@ -58,6 +58,12 @@ assert(env.act("restock") == "st_zch_dev_restock_no_trader" and not restocked, "
 local trader = { alive = function() return true end }
 env.zch_economy.trader_object = function() return trader end
 assert(env.act("restock") == "st_zch_dev_restock_done" and restocked == trader, "the trader is restocked")
+-- переключатель «При смерти»: подпись показывает, что включено
+local safe = false
+env.zch_death = { is_safe = function() return safe end, toggle_safe = function() safe = not safe; return safe end }
+assert(env.label("safe_death") == "st_zch_dev_safe_death_lost")
+assert(env.act("safe_death") == "st_zch_dev_safe_death_on" and env.label("safe_death") == "st_zch_dev_safe_death_kept")
+assert(env.act("safe_death") == "st_zch_dev_safe_death_off")
 -- комплект «Прыжка» надевается после переезда, один раз
 local state, events, equipped = { dev_equip = { 11, 12 } }, {}, nil
 env.zch_main = { state = function() return state end, log = function() end }

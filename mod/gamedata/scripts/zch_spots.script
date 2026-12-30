@@ -235,6 +235,11 @@ function covered(from, to)
 	return hit ~= nil and hit < dist * 0.9
 end
 
+-- Видно ли из from (глаза на высоте eye_h) точку to на высоте target_h: стен между ними нет.
+function sees(from, to, eye_h, target_h)
+	return cast(from, to, eye_h, target_h) == nil
+end
+
 -- Сколько метров свободно от ствола на высоте height в сторону точки (до стены или до самой точки).
 function free_dist(from, to, height)
 	local hit, dist = cast(from, to, height, height)

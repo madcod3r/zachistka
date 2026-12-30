@@ -15,6 +15,8 @@
 	колбэке), несколько секунд неуязвимости на время переноса, затем apply("killed").
 	Возврат в хайдаут через портал больше не лечит (этап 7): полное лечение — у торговца за деньги (heal_full).
 	Базовый комплект выдаётся сразу на игрока (решение 2026-12-19: без отдельного ящика и кнопки).
+	Тест без потерь (F8 «При смерти», автор 2026-12-30): state().dev_safe_death — вещи остаются на игроке, комплект не
+	выдаётся, остальное как при обычной смерти.
 ]]
 
 local MSG_SEC = 8
@@ -106,18 +108,32 @@ end
 -- Вещи потеряны, комплект выдан, игрок — в хайдаут.
 local function lose_gear(reason, group)
 	dying = false
+	local safe = is_safe()
 	-- погода и время боя (модификатор) остаются в бою: в хайдауте — день и ясно, как при возврате через портал
 	zch_modifiers.normalize("death")
-	local removed, given = give_free_kit()
+	local removed, given = 0, 0
+	if not safe then
+		removed, given = give_free_kit()
+	end
 	local home, why = zch_portal.hideout_point()
-	zch_main.log("DEATH (%s): encounter %s lost, items removed=%d, free kit=%d", tostring(reason),
-		tostring(group), removed, given)
+	zch_main.log("DEATH (%s): encounter %s lost, items removed=%d, free kit=%d%s", tostring(reason),
+		tostring(group), removed, given, safe and ", the gear is kept (F8)" or "")
 	if not home then
 		zch_main.log("! death: no hideout point (%s), autosave here", tostring(why))
 		zch_saves.autosave("death")
 		return
 	end
 	go_home(home, 1)
+end
+
+-- Тест: смерть не отбирает вещи (переключатель в F8).
+function is_safe()
+	return zch_main.state().dev_safe_death == true
+end
+
+function toggle_safe()
+	zch_main.state().dev_safe_death = not is_safe() or nil
+	return is_safe()
 end
 
 -- Последствия смерти. reason — для лога («rollback», «killed»); group — энкаунтер, если боя уже нет (откат).
@@ -131,7 +147,11 @@ function apply(reason, group)
 	zch_stats.on_death(zch_encounters.current_zone())
 	zch_main.state().trade_restock_pending = true   -- новый заход — снова полный запас патронов у торговца
 	group = reset_fight() or group
-	actor_menu.set_msg(1, game.translate_string("st_zch_death"), MSG_SEC)
+	actor_menu.set_msg(1, game.translate_string(is_safe() and "st_zch_death_safe" or "st_zch_death"), MSG_SEC)
+	if is_safe() then
+		lose_gear(reason, group)
+		return true
+	end
 	-- логово: вещи сначала прячутся для выкупа (пара секунд), остальное — после
 	lost_message()
 	if zch_encounters.is_lair(group and zch_encounters.get(group))

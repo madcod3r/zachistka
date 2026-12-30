@@ -213,4 +213,16 @@ tick(); assert(#created_squads == was + 1 and zch_hideout.is_ready(), "a new tra
 tick(); assert(trip and trip.lvid == 48887 and not zch_main.state().hideout.moving, "the player goes to the hideout portal")
 trip = nil; tick(); assert(not trip and #removed == 1, "once")
 assert(not log_has("follow config"), "no errors")
+-- торговец уходит со своей точки: возвращаем, но не бесконечно — после пяти раз даём постоять
+do
+	local h, back = zch_encounters.hideout(), 0
+	local at = vector():set(0, 0, 0)
+	local npc = { alive = function() return true end, position = function() return at end, set_npc_position = function() back = back + 1 end }
+	function get_story_object(sid) return sid == h.trader and npc or nil end
+	h.trader_point = { x = 0, y = 0, z = 0, level = level.name() }; at = vector():set(5, 0, 0)
+	zch_encounters.hideout = function() return h end
+	for _ = 1, 12 do tick() end
+	assert(back == 5 and log_has("letting him settle"), back)
+	at = vector():set(at.x + 30, at.y, at.z); tick(); assert(back == 6, "too far - back at once")
+end
 print("ALL OK")

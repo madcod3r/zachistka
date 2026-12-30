@@ -1,0 +1,94 @@
+--[[
+	Зачистка (zch) — реплики врагов текстом (автор 2026-12-30: «не совсем понятно, что они там говорят»).
+	Несколько строк внизу экрана, как субтитры: «Командир: обходи слева!». Это смысл приказа, а не перевод озвучки.
+
+	add(кто, что) зовёт zch_voice вместе со звуком. Строка держится text_sec секунд ([voice] в zch\mode.ltx), новая — снизу.
+	Окно поверх HUD, как zch_banner; разметка — configs\ui\zch_hud.xml (say_1..say_4). HUD скрыт — строк не видно.
+]]
+
+local XML = "zch_hud.xml"
+local LINES = 4
+local UPDATE_MS = 250
+
+local lines = {}               -- { text, till }: старые сверху
+local hud_wnd = nil
+local shown = ""
+local next_update = 0
+
+class "UIZchChat" (CUIScriptWnd)
+
+function UIZchChat:__init() super()
+	local xml = CScriptXmlInit()
+	xml:ParseFile(XML)
+	self.rows = {}
+	for i = 1, LINES do
+		self.rows[i] = xml:InitTextWnd("say_" .. i, self)
+	end
+end
+
+local function remove()
+	if hud_wnd then
+		get_hud():RemoveDialogToRender(hud_wnd)
+		hud_wnd = nil
+	end
+	shown = ""
+end
+
+local function clear()
+	lines = {}
+	remove()
+end
+
+function add(who, what, sec)
+	lines[#lines + 1] = { text = string.format("%s: %s", who, what), till = time_global() + sec * 1000 }
+	if #lines > LINES then
+		table.remove(lines, 1)
+	end
+end
+
+local function draw()
+	if #lines == 0 or not main_hud_shown() then
+		remove()
+		return
+	end
+	if not hud_wnd then
+		hud_wnd = UIZchChat()
+		get_hud():AddDialogToRender(hud_wnd)
+	end
+	local texts = {}
+	for i = 1, LINES do   -- последняя реплика — всегда в нижней строке
+		local line = lines[#lines - LINES + i]
+		texts[i] = line and line.text or ""
+	end
+	local all = table.concat(texts, "\n")
+	if all ~= shown then
+		shown = all
+		for i = 1, LINES do
+			hud_wnd.rows[i]:SetText(texts[i])
+		end
+	end
+end
+
+local function actor_on_update()
+	local now = time_global()
+	if now < next_update then
+		return
+	end
+	next_update = now + UPDATE_MS
+	while lines[1] and now >= lines[1].till do
+		table.remove(lines, 1)
+	end
+	if #lines == 0 and not hud_wnd then
+		return
+	end
+	local ok, err = pcall(draw)
+	if not ok then
+		zch_main.log("! chat: %s", tostring(err))
+		lines, next_update = {}, now + 10000
+	end
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("actor_on_net_destroy", clear)
+end

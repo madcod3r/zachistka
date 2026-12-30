@@ -127,13 +127,13 @@
 		<text>Keeps the camp by the fire and sells whatever Sidorovich gets his hands on.</text>
 	</string>
 	<string id="st_zch_enc_atp_descr">
-		<text>A big fight: bandits hold three buildings of the motor depot. They come for you two or three at a time from different sides, the rest wait for their turn.</text>
+		<text>A big fight: bandits hold three buildings of the motor depot. They come for you four at a time from different sides, the rest wait for their turn.</text>
 	</string>
 	<string id="st_zch_enc_elevator_descr">
 		<text>Bandits hold the grain elevator: a group in each wing of the warehouse and in the tower, a sniper upstairs covers the yard.</text>
 	</string>
 	<string id="st_zch_enc_checkpoint_descr">
-		<text>A big fight: soldiers hold the checkpoint building, the barracks and the tower, a sniper watches the yard. They come for you two or three at a time from different sides.</text>
+		<text>A big fight: soldiers hold the checkpoint building, the barracks and the tower, a sniper watches the yard. They come for you four at a time from different sides.</text>
 	</string>
 	<string id="st_zch_enc_farm_descr">
 		<text>Bandits took the two long barns of the Old Farmstead, close quarters. A pair of hunters waits in the yard.</text>
@@ -1018,7 +1018,7 @@
 		<text>tower</text>
 	</string>
 	<string id="st_zch_enc_gar_depot_descr">
-		<text>A big fight: bandits took the Depot. They are in the rooms, in the rail cars, on the upper walkways and in the shed to the south, a sniper covers the whole hall. They come for you two or three at a time from different sides.</text>
+		<text>A big fight: bandits took the Depot. They are in the rooms, in the rail cars, on the upper walkways and in the shed to the south, a sniper covers the whole hall. They come for you four at a time from different sides.</text>
 	</string>
 	<string id="st_zch_post_offices">
 		<text>hangar rooms</text>
@@ -1247,5 +1247,71 @@
 	</string>
 	<string id="st_zch_map_def_in_fight">
 		<text>The defence is on</text>
+	</string>
+	<string id="st_zch_death_safe">
+		<text>You died. Test mode: your gear stays with you (F8).</text>
+	</string>
+	<string id="st_zch_dev_safe_death_lost">
+		<text>On death: gear is LOST</text>
+	</string>
+	<string id="st_zch_dev_safe_death_kept">
+		<text>On death: gear is KEPT</text>
+	</string>
+	<string id="st_zch_dev_safe_death_on">
+		<text>Death does not take your gear any more. The encounter is still reset. Click again to turn it off.</text>
+	</string>
+	<string id="st_zch_dev_safe_death_off">
+		<text>Death takes your gear again, as in the normal game.</text>
+	</string>
+	<string id="st_zch_say_suppress">
+		<text>I'm pinning him down!</text>
+	</string>
+	<string id="st_zch_say_flank">
+		<text>I'm going round him!</text>
+	</string>
+	<string id="st_zch_say_attack">
+		<text>I'm going in, cover me!</text>
+	</string>
+	<string id="st_zch_say_cover">
+		<text>Go, I cover you!</text>
+	</string>
+	<string id="st_zch_say_fall">
+		<text>Falling back!</text>
+	</string>
+	<string id="st_zch_say_panic">
+		<text>I'm hit, I'm getting out!</text>
+	</string>
+	<string id="st_zch_say_mate">
+		<text>Man down!</text>
+	</string>
+	<string id="st_zch_say_lost">
+		<text>I lost him!</text>
+	</string>
+	<string id="st_zch_say_search">
+		<text>Where is he? Moving closer.</text>
+	</string>
+	<string id="st_zch_say_spotted">
+		<text>There he is!</text>
+	</string>
+	<string id="st_zch_say_order_left">
+		<text>Go round him from the left!</text>
+	</string>
+	<string id="st_zch_say_order_right">
+		<text>Go round him from the right!</text>
+	</string>
+	<string id="st_zch_say_order_pin">
+		<text>Pin him down!</text>
+	</string>
+	<string id="st_zch_say_grenade">
+		<text>He sits still, grenade!</text>
+	</string>
+	<string id="st_zch_say_boss_dead">
+		<text>The commander is dead!</text>
+	</string>
+	<string id="st_zch_say_move">
+		<text>Changing position!</text>
+	</string>
+	<string id="st_zch_say_edge">
+		<text>At the corner, cover me!</text>
 	</string>
 </string_table>

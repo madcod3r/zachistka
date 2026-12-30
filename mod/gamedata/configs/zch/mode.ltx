@@ -39,8 +39,9 @@ move_sec    = 8     ; s: a man in his post has seen the player this long - moves
 ; Pressure (author 2026-12-26 after a fight where 7 of 10 sat in their rooms: "I have to look for them"): only a few men
 ; attack at a time, one by one from the nearest rooms, and they keep walking to the player until they see him. Instead of
 ; waking whole groups and falling back. Snipers and machine gunners go last. 0 attackers - off, the groups work as in the other big fights.
-attackers     = 2    ; this many men come for the player all the time
-attackers_max = 3    ; never more than this, even if he shoots others or walks into their rooms
+; (author 2026-12-30: 4 at a time, at most 5; snipers, machine gunners and the commander do not count, see [tactics])
+attackers     = 4    ; this many men come for the player all the time
+attackers_max = 5    ; never more than this, even if he shoots others or walks into their rooms
 attack_pause  = 5    ; s: an attacker is dead - the next one starts after this
 lost_sec      = 4    ; s: an attacker does not see the player for this long - walks to him again
 stuck_sec     = 5    ; s: a man on his way has not moved for this long - gives the way up and tries again
@@ -54,14 +55,15 @@ flank_close   = 8    ; m: the player is this close - the way round is given up
 flank_stale   = 15   ; m: the player has gone this far from where he was - the same
 ; Suppressive fire (author 2026-12-30): the player hid or shot a man - he fires a few bursts at the place where the player
 ; was, even into a wall. He does not know where the player is now. Riflemen, machine gunners and commanders only.
-suppress_max    = 2    ; this many men at a time; 0 - off
+suppress_max    = 3    ; this many men at a time; 0 - off
 suppress_delay  = 0.3  ; s: at least this long before the first burst (up to half a second more by chance)
 suppress_sec    = 2    ; s: fires at least this long...
 suppress_sec_max = 3   ; s: ...and at most this long; then he always goes on with the fight
-suppress_mg     = 1.4  ; a machine gunner - this many times longer
-suppress_gap    = 8    ; s: pause of the same man
+suppress_mg     = 1.8  ; a machine gunner - this many times longer
+suppress_gap    = 8    ; s: pause of the same man...
+suppress_gap_mg = 4    ; s: ...and of a machine gunner
 suppress_min    = 4    ; m: the place is closer than this - does not waste time on it...
-suppress_dist   = 50   ; m: ...or farther than this
+suppress_dist   = 60   ; m: ...or farther than this
 suppress_spread = 0.5  ; m: bursts go this far to the sides of the place
 suppress_wall   = 2    ; m: a wall this close in front of him - does not fire
 suppress_mate   = 1.2  ; m: a mate this close to the line of fire - does not fire or stops
@@ -71,10 +73,12 @@ hold_chance  = novice:0, trainee:0.15, experienced:0.5, professional:0.7, vetera
 panic_chance = novice:0.5, trainee:0.25
 flank_chance = novice:0.3, trainee:0.6, experienced:0.9, professional:1, veteran:1, expert:1
 ; Grenades (the engine throws them itself at the place where the player was last seen, farther than 10 m, out of sight):
-; only at a player who sits still. The man must be attacking, not holding his post.
-grenade_camp   = 20 ; s: the player has stayed in one place this long...
-grenade_radius = 4  ; m: ...within this radius
-grenade_gap    = 25 ; s: pause between grenades of the whole squad
+; only at a player who sits still. A squad with a commander: only he has them (author 2026-12-30), otherwise the grenades line.
+grenade_camp   = 5  ; s: the player has stayed in one place this long...
+grenade_radius = 5  ; m: ...within this radius
+grenade_gap    = 12 ; s: pause between grenades of the whole squad
+grenade_count  = 4  ; the commander has this many
+grenade_wait   = 8  ; s: the thrower stands still for this long, the engine throws only then
 grenade_item   = grenade_rgd5
 ; Hearing (author 2026-12-28): a man in his post does not run to a noise, but turns to it; if the fight is on, he also learns
 ; where the player is. Through a floor it is heard about half as far. Sneaking is silent.
@@ -97,6 +101,8 @@ prep_sec      = 40   ; s: after landing, before the first wave
 pause_sec     = 7    ; s: breather between waves (author 2026-12-30: 30 was too long)
 attackers     = 3    ; this many men come for the player at a time, the rest shoot from covers (instead of [garrison] attackers)
 attackers_max = 4
+grenade_camp  = 20   ; s: here the player is supposed to stay in one place, so grenades are rarer (instead of [garrison])
+grenade_gap   = 25   ; s
 spawn_min     = 35   ; m: men appear out of sight and at least this far from the player
 leave_sec     = 15   ; s: the player is farther than radius from the spot for this long - everyone attacks, no breather
 push_sec      = 120  ; s: the wave has not ended in this time - everyone who is left attacks
@@ -115,6 +121,32 @@ dist       = 60    ; m: farther from the player nobody speaks - he would not hea
 reply      = 0.7   ; chance that a mate answers (0..1)...
 reply_dist = 30    ; m: ...if he is this close
 silence    = 14    ; s: nobody has spoken for this long - an attacker calls out; the men in their posts keep silent
+text       = 1     ; what they mean is written at the bottom of the screen (zch_chat); 0 - off
+text_sec   = 5     ; s: a line stays this long
+
+[tactics]
+; Roles in the big fights (zch_tactics, author 2026-12-30). A sniper and a machine gunner do not come for the player: they look for a
+; place from where he is seen and change it when wounded. The commander stays behind, always knows where the player is and gives
+; orders: two men go round from different sides, one pins him down. The commander is dead - no orders, one attacker less.
+on          = 1     ; 0 - off, everybody attacks as before
+order_sec   = 6     ; s: an order this often
+flankers    = 2     ; this many men are sent round by one order
+flank_again = 15    ; s: the same man is sent again after this
+know_sec    = 20    ; s: without a commander the squad remembers the place of the player this long
+spot_sec    = 4     ; s: a sniper or a gunner has not seen the player this long - looks for a better place
+spot_min    = 20    ; m: their places are at least this far from the player...
+spot_max    = 60    ; m: ...and at most this far
+sniper_dist = 45    ; m: the best distance for a sniper...
+mg_dist     = 30    ; m: ...and for a machine gunner
+boss_dist   = 28    ; m: the commander keeps about this far, out of sight...
+boss_min    = 15    ; m: ...and never closer than this
+throw_max   = 40    ; m: farther than this he does not throw grenades
+move_gap    = 8     ; s: between two changes of the place
+close       = 8     ; m: the player is this close - turns to him; the way to a new place does not pass closer
+edge_sec    = 3     ; s: a man coming to the player waits at the corner for a mate to open fire, at most this long; 0 - off
+edge_gap    = 6     ; s: the same man waits again after this
+edge_dist   = 45    ; m: only this close to the player
+last_sec    = 45    ; s: only these three are left and the player has not been seen this long - they attack too
 
 [dev]
 ; Test shortcuts menu (F8, zch_dev): "Jump: <zone>" gives the kit of that zone's tier on top of the
