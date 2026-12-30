@@ -451,9 +451,9 @@ where = vector():set(post.hold + 40, 0, 0); for _ = 1, 14 do second() end
 assert(next(stormed) == nil and D.banner(f) == "st_zch_def_return"); second(); assert(#alive_ids() == 4 and next(stormed) and f.rush)
 where = vector():set(post.hold, 0, 0); second(); assert(not f.out and D.banner(f) == "st_zch_def_hud")
 -- волна отбита — передышка, бой не зачищен; отряд удалён игрой — новый
-kill_wave(); assert(not f.cleared and f.wave_due and f.wave_wait == 30 and not f.rush)
+kill_wave(); assert(not f.cleared and f.wave_due and f.wave_wait == 7 and not f.rush)
 local old_squad = f.squad_id; objects[old_squad] = nil
-for _ = 1, 29 do second() end; assert(f.wave == 1); second()
+for _ = 1, 6 do second() end; assert(f.wave == 1); second()
 assert(f.wave == 2 and f.squad_id ~= old_squad and #alive_ids() == 5)
 -- отставший далеко — засчитан
 local stray = alive_ids()[1]; local near = level.object_by_id
@@ -461,7 +461,7 @@ level.object_by_id = function(id) local o = near(id); if o and id == stray then 
 for id in pairs(f.npcs) do db.storage[id] = {} end
 for _ = 1, 41 do second() end; assert(not f.npcs[stray].alive and #alive_ids() == 4, "got lost")
 -- последняя волна: rush — сразу на игрока; убиты — зачищено, портал возврата
-kill_wave(); for _ = 1, 30 do second() end; assert(f.wave == 3 and #alive_ids() == 6)
+kill_wave(); for _ = 1, 7 do second() end; assert(f.wave == 3 and #alive_ids() == 6)
 stormed = {}; for id in pairs(f.npcs) do db.storage[id] = {} end; second(); second()
 for id, rec in pairs(f.npcs) do if rec.wave == 3 then assert((stormed[id] ~= nil) == (rec.group == "north"), rec.group) end end
 kill_wave(); assert(f.cleared and msg == "st_zch_def_cleared" and opened.kind == "back" and D.banner(f) == nil)

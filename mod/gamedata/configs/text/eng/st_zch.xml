@@ -1219,7 +1219,7 @@
 		<text>Wave %d of %d. Here they come!</text>
 	</string>
 	<string id="st_zch_def_pause">
-		<text>The wave is beaten. A breather: heal, reload, gather ammo.</text>
+		<text>The wave is beaten. A short breather: reload!</text>
 	</string>
 	<string id="st_zch_def_cleared">
 		<text>The position is held. The return portal is open.</text>

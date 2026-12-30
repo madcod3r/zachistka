@@ -30,7 +30,7 @@ function config()
 	local function num(key, def)
 		return tonumber(f:r_string_ex("defense", key) or "") or def
 	end
-	cfg = { prep_sec = num("prep_sec", 40), pause_sec = num("pause_sec", 30), attackers = num("attackers", 3),
+	cfg = { prep_sec = num("prep_sec", 40), pause_sec = num("pause_sec", 7), attackers = num("attackers", 3),
 		attackers_max = num("attackers_max", 4), spawn_min = num("spawn_min", 35), leave_sec = num("leave_sec", 15),
 		push_sec = num("push_sec", 120), stray_dist = num("stray_dist", 60), stray_sec = num("stray_sec", 40) }
 	return cfg

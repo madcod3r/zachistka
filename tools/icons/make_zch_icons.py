@@ -72,19 +72,17 @@ def diamond(fill):
             f'<path d="M24 2.7L40.3 19 24 35.3 7.7 19z" fill="{fill}" fill-opacity=".5" stroke="{fill}" stroke-width="1.8"/>')
 
 
-SHIELD = "M0-{h}C5-{a} 10-{b} {w}-{b}V-1C{w} 9 7 15.500 0 {l}C-7 15.500-{w} 9-{w}-1V-{b}C-10-{b}-5-{a} 0-{h}z"
-
-
-def shield_path(w, h, a, b, low):
-    return SHIELD.format(w=w, h=h, a=a, b=b, l=low)
+# One outline for every layer, so the border is even all round; with the border it is 33x34, like the lair disc.
+SHIELD = "M0-14.500C4-12.300 8.500-11.200 13.500-11V-1C13.500 7 8 12 0 14.500C-8 12-13.500 7-13.500-1V-11C-8.500-11.200-4-12.300 0-14.500z"
+SHIELD_HALF = "M0-14.500C4-12.300 8.500-11.200 13.500-11V-1C13.500 7 8 12 0 14.500z"
 
 
 def shield(fill):
     """Position to hold: the plate itself is a shield, with a bone half as an emblem."""
-    return (f'<g transform="translate(24 19)"><path d="{shield_path(17, 19, 16.500, 14.500, 19.500)}" fill="{DARK}"/>'
-            f'<path d="{shield_path(14, 15.500, 13.500, 11.500, 16)}" fill="{fill}" fill-opacity=".5" stroke="{fill}" stroke-width="1.8"/>'
-            f'<g transform="scale(.6)"><path d="{shield_path(14, 15.500, 13.500, 11.500, 16)}" fill="{DARK}" stroke="{BONE}" stroke-width="3"/>'
-            f'<path d="M0-15.500C5-13.500 10-11.500 14-11.500V-1C14 9 7 15.500 0 16z" fill="{BONE}"/></g></g>')
+    def line(colour, width, inside):
+        return f'<path d="{SHIELD}" fill="{inside}" stroke="{colour}" stroke-width="{width}" stroke-linejoin="round"/>'
+    return (f'<g transform="translate(24 19)">{line(DARK, 5.6, DARK)}<g fill-opacity=".5">{line(fill, 1.8, fill)}</g>'
+            f'<g transform="translate(0 -.3) scale(.56)">{line(BONE, 3, DARK)}<path d="{SHIELD_HALF}" fill="{BONE}"/></g></g>')
 
 
 def disc(fill):
