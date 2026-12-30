@@ -8,7 +8,7 @@ function time_global() return clock end
 function IsWounded() return false end
 zch_main = { dbg = function() end, is_active = function() return true end, log = function(m, e) if m:sub(1, 1) == "!" then error(m .. tostring(e)) end end }
 zch_fight = { current = function() return f end }
-local wall = true; local free = 99; zch_spots = { covered = function() return wall end, free_dist = function() return free end }
+local wall = true; local free = 99; zch_spots = { sees = function() return false end, covered = function() return wall end, free_dist = function() return free end }
 local cb = {}
 local said = {}; zch_voice = { say = function(n, k) said[k] = (said[k] or 0) + 1 end, nearest_says = function(_, k) said[k] = (said[k] or 0) + 1 end }
 function RegisterScriptCallback(n, fn) cb[n] = fn end

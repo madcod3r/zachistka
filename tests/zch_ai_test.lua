@@ -166,7 +166,7 @@ assert(ltx2:find("behavior_state = zch_hold", 1, true) and ltx2:find("target = l
 local awake, sent, state, extra = false, nil, nil, nil
 local goal, noise
 db.storage = {}
-zch_garrison = { is_awake = function() return awake end, goal = function() return goal end, heard = function() return noise end,
+zch_garrison = { fire_step = function() return firing end, has_target = function() return target end, is_awake = function() return awake end, goal = function() return goal end, heard = function() return noise end,
 	is_facing = function() return facing end }
 game_object = { level_path = 1 }
 utils_obj = { send_to_nearest_accessible_vertex = function(_, l) sent = l; return l end }

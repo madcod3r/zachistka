@@ -81,5 +81,11 @@ assert(env.act("give_kit", 2):find("^st_zch_dev_kit_given 2: N:wpn_b") and given
 events[1](); assert(equipped[1][2] == 12 and equipped[2] == true, "stays in the backpack")
 given = nil; env.zch_encounters.zones = function() return {} end
 env.zch_relocate.can_start = function() return true end; env.zch_relocate.start = function() return nil end
+env.zch_encounters.groups_of = function(z) return z == "cordon" and { "atp", "farm" } or {} end
+env.zch_encounters.STATUS_NOT_CLEARED = "not_cleared"
+local wrote = {}
+env.zch_encounters.status = function(g) return g == "atp" and "cleared" or "not_cleared" end
+env.zch_encounters.write_status = function(g, v) wrote[#wrote + 1] = g .. "=" .. v end
 assert(env.act("jump", "cordon") == "st_zch_dev_relocating" and not given, "the jump gives nothing")
+assert(#wrote == 1 and wrote[1] == "atp=not_cleared", "the target zone starts anew")
 print("ALL OK")

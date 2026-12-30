@@ -213,16 +213,35 @@ tick(); assert(#created_squads == was + 1 and zch_hideout.is_ready(), "a new tra
 tick(); assert(trip and trip.lvid == 48887 and not zch_main.state().hideout.moving, "the player goes to the hideout portal")
 trip = nil; tick(); assert(not trip and #removed == 1, "once")
 assert(not log_has("follow config"), "no errors")
--- торговец уходит со своей точки: возвращаем, но не бесконечно — после пяти раз даём постоять
+-- торговец стоит на своей точке: увели — сразу назад, сколько бы раз ни уводили; рядом — не трогаем
 do
 	local h, back = zch_encounters.hideout(), 0
-	local at = vector():set(0, 0, 0)
-	local npc = { alive = function() return true end, position = function() return at end, set_npc_position = function() back = back + 1 end }
+	local at = vector():set(5, 0, 0)
+	local npc = { alive = function() return true end, id = function() return 77 end, position = function() return at end,
+		set_npc_position = function(_, p) back = back + 1 end }
+	db.storage = db.storage or {}
 	function get_story_object(sid) return sid == h.trader and npc or nil end
-	h.trader_point = { x = 0, y = 0, z = 0, level = level.name() }; at = vector():set(5, 0, 0)
+	h.trader_point = { x = 0, y = 0, z = 0, level = level.name() }
 	zch_encounters.hideout = function() return h end
 	for _ = 1, 12 do tick() end
-	assert(back == 5 and log_has("letting him settle"), back)
-	at = vector():set(at.x + 30, at.y, at.z); tick(); assert(back == 6, "too far - back at once")
+	assert(back == 12 and log_has("trader back to his point"), back)
+	at = vector():set(0.4, 0.5, 0); tick(); assert(back == 12)
+	-- точки нет (Кордон): где постоял — там и остаётся
+	h.trader_point = nil
+	local c = h.center or { x = -206.6, y = -20.2, z = -140.5 }
+	at = vector():set(c.x + 2, c.y, c.z); for _ = 1, 7 do tick() end
+	assert(back == 12 and zch_main.state().hideout.trader_pin, "pinned")
+	at = vector():set(c.x + 5, c.y, c.z); tick(); assert(back == 13)
+end
+-- в каждой зоне у смарта убежища есть работа этого торговца (Янтарь 2026-12-30: смарт сменили, а работа осталась у старого — ушёл)
+do
+	local dir, n = ROOT .. "/mod/gamedata/configs/", 0
+	for file in io.popen('ls "' .. dir .. 'zch/"encounters_*.ltx'):lines() do
+		local text = io.open(file):read("*a"); text = text:match("%[hideout%](.*)")
+		local smart, trader = text:match("\nsmart%s*=%s*([%w_]+)"), text:match("\ntrader%s*=%s*([%w_]+)")
+		local job = io.popen('cat "' .. dir .. 'scripts/"*/smart/mod_' .. smart .. "_zch.ltx"):read("*a")
+		assert(job:find(trader .. " = ", 1, true), file .. ": no job for " .. trader .. " at " .. smart); n = n + 1
+	end
+	assert(n >= 10, n)
 end
 print("ALL OK")

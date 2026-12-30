@@ -649,6 +649,10 @@ function on_game_start()
 		end
 		zch_loot_trips.drop("next fight")
 		if not (f and not f.cleared and f.group == t.group) then
+			local ok, err = pcall(zch_bodies.clean_old)
+			if not ok then
+				zch_main.log("! fight: old bodies: %s", tostring(err))
+			end
 			local n, why = start(t.group)
 			if not n then
 				zch_main.log("! fight %s not started: %s", t.group, tostring(why))

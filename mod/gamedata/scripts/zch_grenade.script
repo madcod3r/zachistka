@@ -1,0 +1,166 @@
+--[[
+	Зачистка (zch) — граната командира (автор 2026-12-30: «ни в одном энкаунтере ещё не кинули в меня гранату»).
+
+	Бросок движка от нас почти не зависел: нужен обычный боевой AI, укрытие, чистая траектория, никого рядом — и за все бои не
+	случился ни разу. Поэтому бросаем сами: дуга от бойца к игроку считается заранее и проверяется лучами (стены, крыша),
+	граната создаётся у руки, летит по дуге и взрывается. Свои — вдали от места падения (zch_tactics).
+	Полёт: каждый кадр ставим место и скорость, у земли отпускаем в физику (покатится сама), через fuse_sec — взрыв.
+	Анимации броска нет: боец встаёт и целится.
+	Подобрал игрок — не взорвётся. Состояние не сохраняется: сейв посреди полёта — граната просто останется лежать.
+]]
+
+local G = 9.8                          -- м/с2: своя, скорость гранаты задаём сами
+local SLOPES = { 0.6, 1, 0.3, 1.7 }    -- тангенс угла броска: настильно, 45°, в окно, навесом
+local SPEED_MAX = 24                   -- м/с
+local HAND, GROUND = 1.7, 0.2          -- м: откуда летит и где у земли
+local PARTS = 8                        -- отрезков дуги на проверку
+local SHORT = 1.5                      -- м: не попасть точно — чуть ближе или сбоку
+local AIM_MS = 700                     -- встал и целится до броска
+local WAIT_MS = 3000                   -- столько ждём, пока граната появится на уровне
+local ROLL = 0.3                       -- доля скорости после падения
+
+local flights = {}
+
+function position(arc, t)
+	return vector():set(arc.x + arc.vx * t, arc.y + arc.vy * t - G * t * t / 2, arc.z + arc.vz * t)
+end
+
+local function clear(arc)
+	local prev = position(arc, 0)
+	for k = 1, PARTS do
+		local p = position(arc, arc.time * k / PARTS)
+		if not zch_spots.sees(prev, p, 0, 0) then
+			return false
+		end
+		prev = p
+	end
+	return true
+end
+
+local function arc_to(from, to, slope)
+	local dx, dz = to.x - from.x, to.z - from.z
+	local d = math.sqrt(dx * dx + dz * dz)
+	local y, drop = from.y + HAND, to.y + GROUND - from.y - HAND
+	if d < 1 or d * slope - drop <= 0 then
+		return nil
+	end
+	local v = math.sqrt(G * d * d / (2 * (d * slope - drop)))   -- скорость по земле
+	if v * math.sqrt(1 + slope * slope) > SPEED_MAX then
+		return nil
+	end
+	return { x = from.x, y = y, z = from.z, vx = dx / d * v, vy = slope * v, vz = dz / d * v, time = d / v }
+end
+
+-- Дуга от бойца в точке from к игроку в точке to, свободная от стен. -> arc или nil
+function plan(from, to)
+	local dx, dz = to.x - from.x, to.z - from.z
+	local d = math.max(0.1, math.sqrt(dx * dx + dz * dz))
+	local ux, uz = dx / d * SHORT, dz / d * SHORT
+	for _, o in ipairs({ { -ux, -uz }, { uz, -ux }, { -uz, ux }, { 0, 0 } }) do
+		for _, slope in ipairs(SLOPES) do
+			local arc = arc_to(from, { x = to.x + o[1], y = to.y, z = to.z + o[2] }, slope)
+			if arc and clear(arc) then
+				return arc
+			end
+		end
+	end
+	return nil
+end
+
+-- Начать бросок: через AIM_MS граната полетит. on_throw(npc) — когда полетела.
+function throw(npc, arc, item, fuse_sec, on_throw)
+	flights[#flights + 1] = { npc = npc:id(), arc = arc, item = item, fuse = fuse_sec * 1000, on_throw = on_throw,
+		stage = "aim", till = time_global() + AIM_MS }
+end
+
+function count()
+	return #flights
+end
+
+local step = {}
+
+function step.aim(fl, now)
+	if now < fl.till then
+		return true
+	end
+	local npc = level.object_by_id(fl.npc)
+	local own = npc and npc:alive() and not npc:critically_wounded() and npc:object(fl.item)
+	if not own then
+		zch_main.log("grenade: %s did not throw", fl.npc)
+		return false
+	end
+	local start = position(fl.arc, 0)
+	local se = alife_create_item(fl.item, { start, npc:level_vertex_id(), npc:game_vertex_id() })
+	if not se then
+		zch_main.log("! grenade: not created")
+		return false
+	end
+	alife_release_id(own:id())
+	fl.id, fl.stage, fl.till = se.id, "spawn", now + WAIT_MS
+	fl.on_throw(npc)
+	zch_main.log("grenade: %s throws, %.1f s in the air", fl.npc, fl.arc.time)
+	return true
+end
+
+function step.spawn(fl, now)
+	if level.object_by_id(fl.id) then
+		fl.stage, fl.start = "fly", now
+		return step.fly(fl, now)
+	end
+	if now >= fl.till then
+		zch_main.log("! grenade: %s is not on the level", fl.id)
+		return false
+	end
+	return true
+end
+
+function step.fly(fl, now)
+	local obj, a = level.object_by_id(fl.id), fl.arc
+	if not obj or obj:parent() then
+		return false
+	end
+	local t, k = (now - fl.start) / 1000, 1
+	if t >= a.time then
+		t, k = a.time, ROLL
+		fl.stage, fl.till = "roll", now + fl.fuse
+	end
+	obj:force_set_position(position(a, t), true)
+	local shell = obj:get_physics_shell()
+	if shell then
+		shell:set_linear_vel(vector():set(a.vx * k, k < 1 and 0 or a.vy - G * t, a.vz * k))
+	end
+	return true
+end
+
+function step.roll(fl, now)
+	if now < fl.till then
+		return true
+	end
+	local obj = level.object_by_id(fl.id)
+	if obj and not obj:parent() then
+		zch_main.log("grenade: explodes %.1f m from the player", obj:position():distance_to(db.actor:position()))
+		obj:explode(0)
+	end
+	return false
+end
+
+local function actor_on_update()
+	if #flights == 0 then
+		return
+	end
+	local now, left = time_global(), {}
+	for _, fl in ipairs(flights) do
+		local ok, more = pcall(step[fl.stage], fl, now)
+		if not ok then
+			zch_main.log("! grenade: %s: %s", fl.stage, tostring(more))
+		elseif more then
+			left[#left + 1] = fl
+		end
+	end
+	flights = left
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("on_game_load", function() flights = {} end)
+end

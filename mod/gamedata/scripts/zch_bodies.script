@@ -48,6 +48,46 @@ function on_body_used(id)
 	return true
 end
 
+-- Убрать трупы прошлых боёв вместе с метками (автор 2026-12-30: у бункера лежали старые). Зовёт zch_fight на входе в портал
+-- нового боя: ходки за лутом к этому времени кончились. Люди — по секции, мутанты логов — по списку этого забега.
+-- -> сколько убрано
+local MAX_ID = 65534
+local MARKS = { SPOT, "deadbody_location" }
+function clean_old()
+	local sim, old, lairs, busy = alife(), {}, zch_main.state().lair_bodies or {}, zch_fight.current()
+	for id = 1, MAX_ID do
+		local se = sim:object(id)
+		local sec = se and se:section_name()
+		if sec and (sec:find("^zch_enc_") or lairs[id] == sec) and se.alive and not se:alive()
+			and not (busy and busy.npcs[id]) then
+			old[#old + 1] = se
+		end
+	end
+	for _, se in ipairs(old) do
+		for _, spot in ipairs(MARKS) do
+			for _ = 1, 3 do   -- метка может быть поставлена дважды
+				if level.map_has_object_spot(se.id, spot) ~= 0 then
+					level.map_remove_object_spot(se.id, spot)
+				end
+			end
+		end
+		st()[se.id] = nil
+		alife_release(se)
+	end
+	zch_main.state().lair_bodies = nil
+	zch_main.log("bodies: %d old ones removed", #old)
+	return #old
+end
+
+local function monster_on_death_callback(victim)
+	local f = victim and zch_main.is_active() and zch_fight.current()
+	if f and f.npcs[victim:id()] then
+		local s = zch_main.state()
+		s.lair_bodies = s.lair_bodies or {}
+		s.lair_bodies[victim:id()] = victim:section()
+	end
+end
+
 local function npc_on_death_callback(victim)
 	if victim and zch_main.is_active() then
 		on_npc_death(victim:id())
@@ -62,5 +102,6 @@ end
 
 function on_game_start()
 	RegisterScriptCallback("npc_on_death_callback", npc_on_death_callback)
+	RegisterScriptCallback("monster_on_death_callback", monster_on_death_callback)
 	RegisterScriptCallback("npc_on_use", npc_on_use)
 end

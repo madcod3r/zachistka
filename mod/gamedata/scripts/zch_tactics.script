@@ -6,8 +6,8 @@
 	  • снайпер и пулемётчик на игрока не идут: ищут место, откуда его видно (огневая точка), в него попали — меняют место.
 	    Пулемётчик, не видя игрока, раз в несколько секунд бьёт туда, где тот был;
 	  • командир держится позади, без прямой видимости. Жив — отряд всегда знает, где игрок, и раз в order_sec он даёт приказ:
-	    двоих в обход с разных сторон, одному прижать огнём; игрок засел — кидает гранату (бросает движок, мы на grenade_wait
-	    отдаём ему командира). Убит — приказов нет, место игрока известно, только пока его видят, атакующих на одного меньше;
+	    двоих в обход с разных сторон, одному прижать огнём; игрок засел — кидает гранату (zch_grenade;
+	    мешают стены — переходит туда, откуда докинет). Убит — приказов нет, место игрока известно, только пока его видят, атакующих на одного меньше;
 	  • угол: идущий к игроку перед открытым местом встаёт и целится, ждёт, пока другой откроет огонь (не дольше edge_sec);
 	  • остались только эти трое, и давно тихо — идут на игрока и они, чтобы не искать последних.
 
@@ -40,7 +40,7 @@ function config()
 		local function num(key, def)
 			return tonumber(f:r_string_ex("tactics", key) or "") or def
 		end
-		cfg = { on = num("on", 0), order_sec = num("order_sec", 6), flankers = num("flankers", 2),
+		cfg = { on = num("on", 0), throw_try = num("throw_try", 2), throw_mate = num("throw_mate", 6), fuse_sec = num("fuse_sec", 1.2), order_sec = num("order_sec", 6), flankers = num("flankers", 2),
 			flank_again = num("flank_again", 15), know_sec = num("know_sec", 20), spot_sec = num("spot_sec", 4),
 			spot_min = num("spot_min", 20), spot_max = num("spot_max", 60), sniper_dist = num("sniper_dist", 45),
 			mg_dist = num("mg_dist", 30), boss_dist = num("boss_dist", 28), boss_min = num("boss_min", 15),
@@ -96,7 +96,10 @@ local function candidates(f, pos)
 	local function add(lvid, known)
 		if lvid and not seen[lvid] then
 			seen[lvid] = true
-			out[#out + 1] = { lvid = lvid, pos = level.vertex_position(lvid), known = known }
+			local p = level.vertex_position(lvid)
+			if zch_garrison.in_front(f, p, pos) then
+				out[#out + 1] = { lvid = lvid, pos = p, known = known }
+			end
 		end
 	end
 	for _, list in ipairs({ f.posts or {}, f.flank or {} }) do
@@ -131,7 +134,8 @@ local function occupied(f, id, p)
 	return yes
 end
 
--- Лучшее место: o = { ideal, min, max, seen (видно ли оттуда игрока), away (м: не ближе к нынешнему) }. -> lvid или nil
+-- Лучшее место: o = { ideal, min, max, seen (видно ли оттуда игрока), away (м: не ближе к нынешнему),
+-- test(p) — вместо seen: подходит ли место, rays — сколько мест проверить }. -> lvid или nil
 function find_place(f, id, npc, pos, o)
 	local from, list = npc:position(), {}
 	for _, c in ipairs(candidates(f, pos)) do
@@ -143,9 +147,15 @@ function find_place(f, id, npc, pos, o)
 		end
 	end
 	table.sort(list, function(a, b) return a.score < b.score or a.score == b.score and a.lvid < b.lvid end)
-	for i = 1, math.min(#list, RAYS_MAX) do
+	for i = 1, math.min(#list, o.rays or RAYS_MAX) do
 		local c = list[i]
-		if zch_spots.sees(c.pos, pos, EYE_KNEEL, CHEST) == o.seen and not occupied(f, id, c.pos) then
+		local fits
+		if o.test then
+			fits = o.test(c.pos)
+		else
+			fits = zch_spots.sees(c.pos, pos, EYE_KNEEL, CHEST) == o.seen
+		end
+		if fits and not occupied(f, id, c.pos) then
 			local ok, can = pcall(npc.accessible, npc, c.lvid)
 			if not ok or can ~= false then
 				return c.lvid
@@ -208,7 +218,7 @@ local function fire_at(f, npc, rec, pos, now, why)
 end
 
 local function step_support(f, id, rec, npc, now, alone)
-	if rec.throwing or rec.order or f.pending and f.pending[id] or zch_garrison.is_down(npc) then
+	if rec.order or f.pending and f.pending[id] or zch_garrison.is_down(npc) then
 		return
 	end
 	if npc:see(db.actor) then
@@ -240,7 +250,7 @@ local function step_support(f, id, rec, npc, now, alone)
 		if kd >= o.min and kd <= o.max and zch_spots.sees(p, know, EYE_KNEEL, CHEST) then
 			return   -- место хорошее, просто игрок спрятался
 		end
-	elseif kd >= o.min and kd <= o.max then
+	elseif kd >= o.min * 0.7 and kd <= o.max + 10 then   -- из-за пары метров не бегает
 		return
 	end
 	rec.spot_next = now + config().spot_sec * 1000
@@ -301,19 +311,53 @@ local function side(from, pos, to)
 	return cross >= 0 and "right" or "left"
 end
 
+local function mate_near(f, id, pos)
+	local yes = false
+	zch_garrison.each_alive(f, function(other, _, npc)
+		yes = yes or other ~= id and npc ~= nil and npc:alive()
+			and zch_garrison.dist2d(npc:position(), pos) < config().throw_mate
+	end)
+	return yes
+end
+
+-- Граната туда, где засел игрок. Стены мешают — на другое место, откуда докинет. -> true, если бросает
+local THROW_PLACES = 5         -- мест за один поиск: у каждого до 16 дуг
+local function grenade(f, id, rec, npc, now)
+	local g, c, pos = zch_garrison.config(), config(), db.actor:position()
+	if not zch_garrison.throw_ready(now) or now < next_throw or zch_garrison.is_down(npc) or not npc:object(g.grenade_item)
+		or rec.order and rec.order.kind ~= SUPPRESS or mate_near(f, id, pos) then
+		return false
+	end
+	next_throw = now + c.throw_try * 1000
+	local d = zch_garrison.dist2d(npc:position(), pos)
+	local arc = d >= 10 and d <= c.throw_max and zch_grenade.plan(npc:position(), pos)
+	if arc then
+		next_throw = now + g.grenade_gap * 1000
+		zch_garrison.give_order(npc, rec, { kind = FACE, till = now + 1500 }, now)
+		zch_grenade.throw(npc, arc, g.grenade_item, c.fuse_sec, function(who)
+			zch_garrison.mark_thrown(time_global())
+			zch_voice.say(who, "grenade")
+		end)
+		zch_main.log("tactics %s: commander %s throws a grenade, %.0f m", f.group, id, d)
+		return true
+	end
+	if now < (rec.move_next or 0) then
+		return false
+	end
+	local lvid = find_place(f, id, npc, pos, { ideal = c.boss_dist, min = c.boss_min, max = c.throw_max, away = 3,
+		rays = THROW_PLACES, test = function(p) return zch_grenade.plan(p, pos) ~= nil end })
+	if lvid then
+		go(f, id, npc, rec, lvid, pos, now, "looks where to throw from")
+	else
+		rec.move_next = now + 5000
+		zch_main.log("tactics %s: commander %s has no way to throw, %.0f m", f.group, id, d)
+	end
+	return false
+end
+
 local function command(f, id, rec, npc, now)
 	local pos = db.actor:position()
-	local d = zch_garrison.dist2d(npc:position(), pos)
-	if zch_garrison.throw_ready(now) and now >= next_throw and not npc:see(db.actor) and d >= 10 and d <= config().throw_max
-		and (not rec.order or rec.order.kind == SUPPRESS) and npc:object(zch_garrison.config().grenade_item) then
-		zch_garrison.clear_order(npc, rec)
-		rec.throwing = { since = now, till = now + zch_garrison.config().grenade_wait * 1000 }
-		next_throw = now + zch_garrison.config().grenade_gap * 1000
-		zch_garrison.clear_order(npc, rec)   -- боевая схема уже без camper
-		zch_garrison.reveal(npc)
-		zch_main.log("tactics %s: commander %s gets a grenade ready, %.0f m", f.group, id, d)
-		zch_voice.say(npc, "grenade")
-	end
+	grenade(f, id, rec, npc, now)
 	if now < next_order then
 		return
 	end
@@ -328,25 +372,6 @@ local function command(f, id, rec, npc, now)
 		zch_main.log("tactics %s: commander %s orders to pin the player down", f.group, id)
 		zch_voice.say(npc, "order_pin", pinned)
 	end
-end
-
--- Граната брошена, время вышло или игрок показался — командир снова держит место.
-local function check_throwing(f, id, rec, npc, now)
-	local t = rec.throwing
-	if not t then
-		return
-	end
-	local done = zch_garrison.threw_after(t.since)
-	if done and not t.done then
-		t.done, t.till = true, now + 3000   -- движок доводит бросок
-	end
-	if now < t.till and (done or not npc:see(db.actor)) then
-		return
-	end
-	rec.throwing = nil
-	zch_garrison.clear_order(npc, rec)
-	zch_main.log("tactics %s: commander %s: %s", f.group, id, done and "grenade thrown" or
-		npc:see(db.actor) and "no grenade, sees the player" or "no grenade, the engine did not throw")
 end
 
 ---------------------------------------------------------------- угол
@@ -440,11 +465,10 @@ function check(f, now)
 	end
 	zch_garrison.each_alive(f, function(i, r, man)
 		if man and man:alive() and db.storage[i] and is_support(f, r) and not zch_garrison.attacks(f, r) then
-			check_throwing(f, i, r, man, now)
 			step_support(f, i, r, man, now, men == 0)
 		end
 	end)
-	if id and not rec.throwing then
+	if id then
 		command(f, id, rec, npc, now)
 	end
 end

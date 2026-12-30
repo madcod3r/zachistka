@@ -28,11 +28,12 @@ local NO_VERTEX = 4294967295   -- level.vertex_id вне сетки (своя к
 local TRADER_RADIUS = 2.5        -- trader_point = auto: столько от центра хайдаута
 local TRADER_ANGLES = { 0, 180, 60, 300 }
 local MOVED_DIST = 80            -- м: отряд торговца дальше от хайдаута — хайдаут зоны в конфиге сменился (старый сейв)
-local TRADER_HOLD_DIST = 2       -- м: дальше от своей точки — торговец возвращается на неё
-local PULLS_MAX = 5              -- столько раз подряд вернули, а он снова уходит...
-local SETTLE_MS = 30000          -- ...— дать дойти до своей работы на смарте, потом вернуть
-local SETTLE_DIST = 15           -- м: но не дальше этого
-local pulls, last_pull, settle_till = 0, 0, 0
+local HOLD_MS = 250              -- торговца проверяем чаще, чем хайдаут
+local TRADER_HOLD_DIST = 0.6     -- м: дальше от своей точки — торговец возвращается на неё
+local PIN_CALM = 4               -- проверок подряд на месте: точки в конфиге нет (Кордон) — это она и есть
+local PIN_RADIUS = 15            -- м: но не дальше этого от центра хайдаута
+local HOLD_LOG_MS = 30000
+local next_hold, next_hold_log, calm, last_at = 0, 0, 0, nil
 local next_check = 0
 local last_reason = nil
 
@@ -208,36 +209,50 @@ function trader_point()
 	return st.trader_point
 end
 
--- Держать торговца на его точке (прогон Агропрома 2026-12-19: «барыга ходит куда угодно»). Работа
--- у него — remark (стоит, где стоит); отошёл дальше TRADER_HOLD_DIST и не говорит с игроком — назад.
-local function hold_trader()
+local function flat_dist(a, b)
+	return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
+end
+
+-- Точки нет ни в конфиге, ни из F8: где торговец сам встал на своей работе, там и остаётся.
+local function pin_here(h, npc)
+	local st, p = hs(), npc:position()
+	if st.trader_pin and st.trader_pin.level == level.name() then
+		return st.trader_pin
+	end
+	calm = last_at and flat_dist(p, last_at) < 0.05 and calm + 1 or 0
+	last_at = { x = p.x, z = p.z }
+	local smart = h.smart and SIMBOARD.smarts_by_names[h.smart]
+	local c = smart and zch_portal.hideout_center(h, smart)
+	if calm < PIN_CALM or not c or flat_dist(p, c) > PIN_RADIUS then
+		return nil
+	end
+	st.trader_pin = { x = p.x, y = p.y, z = p.z, level = level.name() }
+	zch_main.log("hideout: the trader stays at %.1f, %.1f, %.1f", p.x, p.y, p.z)
+	return st.trader_pin
+end
+
+-- Торговец стоит на своей точке и не ходит (автор 2026-12-30, во всех зонах). Работа у него — remark (стоит, где стоит);
+-- если его всё-таки повели (смарт дал чужую работу — так было на Янтаре), сразу назад.
+local function hold_trader(now)
 	local h = zch_encounters.hideout()
 	local npc = h.trader and get_story_object(h.trader)
 	if not (npc and npc:alive()) then
 		return
 	end
-	local p = trader_point()
+	local p = trader_point() or pin_here(h, npc)
 	if not (p and p.level == level.name()) then
 		return
 	end
-	local want = vector():set(p.x, p.y, p.z)
-	if npc:position():distance_to(want) <= TRADER_HOLD_DIST or (npc.is_talking and npc:is_talking()) then
+	local d = flat_dist(npc:position(), p)
+	if d <= TRADER_HOLD_DIST then
 		return
 	end
-	-- Янтарь 2026-12-30: новый смарт вёл его на своё место, а мы раз в 2 с возвращали — 4 минуты подряд
-	local now, d = time_global(), npc:position():distance_to(want)
-	if now < settle_till and d <= SETTLE_DIST then
-		return
+	npc:set_npc_position(vector():set(p.x, p.y, p.z))
+	if now >= next_hold_log then
+		next_hold_log = now + HOLD_LOG_MS
+		local st = db.storage[npc:id()]
+		zch_main.log("hideout: trader back to his point, was %.1f m away, logic %s", d, tostring(st and st.active_section))
 	end
-	pulls = now - last_pull <= 2 * CHECK_PERIOD_MS + 500 and pulls + 1 or 1
-	last_pull = now
-	if pulls > PULLS_MAX then
-		pulls, settle_till = 0, now + SETTLE_MS
-		zch_main.log("hideout: the trader keeps leaving his point (%.1f m), letting him settle for %d s", d, SETTLE_MS / 1000)
-		return
-	end
-	npc:set_npc_position(want)
-	zch_main.log("[dbg] hideout: trader back to his point, was %.1f m away", d)
 end
 
 ---------------------------------------------------------------- цикл
@@ -307,7 +322,7 @@ function follow_config()
 	end
 	zch_main.log("hideout: moved in the config to %s, moving the trader, the workbench and the player", h.smart)
 	zch_squad.remove(st.trader_squad)
-	st.trader_squad, st.trader_done, st.trader_point = nil, nil, nil
+	st.trader_squad, st.trader_done, st.trader_point, st.trader_pin = nil, nil, nil, nil
 	zch_main.state().hideout_portal = nil
 	if h.workbench_point then
 		zch_workbench.place_at(h.workbench_point, h.workbench)
@@ -318,6 +333,13 @@ end
 
 local function actor_on_update()
 	local now = time_global()
+	if now >= next_hold and zch_main.is_active() and not zch_travel.is_busy() then
+		next_hold = now + HOLD_MS
+		local ok, err = pcall(hold_trader, now)
+		if not ok then
+			zch_main.log("! hideout: hold trader: %s", tostring(err))
+		end
+	end
 	if now < next_check then
 		return
 	end
@@ -330,10 +352,6 @@ local function actor_on_update()
 		zch_main.log("! hideout: follow config: %s", tostring(moved))
 	elseif moved then
 		return
-	end
-	local ok, err = pcall(hold_trader)
-	if not ok then
-		zch_main.log("! hideout: hold trader: %s", tostring(err))
 	end
 	if is_ready() then
 		return
@@ -349,7 +367,7 @@ local function actor_on_update()
 end
 
 local function on_game_load()
-	next_check, pulls, last_pull, settle_till = 0, 0, 0, 0
+	next_check, next_hold, next_hold_log, calm, last_at = 0, 0, 0, 0, nil
 	workbench_tries = 0
 	last_reason = nil
 end

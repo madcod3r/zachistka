@@ -35,6 +35,8 @@ fall_sec    = 20    ; s: did not reach the new place in time - holds where he is
 flank_sec   = 40    ; s: the way round takes longer - goes straight for the player
 flank_min   = 10    ; m: the point to go round through is at least this far from the player...
 flank_max   = 45    ; m: ...and at most this far
+flank_delay = 8     ; s: nobody goes round in the first seconds of a fight
+flank_open  = 0.35  ; the way round may be seen by the player on at most this part of it (author 2026-12-30: two were shot in the back)
 move_sec    = 8     ; s: a man in his post has seen the player this long - moves to his spare place (alt_N) and back; 0 - never
 ; Pressure (author 2026-12-26 after a fight where 7 of 10 sat in their rooms: "I have to look for them"): only a few men
 ; attack at a time, one by one from the nearest rooms, and they keep walking to the player until they see him. Instead of
@@ -67,18 +69,22 @@ suppress_dist   = 60   ; m: ...or farther than this
 suppress_spread = 0.5  ; m: bursts go this far to the sides of the place
 suppress_wall   = 2    ; m: a wall this close in front of him - does not fire
 suppress_mate   = 1.2  ; m: a mate this close to the line of fire - does not fire or stops
+; Return fire (author 2026-12-30: "nobody even had time to shoot"): whoever is on his way and sees the player, is hit or hears
+; his shots, stops and fires at once - any role, any number of men - and then goes on.
+snap_sec        = 1.5  ; s: fires this long (up to 0.8 s more by chance); 0 - off
+snap_gap        = 2.5  ; s: then moves at least this long
+snap_shot       = 60   ; m: shots this close make him fire back, if nothing is in the way
 ; Character by rank, chances 0..1. hold - the first wound does not make his group attack, he changes his place instead;
 ; panic - wounded, he runs to the fall-back place alone; flank - goes round when he may (otherwise straight ahead).
 hold_chance  = novice:0, trainee:0.15, experienced:0.5, professional:0.7, veteran:0.85, expert:0.95
 panic_chance = novice:0.5, trainee:0.25
 flank_chance = novice:0.3, trainee:0.6, experienced:0.9, professional:1, veteran:1, expert:1
-; Grenades (the engine throws them itself at the place where the player was last seen, farther than 10 m, out of sight):
-; only at a player who sits still. A squad with a commander: only he has them (author 2026-12-30), otherwise the grenades line.
-grenade_camp   = 5  ; s: the player has stayed in one place this long...
+; Grenades (thrown by zch_grenade, the engine never did it): only at a player who sits still. A squad with a commander: only he has them (author 2026-12-30), otherwise the grenades line.
+grenade_camp   = 4  ; s: the player has stayed in one place this long...
 grenade_radius = 5  ; m: ...within this radius
-grenade_gap    = 12 ; s: pause between grenades of the whole squad
+grenade_gap    = 10 ; s: pause between grenades of the whole squad
 grenade_count  = 4  ; the commander has this many
-grenade_wait   = 8  ; s: the thrower stands still for this long, the engine throws only then
+grenade_wait   = 4  ; s: a fight without a commander: a man with a grenade stands still this long (= lost_sec: does not wait, the engine hardly ever throws)
 grenade_item   = grenade_rgd5
 ; Hearing (author 2026-12-28): a man in his post does not run to a noise, but turns to it; if the fight is on, he also learns
 ; where the player is. Through a floor it is heard about half as far. Sneaking is silent.
@@ -97,7 +103,7 @@ breather_bleed_health = 0.6
 
 [defense]
 ; Positions to hold (zch_defense, author 2026-12-30): encounters with type = defense. The men are led by [garrison] above.
-prep_sec      = 40   ; s: after landing, before the first wave
+prep_sec      = 5    ; s: after landing, before the first wave (author 2026-12-30: 40 was too long)
 pause_sec     = 7    ; s: breather between waves (author 2026-12-30: 30 was too long)
 attackers     = 3    ; this many men come for the player at a time, the rest shoot from covers (instead of [garrison] attackers)
 attackers_max = 4
@@ -131,7 +137,7 @@ order_sec   = 6     ; s: an order this often
 flankers    = 2     ; this many men are sent round by one order
 flank_again = 15    ; s: the same man is sent again after this
 know_sec    = 20    ; s: without a commander the squad remembers the place of the player this long
-spot_sec    = 4     ; s: a sniper or a gunner has not seen the player this long - looks for a better place
+spot_sec    = 8     ; s: a sniper or a gunner has not seen the player this long - looks for a better place
 spot_min    = 20    ; m: their places are at least this far from the player...
 spot_max    = 60    ; m: ...and at most this far
 sniper_dist = 45    ; m: the best distance for a sniper...
@@ -139,7 +145,10 @@ mg_dist     = 30    ; m: ...and for a machine gunner
 boss_dist   = 28    ; m: the commander keeps about this far, out of sight...
 boss_min    = 15    ; m: ...and never closer than this
 throw_max   = 40    ; m: farther than this he does not throw grenades
-move_gap    = 8     ; s: between two changes of the place
+throw_try   = 2     ; s: a wall was in the way - tries again after this or goes to a better place
+throw_mate  = 6     ; m: a mate this close to the player - no grenade
+fuse_sec    = 1.2   ; s: lies on the ground this long before it explodes
+move_gap    = 15    ; s: between two changes of the place (author 2026-12-30: they were on the way more than they shot)
 close       = 8     ; m: the player is this close - turns to him; the way to a new place does not pass closer
 edge_sec    = 3     ; s: a man coming to the player waits at the corner for a mate to open fire, at most this long; 0 - off
 edge_gap    = 6     ; s: the same man waits again after this

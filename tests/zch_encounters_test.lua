@@ -158,7 +158,7 @@ assert(E.get("checkpoint").faction == "army" and E.get("checkpoint").difficulty 
 -- оборона (zch_defense): точка, стороны, волны; состав всех волн — в npcs
 local post = E.get("farpost")
 assert(E.is_defense(post) and not E.is_defense(atp) and not E.is_defense(nil) and not post.garrison and not E.is_lair(post))
-assert(post.hold == 324709 and post.wave_total == 3 and #post.side_names == 3 and post.commander.wave == 3 and #post.flank == 9)
+assert(post.hold == 324709 and post.wave_total == 3 and #post.side_names == 1 and post.commander.wave == 3 and #post.flank == 5)
 do
 	local n, seen = {}, {}
 	for _, npc in ipairs(post.npcs) do n[npc.wave] = (n[npc.wave] or 0) + 1; assert(post.sides[npc.side]) end
@@ -166,7 +166,7 @@ do
 	local roles = {}; for _, npc in ipairs(post.npcs) do roles[npc.wave .. npc.role] = (roles[npc.wave .. npc.role] or 0) + 1 end
 	assert(roles["2commander"] == 1 and roles["3commander"] == 1 and roles["3mg"] == 1 and not roles["1commander"] and not roles["2mg"])
 	for name, side in pairs(post.sides) do
-		assert(#side.spawn >= 5 and #side.cover >= 3, name)
+		assert(name == "road" and #side.spawn >= 6 and #side.cover >= 6, name)
 		for _, list in ipairs({ side.spawn, side.cover }) do
 			for _, lvid in ipairs(list) do assert(not seen[lvid], "used twice " .. lvid); seen[lvid] = true end
 		end
@@ -465,7 +465,7 @@ for _, zone in ipairs({ "bar", "yantar", "military", "red_forest", "radar", "pri
 	assert(#E.errors() == 0, E.errors()[1])
 	for _, enc in ipairs(E.list()) do
 		local used = {}
-		assert((enc.garrison == true or E.is_defense(enc)) == (enc.flank ~= nil and #enc.flank >= 9), enc.group .. ": every big fight has ways round")
+		assert((enc.garrison == true or E.is_defense(enc)) == (enc.flank ~= nil and #enc.flank >= (enc.garrison and 9 or 5)), enc.group .. ": every big fight has ways round")
 		for _, lvid in ipairs(enc.flank or {}) do
 			assert(not used[lvid], enc.group .. " flank " .. lvid); used[lvid] = true
 		end

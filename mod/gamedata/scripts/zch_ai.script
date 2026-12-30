@@ -308,6 +308,17 @@ function hold_position(action)
 	if not (post and post.lvid) then
 		return
 	end
+	-- раненых движок уводит из боевой схемы сюда: видят игрока или ранены им — стреляют, а не бегут мимо
+	if zch_garrison.fire_step(action) then
+		return
+	end
+	if zch_garrison.has_target(npc) then
+		npc:set_desired_position()
+		stand_up(npc)
+		state_mgr.set_state(npc, "threat_fire", nil, nil, { look_object = db.actor })
+		action.zch_next = nil
+		return
+	end
 	if zch_garrison.is_facing(npc:id()) then
 		npc:set_desired_position()
 		stand_up(npc)

@@ -4,7 +4,7 @@
 	Всё — из окна, без консоли (автор 2026-12-19: «команды вручную не хочу вводить»).
 
 	Зона (выпадающий список зон из zones.ltx):
-	  jump          — «Прыжок»: энкаунтеры зон до неё зачищены, переезд сразу туда. Вещи игрока не трогает.
+	  jump          — «Прыжок»: энкаунтеры зон до неё зачищены, в ней самой — снова не начаты, переезд сразу туда. Вещи игрока не трогает.
 	Гир (выпадающий список тиров, что внутри — под кнопками окна):
 	  give_kit      — выдать комплект тира ([dev] kit_t<тир>) в рюкзак, ничего не надевая (автор 2026-12-30: раньше
 	                  комплект выдавал и надевал «Прыжок»).
@@ -174,7 +174,14 @@ function run.jump(to)
 		return why
 	end
 	local n = clear_zones_before(to)
-	zch_main.log("dev: jump to %s, %d encounters cleared before it", to, n)
+	local again = 0
+	for _, group in ipairs(zch_encounters.groups_of(to)) do   -- в самой зоне всё снова не начато (автор 2026-12-30)
+		if zch_encounters.status(group) ~= zch_encounters.STATUS_NOT_CLEARED then
+			zch_encounters.write_status(group, zch_encounters.STATUS_NOT_CLEARED)
+			again = again + 1
+		end
+	end
+	zch_main.log("dev: jump to %s, %d encounters cleared before it, %d reset in it", to, n, again)
 	return zch_relocate.start(true, to) or text("st_zch_dev_relocating")
 end
 

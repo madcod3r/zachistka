@@ -23,6 +23,8 @@ zch_fight = { current = function() return f end }
 zch_voice = { say = function(n, k, who) said[#said + 1] = n:id() .. ":" .. k .. (who and ">" .. who or "") end, nearest_says = function(_, k) said[#said + 1] = "?:" .. k end }
 local function spoke(s) for _, l in ipairs(said) do if l:find(s, 1, true) then return true end end return false end
 local hidden = function() return false end
+local thrown, can_throw = {}, function() return true end
+zch_grenade = { plan = function(p) return can_throw(p) and {} or nil end, throw = function(n, _, _, _, fn) thrown[#thrown + 1] = n:id(); fn(n) end }
 zch_spots = { sees = function(a) return not hidden(a) end, covered = function() return true end,
 	free_dist = function(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2) end }
 danger_object = { grenade = 9 }; game_object = { level_path = 1 }; move = { line = 1 }
@@ -57,6 +59,7 @@ local function start(list)
 	f = { group = "t", garrison = true, contact = true, awake = {}, npcs = {}, pending = {}, posts = {},
 		flank = { vert(100, 130), vert(100, 70), vert(130, 100), vert(70, 100) } }
 	objs, logs, said, hidden = {}, {}, {}, function() return false end
+	thrown, can_throw = {}, function() return true end
 	me:set(100, 0, 100)
 	for _, m in ipairs(list) do man(unpack(m)) end
 	clock = clock + 100000; fire("on_game_load")
@@ -77,35 +80,37 @@ fire("npc_on_hit_callback", objs[2], 0.1, nil, db.actor); assert(not G.is_awake(
 objs[4].sees = true; assert(attackers() == 4)
 
 -- командир: двое в обход с разных сторон, пулемётчик прижимает; отвечает тот, кому приказано
-start(squad); tick(20); assert(logged("commander 1 sends 2 men round") and logged("suppresses the last place (pins him down)"))
+start(squad); hidden = function() return true end; tick(30); assert(logged("commander 1 sends 2 men round") and logged("suppresses the last place (pins him down)"))
 assert(spoke("1:order_left>") or spoke("1:order_right>"))
 -- убит — приказов нет, атакующих на одного меньше, отряд это слышит
 kill(1); assert(spoke("?:boss_dead") and T.headless(f)); logs = {}; kill(4); kill(5); tick(12)
 assert(attackers() == 3 and not logged("commander"), attackers())
 
 -- снайпер и пулемётчик ищут место, откуда игрока видно: вокруг стены, свободно только на востоке
-start(squad); hidden = function(p) return p.x < 120 end; tick(8)
+start(squad); hidden = function(p) return p.x < 120 end; tick(10)
 assert(f.npcs[2].lvid ~= vert(100, 180) and dist(2) >= 20 and dist(2) <= 60 and level.vertex_position(f.npcs[2].lvid).x >= 120)
 local l2 = f.npcs[2].lvid; objs[2].pos = level.vertex_position(l2); tick(12); assert(f.npcs[2].lvid == l2 and kind(2) == nil, "a good place: stays")
 -- по пути увидел игрока — встаёт и стреляет отсюда
-start(squad); hidden = function(p) return p.x < 120 end; tick(5); assert(kind(2) == "spot"); objs[2].pos = vector():set(125, 0, 150); objs[2].sees = true; tick()
+start(squad); hidden = function(p) return p.x < 120 end; tick(9); assert(kind(2) == "spot"); objs[2].pos = vector():set(125, 0, 150); objs[2].sees = true; tick(4)
 assert(kind(2) == nil and f.npcs[2].lvid == vert(125, 150))
 
 -- командир прячется: игрок подошёл — отходит туда, откуда его не видно
 start(squad); hidden = function(p) return p.z > 105 end; me:set(150, 0, 100); tick(4)
 assert(kind(1) == "spot" and dist(1) >= 15 and level.vertex_position(f.npcs[1].lvid).z > 105, "keeps away")
 
--- граната: засел на 5 с в 5 м — командир отдаётся боевой схеме движка, бросил — снова держит место; через 12 с ещё одна
+-- граната: засел на 4 с в 5 м — командир бросает сам (zch_grenade), говорит, когда полетела; через grenade_gap — ещё
 start(squad); objs[1].pos:set(125, 0, 100); f.npcs[1].lvid = vert(125, 100); hidden = function() return true end
-local fl = { ret_value = true }; tick(4); fire("npc_on_should_throw", objs[1], fl); assert(fl.ret_value == false, "too early")
-me:set(103, 0, 100); tick(3); assert(f.npcs[1].throwing and not G.is_held(1) and not G.is_awake(1) and spoke("1:grenade"), "within 5 m counts")
-fl.ret_value = true; fire("npc_on_should_throw", objs[1], fl); assert(fl.ret_value == true)
-tick(5); assert(not f.npcs[1].throwing and G.is_held(1) and logged("grenade thrown"))
-said = {}; tick(4); assert(not spoke("1:grenade")); tick(6); assert(spoke("1:grenade"), "again after the pause")
--- движок не бросил — не ждёт вечно; кончились гранаты — не пробует
-tick(9); assert(not f.npcs[1].throwing and logged("the engine did not throw")); objs[1].items = 0; said = {}; tick(30); assert(not spoke("1:grenade"))
+tick(3); assert(#thrown == 0, "too early"); me:set(103, 0, 100); tick(3); assert(#thrown == 1 and thrown[1] == 1 and spoke("1:grenade"), "within 5 m counts")
+tick(7); assert(#thrown == 1); tick(6); assert(#thrown == 2, "again after the pause")
+objs[1].items = 0; tick(30); assert(#thrown == 2, "no grenades left")
+-- стены мешают — ищет место, откуда докинет, и не болтает зря
+start(squad); objs[1].pos:set(125, 0, 100); f.npcs[1].lvid = vert(125, 100); hidden = function() return true end; can_throw = function(p) return p.z > 115 end
+tick(9); assert(#thrown == 0 and not spoke("1:grenade") and level.vertex_position(f.npcs[1].lvid).z > 115 and logged("looks where to throw from"))
+f.npcs[1].order = nil; objs[1].pos = level.vertex_position(f.npcs[1].lvid); tick(4); assert(#thrown == 1)
+-- свой рядом с игроком — не бросает
+start(squad); objs[1].pos:set(125, 0, 100); f.npcs[1].lvid = vert(125, 100); hidden = function() return true end; objs[4].pos:set(100, 0, 96); tick(8); assert(#thrown == 0)
 -- игрок ходит — гранат нет
-start(squad); for k = 1, 20 do me:set(100 + (k % 2) * 8, 0, 100); tick(); assert(not f.npcs[1].throwing) end
+start(squad); for k = 1, 20 do me:set(100 + (k % 2) * 8, 0, 100); tick(); assert(#thrown == 0) end
 
 -- гранаты: есть командир — только у него, нет — по строке grenades
 local enc = { flank = {}, npcs = { { role = "commander" }, { role = "assault", grenade = true } } }
@@ -126,11 +131,28 @@ tick(5); assert(kind(4) == "push", "does not wait for ever")
 start({ { 1, "commander", 160, 100 }, { 2, "sniper", 100, 180 } }); hidden = function() return true end; tick(30); assert(attackers() == 0)
 tick(25); assert(f.last_push and attackers() == 2)
 -- оборона: роли те же; командир прошлой волны не в счёт; атакуют все (rush) — идут и командир с пулемётчиком
-start(squad); f.defense, f.wave, f.attackers, f.attackers_max = true, 2, 3, 4
+start(squad); hidden = function() return true end; f.defense, f.wave, f.attackers, f.attackers_max = true, 2, 3, 4
 for id, r in pairs(f.npcs) do r.wave = 2 end
 f.npcs[20] = { alive = false, role = "commander", wave = 1 }
-tick(20); assert(attackers() == 3 and not T.headless(f) and logged("commander 1 sends") and not G.is_awake(3))
+tick(30); assert(attackers() == 3 and not T.headless(f) and logged("commander 1 sends") and not G.is_awake(3))
 me:set(103, 0, 100); objs[1].pos:set(125, 0, 100); f.npcs[1].order, f.npcs[1].lvid = nil, vert(125, 100); hidden = function() return true end; tick(8); assert(spoke("1:grenade"), "grenades after 5 s too")
 kill(1); assert(T.headless(f)); f.rush = true
 assert(not T.is_support(f, f.npcs[3])); assert(G.storm(3, "rush")); tick(3); assert(G.is_awake(3))
+-- ответный огонь: бегущий в укрытие увидел игрока или ранен — встаёт, стреляет и бежит дальше; роль любая
+start({ { 8, "shotgun", 100, 40 }, { 5, "assault", 160, 100 } }); f.awake = {}; f.attackers, f.attackers_max, f.defense, f.wave = 0, 0, true, 1
+f.npcs[8].lvid = vert(100, 70); assert(G.come(8) and kind(8) == "come")
+objs[8].sees = true; clock = clock + 250; fire("actor_on_update"); assert(kind(8) == "suppress" and f.npcs[8].order.back.kind == "come", kind(8))
+local a8 = { object = objs[8] }; clock = clock + 400; assert(G.fire_step(a8) and state[8] == "threat_fire", state[8])
+tick(3); assert(kind(8) == "come", "goes on"); assert(not G.fire_step(a8) and not a8.zch_suppress)
+objs[8].sees = false; tick(3); fire("npc_on_hit_callback", objs[8], 0.1, nil, db.actor); assert(kind(8) == "suppress" and logged("fires back (hit)"))
+tick(3); assert(kind(8) == "come"); tick(3); fire("npc_on_hear_callback", objs[8], 0, "WPN_shoot", 900); assert(kind(8) == "suppress" and logged("fires back (shots)"))
+-- без приказа, раненый в схеме beh: видит игрока — есть в кого стрелять
+f.npcs[8].order = nil; objs[8].sees = true; assert(G.has_target(objs[8])); objs[8].sees = false; assert(not G.has_target(objs[8]))
+
+-- обход: не через место, видное игроку, и не в первые секунды; в обороне — не за спиной
+start(squad); tick(6); assert(not logged("goes round"), "too early")
+start(squad); hidden = function(p) return p.z > 60 and p.z < 140 end; tick(30); assert(not logged("through " .. vert(100, 130)) or hidden({ z = 130 }))
+start(squad); tick(30); assert(not logged("goes round"), "everything is in the open")
+start(squad); f.front = { x = 0, z = -1 }; hidden = function() return true end; tick(30)
+assert(logged("goes round") and not logged("through " .. vert(100, 130)), "not behind his back")
 print("ALL OK")

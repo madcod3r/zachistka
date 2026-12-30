@@ -30,7 +30,7 @@ function config()
 	local function num(key, def)
 		return tonumber(f:r_string_ex("defense", key) or "") or def
 	end
-	cfg = { prep_sec = num("prep_sec", 40), pause_sec = num("pause_sec", 7), attackers = num("attackers", 3),
+	cfg = { prep_sec = num("prep_sec", 5), pause_sec = num("pause_sec", 7), attackers = num("attackers", 3),
 		attackers_max = num("attackers_max", 4), spawn_min = num("spawn_min", 35), leave_sec = num("leave_sec", 15),
 		push_sec = num("push_sec", 120), stray_dist = num("stray_dist", 60), stray_sec = num("stray_sec", 40) }
 	return cfg
@@ -178,10 +178,24 @@ local function spawn_wave(f, enc, k)
 	return #ids
 end
 
+-- Откуда приходят: направление от точки к серединам мест появления (zch_garrison.in_front). -> {x, z}
+local function front(enc)
+	local hold, x, z, n = level.vertex_position(enc.hold), 0, 0, 0
+	for _, side in pairs(enc.sides) do
+		for _, lvid in ipairs(side.spawn) do
+			local p = level.vertex_position(lvid)
+			x, z, n = x + p.x - hold.x, z + p.z - hold.z, n + 1
+		end
+	end
+	local len = math.sqrt(x * x + z * z)
+	return n > 0 and len > 0 and { x = x / len, z = z / len } or nil
+end
+
 -- Начать бой (zch_fight.start): врагов ещё нет, идёт отсчёт до первой волны.
 function start_fight(f, enc)
 	f.defense, f.garrison, f.awake, f.flank = true, true, {}, enc.flank
 	f.attackers, f.attackers_max = config().attackers, config().attackers_max
+	f.front = front(enc)
 	f.wave, f.wave_total = 0, enc.wave_total
 	f.wave_due, f.wave_wait = true, config().prep_sec
 end

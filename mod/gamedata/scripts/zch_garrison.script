@@ -43,6 +43,11 @@
 	    (till), потом атакующий идёт к игроку, а держащий место держит его дальше.
 	  • роли (автор 2026-12-30, zch_tactics): снайпер, пулемётчик и командир на игрока не идут — держат места, откуда его
 	    видно; командир знает, где игрок, и раздаёт приказы. Гранаты — только у командира.
+	  • ответный огонь (автор 2026-12-30, блокпост: «никто даже не успел выстрелить», все погибли на переходах): кто идёт —
+	    куда бы ни шёл — и видит игрока, ранен им или слышит выстрелы рядом, встаёт и сразу стреляет snap_sec (snap), потом
+	    идёт дальше. Роль и число стреляющих не важны; раненые, которых движок уводит из боя (схема beh), отвечают так же;
+	  • обход — только укрыто: точка и дорога к ней с места игрока почти не видны, не в первые секунды боя и не прочь от
+	    игрока (бункер 2026-12-30: двое убежали через открытое место и получили в спину). В обороне — только с фронта.
 	Приказ — rec.order = { kind, lvid, look, till }. Пока он есть, боец в схеме camper, а её действия (wrap_camper_action)
 	вместо стрельбы с места ведут его к цели; врага он не «забывает». Без врага туда же ведёт zch_ai.hold_position.
 
@@ -74,6 +79,7 @@ local next_check, next_reveal, stall = 0, 0, 0
 local camp = {}                -- { x, z, since }: где засел игрок
 local thrown = nil             -- время последнего разрешённого броска
 local next_attack = 0          -- когда выйдет следующий вместо убитого
+local met = {}                 -- { f, t }: когда начался этот бой (или загрузка)
 local breather = {}            -- { till, next, f }: передышка этого боя
 local COVER_RADIUS = 8         -- м: укрытие на время передышки
 local THROW_WINDOW_MS = 2000   -- движок спрашивает несколько раз подряд, пока не начал бросок
@@ -116,6 +122,8 @@ function config()
 		suppress_min = num("suppress_min", 4), suppress_dist = num("suppress_dist", 50),
 		suppress_spread = num("suppress_spread", 0.5), suppress_wall = num("suppress_wall", 2),
 		suppress_mate = num("suppress_mate", 1.2),
+		snap_sec = num("snap_sec", 0), snap_gap = num("snap_gap", 3), snap_shot = num("snap_shot", 60),
+		flank_delay = num("flank_delay", 0), flank_open = num("flank_open", 0.35),
 		breather_sec = num("breather_sec", 12), breather_gap = num("breather_gap", 60),
 		breather_health = num("breather_health", 0.35), breather_bleed = num("breather_bleed", 0.5),
 		breather_bleed_health = num("breather_bleed_health", 0.6),
@@ -155,7 +163,7 @@ function is_held(id)
 	local f = fight()
 	local rec = f and f.npcs[id]
 	return rec ~= nil and rec.alive and rec.group ~= nil and rec.lvid ~= nil and not attacks(f, rec)
-		and not rec.throwing or false   -- бросает гранату: этим занят сам движок
+		or false
 end
 
 -- Боец проснулся и ищет игрока.
@@ -308,6 +316,8 @@ local function listen_steps(f, now)
 	end
 end
 
+local snap   -- ниже: ответный огонь
+
 local function on_hear(npc, who_id, s_type, dist_sqr)
 	if s_type ~= "WPN_shoot" or not (npc and db.actor) or who_id ~= db.actor:id() then
 		return
@@ -316,6 +326,10 @@ local function on_hear(npc, who_id, s_type, dist_sqr)
 	local rec = f and f.npcs[npc:id()]
 	if rec and rec.alive and math.sqrt(dist_sqr or 0) <= config().hear_shot then
 		hear(f, npc, rec, db.actor:position(), time_global())
+		if f.contact and db.storage[npc:id()] and math.sqrt(dist_sqr or 0) <= config().snap_shot
+			and (rec.order or not attacks(f, rec)) and snap(f, npc, rec, time_global(), "shots") then
+			return
+		end
 		if math.sqrt(dist_sqr or 0) <= config().notice_shot and db.storage[npc:id()] then
 			face(f, npc, rec, time_global(), "shots")
 		end
@@ -347,7 +361,7 @@ function clear_order(npc, rec)
 end
 
 function give_order(npc, rec, order, now)
-	order.slow = rec.slow
+	order.slow, order.given = rec.slow, now
 	rec.order = order
 	db.storage[npc:id()].__wounded_execution_lockout = now + SMARTER_LOCK_MS
 	apply_combat_type(npc)
@@ -419,6 +433,62 @@ function suppress(f, npc, rec, pos, now, why)
 	return true
 end
 
+-- Ответный огонь: встать и стрелять прямо сейчас — в игрока, а не видно его — туда, откуда он стреляет. Потом продолжить
+-- прерванный приказ. why: sees — увидел на ходу, hit — ранен, shots — выстрелы рядом. -> true, если стреляет
+local RESUME = { [COME] = true, [SPOT] = true, [MOVE] = true, [FALL] = true }
+local SNAP_OPEN = 0.7          -- на звук стреляет, только если столько пути до места свободно
+snap = function(f, npc, rec, now, why)
+	local c, o, id, pos = config(), rec.order, npc:id(), db.actor:position()
+	if c.snap_sec <= 0 or not db.storage[id] or npc:critically_wounded() then
+		return false
+	end
+	if o and o.kind == SUPPRESS then
+		o.start = math.min(o.start, now + 200)
+		return true
+	end
+	local p, sees = npc:position(), npc:see(db.actor)
+	local d = dist2d(p, pos)
+	if now < (rec.snap_next or 0) or mate_in_line(f, id, p, pos) then
+		return false
+	end
+	if not sees then
+		local free = zch_spots.free_dist(p, pos, GUN_STAND)
+		if d < 1 or d > c.suppress_dist or free < math.min(d, why == "shots" and SNAP_OPEN * d or c.suppress_wall) - 0.01
+			or why == "shots" and count_suppressing(f) >= c.suppress_max then
+			return false
+		end
+	end
+	local start = now + 100 + math.random() * 200
+	give_order(npc, rec, { kind = SUPPRESS, snap = true, back = o and RESUME[o.kind] and o or nil, since = now,
+		x = pos.x, y = pos.y, z = pos.z, start = start, till = start + (c.snap_sec + math.random() * 0.8) * 1000,
+		kneel = not attacks(f, rec) and (not o or o.given == now) }, now)   -- стоял на месте — с колена
+	rec.snap_next = rec.order.till + c.snap_gap * 1000
+	zch_main.log("garrison %s: %s (%s) fires back (%s), %.0f m, was on %s", f.group, id, tostring(rec.role), why, d,
+		o and o.kind or "none")
+	return true
+end
+
+-- Действие (camper или beh) ведёт бойца, который сейчас стреляет. -> true, если занят
+local suppress_step
+function fire_step(action)
+	local o = order_of(action.object:id())
+	if o and o.kind == SUPPRESS then
+		suppress_step(action, o)
+		return true
+	end
+	if action.zch_suppress then
+		action.zch_suppress, action.zch_next = nil, nil
+	end
+	return false
+end
+
+-- Боец боя видит игрока, бой идёт, приказа нет.
+function has_target(npc)
+	local f = fight()
+	local rec = f and f.contact and f.npcs[npc:id()]
+	return rec ~= nil and rec.alive and not rec.order and npc:see(db.actor) == true
+end
+
 -- Закончить, если пора. Огонь выключает finalize/initialize действия camper.
 local function check_suppress(f, id, rec, npc, now)
 	local o = rec.order
@@ -428,6 +498,12 @@ local function check_suppress(f, id, rec, npc, now)
 	local why = now >= o.till and "time"
 		or mate_in_line(f, id, npc:position(), o) and "a mate in the line"
 	if not why then
+		return
+	end
+	if o.back then   -- шёл в укрытие или на другое место — идёт дальше
+		o.back.from, o.back.since = nil, nil
+		o.back.till = o.back.till + now - o.since
+		give_order(npc, rec, o.back, now)
 		return
 	end
 	clear_order(npc, rec)
@@ -453,6 +529,9 @@ local function watch(f, now)
 				zch_voice.say(npc, "spotted")
 			end
 			rec.spot = { x = p.x, y = p.y, z = p.z, t = now }
+			if rec.order and rec.order.kind ~= SUPPRESS and rec.order.kind ~= WAIT then
+				snap(f, npc, rec, now, "sees")
+			end
 		elseif rec.spot then
 			local spot = rec.spot
 			rec.spot = nil
@@ -466,7 +545,7 @@ local function watch(f, now)
 end
 
 -- Действие camper по приказу SUPPRESS: прицелиться, потом очереди с переносом огня.
-local function suppress_step(action, o)
+suppress_step = function(action, o)
 	local npc, now = action.object, time_global()
 	if not action.zch_suppress then
 		action.zch_suppress = true
@@ -620,9 +699,9 @@ function throw_ready(now)
 		and not (thrown and now - thrown < config().grenade_gap * 1000)
 end
 
--- Бросок после времени since уже был.
-function threw_after(since)
-	return thrown ~= nil and thrown >= since
+-- Граната полетела (zch_grenade): пауза отряда.
+function mark_thrown(now)
+	thrown = now
 end
 
 local function track_camp(now)
@@ -699,7 +778,31 @@ function fall_back(f, group, why)
 	return true
 end
 
+-- Насколько дорога от a до b видна игроку в точке pos: доля точек через каждые ROUTE_STEP м. Конец — всегда скрыт.
+local ROUTE_STEP = 4
+local function route_open(a, b, pos)
+	local n, seen = math.max(1, math.ceil(dist2d(a, b) / ROUTE_STEP)), 0
+	for k = n, 1, -1 do
+		local t = k / n
+		local p = { x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, z = a.z + (b.z - a.z) * t }
+		if zch_spots.sees(p, pos, GUN_STAND, 1.2) then
+			if k == n then
+				return 1
+			end
+			seen = seen + 1
+		end
+	end
+	return seen / n
+end
+
+-- Оборона: место с той стороны, откуда приходят враги (f.front — направление от точки к ним), а не за спиной игрока.
+function in_front(f, p, pos)
+	local v = f.front
+	return not v or (p.x - pos.x) * v.x + (p.z - pos.z) * v.z >= 0
+end
+
 -- Точка обхода для бойца: с другой стороны от игрока, чем pin, и путь к ней не мимо игрока. -> lvid, угол или nil
+local AWAY = 10         -- м: точка дальше от игрока, чем боец сейчас, — это бегство, а не обход
 local USED_ANGLE = 45   -- °: второй обходящий — не рядом с первым
 function flank_point(f, from, pin, used, apart)
 	local pos, c = db.actor:position(), config()
@@ -709,7 +812,8 @@ function flank_point(f, from, pin, used, apart)
 	for _, lvid in ipairs(f.flank or {}) do
 		local p = level.vertex_position(lvid)
 		local d = dist2d(p, pos)
-		if not used[lvid] and d >= c.flank_min and d <= c.flank_max and path_dist(from, p, pos) >= FLANK_CLEAR then
+		if not used[lvid] and d >= c.flank_min and d <= c.flank_max and path_dist(from, p, pos) >= FLANK_CLEAR
+			and d <= dist2d(from, pos) + AWAY and in_front(f, p, pos) and route_open(from, p, pos) <= c.flank_open then
 			local cos = ((p.x - pos.x) * px + (p.z - pos.z) * pz) / (d * pl)
 			local angle = math.deg(math.acos(math.max(-1, math.min(1, cos))))
 			for other in pairs(apart and used or {}) do
@@ -731,7 +835,7 @@ end
 -- Проснувшиеся, которые ещё не ходили в обход: ближайший к игроку идёт прямо, остальные — вокруг.
 -- called — { [id] = true }: кого послал командир (можно снять с пути к игроку). -> { { id, lvid } }
 function send_flankers(f, now, called)
-	if not f.flank then
+	if not f.flank or now - (met.t or now) < config().flank_delay * 1000 then
 		return {}
 	end
 	local list, pos = {}, db.actor:position()
@@ -1167,6 +1271,9 @@ function check(f, now)
 		return
 	end
 	track_camp(now)
+	if met.f ~= f then
+		met = { f = f, t = now }
+	end
 	if pressing(f) then
 		run_breather(f, now)
 		if not resting(now) then   -- в передышку никто не выходит
@@ -1289,9 +1396,17 @@ end
 
 -- Ранен игроком и никуда не послан — отвечает огнём туда, откуда стреляли.
 local function on_hit(npc, amount, dir, who)
-	react_to_hit(npc, amount, dir, who)
 	local f = npc and who and fight()
 	local rec = f and f.npcs[npc:id()]
+	local mine = rec and npc:alive() and (amount or 0) > 0 and db.actor and who:id() == db.actor:id()
+	-- шёл — сперва стреляет; стоял — решает, что делать дальше, но тоже сперва стреляет
+	if mine and rec.order and rec.order.kind ~= WAIT and f.contact and snap(f, npc, rec, time_global(), "hit") then
+		return
+	end
+	react_to_hit(npc, amount, dir, who)
+	if mine and f.contact and not (rec.order and rec.order.kind == WAIT) and snap(f, npc, rec, time_global(), "hit") then
+		return
+	end
 	if rec and not rec.order and npc:alive() and (amount or 0) > 0 and db.actor and who:id() == db.actor:id() then
 		suppress(f, npc, rec, db.actor:position(), time_global(), "hit")
 	end
@@ -1420,10 +1535,10 @@ end
 
 local function on_game_load()
 	next_check, next_notice, next_reveal, stall = 0, 0, 0, 0
-	camp, thrown, breather, next_attack, last_pos = {}, nil, {}, 0, nil
+	camp, thrown, breather, met, next_attack, last_pos = {}, nil, {}, {}, 0, nil
 	for _, rec in pairs((fight() or { npcs = {} }).npcs) do
 		rec.order, rec.provoked, rec.heard, rec.face_next = nil, nil, nil, nil
-		rec.spot, rec.sup_next, rec.throwing, rec.spot_next = nil, nil, nil, nil
+		rec.spot, rec.sup_next, rec.snap_next, rec.spot_next = nil, nil, nil, nil
 		rec.move_next, rec.edge_next, rec.flank_at = nil, nil, nil   -- сроки приказов — по часам прошлого запуска
 	end
 end

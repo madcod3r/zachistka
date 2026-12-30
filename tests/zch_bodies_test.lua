@@ -28,4 +28,16 @@ assert(B.on_body_used(10) == false, "already removed")
 assert(B.on_npc_death(99) == false)
 -- без Milspec PDA (мод выключен) — без метки, без ошибок
 item_milpda = nil; assert(B.pda_shows_kills() == false)
+-- перед новым боем: трупы людей режима и мутантов логова убраны с метками; живые, чужие и вещи — нет
+local function se(id, sec, alive) return { id = id, section_name = function() return sec end, alive = alive ~= nil and function() return alive end or nil } end
+local world = { [20] = se(20, "zch_enc_army_1", false), [21] = se(21, "zch_enc_army_1", true), [22] = se(22, "sim_default_army_1", false),
+	[23] = se(23, "wpn_ak74"), [24] = se(24, "snork_normal", false), [25] = se(25, "snork_normal", false) }
+local released = {}
+alife = function() return { object = function(_, id) return world[id] end } end
+alife_release = function(o) released[o.id] = true end
+zch_fight.current = function() return nil end
+state.lair_bodies = { [24] = "snork_normal", [23] = "old" }
+state.commander_bodies[20] = true; spots["20" .. SKUL], spots["20deadbody_location"] = "x", "x"
+assert(B.clean_old() == 2 and released[20] and released[24] and not released[21] and not released[22] and not released[25])
+assert(not spots["20" .. SKUL] and not spots["20deadbody_location"] and not state.commander_bodies[20] and not state.lair_bodies)
 print("ALL OK")

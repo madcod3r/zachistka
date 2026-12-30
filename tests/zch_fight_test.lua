@@ -321,14 +321,16 @@ assert(f.npcs[gone].alive == false and zch_fight.alive_count() == 4)
 assert(zch_fight.stop("test") and released[f.squad_id] and zch_encounters.status("elevator") == "not_cleared")
 assert(zch_fight.current() == nil and mod_drops[#mod_drops] == "test", "uncleared fight drops the modifier")
 
--- 6. вход в портал на энкаунтер запускает бой; портал возврата — нет
+-- 6. вход в портал на энкаунтер запускает бой, старые трупы перед ним убираются; портал возврата — нет
+local cleaned = 0
+zch_bodies = zch_bodies or {}; zch_bodies.clean_old = function() cleaned = cleaned + 1 end
 for _, fn in ipairs(portal_handlers) do fn({ kind = "back" }) end
 assert(zch_fight.current() == nil)
 task = { group = "farm", stage = "portal" }
 local LANDING = { x = 9, y = 9, z = 9 }
 for _, fn in ipairs(portal_handlers) do fn({ kind = "out", target = LANDING }) end
 f = zch_fight.current()
-assert(zch_loot_trips.current() == nil, "the next fight ends the trips")
+assert(cleaned == 1 and zch_loot_trips.current() == nil, "the next fight ends the trips")
 assert(f and f.group == "farm" and f.landing == LANDING and zch_encounters.status("farm") == "active")
 -- зачистка: портал возврата в точке высадки
 for id in pairs(f.npcs) do objects[id].alive_flag = false; fire("npc_on_death_callback", { id = function() return id end }, nil) end
@@ -433,8 +435,8 @@ local function kill_wave() for _, id in ipairs(alive_ids()) do zch_fight.mark_de
 saves.contact = {}
 assert(zch_fight.start("farpost") == 15); f = zch_fight.current()
 assert(f.defense and f.garrison and not f.squad_id and #alive_ids() == 0 and D.banner(f) == "st_zch_lair_wave_next")
-for _ = 1, 39 do second() end
-assert(f.wave == 0 and #saves.contact == 0, "time to get ready")
+for _ = 1, 4 do second() end
+assert(f.wave == 0 and f.front and #saves.contact == 0, "time to get ready")
 second(); assert(f.wave == 1 and #alive_ids() == 4 and saves.contact[1] == "farpost" and gs.zch.squads[f.squad_id].alarm == zch_ai.LEVEL_COMBAT)
 local covers = {}
 for id, rec in pairs(f.npcs) do
@@ -466,9 +468,9 @@ for _ = 1, 41 do second() end; assert(not f.npcs[stray].alive and #alive_ids() =
 -- последняя волна: rush — сразу на игрока; убиты — зачищено, портал возврата
 kill_wave(); for _ = 1, 7 do second() end; assert(f.wave == 3 and #alive_ids() == 6)
 stormed = {}; for id in pairs(f.npcs) do db.storage[id] = {} end; second(); second()
-for id, rec in pairs(f.npcs) do if rec.wave == 3 then assert((stormed[id] ~= nil) == (rec.group == "north"), rec.group) end end
+for id, rec in pairs(f.npcs) do if rec.wave == 3 then assert((stormed[id] ~= nil) == (rec.rush == true), rec.group) end end
 kill_wave(); assert(f.cleared and msg == "st_zch_def_cleared" and opened.kind == "back" and D.banner(f) == nil)
 -- множитель врагов: растёт каждая сторона; «убить остаток» — волны не выходят
-assert(#D.wave_npcs(post, 3, 2) == 11, #D.wave_npcs(post, 3, 2)); assert(#D.wave_npcs(post, 2, 0.1) == 3)
+assert(#D.wave_npcs(post, 3, 2) == 11, #D.wave_npcs(post, 3, 2)); assert(#D.wave_npcs(post, 2, 0.1) == 2)
 zch_fight.stop("test", true); assert(zch_fight.start("farpost")); assert(zch_fight.kill_all("t") == 0 and zch_fight.current().cleared)
 print("ALL OK")
