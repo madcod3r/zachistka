@@ -91,6 +91,19 @@ breather_health = 0.35 ; the player's health is below this...
 breather_bleed  = 0.5  ; ...or the bleeding is at least this strong and the health is below breather_bleed_health
 breather_bleed_health = 0.6
 
+[voice]
+; Enemies talk to each other in the big fights (zch_voice, author 2026-12-30): "cover me, I'm going", "falling back", "where is
+; he". The game's own voice lines of each faction, heard from the man who speaks.
+on         = 1     ; 0 - off
+gap        = 3     ; s: pause between two lines of the squad...
+gap_urgent = 1     ; s: ...before an important one (falling back, going round, a man is down)
+gap_man    = 7     ; s: the same man speaks again after this
+gap_kind   = 8     ; s: the same kind of line again after this
+dist       = 60    ; m: farther from the player nobody speaks - he would not hear it
+reply      = 0.7   ; chance that a mate answers (0..1)...
+reply_dist = 30    ; m: ...if he is this close
+silence    = 14    ; s: nobody has spoken for this long - an attacker calls out; the men in their posts keep silent
+
 [dev]
 ; Test shortcuts menu (F8, zch_dev): "Jump: <zone>" gives the kit of that zone's tier on top of the
 ; inventory (kit_t<tier>, money_t<tier>; no key - nothing), with the PDA the trader sells from that tier. Not balance numbers of the mode, only for

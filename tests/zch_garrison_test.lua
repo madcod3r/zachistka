@@ -10,6 +10,7 @@ zch_main = { dbg = function() end, is_active = function() return true end, log =
 zch_fight = { current = function() return f end }
 local wall = true; local free = 99; zch_spots = { covered = function() return wall end, free_dist = function() return free end }
 local cb = {}
+local said = {}; zch_voice = { say = function(n, k) said[k] = (said[k] or 0) + 1 end, nearest_says = function(_, k) said[k] = (said[k] or 0) + 1 end }
 function RegisterScriptCallback(n, fn) cb[n] = fn end
 danger_object = { grenade = 9 }
 local orig_calls = 0
@@ -311,4 +312,5 @@ tick(5); assert(kind(7) == "push", "goes on")
 no("far", function() actor_pos = { x = 140, y = 0, z = 0 } end)
 -- не в приказах отхода и смены места
 calm(); f.npcs[1].order = { kind = "fall", lvid = 50, till = clock + 20000 }; lose(1); assert(kind(1) == "fall")
+for _, k in ipairs({ "suppress", "flank", "fall", "panic", "attack", "search", "mate", "spotted", "lost" }) do assert(said[k], "nobody says " .. k) end
 print("ALL OK")

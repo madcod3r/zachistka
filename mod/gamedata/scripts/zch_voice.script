@@ -1,0 +1,194 @@
+--[[
+	Зачистка (zch) — враги переговариваются в бою (автор 2026-12-30: слышно, кто где и что задумал — давит на игрока и
+	немного помогает ему).
+
+	Реплики — родные, из озвучки группировок (fight\detour, cover_fire, backup, searching_enemy, friend_hitted...): у каждого
+	голоса свои, губы двигаются, звук идёт от бойца. Сам движок в наших боях почти молчит: он говорит только из своих боевых
+	действий, а бойцов ведёт схема camper.
+	say(npc, вид) зовёт zch_garrison, когда отдаёт приказ. Говорит один на отряд, с паузами ([voice] в zch\mode.ltx); на часть
+	реплик через секунду-другую отвечает ближайший товарищ. Важное (отход, обход, потеря бойца) ждёт паузу короче.
+	До начала боя (f.contact) все молчат: засаду голосом не выдаём.
+]]
+
+-- вид -> звуки движка (stalker_ids; наборы файлов — в m_stalker.ltx), ответ товарища, важность
+local KINDS = {
+	suppress = { "sound_need_backup" },                                         -- «двигай, прикрою», «держу его»
+	flank    = { "sound_detour", reply = "cover", urgent = true },              -- «прикрой, я пошёл», «обходи»
+	attack   = { "sound_detour", reply = "cover" },
+	cover    = { "sound_need_backup" },
+	fall     = { "sound_backup", urgent = true },                               -- «отходим», «перегруппироваться»
+	panic    = { "sound_panic_human", urgent = true },
+	mate     = { "sound_wounded", reply = "search", urgent = true },            -- «нашего зацепило»
+	lost     = { "sound_enemy_lost_with_allies", reply = "search" },            -- «где он прячется»
+	search   = { "sound_search1_with_allies" },                                 -- «выходи, не прячься»
+	spotted  = { "sound_attack_allies_single_enemy" },                          -- «вот он, гаси»
+}
+local MODE_LTX = "zch\\mode.ltx"
+local CHECK_MS = 500
+
+local cfg
+local next_check, next_any = 0, 0
+local last_any = 0             -- когда кто-то говорил
+local last_kind = {}           -- [вид] = время
+local last_man = {}            -- [id] = время
+local answer = nil             -- { id, kind, at }: товарищ ответит
+
+function config()
+	if not cfg then
+		local f = ini_file(MODE_LTX)
+		local function num(key, def)
+			return tonumber(f:r_string_ex("voice", key) or "") or def
+		end
+		cfg = { on = num("on", 1), gap = num("gap", 3), gap_urgent = num("gap_urgent", 1), gap_man = num("gap_man", 7),
+			gap_kind = num("gap_kind", 8), dist = num("dist", 60), reply = num("reply", 0.7), reply_dist = num("reply_dist", 30),
+			silence = num("silence", 14) }
+	end
+	return cfg
+end
+
+local function fight()
+	local f = zch_fight.current()
+	return f and f.garrison and f.contact and not f.cleared and f or nil
+end
+
+local function can_speak(npc)
+	if not (npc and npc:alive() and db.storage[npc:id()]) or npc:critically_wounded()
+		or npc:position():distance_to(db.actor:position()) > config().dist then
+		return false
+	end
+	local ok, down = pcall(IsWounded, npc)
+	return not (ok and down == true) and npc:active_sound_count(true) <= 0
+end
+
+-- Ближайший товарищ говорящего, который может ответить.
+local function mate_of(f, npc)
+	local best, best_d = nil, config().reply_dist
+	for id, rec in pairs(f.npcs) do
+		local mate = rec.alive and id ~= npc:id() and level.object_by_id(id)
+		if mate and can_speak(mate) then
+			local d = mate:position():distance_to(npc:position())
+			if d <= best_d then
+				best, best_d = id, d
+			end
+		end
+	end
+	return best
+end
+
+local function speak(f, npc, kind, now)
+	local k, id = KINDS[kind], npc:id()
+	npc:play_sound(stalker_ids[k[1]], 1, 0, 1, 0)
+	last_any, last_kind[kind], last_man[id] = now, now, now
+	next_any = now + config().gap * 1000
+	zch_main.dbg("voice %s: %s says %s, %.0f m", f.group, id, kind, npc:position():distance_to(db.actor:position()))
+end
+
+local function try_say(npc, kind)
+	local f, now, c = fight(), time_global(), config()
+	local k = KINDS[kind]
+	if not (f and k and db.actor) or c.on <= 0 or not f.npcs[npc:id()] or not can_speak(npc) then
+		return false
+	end
+	if now < (k.urgent and last_any > 0 and last_any + c.gap_urgent * 1000 or next_any)
+		or last_kind[kind] and now < last_kind[kind] + c.gap_kind * 1000
+		or not k.urgent and last_man[npc:id()] and now < last_man[npc:id()] + c.gap_man * 1000 then
+		return false
+	end
+	answer = nil
+	speak(f, npc, kind, now)
+	if k.reply and math.random() < c.reply then
+		local mate = mate_of(f, npc)
+		answer = mate and { id = mate, kind = k.reply, at = now + 1500 + math.random() * 1000 } or nil
+	end
+	return true
+end
+
+-- Реплика бойца. -> true, если сказал. Ошибка звука бой не ломает.
+function say(npc, kind)
+	local ok, res = pcall(try_say, npc, kind)
+	if not ok then
+		zch_main.log("! voice: %s: %s", tostring(kind), tostring(res))
+		return false
+	end
+	return res
+end
+
+-- Ближайший к точке pos живой боец говорит вид kind (погиб товарищ).
+function nearest_says(pos, kind)
+	local f, best, best_d = fight(), nil, config().reply_dist
+	for id, rec in pairs(f and f.npcs or {}) do
+		local npc = rec.alive and level.object_by_id(id)
+		if npc and npc:alive() and npc:position():distance_to(pos) <= best_d then
+			best, best_d = npc, npc:position():distance_to(pos)
+		end
+	end
+	return best ~= nil and say(best, kind)
+end
+
+-- Долго тихо — идущий на игрока подаёт голос. Держащие места молчат: сами себя не выдают.
+local function break_silence(f, now)
+	if now < last_any + config().silence * 1000 then
+		return
+	end
+	if last_any == 0 then   -- бой только начался: отсчёт с этой минуты
+		last_any = now
+		return
+	end
+	local best, best_d
+	for id, rec in pairs(f.npcs) do
+		local npc = rec.alive and zch_garrison.is_awake(id) and level.object_by_id(id)
+		if npc and can_speak(npc) and not npc:see(db.actor) then
+			local d = npc:position():distance_to(db.actor:position())
+			if not best or d < best_d then
+				best, best_d = npc, d
+			end
+		end
+	end
+	if best then
+		say(best, "search")
+	end
+end
+
+local function step(now)
+	local f = fight()
+	if not f then
+		answer, last_any = nil, 0
+		return
+	end
+	if answer and now >= answer.at then
+		local a = answer
+		answer = nil
+		local npc = f.npcs[a.id] and f.npcs[a.id].alive and level.object_by_id(a.id)
+		if npc and can_speak(npc) then
+			speak(f, npc, a.kind, now)
+		end
+		return
+	end
+	break_silence(f, now)
+end
+
+local function actor_on_update()
+	local now = time_global()
+	if now < next_check then
+		return
+	end
+	next_check = now + CHECK_MS
+	if not (zch_main.is_active() and db.actor) or config().on <= 0 then
+		return
+	end
+	local ok, err = pcall(step, now)
+	if not ok then
+		answer, last_any = nil, now
+		zch_main.log("! voice: %s", tostring(err))
+	end
+end
+
+local function on_game_load()
+	next_check, next_any, last_any, answer = 0, 0, 0, nil
+	last_kind, last_man = {}, {}
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("on_game_load", on_game_load)
+end

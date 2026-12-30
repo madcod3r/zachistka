@@ -396,6 +396,7 @@ local function suppress(f, npc, rec, pos, now, why)
 		kneel = kneel }, now)
 	rec.sup_next = rec.order.till + c.suppress_gap * 1000
 	zch_main.log("garrison %s: %s (%s) suppresses the last place (%s), %.0f m, %.1f s", f.group, id, rec.role, why, d, sec)
+	zch_voice.say(npc, "suppress")
 	return true
 end
 
@@ -426,12 +427,17 @@ local function watch(f, now)
 		end
 		if npc:see(db.actor) then
 			local p = db.actor:position()
+			if not rec.spot then
+				zch_voice.say(npc, "spotted")
+			end
 			rec.spot = { x = p.x, y = p.y, z = p.z, t = now }
 		elseif rec.spot then
 			local spot = rec.spot
 			rec.spot = nil
 			if now - spot.t <= LOST_MS and not (breather.till and now < breather.till) then   -- в передышку не стреляет
-				suppress(f, npc, rec, spot, now, "lost")
+				if not suppress(f, npc, rec, spot, now, "lost") then
+					zch_voice.say(npc, "lost")
+				end
 			end
 		end
 	end)
@@ -471,6 +477,7 @@ local function relocate(npc, rec, place, kind, now, why)
 	give_order(npc, rec, { kind = kind, lvid = place.lvid, look = place.look, till = now + config().fall_sec * 1000 }, now)
 	zch_main.log("garrison: %s (%s, %s) %s (%s)", npc:id(), rec.group, tostring(rec.rank),
 		kind == MOVE and "changes his place" or "runs away", why)
+	zch_voice.say(npc, kind == MOVE and "attack" or "panic")
 	return true
 end
 
@@ -637,6 +644,7 @@ function fall_back(f, group, why)
 		end
 	end)
 	zch_main.log("garrison %s: group %s falls back (%s), %d men", f.group, group, tostring(why), #movers)
+	zch_voice.say(movers[1].npc, "fall")
 	return true
 end
 
@@ -690,6 +698,7 @@ local function send_flankers(f, now)
 					px = pos.x, pz = pos.z }, now)
 				zch_main.log("garrison %s: %s (%s) goes round through %d, %.0f deg from the first man", f.group, m.id,
 					m.rec.group, lvid, angle)
+				zch_voice.say(m.npc, "flank")
 			end
 		end
 	end
@@ -911,6 +920,7 @@ local function activate(f, id, rec, npc, why)
 	reveal(npc)
 	zch_main.log("garrison %s: %s (%s, %s) attacks (%s), %d attackers", f.group, id, tostring(rec.group),
 		tostring(rec.rank), why, count_attackers(f))
+	zch_voice.say(npc, "attack")
 end
 
 -- Держащие места, которых можно послать: охотники, потом ближайшие к игроку, снайпер и пулемётчик последними.
@@ -969,6 +979,7 @@ local function push(f, now)
 				walk = dist2d(npc:position(), db.actor:position()) <= config().walk_dist }, now)
 			zch_main.dbg("garrison %s: %s walks to the player, %.0f m", f.group, id,
 				dist2d(npc:position(), db.actor:position()))
+			zch_voice.say(npc, "search")
 		end
 	end)
 end
@@ -1194,6 +1205,7 @@ local function on_death(npc)
 				hear(f, obj, mate, db.actor:position(), now)
 			end
 		end)
+		zch_voice.nearest_says(at, "mate")
 		stall = 0
 		rec.order = nil
 		if pressing(f) then
