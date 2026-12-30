@@ -30,8 +30,7 @@ function config()
 	local function num(key, def)
 		return tonumber(f:r_string_ex("defense", key) or "") or def
 	end
-	cfg = { prep_sec = num("prep_sec", 40), grenade_camp = num("grenade_camp", 20), grenade_gap = num("grenade_gap", 25),
-		 pause_sec = num("pause_sec", 7), attackers = num("attackers", 3),
+	cfg = { prep_sec = num("prep_sec", 40), pause_sec = num("pause_sec", 7), attackers = num("attackers", 3),
 		attackers_max = num("attackers_max", 4), spawn_min = num("spawn_min", 35), leave_sec = num("leave_sec", 15),
 		push_sec = num("push_sec", 120), stray_dist = num("stray_dist", 60), stray_sec = num("stray_sec", 40) }
 	return cfg
@@ -172,6 +171,7 @@ local function spawn_wave(f, enc, k)
 		entry.alarm = zch_ai.LEVEL_COMBAT
 	end
 	f.wave, f.wave_time, f.rush = k, 0, nil
+	f.last_push = nil   -- у новой волны свои командир и пулемётчик (zch_tactics)
 	zch_main.log("defense %s: wave %d/%d, %d men", enc.group, k, f.wave_total, #ids)
 	zch_fight.contact("wave " .. k)
 	actor_menu.set_msg(1, string.format(game.translate_string("st_zch_def_wave"), k, f.wave_total), MSG_SEC)
@@ -182,7 +182,6 @@ end
 function start_fight(f, enc)
 	f.defense, f.garrison, f.awake, f.flank = true, true, {}, enc.flank
 	f.attackers, f.attackers_max = config().attackers, config().attackers_max
-	f.grenade_camp, f.grenade_gap = config().grenade_camp, config().grenade_gap
 	f.wave, f.wave_total = 0, enc.wave_total
 	f.wave_due, f.wave_wait = true, config().prep_sec
 end

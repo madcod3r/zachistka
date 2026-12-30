@@ -107,10 +107,10 @@ tick(9); assert(not f.npcs[1].throwing and logged("the engine did not throw")); 
 -- игрок ходит — гранат нет
 start(squad); for k = 1, 20 do me:set(100 + (k % 2) * 8, 0, 100); tick(); assert(not f.npcs[1].throwing) end
 
--- гранаты: есть командир — только у него, нет или оборона — по строке grenades
+-- гранаты: есть командир — только у него, нет — по строке grenades
 local enc = { flank = {}, npcs = { { role = "commander" }, { role = "assault", grenade = true } } }
 assert(G.grenades_for(enc, enc.npcs[1]) == 4 and G.grenades_for(enc, enc.npcs[2]) == 0)
-enc.type = "defense"; assert(G.grenades_for(enc, enc.npcs[1]) == 0 and G.grenades_for(enc, enc.npcs[2]) == 1)
+enc.type = "defense"; assert(G.grenades_for(enc, enc.npcs[1]) == 4 and G.grenades_for(enc, enc.npcs[2]) == 0, "the same in the defence")
 enc = { flank = {}, npcs = { { role = "assault", grenade = true } } }; assert(G.grenades_for(enc, enc.npcs[1]) == 1)
 
 -- угол: следующий шаг открывает бойца — встаёт; кто-то открыл огонь — выходит; один — ждёт не дольше edge_sec
@@ -122,8 +122,15 @@ objs[5].sees = true; tick(2); assert(kind(4) ~= "face", "a mate has opened fire"
 start({ { 4, "assault", 100, 60 } }); hidden = function(p) return p.z < 70 end; tick(); step(67); step(68.5); assert(kind(4) == "face")
 tick(5); assert(kind(4) == "push", "does not wait for ever")
 
--- остались только снайпер и командир, давно тихо — идут и они; обычный бой без командира и оборона роли не меняют
+-- остались только снайпер и командир, давно тихо — идут и они
 start({ { 1, "commander", 160, 100 }, { 2, "sniper", 100, 180 } }); hidden = function() return true end; tick(30); assert(attackers() == 0)
 tick(25); assert(f.last_push and attackers() == 2)
-start(squad); f.defense = true; assert(not T.is_support(f, f.npcs[2]) and not T.headless(f)); tick(3)
+-- оборона: роли те же; командир прошлой волны не в счёт; атакуют все (rush) — идут и командир с пулемётчиком
+start(squad); f.defense, f.wave, f.attackers, f.attackers_max = true, 2, 3, 4
+for id, r in pairs(f.npcs) do r.wave = 2 end
+f.npcs[20] = { alive = false, role = "commander", wave = 1 }
+tick(20); assert(attackers() == 3 and not T.headless(f) and logged("commander 1 sends") and not G.is_awake(3))
+me:set(103, 0, 100); objs[1].pos:set(125, 0, 100); f.npcs[1].order, f.npcs[1].lvid = nil, vert(125, 100); hidden = function() return true end; tick(8); assert(spoke("1:grenade"), "grenades after 5 s too")
+kill(1); assert(T.headless(f)); f.rush = true
+assert(not T.is_support(f, f.npcs[3])); assert(G.storm(3, "rush")); tick(3); assert(G.is_awake(3))
 print("ALL OK")

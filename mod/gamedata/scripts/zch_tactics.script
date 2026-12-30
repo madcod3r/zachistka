@@ -1,6 +1,7 @@
 --[[
 	Зачистка (zch) — роли и приказы в большом бою (автор 2026-12-30, бой у бункера: «снайпер и пулемётчик не должны пушить»,
-	«командир должен отдавать приказы», «все равно выходили широко»). Работает поверх напора zch_garrison, кроме обороны.
+	«командир должен отдавать приказы», «все равно выходили широко»). Работает поверх напора zch_garrison; в обороне
+	(zch_defense) — тоже: командир и пулемётчик приходят с волной, а когда атакуют все (f.rush) — идут и они.
 
 	  • снайпер и пулемётчик на игрока не идут: ищут место, откуда его видно (огневая точка), в него попали — меняют место.
 	    Пулемётчик, не видя игрока, раз в несколько секунд бьёт туда, где тот был;
@@ -50,12 +51,12 @@ function config()
 end
 
 local function enabled(f)
-	return f ~= nil and config().on > 0 and f.garrison and f.flank and not f.defense and zch_garrison.config().attackers > 0
+	return f ~= nil and config().on > 0 and f.garrison and f.flank and zch_garrison.config().attackers > 0
 end
 
 -- Держит место и бьёт издалека: снайпер, пулемётчик, командир.
 function is_support(f, rec)
-	return enabled(f) and not f.last_push and SUPPORT[rec.role or ""] == true
+	return enabled(f) and not f.last_push and not f.rush and SUPPORT[rec.role or ""] == true
 end
 
 -- Живой командир: id, запись, объект — или nil.
@@ -69,14 +70,14 @@ local function boss(f)
 	return id, rec, npc
 end
 
--- Командир был и убит.
+-- Командир был и убит; в обороне — командир этой волны.
 function headless(f)
 	if not enabled(f) then
 		return false
 	end
 	local had, alive = false, false
 	for _, rec in pairs(f.npcs) do
-		if rec.role == "commander" then
+		if rec.role == "commander" and (not f.defense or rec.wave == f.wave) then
 			had, alive = true, alive or rec.alive
 		end
 	end
@@ -419,7 +420,7 @@ end
 ---------------------------------------------------------------- раз в секунду (zch_garrison.check, не в передышку)
 
 function check(f, now)
-	if not enabled(f) or f.last_push then
+	if not enabled(f) or f.last_push or f.rush then
 		return
 	end
 	local id, rec, npc = boss(f)

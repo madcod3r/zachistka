@@ -469,6 +469,6 @@ stormed = {}; for id in pairs(f.npcs) do db.storage[id] = {} end; second(); seco
 for id, rec in pairs(f.npcs) do if rec.wave == 3 then assert((stormed[id] ~= nil) == (rec.group == "north"), rec.group) end end
 kill_wave(); assert(f.cleared and msg == "st_zch_def_cleared" and opened.kind == "back" and D.banner(f) == nil)
 -- множитель врагов: растёт каждая сторона; «убить остаток» — волны не выходят
-assert(#D.wave_npcs(post, 3, 2) == 11, #D.wave_npcs(post, 3, 2)); assert(#D.wave_npcs(post, 2, 0.1) == 2)
+assert(#D.wave_npcs(post, 3, 2) == 11, #D.wave_npcs(post, 3, 2)); assert(#D.wave_npcs(post, 2, 0.1) == 3)
 zch_fight.stop("test", true); assert(zch_fight.start("farpost")); assert(zch_fight.kill_all("t") == 0 and zch_fight.current().cleared)
 print("ALL OK")

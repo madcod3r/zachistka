@@ -70,7 +70,7 @@ tier = 5; assert(S.launch_price({ difficulty = 4 }) == 10000 and S.clear_reward(
 assert(S.clear_reward({ difficulty = 4, type = "monsters" }) == 0 and S.clear_reward({ difficulty = 3, free = true, group = "x" }) == 0)
 money = 0; assert(S.pay_clear("atp") == 15000 and money == 15000 and S.pay_clear("nope") == 0 and money == 15000)
 assert(S.clear_reward({ difficulty = 4, garrison = true }) == 30000, "big fight - double")
-assert(S.clear_reward({ difficulty = 4, type = "defense" }) == 37500, "defence pays more than a big fight")
+assert(S.clear_reward({ difficulty = 4, type = "defense" }) == 60000, "defence pays twice a big fight")
 tier = 1
 -- 1★ (автор 2026-12-26): платят больше, чем раньше за 2★; бесплатный — один раз за забег; награда растёт со звёздами
 assert(S.clear_reward({ difficulty = 1 }) == 720, "more than the old 2 stars (600)")

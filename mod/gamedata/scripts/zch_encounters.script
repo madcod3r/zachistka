@@ -446,7 +446,7 @@ local function read_defense(f, enc, err)
 			for _, npc in ipairs(wave) do
 				npc.wave, npc.index = enc.wave_total, #enc.npcs + 1
 				enc.npcs[npc.index] = npc
-				enc.commander = enc.commander or npc.role == "commander" and npc or nil
+				enc.commander = npc.role == "commander" and npc or enc.commander   -- главный — в последней волне
 			end
 		else
 			err(enc.group, "wave_%d skipped: %s", k, why)

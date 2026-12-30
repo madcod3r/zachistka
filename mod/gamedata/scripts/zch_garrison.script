@@ -596,7 +596,7 @@ end
 
 -- Сколько гранат бойцу: в бою с командиром — только ему (автор 2026-12-30), иначе — из строки grenades.
 function grenades_for(enc, npc)
-	if zch_tactics.config().on > 0 and enc.flank and enc.type ~= "defense" then
+	if zch_tactics.config().on > 0 and enc.flank then
 		for _, other in ipairs(enc.npcs or {}) do
 			if other.role == "commander" then
 				return npc.role == "commander" and config().grenade_count or 0
@@ -614,11 +614,10 @@ function give_grenade(se_npc, count)
 	end
 end
 
--- Можно ли бросать: игрок засел, и после прошлой гранаты отряда прошла пауза. У обороны числа свои: там он и должен сидеть.
+-- Можно ли бросать: игрок засел, и после прошлой гранаты отряда прошла пауза.
 function throw_ready(now)
-	local f = fight() or {}
-	return camp.since ~= nil and now - camp.since >= (f.grenade_camp or config().grenade_camp) * 1000
-		and not (thrown and now - thrown < (f.grenade_gap or config().grenade_gap) * 1000)
+	return camp.since ~= nil and now - camp.since >= config().grenade_camp * 1000
+		and not (thrown and now - thrown < config().grenade_gap * 1000)
 end
 
 -- Бросок после времени since уже был.

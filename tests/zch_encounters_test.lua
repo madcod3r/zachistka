@@ -163,6 +163,8 @@ do
 	local n, seen = {}, {}
 	for _, npc in ipairs(post.npcs) do n[npc.wave] = (n[npc.wave] or 0) + 1; assert(post.sides[npc.side]) end
 	assert(n[1] == 4 and n[2] == 5 and n[3] == 6, "waves grow")
+	local roles = {}; for _, npc in ipairs(post.npcs) do roles[npc.wave .. npc.role] = (roles[npc.wave .. npc.role] or 0) + 1 end
+	assert(roles["2commander"] == 1 and roles["3commander"] == 1 and roles["3mg"] == 1 and not roles["1commander"] and not roles["2mg"])
 	for name, side in pairs(post.sides) do
 		assert(#side.spawn >= 5 and #side.cover >= 3, name)
 		for _, list in ipairs({ side.spawn, side.cover }) do

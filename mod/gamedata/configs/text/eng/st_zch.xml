@@ -1207,7 +1207,7 @@
 		<text>yard</text>
 	</string>
 	<string id="st_zch_enc_farpost_descr">
-		<text>Defence: hold the outpost by the road to the Garbage. The military come in three waves: along the road, down the western slope and, in the end, through the back door of the building.</text>
+		<text>Defence: hold the outpost by the road to the Garbage. The military come in three waves: along the road, down the western slope and, in the end, through the back door of the building. A commander comes with the second wave, a commander and a machine gunner with the third.</text>
 	</string>
 	<string id="st_zch_task_hold">
 		<text>Hold</text>
