@@ -511,10 +511,10 @@
 		<text>Монолит засел среди бетонных плит и под эстакадой. Двигайся от укрытия к укрытию.</text>
 	</string>
 	<string id="st_zch_enc_rad_x10_descr">
-		<text>Монолит стережёт вход в X-10: длинный тоннель вниз и двор над ним. Бой в тесноте.</text>
+		<text>Монолит держит железнодорожный тоннель к X-10 по всей глубине: отряд за отрядом, до бокового хода в конце. Бой в тесноте.</text>
 	</string>
 	<string id="st_zch_enc_rad_scorcher_descr">
-		<text>«Выжигатель мозгов» — сердце Монолита на Радаре: западный корпус, цех и двор. Легендарный командир. Главный бой зоны.</text>
+		<text>«Выжигатель мозгов» — сердце Монолита на Радаре. Удержи угол двора: они идут волнами от ворот и от корпуса, в последней — легендарный командир. Главный бой зоны.</text>
 	</string>
 	<string id="st_zch_enc_rad_lair_chimeras_descr">
 		<text>Логово мутантов на Радаре: стая химер. Последняя волна — три сильные. Не стой на открытом.</text>
@@ -1157,6 +1157,15 @@
 	</string>
 	<string id="st_zch_post_workhall">
 		<text>цех</text>
+	</string>
+	<string id="st_zch_post_mouth">
+		<text>вход в тоннель</text>
+	</string>
+	<string id="st_zch_post_middle">
+		<text>середина тоннеля</text>
+	</string>
+	<string id="st_zch_post_deep">
+		<text>конец тоннеля</text>
 	</string>
 	<string id="st_zch_post_yard">
 		<text>двор</text>

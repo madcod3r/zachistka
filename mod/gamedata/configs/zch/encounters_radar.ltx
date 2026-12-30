@@ -6,13 +6,14 @@
 ; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with rad_: encounter statuses of all zones share one table in the save.
 ; Reworked 2026-12-28 like Dark Valley: 3 big fights (the slabs, X-10, the Brain Scorcher - the final fight), no free one.
+; 2026-12-31, after the author played them: X-10 is a tunnel in depth, the Scorcher is a defense.
 
 [zone]
 name = radar
 tier = 5
 ; Encounters taken out of the mode on 2026-12-28 (open ground, no cover). Their markers are removed from the map of old
-; saves (zch_map).
-removed = rad_entrance, rad_freedom_vs_duty, rad_antenna_patrol
+; saves (zch_map). rad_scorcher became a defense, rad_scorcher_hold: old statuses and F8 points must not reach it.
+removed = rad_entrance, rad_freedom_vs_duty, rad_antenna_patrol, rad_scorcher
 
 [hideout]
 smart  = rad_valley                 ; Abandoned tank
@@ -29,7 +30,7 @@ trader_point = auto                ; the trader stands here (zch_hideout keeps h
 [encounters]
 rad_slabs
 rad_x10
-rad_scorcher
+rad_scorcher_hold
 rad_lair_chimeras
 rad_lair_burers
 
@@ -40,31 +41,32 @@ radius     = 90
 faction    = monolith
 descr      = st_zch_enc_rad_slabs_descr
 ; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry on 2026-12-28, not played yet.
+; geometry. 2026-12-31: the author moved the landing to the west end, so nobody stands behind it any more: all men are to the
+; east and south-east, 28-64 m, none sees the landing. Not played yet.
 npc_1      = sniper, veteran
-post_1     = underpass, 77139, 90
+post_1     = slabs, 121242, 264
 npc_2      = shotgun, professional
-post_2     = underpass, 97629, 285
+post_2     = underpass, 97629, 331
 npc_3      = shotgun, veteran
-post_3     = underpass, 80290, 105
+post_3     = underpass, 99884, 330
 npc_4      = commander, expert
-post_4     = underpass, 73271, 90
+post_4     = underpass, 99142, 335
 npc_5      = mg, professional
-post_5     = slabs, 105067, 75
+post_5     = slabs, 105067, 285
 npc_6      = assault, professional
-post_6     = slabs, 96542, 0
+post_6     = slabs, 98406, 311
 npc_7      = assault, veteran
-post_7     = slabs, 104604, 105
+post_7     = slabs, 104604, 263
 npc_8      = assault, professional
-post_8     = slabs, 88325, 180
+post_8     = slabs, 100716, 227
 npc_9      = assault, veteran
-post_9     = hunt, 130235, 30
+post_9     = hunt, 126016, 262
 npc_10     = assault, professional
-post_10    = hunt, 122496, 30
+post_10    = hunt, 122496, 293
 grenades   = 6, 10 ; numbers of the men who carry a grenade
-flank      = 132144, 133043, 60833, 67105, 69553, 87478, 91234, 103399, 116658, 133427, 107872, 90266, 114199 ; points to go round through; the line turns the pressure on (zch_garrison)
-entry_1    = 393.63, -49.41, 22.69, -2.205, 120793, 2545, l10_radar ; f8, chosen by the author in game
-back       = 393.63, -49.41, 22.69, -2.205, 120793, 2545, l10_radar
+flank      = 132144, 107872, 114199, 91234, 103399, 116658, 113694, 101876, 96490 ; points to go round through, none behind the player; the line turns the pressure on (zch_garrison)
+entry_1    = 338.50, -50.00, 9.11, 1.567, 86742, 2550, l10_radar ; author's point from F8, 2026-12-31
+back       = 338.50, -50.00, 9.11, 1.567, 86742, 2550, l10_radar ; author's point from F8, 2026-12-31
 exact      = true
 
 [rad_x10]
@@ -73,75 +75,61 @@ difficulty = 4
 radius     = 90
 faction    = monolith
 descr      = st_zch_enc_rad_x10_descr
-; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry on 2026-12-28, not played yet.
-npc_1      = sniper, veteran
-post_1     = tunnel, 45091, 90
+; Author 2026-12-31: "a crowd of Monolith on a square metre and nowhere to hide" - his landing is by the train at the mouth of
+; the tunnel, the men are in the tunnel, along all its depth (65 m, 4 m wide, a side passage at the end). Three squads one behind
+; another (squads = true, zch_garrison): the next one joins when the player comes nearer or it is quiet for squad_wait. Posts
+; are picked by the level geometry, nobody sees the landing. Not played yet.
+squads     = true
+npc_1      = shotgun, veteran
+post_1     = mouth, 42214, 270
 npc_2      = assault, professional
-post_2     = tunnel, 47960, 90
+post_2     = mouth, 46815, 270
 npc_3      = assault, veteran
-post_3     = tunnel, 50676, 75
-npc_4      = commander, expert
-post_4     = tunnel, 53044, 255
-npc_5      = shotgun, veteran
-post_5     = tunnel, 52661, 75
+post_3     = mouth, 46167, 270
+npc_4      = shotgun, professional
+post_4     = middle, 49091, 270
+npc_5      = assault, veteran
+post_5     = middle, 50676, 270
 npc_6      = mg, professional
-post_6     = yard, 46815, 75
-npc_7      = shotgun, veteran
-post_7     = yard, 44281, 285
-npc_8      = assault, professional
-post_8     = yard, 41704, 105
-npc_9      = assault, veteran
-post_9     = hunt, 35946, 255
+post_6     = middle, 51230, 270
+npc_7      = commander, veteran
+post_7     = middle, 51925, 270
+npc_8      = sniper, veteran
+post_8     = deep, 52394, 270
+npc_9      = shotgun, veteran
+post_9     = deep, 52960, 270
 npc_10     = assault, professional
-post_10    = hunt, 39411, 255
-grenades   = 2, 10 ; numbers of the men who carry a grenade
-flank      = 32794, 33312, 40586, 40664, 40724, 24797, 30299, 40622, 33065, 40694 ; points to go round through; the line turns the pressure on (zch_garrison)
-entry_1    = 63.76, -4.36, -46.91, 0.163, 32047, 2610, l10_radar ; f8, chosen by the author in game
-back       = 63.76, -4.36, -46.91, 0.163, 32047, 2610, l10_radar
+post_10    = deep, 52818, 0
+npc_11     = commander, expert
+post_11    = deep, 52895, 0
+flank      = 31282, 32584, 32345, 33698, 30605, 29403, 28729, 27518, 34510 ; outside, by the train; the line turns the pressure on (zch_garrison)
+entry_1    = 81.56, -6.09, -33.10, 0.055, 37955, 2592, l10_radar ; author's point from F8, 2026-12-31
+back       = 81.56, -6.09, -33.10, 0.055, 37955, 2592, l10_radar ; author's point from F8, 2026-12-31
 exact      = true
 
-[rad_scorcher]
+; Author 2026-12-31: did not like the landing, "make it a defense". The player holds the south-east corner of the yard: the wall on
+; two sides, a raised ledge, one way up to it. Monolith comes from the west only: from the main gate and from the yard by the
+; Scorcher building, 65-78 m away, out of sight. A commander in every wave. Picked by the level geometry, not played yet.
+[rad_scorcher_hold]
+type       = defense
 smart      = rad_antenna_monolith           ; Brain Scorcher
+own_mark   = true                           ; the map mark stands on the landing point
 difficulty = 5
-radius     = 100
+radius     = 35
 faction    = monolith
 descr      = st_zch_enc_rad_scorcher_descr
-; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry on 2026-12-28, not played yet.
-npc_1      = sniper, veteran
-post_1     = block, 7864, 120
-npc_2      = assault, professional
-post_2     = block, 6989, 120
-npc_3      = assault, veteran
-post_3     = block, 6097, 0
-npc_4      = assault, professional
-post_4     = block, 6083, 0
-npc_5      = assault, veteran
-post_5     = block, 7196, 60
-npc_6      = mg, veteran
-post_6     = workhall, 20611, 90
-npc_7      = shotgun, veteran
-post_7     = workhall, 22800, 105
-npc_8      = shotgun, professional
-post_8     = workhall, 20624, 150
-npc_9      = commander, legend
-post_9     = booth, 1051, 165
-npc_10     = mg, veteran
-post_10    = booth, 1462, 15
-npc_11     = assault, veteran
-post_11    = yard, 26994, 105
-npc_12     = shotgun, professional
-post_12    = yard, 30047, 75
-npc_13     = assault, veteran
-post_13    = hunt, 18027, 0
-npc_14     = assault, professional
-post_14    = hunt, 17643, 15
-grenades   = 2, 14 ; numbers of the men who carry a grenade
-flank      = 25, 6593, 10827, 18336, 22297, 31063, 33191, 38888, 10421, 20631, 282, 337, 20785 ; points to go round through; the line turns the pressure on (zch_garrison)
-; behind cover, out of sight of every post
-entry_1    = 67.20, -4.64, -39.90, -1.930, 33245, 2591, l10_radar
-back       = 67.20, -4.64, -39.90, -1.930, 33245, 2591, l10_radar
+hold       = 37274
+sides      = gate, yard
+side_gate  = 14592, 13652, 12516, 11994, 11259   ; 68-78 m, by the gate
+side_yard  = 15266, 14850, 15492, 17041, 18044   ; 62-71 m, between the building and the workshop
+cover_gate = 23745, 23036, 28892, 20368          ; 25-50 m; crouching men are hidden there
+cover_yard = 29381, 30570, 31023, 29851, 24012, 34275   ; 19-44 m
+wave_1     = gate: assault/professional, shotgun/professional, commander/professional | yard: assault/veteran, assault/professional
+wave_2     = gate: assault/veteran, assault/professional, commander/veteran | yard: shotgun/professional, assault/professional, assault/veteran
+wave_3     = gate: commander/legend, assault/veteran, assault/professional, shotgun/veteran/rush | yard: mg/veteran, sniper/veteran, assault/veteran, assault/professional/rush
+flank      = 34486, 34265, 32293, 32779, 31492, 22540   ; out of sight of the player
+entry_1    = 79.80, -0.15, -71.40, 5.150, 37274, 2592, l10_radar
+back       = 79.80, -0.15, -71.40, 5.150, 37274, 2592, l10_radar
 exact      = true
 
 [rad_lair_chimeras]

@@ -424,6 +424,18 @@ for _, enc in ipairs(E.list()) do
 	if E.is_lair(enc) then rdl = rdl + 1 else rds = rds + 1; assert(enc.faction == "monolith") end
 end
 assert(rds == 3 and rdl == 2, "3 squads + 2 lairs, got " .. rds .. "+" .. rdl)
+do
+	local hold, tunnel, slabs = E.get("rad_scorcher_hold"), E.get("rad_x10"), E.get("rad_slabs")
+	assert(E.is_defense(hold) and hold.wave_total == 3 and hold.own_mark and hold.entries[1].lvid == hold.hold)
+	local men = {}
+	for _, npc in ipairs(hold.npcs) do
+		local k = npc.side .. npc.wave
+		men[k] = (men[k] or 0) + 1
+		assert(men[k] <= #hold.sides[npc.side].spawn and men[k] <= #hold.sides[npc.side].cover, "a point for every man: " .. k)
+	end
+	assert(tunnel.garrison and tunnel.squads and #tunnel.npcs == 11)
+	assert(tunnel.entries[1].lvid == 37955 and slabs.entries[1].lvid == 86742, "the author's points")
+end
 for _, e in ipairs(E.errors()) do assert(not e:find("rad_"), e) end
 -- зона 11 (этап 5, последняя): Припять — T5, хайдаут у костра Прачечной, Грех и Монолит
 assert(E.zone_tier_of("pripyat") == 5)
