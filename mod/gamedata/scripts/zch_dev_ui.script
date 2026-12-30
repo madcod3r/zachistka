@@ -5,7 +5,8 @@
 	нельзя загружать при старте игры — это роняло загрузку сейва (2026-12-18).
 
 	Раскладка (автор 2026-12-19: «кнопки перекрывают текст», «переезд через дропдаун», «чтобы всё
-	влезло»): группы сверху вниз — Зона (список + «Прыжок»), Энкаунтер (список, 2 кнопки, 3 кнопки мест врагов), Хайдаут,
+	влезло»): группы сверху вниз — Зона (список + «Прыжок»), Гир (список тиров +
+	«Выдать»; что внутри — в тексте снизу), Энкаунтер (список, 2 кнопки, 3 кнопки мест врагов), Хайдаут,
 	Прочее (кнопки в колонки); под ними текст ответа и «Закрыть». Окно собирается при каждом открытии:
 	список энкаунтеров — текущей зоны.
 ]]
@@ -129,6 +130,14 @@ function UIDev:InitControls()
 	y = self:Buttons(zch_dev.ZONE_ACTIONS, y, "btn_zone", LEFT + COMBO_W + GAP,
 		function() return selected(self.zone_combo, self.zones) end) + GROUP_GAP
 
+	-- гир: список тиров + «Выдать»; выбран тир текущей зоны
+	self.kits = zch_dev.kit_choices()
+	y = self:Caption("st_zch_dev_kit", y)
+	self.kit_combo = self:Combo(self.kits, y, zch_encounters.zone_tier())
+	self.kit_tier = selected(self.kit_combo, self.kits)
+	y = self:Buttons(zch_dev.KIT_ACTIONS, y, "btn_zone", LEFT + COMBO_W + GAP,
+		function() return selected(self.kit_combo, self.kits) end) + GROUP_GAP
+
 	-- энкаунтер текущей зоны: список и кнопки под ним
 	self.encs = zch_dev.encounter_choices()
 	y = self:Caption("st_zch_dev_encounter", y)
@@ -180,6 +189,11 @@ end
 
 function UIDev:Update()
 	CUIScriptWnd.Update(self)
+	local tier = selected(self.kit_combo, self.kits)
+	if tier ~= self.kit_tier then   -- выбрали другой тир — показать, что в нём
+		self.kit_tier = tier
+		self:SetInfo(zch_dev.kit_text(tier))
+	end
 	if not self.foes or time_global() < (self.next_foes or 0) then
 		return
 	end
@@ -192,7 +206,7 @@ function UIDev:Update()
 end
 
 function UIDev:SetInfo(message)
-	self.info:TextControl():SetText(string.format("%s\\n%s: %s, %s %s", message or text("st_zch_dev_hint"),
+	self.info:TextControl():SetText(string.format("%s\\n%s: %s, %s %s", message or zch_dev.kit_text(self.kit_tier),
 		text("st_zch_dev_zone"), zch_relocate.zone_title(zch_encounters.current_zone()),
 		db.actor:money(), "RU"))
 end

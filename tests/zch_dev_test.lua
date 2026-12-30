@@ -64,14 +64,22 @@ env.zch_death = { is_safe = function() return safe end, toggle_safe = function()
 assert(env.label("safe_death") == "st_zch_dev_safe_death_lost")
 assert(env.act("safe_death") == "st_zch_dev_safe_death_on" and env.label("safe_death") == "st_zch_dev_safe_death_kept")
 assert(env.act("safe_death") == "st_zch_dev_safe_death_off")
--- комплект «Прыжка» надевается после переезда, один раз
-local state, events, equipped = { dev_equip = { 11, 12 } }, {}, nil
-env.zch_main = { state = function() return state end, log = function() end }
-env.zch_test = { equip = function(ids) equipped = ids end }
+-- гир: список тиров, что внутри, выдача в рюкзак (ничего не надевать); «Прыжок» вещей не даёт
+local KITS = { kit_t1 = "a", kit_t2 = "b" }
+env.ini_file = function() return { r_string_ex = function(_, _, key) return KITS[key] end } end
+local given, events, equipped = nil, {}, nil
+env.zch_test = { parse_kit = function(s) return { { section = "wpn_" .. s, count = 1 }, { section = "ammo_x", count = 6 }, { section = "upgr", count = 2 },
+	{ section = "medkit", count = 4 }, { section = "jgut", count = 1 }, { section = "toolkit_r5", count = 1 } } end,
+	give_kit = function(kit) given = kit; return { 11, 12 } end, equip = function(ids, in_bag) equipped = { ids, in_bag } end }
+env.zch_loot = { item_name = function(s) return "N:" .. s end }
 env.CreateTimeEvent = function(_, _, _, fn) events[#events + 1] = fn end
-env.equip_pending()
-assert(state.dev_equip == nil and #events == 1, "equip scheduled, pending cleared")
-events[1]()
-assert(equipped and equipped[2] == 12, "kit equipped")
-env.equip_pending(); assert(#events == 1, "nothing pending - nothing scheduled")
+TR.st_zch_dev_kit_item, TR.st_zch_dev_kit_info = "T%d: %s", "%d: %s | %d %d %d"
+local kc = env.kit_choices(); assert(#kc == 2 and kc[2][1] == 2 and kc[2][2] == "T2: N:wpn_b", kc[2][2])
+assert(env.kit_text(1) == "1: N:wpn_a, N:upgr x2 | 6 5 1", env.kit_text(1)); assert(env.kit_text(3) == "st_zch_dev_pick_kit")
+assert(env.act("give_kit", nil) == "st_zch_dev_pick_kit" and not given)
+assert(env.act("give_kit", 2):find("^st_zch_dev_kit_given 2: N:wpn_b") and given[1].section == "wpn_b")
+events[1](); assert(equipped[1][2] == 12 and equipped[2] == true, "stays in the backpack")
+given = nil; env.zch_encounters.zones = function() return {} end
+env.zch_relocate.can_start = function() return true end; env.zch_relocate.start = function() return nil end
+assert(env.act("jump", "cordon") == "st_zch_dev_relocating" and not given, "the jump gives nothing")
 print("ALL OK")

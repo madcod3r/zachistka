@@ -91,7 +91,7 @@
 | Шанс модификатора | 15 % за звезду | 0 — модификаторов нет |
 | Цена услуг | ×1 | Множитель цены запуска энкаунтера и лечения; 0 — всё бесплатно |
 | Подробный лог | вкл. | Строки `[zch]` в логе игры |
-| Меню тестов (F8) | выкл. | Для проверки мода: прыжок в любую зону с комплектом, зачистка, деньги, смерть без потери вещей |
+| Меню тестов (F8) | выкл. | Для проверки мода: прыжок в любую зону, комплект гира любого тира, зачистка, деньги, смерть без потери вещей |
 
 ## Сообщить об ошибке
 
@@ -184,7 +184,7 @@ if the changelog says "new game required", start a new run.
 | Modifier chance | 15 % per star | 0 — no modifiers |
 | Price of services | ×1 | Multiplier for the launch price and healing; 0 — everything is free |
 | Detailed log | on | `[zch]` lines in the game log |
-| Test menu (F8) | off | For testing: jump to any zone with a kit, clear, money, keep the gear on death |
+| Test menu (F8) | off | For testing: jump to any zone, a gear kit of any tier, clear, money, keep the gear on death |
 
 ## Reporting bugs
 

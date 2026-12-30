@@ -1314,4 +1314,22 @@
 	<string id="st_zch_say_edge">
 		<text>Я у угла, прикройте!</text>
 	</string>
+	<string id="st_zch_dev_kit">
+		<text>Гир</text>
+	</string>
+	<string id="st_zch_dev_give_kit">
+		<text>Выдать</text>
+	</string>
+	<string id="st_zch_dev_kit_item">
+		<text>Т%d: %s</text>
+	</string>
+	<string id="st_zch_dev_kit_info">
+		<text>Комплект Т%d: %s. Пачек патронов: %d, медицина: %d, ремнаборы: %d</text>
+	</string>
+	<string id="st_zch_dev_kit_given">
+		<text>Выдано, лежит в рюкзаке.</text>
+	</string>
+	<string id="st_zch_dev_pick_kit">
+		<text>Выбери тир в списке</text>
+	</string>
 </string_table>

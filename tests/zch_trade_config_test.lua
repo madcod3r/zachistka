@@ -85,7 +85,7 @@ for t = 1, 5 do assert(not eco["stock_t" .. t].drug_psy_blockade, "no psi-block 
 assert(not eco.stock_t1.salicidic_acid and eco.stock_t2.salicidic_acid, "salicylic acid from Garbage")
 for _, k in ipairs({ "morphine", "medkit_army" }) do assert(eco.stock_t3[k] and not eco.stock_t2[k] and not eco.stock_t1[k], k .. " from T3") end
 -- F8 «Прыжок» (автор 2026-12-19): у каждого тира зон забега — полный тестовый комплект: ствол с патронами,
--- броня, шлем, рюкзак, аптечки, жгуты, ремнабор, и деньги
+-- броня, шлем, рюкзак, аптечки, жгуты, ремнабор
 local mode = sections(ROOT .. "/zch/mode.ltx")
 local zones = sections(ROOT .. "/zch/zones.ltx").zones
 local tiers_seen = 0
@@ -95,7 +95,6 @@ for name, file in pairs(zones) do
 		local tier = enc.zone and enc.zone.tier
 		local kit = tier and mode.dev["kit_t" .. tier]
 		assert(kit, name .. ": no [dev] kit_t" .. tostring(tier))
-		assert(tonumber(mode.dev["money_t" .. tier]), name .. ": no [dev] money_t" .. tier)
 		for _, need in ipairs({ "wpn_", "ammo_", "_outfit", "helm_", "equ_", "medkit", "jgut", "bandage", "toolkit_" }) do
 			assert(kit:find(need, 1, true), name .. ": kit_t" .. tier .. " has no " .. need)
 		end

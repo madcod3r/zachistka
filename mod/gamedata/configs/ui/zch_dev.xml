@@ -2,10 +2,10 @@
 <!-- Zachistka (zch): test shortcuts menu (F8, zch_dev_ui). Elements are templates: the script places them
      (zones and encounters drop-down lists, buttons in groups). Coordinates are 1024x768. -->
 <zch_dev>
-	<background x="252" y="84" width="520" height="560" stretch="1">
+	<background x="252" y="20" width="520" height="560" stretch="1">
 		<texture>ui_inGame2_message_box</texture>
 	</background>
-	<title x="272" y="96" width="480" height="22">
+	<title x="272" y="32" width="480" height="22">
 		<text font="letterica18" r="240" g="220" b="160" align="c">st_zch_dev_title</text>
 	</title>
 	<caption x="0" y="0" width="480" height="18">
@@ -34,7 +34,7 @@
 	<foes x="0" y="0" width="480" height="16" complex_mode="1">
 		<text font="letterica16" r="220" g="200" b="160"/>
 	</foes>
-	<info x="0" y="0" width="480" height="64" complex_mode="1">
+	<info x="0" y="0" width="480" height="80" complex_mode="1">
 		<text font="letterica16" r="220" g="220" b="220">st_zch_dev_hint</text>
 	</info>
 	<btn_close x="0" y="0" width="160" height="24" check_mode="0">

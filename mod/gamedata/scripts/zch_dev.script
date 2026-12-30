@@ -4,8 +4,10 @@
 	Всё — из окна, без консоли (автор 2026-12-19: «команды вручную не хочу вводить»).
 
 	Зона (выпадающий список зон из zones.ltx):
-	  jump          — «Прыжок»: комплект тира зоны ([dev] kit_t<тир>, money_t<тир>; КПК тира надевается),
-	                  энкаунтеры зон до неё зачищены, переезд сразу туда.
+	  jump          — «Прыжок»: энкаунтеры зон до неё зачищены, переезд сразу туда. Вещи игрока не трогает.
+	Гир (выпадающий список тиров, что внутри — под кнопками окна):
+	  give_kit      — выдать комплект тира ([dev] kit_t<тир>) в рюкзак, ничего не надевая (автор 2026-12-30: раньше
+	                  комплект выдавал и надевал «Прыжок»).
 	Энкаунтер (выпадающий список энкаунтеров текущей зоны):
 	  enc_go        — телепорт к его точке высадки (бой не начинается) — посмотреть место;
 	  enc_portal    — точка портала здесь (где стоит игрок, куда смотрит): высадка и портал возврата
@@ -28,9 +30,10 @@
 
 MODE_LTX = "zch\\mode.ltx"
 KEY = DIK_keys and DIK_keys.DIK_F8
-EQUIP_DELAY_SEC = 3   -- после загрузки уровня: предметы игрока успевают выйти в сеть
+KIT_DELAY_SEC = 2     -- выданные предметы успевают выйти в сеть
 
 ZONE_ACTIONS = { "jump" }
+KIT_ACTIONS = { "give_kit" }
 ENC_ACTIONS = { "enc_go", "enc_portal" }
 POST_ACTIONS = { "post_next", "post_go", "post_here" }
 HIDEOUT_ACTIONS = { "portal_here", "trader_here", "workbench_here", "to_hideout", "restock", "portal_fx" }
@@ -103,14 +106,63 @@ local function clear_zones_before(to)
 	return n
 end
 
--- Комплект тира зоны: [dev] kit_t<тир> и money_t<тир>; нет ключа — без комплекта.
-local function give_tier_kit(to)
-	local tier = zch_encounters.zone_tier_of(to)
+-- Комплект тира: [dev] kit_t<тир>. -> { {section, count} } или nil
+local function tier_kit(tier)
 	local kit = tier and cfg("kit_t" .. tier)
-	local ids = kit and zch_test.give_kit(zch_test.parse_kit(kit)) or {}
-	db.actor:give_money(tonumber(tier and cfg("money_t" .. tier)) or 0)
-	zch_stats.resync_money()   -- деньги F8 — не заработок
-	return ids, tier
+	return kit and zch_test.parse_kit(kit) or nil
+end
+
+-- Мелочь комплекта в описании — только числом: патроны, ремнаборы, медицина; остальное — по именам.
+local MEDICINE = { medkit = true, medkit_army = true, stimpack_army = true, bandage = true, antiemetic = true, jgut = true }
+local function kind_of(sec)
+	return sec:find("^ammo_") and "ammo" or (sec:find("^toolkit_") or sec:find("^sewing_kit_")) and "repair"
+		or MEDICINE[sec] and "medicine" or nil
+end
+
+-- Что в комплекте, строкой для окна.
+function kit_text(tier)
+	local kit = tier_kit(tier)
+	if not kit then
+		return text("st_zch_dev_pick_kit")
+	end
+	local names, n = {}, { ammo = 0, repair = 0, medicine = 0 }
+	for _, it in ipairs(kit) do
+		local kind = kind_of(it.section)
+		if kind then
+			n[kind] = n[kind] + it.count
+		else
+			names[#names + 1] = zch_loot.item_name(it.section) .. (it.count > 1 and " x" .. it.count or "")
+		end
+	end
+	return string.format(text("st_zch_dev_kit_info"), tier, table.concat(names, ", "), n.ammo, n.medicine, n.repair)
+end
+
+-- Список тиров: «Т2: АК-74».
+function kit_choices()
+	local out, tier = {}, 1
+	while tier_kit(tier) do
+		local gun = ""
+		for _, it in ipairs(tier_kit(tier)) do
+			gun = gun == "" and it.section:find("^wpn_") and zch_loot.item_name(it.section) or gun
+		end
+		out[tier] = { tier, string.format(text("st_zch_dev_kit_item"), tier, gun) }
+		tier = tier + 1
+	end
+	return out
+end
+
+function run.give_kit(tier)
+	local kit = tier_kit(tier)
+	if not kit then
+		return text("st_zch_dev_pick_kit")
+	end
+	local ids = zch_test.give_kit(kit)
+	CreateTimeEvent("zch_dev", "kit", KIT_DELAY_SEC, function()
+		zch_test.equip(ids, true)   -- только зарядить ствол и экзоскелет
+		return true
+	end)
+	zch_main.log("dev: kit of tier %d given, %d items", tier, #ids)
+	return text("st_zch_dev_kit_given") .. " " .. kit_text(tier)
 end
 
 function run.jump(to)
@@ -121,12 +173,8 @@ function run.jump(to)
 	if not ok then
 		return why
 	end
-	local ids, tier = give_tier_kit(to)
-	-- надеть после переезда: сразу нельзя, переход идёт тут же (прогон 2026-12-19: броня и шлем
-	-- оставались в рюкзаке)
-	zch_main.state().dev_equip = #ids > 0 and ids or nil
 	local n = clear_zones_before(to)
-	zch_main.log("dev: jump to %s, tier %s kit %d items, %d encounters cleared before it", to, tostring(tier), #ids, n)
+	zch_main.log("dev: jump to %s, %d encounters cleared before it", to, n)
 	return zch_relocate.start(true, to) or text("st_zch_dev_relocating")
 end
 
@@ -436,28 +484,6 @@ local function on_key_press(dik)
 	open_menu()
 end
 
--- Комплект «Прыжка» после загрузки нового уровня: надеть (броня, шлем, ствол — в слоты).
-function equip_pending()
-	local st = zch_main.state()
-	local ids = st.dev_equip
-	if not ids then
-		return
-	end
-	st.dev_equip = nil
-	CreateTimeEvent("zch_dev", "equip", EQUIP_DELAY_SEC, function()
-		zch_test.equip(ids)
-		zch_main.log("dev: jump kit equipped (%d items)", #ids)
-		return true
-	end)
-end
-
-local function actor_on_first_update()
-	if zch_main.is_active() then
-		equip_pending()
-	end
-end
-
 function on_game_start()
 	RegisterScriptCallback("on_key_press", on_key_press)
-	RegisterScriptCallback("actor_on_first_update", actor_on_first_update)
 end

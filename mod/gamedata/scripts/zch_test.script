@@ -95,7 +95,7 @@ end
 
 -- Надеть выданное: каждый предмет со слотом — в свой слот (первый занявший побеждает),
 -- оружию — полный магазин. Активным делается слот основного оружия, иначе пистолета.
-function equip(ids)
+function equip(ids, in_bag)
 	local taken, missing = {}, 0
 	for _, id in ipairs(ids) do
 		local obj = level.object_by_id(id)
@@ -104,7 +104,7 @@ function equip(ids)
 		else
 			local sec = obj:section()
 			local slot = item_slot(sec)
-			if slot > 0 and not taken[slot] then
+			if not in_bag and slot > 0 and not taken[slot] then
 				taken[slot] = true
 				-- уже в слоте (движок кладёт выданное оружие в свободный слот сам) — не трогать:
 				-- повторный move_to_slot / activate_slot заново достаёт оружие (проверка 2026-12-18)
@@ -126,6 +126,9 @@ function equip(ids)
 	end
 	if missing > 0 then
 		zch_main.log("test kit: %d items were not online yet, not equipped", missing)
+	end
+	if in_bag then
+		return true
 	end
 	zch_main.dbg("test kit equipped, slots: %s", table.concat((function()
 		local t = {}
