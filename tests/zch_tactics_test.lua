@@ -141,9 +141,6 @@ objs[4].pos = level.vertex_position(f.npcs[4].order.lvid); tick(1); assert(kind(
 -- ствол молчит — в лог и шаг вбок; держащий место — тоже
 start({ { 4, "assault", 100, 60 }, { 2, "sniper", 100, 150 } }); objs[2].sees, objs[2].jam = true, true; tick(2); assert(kind(2) == nil); tick(2)
 assert(logged("his gun is silent") and logged("(sniper) steps aside"))
--- увидел после долгого перерыва — время с прошлой встречи не в счёт: стреляет, а не шагает вбок
-start({ { 2, "sniper", 100, 150 } }); objs[2].jam = true; objs[2].sees = true; tick(1); objs[2].sees = false; tick(3)
-objs[2].sees = true; tick(1); assert(kind(2) ~= "side", "not silent yet"); objs[2].jam = nil
 -- свой на линии огня: вбок, а не молчит за его спиной
 start({ { 4, "assault", 100, 60 }, { 5, "assault", 100, 66 } }); tick(); objs[4].sees = true; tick(1); assert(kind(4) == "side" and logged("a mate in the line"), kind(4))
 -- доставал ствол — время огня не идёт

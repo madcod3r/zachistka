@@ -498,8 +498,7 @@ local function sidestep(f, npc, rec, now, why)
 end
 
 -- Видит игрока, должен стрелять, а магазин не убывает: в лог и шаг вбок (некуда — меняет стойку). -> true, если сдвинулся
-local guns = {}                -- [id] = { ammo, since, seen }
-local SEEN_GAP_MS = 1000
+local guns = {}                -- [id] = { ammo, since }
 local FIRING, RELOADING = 5, 7 -- состояния оружия
 local function watch_gun(f, id, npc, rec, now)
 	local c, o = config(), rec.order
@@ -510,13 +509,10 @@ local function watch_gun(f, id, npc, rec, now)
 	local gun = w and IsWeapon(w) and w or nil
 	local ammo, st = gun and gun:get_ammo_in_magazine() or -1, gun and gun:get_state() or -1
 	local g = guns[id]
-	-- только что увидел или ещё наводится (start) — время с прошлой встречи не в счёт (2026-12-30: шагал вбок вместо стрельбы)
-	if not g or g.ammo ~= ammo or st == FIRING or st == RELOADING or o and (o.kind ~= SUPPRESS or now < (o.start or 0))
-		or now - g.seen > SEEN_GAP_MS then
-		guns[id] = { ammo = ammo, since = now, seen = now }
+	if not g or g.ammo ~= ammo or st == FIRING or st == RELOADING or o and o.kind ~= SUPPRESS then
+		guns[id] = { ammo = ammo, since = now }
 		return false
 	end
-	g.seen = now
 	if now - g.since < c.silent_sec * (rec.role == "sniper" and 2 or 1) * 1000 then
 		return false
 	end
