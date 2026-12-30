@@ -150,6 +150,15 @@ local function fighter(id) return { id = function() return id end, best_enemy = 
 local camper = { evaluator_close_combat = { evaluate = function() return false end } }
 assert(zch_ai.wrap_camper_evaluator(camper) == true)
 assert(zch_ai.wrap_camper_evaluator(camper) == false, "wrapped once")
+do   -- rx_ff не держит наших бойцов с наведённым молчащим стволом, чужих — как раньше
+	local ff = { evaluator_dont_shoot = { evaluate = function() return true end } }
+	local old = zch_garrison; zch_garrison = { leads = function(id) return id == 5 end }
+	local old_storage = db.storage; db.storage = { [5] = { rx_dont_shoot = true } }
+	assert(zch_ai.wrap_ff(ff) and not zch_ai.wrap_ff(ff))
+	local function ask(id) return ff.evaluator_dont_shoot.evaluate({ object = { id = function() return id end } }) end
+	assert(ask(5) == false and db.storage[5].rx_dont_shoot == false and ask(6) == true)
+	zch_garrison, db.storage = old, old_storage
+end
 local eval = camper.evaluator_close_combat.evaluate
 assert(eval({ object = fighter(7) }) == true, "fighting the actor: normal combat")
 assert(eval({ object = fighter(8) }) == false, "not a fight npc: as before")

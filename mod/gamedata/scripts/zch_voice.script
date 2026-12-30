@@ -7,7 +7,7 @@
 	действий, а бойцов ведёт схема camper.
 	say(npc, вид) зовёт zch_garrison, когда отдаёт приказ. Говорит один на отряд, с паузами ([voice] в zch\mode.ltx); на часть
 	реплик через секунду-другую отвечает ближайший товарищ. Важное (отход, обход, потеря бойца) ждёт паузу короче.
-	Вместе со звуком на экране появляется строка (zch_chat): смысл сказанного, st_zch_say_<вид>. text = 0 — без строк.
+	Вместе со звуком приходит сообщение КПК (zch_chat): смысл сказанного, st_zch_say_<вид>. text = 0 — без строк.
 	До начала боя (f.contact) все молчат: засаду голосом не выдаём.
 ]]
 
@@ -26,7 +26,7 @@ local KINDS = {
 	order_left  = { "sound_detour", reply = "flank", urgent = true },
 	order_right = { "sound_detour", reply = "flank", urgent = true },
 	order_pin   = { "sound_need_backup", reply = "suppress", urgent = true },
-	grenade  = { "sound_need_backup", urgent = true },
+	grenade  = { "sound_need_backup", urgent = true, always = true },           -- предупреждение: без пауз, текст — в любом случае
 	boss_dead = { "sound_wounded", urgent = true },
 	move     = { "sound_backup" },                                              -- снайпер, пулемётчик, командир меняет место
 	edge     = { "sound_need_backup" },                                         -- ждёт у угла, пока прикроют
@@ -89,8 +89,10 @@ local function show_text(f, id, kind)
 	if config().text <= 0 then
 		return
 	end
-	local role = f.npcs[id].role or "assault"
-	zch_chat.add(game.translate_string("st_zch_foe_" .. role), game.translate_string("st_zch_say_" .. kind), config().text_sec)
+	local role, npc = f.npcs[id].role or "assault", level.object_by_id(id)
+	local ok, icon = pcall(function() return npc:character_icon() end)
+	zch_chat.add(game.translate_string("st_zch_foe_" .. role), game.translate_string("st_zch_say_" .. kind), config().text_sec,
+		ok and icon or nil)
 end
 
 local function speak(f, npc, kind, now)
@@ -105,12 +107,18 @@ end
 local function try_say(npc, kind, replier)
 	local f, now, c = fight(), time_global(), config()
 	local k = KINDS[kind]
-	if not (f and k and db.actor) or c.on <= 0 or not f.npcs[npc:id()] or not can_speak(npc) then
+	if not (f and k and db.actor) or c.on <= 0 or not f.npcs[npc:id()] then
 		return false
 	end
-	if now < (k.urgent and last_any > 0 and last_any + c.gap_urgent * 1000 or next_any)
+	if not can_speak(npc) then
+		if k.always and npc:alive() then
+			show_text(f, npc:id(), kind)
+		end
+		return false
+	end
+	if not k.always and (now < (k.urgent and last_any > 0 and last_any + c.gap_urgent * 1000 or next_any)
 		or last_kind[kind] and now < last_kind[kind] + c.gap_kind * 1000
-		or not k.urgent and last_man[npc:id()] and now < last_man[npc:id()] + c.gap_man * 1000 then
+		or not k.urgent and last_man[npc:id()] and now < last_man[npc:id()] + c.gap_man * 1000) then
 		return false
 	end
 	answer = nil

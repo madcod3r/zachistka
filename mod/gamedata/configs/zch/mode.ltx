@@ -74,6 +74,14 @@ suppress_mate   = 1.2  ; m: a mate this close to the line of fire - does not fir
 snap_sec        = 1.5  ; s: fires this long (up to 0.8 s more by chance); 0 - off
 snap_gap        = 2.5  ; s: then moves at least this long
 snap_shot       = 60   ; m: shots this close make him fire back, if nothing is in the way
+; Sees the player - fires (author 2026-12-30: "they aimed and looked at me, but did not shoot").
+side_dist  = 4     ; m: a mate in the line of fire or a silent gun - steps this far aside; 0 - off
+silent_sec = 2.5   ; s: sees the player, but the magazine does not go down for this long (a sniper - twice) - the gun is silent
+fire_long  = 5     ; s: an attacker fires from one place this long, then steps aside
+; Not in one line (author 2026-12-30: "four of them stand in a line, one burst for all"):
+lane       = 6     ; m: attackers come to the player along different lanes, up to this far to the side of him; 0 - all straight
+space      = 3.5   ; m: a mate is this close ahead - lets him go first
+hold_idle  = 12    ; s: a man in his post has not seen the player this long - fires at his place or attacks (up to attackers_max)
 ; Character by rank, chances 0..1. hold - the first wound does not make his group attack, he changes his place instead;
 ; panic - wounded, he runs to the fall-back place alone; flank - goes round when he may (otherwise straight ahead).
 hold_chance  = novice:0, trainee:0.15, experienced:0.5, professional:0.7, veteran:0.85, expert:0.95
@@ -125,7 +133,7 @@ dist       = 60    ; m: farther from the player nobody speaks - he would not hea
 reply      = 0.7   ; chance that a mate answers (0..1)...
 reply_dist = 30    ; m: ...if he is this close
 silence    = 14    ; s: nobody has spoken for this long - an attacker calls out; the men in their posts keep silent
-text       = 1     ; what they mean is written at the bottom of the screen (zch_chat); 0 - off
+text       = 1     ; what they mean is shown as a PDA message (zch_chat); 0 - off
 text_sec   = 5     ; s: a line stays this long
 
 [tactics]

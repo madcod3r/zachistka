@@ -136,7 +136,9 @@ end
 -- (сытость, кровотечение, радиация, выносливость). Перед перемоткой — снимок, через RESTORE_SEC — вернуть
 -- всё, что стало хуже (лучше — не трогаем). Голод/жажда/сон GAMMA (actor_status_*) за скачок растут на
 -- один шаг, как за обычную проверку.
-RESTORE_SEC = 0.3
+-- Снимка мало: между скачком и возвратом экран дёргался, а герой стонал от боли (автор 2026-12-30). Поэтому на это время —
+-- g_god: при нём движок прожитое время списывает, а состояние не трогает (CActorCondition::UpdateCondition).
+RESTORE_SEC = 0.5
 local RAISE = { "health", "satiety", "power", "psy_health" }   -- больше — лучше
 local LOWER = { "radiation", "bleeding" }                       -- меньше — лучше
 
@@ -176,14 +178,28 @@ function condition_restore(actor, snap)
 	return n
 end
 
+-- Снять g_god, если его включили мы. Отметка — в сейве: уровень мог смениться раньше, чем сработал возврат.
+function drop_shield()
+	if zch_main.state().clock_shield then
+		zch_main.state().clock_shield = nil
+		exec_console_cmd("g_god off")
+	end
+end
+
 local function set_time(hour)
 	local d = minutes_until(hour, level.get_time_hours(), level.get_time_minutes())
 	if d > 0 then
 		local actor = db.actor
 		local snap = actor and condition_snapshot(actor)
+		local shield = actor and not get_console_cmd(1, "g_god")
+		if shield then
+			exec_console_cmd("g_god on")
+			zch_main.state().clock_shield = true
+		end
 		level.change_game_time(0, math.floor(d / 60), d % 60)
 		if snap then
 			CreateTimeEvent("zch_modifiers", "restore", RESTORE_SEC, function()
+				drop_shield()
 				local ok, n = pcall(condition_restore, db.actor, snap)
 				zch_main.log("modifier: condition after the clock jump %s", ok and ("restored " .. n) or tostring(n))
 				return true
@@ -338,6 +354,11 @@ end
 ---------------------------------------------------------------- колбэки
 
 function on_game_start()
+	RegisterScriptCallback("actor_on_first_update", function()
+		if zch_main.is_active() then
+			drop_shield()
+		end
+	end)
 	zch_fight.on_cleared(function(group)
 		on_cleared(group)
 	end)

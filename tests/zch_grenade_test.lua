@@ -42,11 +42,11 @@ wall = function() return false end
 local said, arc = 0, M.plan(from, me)
 local function run(ms) for _ = 1, ms / 20 do clock = clock + 20; cb.actor_on_update() end end
 M.throw(objs[1], arc, "rgd", 1.2, function() said = said + 1 end)
-run(600); assert(said == 0 and not objs[50]); run(200); assert(said == 1 and released[1] == 9 and #released == 1)
+run(1700); assert(said == 0 and not objs[50], "time to shout and to run away"); run(200); assert(said == 1 and released[1] == 9 and #released == 1)
 run(400); assert(objs[50].pos.y > 1.7 and objs[50].pos.x > 1 and shell.v.x > 5); assert(not boom)
 run(arc.time * 1000); assert(not boom and math.abs(objs[50].pos.x - me.x) < 2); run(1300)
 assert(boom and M.count() == 0)
 -- убит до броска — гранаты нет; подобрал игрок — не взорвётся
 boom, said, alive, objs[50] = nil, 0, false, nil; M.throw(objs[1], arc, "rgd", 1.2, function() said = said + 1 end); run(6000); assert(said == 0 and not boom and M.count() == 0)
-alive = true; M.throw(objs[1], arc, "rgd", 1.2, function() end); run(1000); objs[50].owner = {}; run(6000); assert(not boom and M.count() == 0)
+alive = true; M.throw(objs[1], arc, "rgd", 1.2, function() end); run(2100); objs[50].owner = {}; run(6000); assert(not boom and M.count() == 0)
 print("ALL OK")

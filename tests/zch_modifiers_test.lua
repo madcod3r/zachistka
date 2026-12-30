@@ -1,5 +1,9 @@
 -- Тест zch_modifiers: случайные погодные/временные модификаторы, применение, бонус. Запуск: lua5.1 tests/zch_modifiers_test.lua
 local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
+first = {}; function RegisterScriptCallback(n, fn) first[n] = fn end
+commands, god = {}, false   -- g_god на время скачка часов
+function get_console_cmd(_, name) assert(name == "g_god"); return god end
+function exec_console_cmd(c) commands[#commands + 1] = c end
 local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
 local CONFIGS = ROOT .. "/mod/gamedata/configs"
 
@@ -164,14 +168,20 @@ assert(math.abs(a.health - 0.9) < 1e-9 and math.abs(a.satiety - 0.8) < 1e-9 and 
 a.health = 1
 assert(M.condition_restore(a, snap) == 0 and a.health == 1, "better than before - untouched")
 -- через apply: снимок до change_game_time, восстановление событием
-local old_actor = db.actor
+local old_actor = db.actor; commands = {}
 db.actor = actor_with({ health = 1, satiety = 0.7, power = 1, psy_health = 1, radiation = 0, bleeding = 0,
 	give_money = old_actor.give_money, give_game_news = old_actor.give_game_news })
 level.change_game_time = function(d, h, m) moved = { d, h, m }; db.actor.health = 0.5; db.actor.satiety = 0.05 end
 events = {}; hh, mm = 14, 0
 state.modifier = { group = "atp", id = "night", stars = 1 }
 assert(M.apply() and events["zch_modifiers:restore"], "restore scheduled")
+assert(table.concat(commands, ",") == "g_god on", "no pain while the clock jumps")
 assert(events["zch_modifiers:restore"].fn() == true)
 assert(db.actor.health == 1 and math.abs(db.actor.satiety - 0.7) < 1e-9, "health and satiety back")
+assert(table.concat(commands, ",") == "g_god on,g_god off")
+god, commands, hh = true, {}, 14; state.modifier = { group = "atp", id = "night", stars = 1 }; M.apply(); events["zch_modifiers:restore"].fn(); assert(#commands == 0, "his own god mode is left alone")
 db.actor = old_actor
+-- уровень сменился раньше возврата: неуязвимость снимается при загрузке, а чужая не трогается
+god, commands = false, {}; state.clock_shield = true; first.actor_on_first_update(); assert(commands[1] == "g_god off" and not state.clock_shield)
+first.actor_on_first_update(); assert(#commands == 1)
 print("ALL OK")

@@ -468,7 +468,33 @@ function wrap_camper_evaluator(module)
 	return true
 end
 
+-- rx_ff («не стрелять по своим»): свой ближе 2,1 м или у линии огня — боец 2,5 с и дольше стоит, целится и молчит. В своих убийствах
+-- виноват не будет: стрелять сквозь товарища не даёт сам движок, а с линии бойца уводит zch_garrison (sidestep).
+function wrap_ff(module)
+	local cls = module and module.evaluator_dont_shoot
+	if not (cls and cls.evaluate) or cls.zch_wrapped then
+		return false
+	end
+	local original = cls.evaluate
+	cls.evaluate = function(self, ...)
+		local id = self.object:id()
+		if zch_main.is_active() and zch_garrison.leads(id) then
+			if db.storage[id] then
+				db.storage[id].rx_dont_shoot = false
+			end
+			return false
+		end
+		return original(self, ...)
+	end
+	cls.zch_wrapped = true
+	return true
+end
+
 local function patch_camper()
+	local ok, done = pcall(wrap_ff, rx_ff)
+	if not (ok and done) then
+		zch_main.log("! ai: rx_ff not wrapped: %s", tostring(done))
+	end
 	local _, res = pcall(wrap_camper_evaluator, xr_camper)
 	zch_main.dbg("ai: camper does not block combat for fight npcs: %s", tostring(res))
 end

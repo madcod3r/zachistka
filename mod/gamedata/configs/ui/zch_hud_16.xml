@@ -7,17 +7,4 @@
 	<wave x="192" y="56" width="640" height="40">
 		<text font="graffiti32" r="240" g="217" b="182" a="255" align="c"/>
 	</wave>
-	<!-- zch_chat: what the enemies say to each other, the newest line is the lowest -->
-	<say_1 x="192" y="560" width="640" height="18">
-		<text font="letterica18" r="225" g="215" b="190" a="230" align="c"/>
-	</say_1>
-	<say_2 x="192" y="578" width="640" height="18">
-		<text font="letterica18" r="225" g="215" b="190" a="230" align="c"/>
-	</say_2>
-	<say_3 x="192" y="596" width="640" height="18">
-		<text font="letterica18" r="225" g="215" b="190" a="230" align="c"/>
-	</say_3>
-	<say_4 x="192" y="614" width="640" height="18">
-		<text font="letterica18" r="225" g="215" b="190" a="230" align="c"/>
-	</say_4>
 </zch_hud>

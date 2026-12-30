@@ -40,4 +40,15 @@ state.lair_bodies = { [24] = "snork_normal", [23] = "old" }
 state.commander_bodies[20] = true; spots["20" .. SKUL], spots["20deadbody_location"] = "x", "x"
 assert(B.clean_old() == 2 and released[20] and released[24] and not released[21] and not released[22] and not released[25])
 assert(not spots["20" .. SKUL] and not spots["20deadbody_location"] and not state.commander_bodies[20] and not state.lair_bodies)
+-- рядом с местом боя — любые мёртвые, кроме сюжетных; метки Kill Tracker забыты, даже если трупа уже нет
+local function far(id, x) local o = se(id, "sim_default_merc_1", false); o.position, o.m_game_vertex_id, o.clsid = { x = x, z = 0 }, 1, function() return "s" end; world[id] = o end
+far(30, 10); far(31, 400); far(32, 10); world[20], world[24] = nil, nil
+IsStalker = function(_, c) return c == "s" end; IsMonster = function() return false end
+get_object_story_id = function(id) return id == 32 and "hero" or nil end
+level.name = function() return "l1" end; game_graph = function() return { vertex = function() return { level_id = function() return 1 end } end } end
+alife = function() return { object = function(_, id) return world[id] end, level_name = function() return "l1" end } end
+local dots = {}; ish_kill_tracker = { tracked_bodies = { [20] = {}, [30] = {}, [31] = {} }, remove_dot = function(id) dots[id] = true end }
+world[22], world[25], released = nil, nil, {}
+assert(B.clean_old({ x = 0, z = 0 }) == 1 and released[30] and not released[31] and not released[32])
+assert(dots[20] and dots[30] and not dots[31] and ish_kill_tracker.tracked_bodies[31] and not ish_kill_tracker.tracked_bodies[20])
 print("ALL OK")

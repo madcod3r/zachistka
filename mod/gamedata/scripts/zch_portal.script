@@ -372,6 +372,14 @@ end
 -- "loot" / "loot_back" (ходки за лутом, zch_loot_trips).
 function open(at, target, kind)
 	close("reopen")
+	if (kind or "out") == "out" then   -- трупы прошлых боёв (автор 2026-12-30)
+		local ok, err = pcall(function()
+			return zch_bodies.clean_old(target.level == level.name() and target or nil)
+		end)
+		if not ok then
+			zch_main.log("! portal: old bodies: %s", tostring(err))
+		end
+	end
 	local se = alife_create(MARKER_SECTION, to_vector(at), at.lvid, at.gvid)
 	st().portal = { x = at.x, y = at.y, z = at.z, lvid = at.lvid, gvid = at.gvid, level = at.level,
 		marker_id = se and se.id, target = target, kind = kind or "out", armed = false }

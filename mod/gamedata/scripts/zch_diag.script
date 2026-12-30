@@ -24,7 +24,7 @@ local ACTIONS = {
 	[20] = "retreat", [21] = "take_cover", [22] = "look_out", [23] = "hold_position", [24] = "get_distance",
 	[25] = "detour", [26] = "search_enemy", [28] = "sudden_attack", [29] = "kill_not_visible",
 	[34] = "post_combat_wait", [36] = "critically_wounded", [88] = "alife", [89] = "combat",
-	[90] = "anomaly", [91] = "danger", [92] = "script", [18815] = "facer_punch", [18816] = "facer_steal_up",
+	[90] = "anomaly", [91] = "danger", [92] = "script", [18803] = "rx_ff", [18815] = "facer_punch", [18816] = "facer_steal_up",
 	[188111] = "beh_post",
 }
 

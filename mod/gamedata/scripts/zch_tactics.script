@@ -333,10 +333,10 @@ local function grenade(f, id, rec, npc, now)
 	local arc = d >= 10 and d <= c.throw_max and zch_grenade.plan(npc:position(), pos)
 	if arc then
 		next_throw = now + g.grenade_gap * 1000
-		zch_garrison.give_order(npc, rec, { kind = FACE, till = now + 1500 }, now)
-		zch_grenade.throw(npc, arc, g.grenade_item, c.fuse_sec, function(who)
+		zch_garrison.give_order(npc, rec, { kind = FACE, till = now + zch_grenade.aim_ms() + 500 }, now)
+		zch_voice.say(npc, "grenade")   -- до броска: игроку надо успеть уйти
+		zch_grenade.throw(npc, arc, g.grenade_item, c.fuse_sec, function()
 			zch_garrison.mark_thrown(time_global())
-			zch_voice.say(who, "grenade")
 		end)
 		zch_main.log("tactics %s: commander %s throws a grenade, %.0f m", f.group, id, d)
 		return true

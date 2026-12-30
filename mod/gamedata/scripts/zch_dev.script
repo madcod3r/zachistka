@@ -357,6 +357,10 @@ function run.reset_zone()
 			n = n + 1
 		end
 	end
+	local ok, err = pcall(zch_bodies.clean_old)
+	if not ok then
+		zch_main.log("! dev: old bodies: %s", tostring(err))
+	end
 	if zch_map and zch_map.refresh then
 		zch_map.refresh()
 	end
