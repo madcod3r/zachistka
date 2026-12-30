@@ -25,6 +25,8 @@ assert(not spots["10:ui_pda2_actor_sleep_location"] and not spots["11:level_chan
 assert(spots["10:zch_enc_2_location"] and spots["1:ui_pda2_mechanic_location"] and spots["5:ui_pda2_trader_location"])
 
 assert(not spots["20:warfare_freedom_spot"])
+level.map_add_object_spot(5, "warfare_stalker_spot", "x")   -- золотая звезда Барыги; его собственный значок остаётся
+assert(not spots["5:warfare_stalker_spot"] and spots["5:ui_pda2_trader_location"])
 level.map_add_object_spot(21, "warfare_monolith_spot", "x"); level.map_add_object_spot(22, "squadmate_freedom_spot", "x")
 assert(not spots["21:warfare_monolith_spot"] and not spots["22:squadmate_freedom_spot"])
 

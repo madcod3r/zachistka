@@ -59,10 +59,7 @@ zch_encounters = { zone_tier = function() return 1 end }
 for i = 1, 3 do assert(M.roll("x", 5, function(n) return n == 100 and 1 or i end) ~= "night") end
 zch_encounters.zone_tier = function() return 2 end
 assert(M.roll("x", 5, function(n) return n == 100 and 1 or 1 end) == "night", "T2 - night allowed")
-M.force_next(); assert(state.modifier_force == "night")
-zch_encounters.zone_tier = function() return 1 end
-assert(M.roll("x", 1, function() return 100 end) == "night", "F8 forced ignores the tier")
-zch_encounters.zone_tier = function() return 2 end; state.modifier = nil
+state.modifier = nil
 assert(M.chance(1) == 15 and M.chance(5) == 75 and M.chance(9) == 100, "chance grows with stars, capped")
 
 -- 2. бросок: выше шанса — нет; ниже — модификатор из пула
@@ -145,11 +142,9 @@ state.modifier = nil; hh, mm = 14, 30
 state.modifier = { group = "atp", id = "fog", stars = 1 }
 M.drop("death"); cleared_fn("atp"); assert(M.pay() == 0 and money == 900)
 
--- 7. F8: принудительный модификатор по кругу, бросок его берёт даже при шансе 0
-assert(M.force_next() == "night" and M.force_next() == "fog")
+-- 7. шанс 0 — модификаторов нет
 chance = 0
-assert(M.roll("atp", 1, function() return 100 end) == "fog" and state.modifier_force == nil)
-assert(M.roll("atp", 1, function() return 100 end) == nil, "force is one-shot")
+assert(M.roll("atp", 1, function() return 100 end) == nil)
 
 -- 8. перемотка часов: состояние персонажа после скачка возвращается (хуже — вернуть, лучше — оставить)
 local function actor_with(v)

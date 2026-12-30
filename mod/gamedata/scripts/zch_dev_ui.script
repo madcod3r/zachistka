@@ -144,11 +144,10 @@ function UIDev:InitControls()
 	self.enc_combo = self:Combo(self.encs, y, zch_dev.fight_group())   -- в бою — его энкаунтер
 	y = y + ROW
 	local function enc() return selected(self.enc_combo, self.encs) end
-	y = self:Buttons(zch_dev.ENC_ACTIONS, y, "btn_2", nil, enc)
-	y = self:Buttons(zch_dev.POST_ACTIONS, y, "btn_3", nil, enc) + GROUP_GAP
+	y = self:Buttons(zch_dev.ENC_ACTIONS, y, "btn_2", nil, enc) + GROUP_GAP
 
 	y = self:Caption("st_zch_dev_hideout", y)
-	y = self:Grid(zch_dev.HIDEOUT_ACTIONS, y, 3) + GROUP_GAP
+	y = self:Grid(zch_dev.HIDEOUT_ACTIONS, y, 2) + GROUP_GAP
 	y = self:Caption("st_zch_dev_other", y)
 	y = self:Grid(zch_dev.OTHER_ACTIONS, y, 3) + GROUP_GAP
 

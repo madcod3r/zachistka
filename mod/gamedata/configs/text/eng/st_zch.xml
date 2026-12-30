@@ -654,29 +654,8 @@
 	<string id="st_zch_dev_same_zone">
 		<text>You are in this zone already</text>
 	</string>
-	<string id="st_zch_dev_relocate_test">
-		<text>Move to next zone</text>
-	</string>
-	<string id="st_zch_dev_clear_zone">
-		<text>Clear the zone</text>
-	</string>
-	<string id="st_zch_dev_kill_fight">
-		<text>Kill the fight</text>
-	</string>
-	<string id="st_zch_dev_money">
-		<text>+%d RU</text>
-	</string>
 	<string id="st_zch_dev_relocating">
 		<text>Relocating...</text>
-	</string>
-	<string id="st_zch_dev_cleared">
-		<text>Encounters cleared: %d</text>
-	</string>
-	<string id="st_zch_dev_no_fight">
-		<text>No fight now</text>
-	</string>
-	<string id="st_zch_dev_killed">
-		<text>Killed: %d</text>
 	</string>
 	<string id="st_zch_dev_encounter">
 		<text>Encounter</text>
@@ -686,9 +665,6 @@
 	</string>
 	<string id="st_zch_dev_other">
 		<text>Other</text>
-	</string>
-	<string id="st_zch_dev_enc_go">
-		<text>Go to encounter</text>
 	</string>
 	<string id="st_zch_dev_enc_portal">
 		<text>Portal point here</text>
@@ -780,24 +756,6 @@
 	<string id="st_zch_mod_night_fog_desc">
 		<text>5 stars only: night and fog at once - you can barely see anything.</text>
 	</string>
-	<string id="st_zch_dev_restock">
-		<text>Restock the shop</text>
-	</string>
-	<string id="st_zch_dev_restock_done">
-		<text>The shop is restocked</text>
-	</string>
-	<string id="st_zch_dev_restock_no_trader">
-		<text>No trader nearby: go back to the hideout</text>
-	</string>
-	<string id="st_zch_dev_modifier">
-		<text>Next fight modifier</text>
-	</string>
-	<string id="st_zch_dev_modifier_set">
-		<text>Next landing: "%s" modifier (press again for the next one)</text>
-	</string>
-	<string id="st_zch_dev_modifier_none">
-		<text>No modifiers in modifiers.ltx</text>
-	</string>
 	<string id="ui_mcm_zch_modifier_chance">
 		<text>Modifier chance, % per star</text>
 	</string>
@@ -808,7 +766,7 @@
 		<text>Test menu (F8)</text>
 	</string>
 	<string id="ui_mcm_zch_dev_menu_desc">
-		<text>F8 opens the test menu: jump to any zone with a kit, clear, money. For testing the mod, not for normal play.</text>
+		<text>F8 opens the test menu: jump to any zone, a gear kit, points of portals, zone reset. For testing the mod, not for normal play.</text>
 	</string>
 	<string id="st_zch_svc_clear_title">
 		<text>Zachistka</text>
@@ -968,24 +926,6 @@
 	</string>
 	<string id="st_zch_dlg_buyback_wait">
 		<text>They haven't brought everything yet. Come back a bit later.</text>
-	</string>
-	<string id="st_zch_dev_post_next">
-		<text>Next enemy</text>
-	</string>
-	<string id="st_zch_dev_post_go">
-		<text>Go to his post</text>
-	</string>
-	<string id="st_zch_dev_post_here">
-		<text>Enemy here</text>
-	</string>
-	<string id="st_zch_dev_post_none">
-		<text>Only big fights have enemy posts (now - all of Cordon and Garbage).</text>
-	</string>
-	<string id="st_zch_dev_post_info">
-		<text>Enemy %d of %d: %s, %s</text>
-	</string>
-	<string id="st_zch_dev_post_saved">
-		<text>Post saved, used from the next launch of the fight.</text>
 	</string>
 	<string id="st_zch_post_north">
 		<text>north building</text>

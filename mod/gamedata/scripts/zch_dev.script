@@ -9,20 +9,16 @@
 	  give_kit      — выдать комплект тира ([dev] kit_t<тир>) в рюкзак, ничего не надевая (автор 2026-12-30: раньше
 	                  комплект выдавал и надевал «Прыжок»).
 	Энкаунтер (выпадающий список энкаунтеров текущей зоны):
-	  enc_go        — телепорт к его точке высадки (бой не начинается) — посмотреть место;
 	  enc_portal    — точка портала здесь (где стоит игрок, куда смотрит): высадка и портал возврата
 	                  в одном месте (решение автора 2026-12-19); как есть, не подтягивается; открытый
 	                  портал возврата переезжает сразу.
-	  Обе — и во время боя этого энкаунтера (в списке он выбран сам).
-	  post_next     — большой бой (zch_garrison): выбрать следующего врага по списку;
-	  post_go       — телепорт на место выбранного врага — посмотреть, что он видит;
-	  post_here     — поставить его туда, где стоит игрок, лицом куда смотрит (со следующего запуска боя).
+	  Можно и во время боя этого энкаунтера (в списке он выбран сам).
 	Хайдаут текущей зоны (точки — zch_points: сразу в силе и в zch_spots.txt для конфига):
 	  portal_here, trader_here, workbench_here — портал / торговец / верстак здесь (верстак переставляется с вещами);
 	  to_hideout    — телепорт в хайдаут (не во время боя);
-	  restock       — обновить магазин: запас торговца — до нормы тира зоны, скупленное убирается.
-	Прочее: relocate_test (переезд на следующую зону как есть), clear_zone, reset_zone (энкаунтеры зоны
-	зачищены / снова не начаты), kill_fight, money ([dev] money_step).
+	Прочее: reset_zone (энкаунтеры зоны снова не начаты), stats (итоги забега).
+	Кнопки, которыми автор не пользовался, убраны 2026-12-31: вид портала, места врагов, «К энкаунтеру», магазин, переезд
+	дальше, «Зачистить зону», «Убить остаток боя», деньги, модификатор.
 	safe_death — переключатель: при смерти вещи остаются (zch_death.is_safe), хранится в сейве.
 	Каждое действие возвращает текст для окна.
 ]]
@@ -33,10 +29,9 @@ KIT_DELAY_SEC = 2     -- выданные предметы успевают вы
 
 ZONE_ACTIONS = { "jump" }
 KIT_ACTIONS = { "give_kit" }
-ENC_ACTIONS = { "enc_go", "enc_portal" }
-POST_ACTIONS = { "post_next", "post_go", "post_here" }
-HIDEOUT_ACTIONS = { "portal_here", "trader_here", "workbench_here", "to_hideout", "restock" }
-OTHER_ACTIONS = { "clear_zone", "reset_zone", "relocate_test", "kill_fight", "money", "stats", "modifier", "safe_death" }
+ENC_ACTIONS = { "enc_portal" }
+HIDEOUT_ACTIONS = { "portal_here", "trader_here", "workbench_here", "to_hideout" }
+OTHER_ACTIONS = { "reset_zone", "stats", "safe_death" }
 
 -- Варианты выпадающих списков: { {id, текст}, ... }.
 function zone_choices()
@@ -67,22 +62,6 @@ end
 
 local function text(id)
 	return game.translate_string(id)
-end
-
--- Все энкаунтеры текущей зоны — зачищены. Возвращает число изменённых.
-function clear_zone()
-	local n = 0
-	for _, enc in ipairs(zch_encounters.list()) do
-		if zch_encounters.status(enc.group) ~= zch_encounters.STATUS_CLEARED then
-			zch_encounters.set_status(enc.group, zch_encounters.STATUS_CLEARED)
-			n = n + 1
-		end
-	end
-	if zch_map and zch_map.refresh then
-		zch_map.refresh()
-	end
-	zch_main.log("dev: zone %s cleared by hand (%d encounters)", zch_encounters.current_zone(), n)
-	return n
 end
 
 local run = {}
@@ -227,95 +206,8 @@ local function hideout_point_here(kind)
 	return saved(zch_points.set_hideout(kind, p))
 end
 
-function run.enc_go(group)
-	local enc = group and zch_encounters.get(group)
-	if not enc then
-		return text("st_zch_dev_pick_enc")
-	end
-	local p, why = here()
-	if not p then
-		return why
-	end
-	zch_encounters.ensure_entries(enc)
-	local target = enc.entries[1] or zch_travel.smart_point(enc.smart)
-	if not target then
-		return text("st_zch_dev_point_failed")
-	end
-	zch_travel.travel(target)
-	return text("st_zch_dev_traveling")
-end
-
 function run.enc_portal(group)
 	return enc_portal_point(group)
-end
-
--- Место врага в большом бою: какой выбран, по энкаунтерам.
-local post_index = {}
-
-local function selected_post(group)
-	local enc = group and zch_encounters.get(group)
-	if not enc then
-		return nil, text("st_zch_dev_pick_enc")
-	end
-	if not enc.garrison then
-		return nil, text("st_zch_dev_post_none")
-	end
-	local i = math.min(post_index[group] or 1, #enc.npcs)
-	post_index[group] = i
-	return enc.npcs[i], nil, enc
-end
-
-local function post_text(npc, enc)
-	return string.format(text("st_zch_dev_post_info"), post_index[enc.group], #enc.npcs,
-		text("st_zch_foe_" .. npc.role), text("st_zch_post_" .. (npc.post and npc.post.group or "hunt")))
-end
-
-function run.post_next(group)
-	local npc, why, enc = selected_post(group)
-	if not npc then
-		return why
-	end
-	post_index[group] = post_index[group] % #enc.npcs + 1
-	return post_text(enc.npcs[post_index[group]], enc)
-end
-
-function run.post_go(group)
-	local npc, why = selected_post(group)
-	if not npc then
-		return why
-	end
-	local p, busy = here(group)
-	if not p then
-		return busy
-	end
-	local smart = zch_travel.smart_point(zch_encounters.get(group).smart)
-	if not npc.post or not smart or smart.level ~= p.level then
-		return text("st_zch_dev_point_failed")
-	end
-	local at = level.vertex_position(npc.post.lvid)
-	zch_travel.travel({ x = at.x, y = at.y, z = at.z, yaw = math.rad(npc.post.look), lvid = npc.post.lvid,
-		gvid = smart.gvid, level = smart.level })
-	return text("st_zch_dev_traveling")
-end
-
-function run.post_here(group)
-	local npc, why, enc = selected_post(group)
-	if not npc then
-		return why
-	end
-	local p, busy = here(group)
-	if not p then
-		return busy
-	end
-	local smart = zch_travel.smart_point(enc.smart)
-	if not npc.post or not smart or smart.level ~= p.level then
-		return text("st_zch_dev_point_failed")
-	end
-	local ok, err = zch_points.set_encounter(group, "post_" .. npc.index, p)
-	if not ok then
-		return saved(ok, err)
-	end
-	return post_text(npc, enc) .. ". " .. text("st_zch_dev_post_saved")
 end
 
 function run.portal_here()
@@ -337,14 +229,6 @@ function run.workbench_here()
 		return text(err)
 	end
 	return saved(zch_points.set_hideout("workbench_point", p))
-end
-
-function run.relocate_test()
-	return zch_relocate.start(true) or text("st_zch_dev_relocating")
-end
-
-function run.clear_zone()
-	return string.format(text("st_zch_dev_cleared"), clear_zone())
 end
 
 function run.reset_zone()
@@ -381,43 +265,10 @@ function run.to_hideout()
 	return text("st_zch_dev_traveling")
 end
 
--- Обновить магазин сейчас; торговец должен быть в сети (игрок у хайдаута).
-function run.restock()
-	local npc = zch_economy.trader_object()
-	if not (npc and npc:alive()) then
-		return text("st_zch_dev_restock_no_trader")
-	end
-	zch_economy.restock(npc)
-	return text("st_zch_dev_restock_done")
-end
-
-function run.kill_fight()
-	if not zch_fight.current() then
-		return text("st_zch_dev_no_fight")
-	end
-	return string.format(text("st_zch_dev_killed"), zch_fight.kill_all("dev") or 0)
-end
-
-function run.money()
-	local step = tonumber(cfg("money_step")) or 0
-	db.actor:give_money(step)
-	zch_stats.resync_money()
-	return string.format(text("st_zch_dev_money"), step)
-end
-
 -- Окно «Итоги забега» с текущей статистикой (то же, что в конце забега).
 function run.stats()
 	zch_stats.show()
 	return text("st_zch_dev_stats_opening")
-end
-
--- Модификатор следующей высадки — по кругу по списку (modifiers.ltx).
-function run.modifier()
-	local id = zch_modifiers.force_next()
-	if not id then
-		return text("st_zch_dev_modifier_none")
-	end
-	return string.format(text("st_zch_dev_modifier_set"), zch_modifiers.name(id))
 end
 
 -- Гир при смерти: теряется, как в режиме, или остаётся (для проверок).
@@ -425,16 +276,12 @@ function run.safe_death()
 	return text(zch_death.toggle_safe() and "st_zch_dev_safe_death_on" or "st_zch_dev_safe_death_off")
 end
 
--- Подпись кнопки действия: у денег в ней сумма шага (та же строка, что и в ответе).
+-- Подпись кнопки действия.
 function label(name)
 	if name == "safe_death" then   -- в подписи — что включено сейчас
 		return text(zch_death.is_safe() and "st_zch_dev_safe_death_kept" or "st_zch_dev_safe_death_lost")
 	end
-	local s = text("st_zch_dev_" .. name)
-	if name == "money" then
-		return string.format(s, tonumber(cfg("money_step")) or 0)
-	end
-	return s
+	return text("st_zch_dev_" .. name)
 end
 
 -- Выполнить действие (arg — выбранная зона или энкаунтер); ошибки не роняют игру.

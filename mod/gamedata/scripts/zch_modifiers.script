@@ -14,7 +14,6 @@
 	    2026-12-20: после «Ночи» ночь оставалась везде, следующая «Гроза» ложилась на неё — ночь + гроза за бонус
 	    одной грозы).
 	  • смерть, отмена, сброс боя (drop из zch_fight.stop, zch_ui.cancel) — без бонуса.
-	F8 «Модификатор» (force_next) — следующая высадка с выбранным модификатором (по кругу по списку).
 ]]
 
 MODIFIERS_LTX = "zch\\modifiers.ltx"
@@ -99,22 +98,15 @@ end
 function roll(group, stars, rnd)
 	rnd = rnd or math.random
 	st().modifier = nil
-	local forced = st().modifier_force
-	st().modifier_force = nil
-	local pick
-	if forced and config().by_id[forced] then
-		pick = config().by_id[forced]
-	else
-		local ok, tier = pcall(function() return zch_encounters.zone_tier() end)
-		local pool = eligible(stars, ok and tier or 1)
-		if #pool == 0 or rnd(PERCENT) > chance(stars) then
-			zch_main.dbg("modifier %s: none (chance %d%%)", group, chance(stars))
-			return nil
-		end
-		pick = pool[rnd(#pool)]
+	local ok, tier = pcall(function() return zch_encounters.zone_tier() end)
+	local pool = eligible(stars, ok and tier or 1)
+	if #pool == 0 or rnd(PERCENT) > chance(stars) then
+		zch_main.dbg("modifier %s: none (chance %d%%)", group, chance(stars))
+		return nil
 	end
+	local pick = pool[rnd(#pool)]
 	st().modifier = { group = group, id = pick.id, stars = stars or 1 }
-	zch_main.log("modifier %s: %s%s", group, pick.id, forced and " (forced)" or "")
+	zch_main.log("modifier %s: %s", group, pick.id)
 	return pick.id
 end
 
@@ -331,24 +323,6 @@ function pay()
 	end
 	zch_main.log("modifier %s: %s bonus %d RU", m.group, m.id, money)
 	return money
-end
-
--- F8: следующая высадка с модификатором — по кругу по списку. -> id
-function force_next()
-	local list = config().list
-	if #list == 0 then
-		return nil
-	end
-	local now = st().modifier_force
-	local i = 0
-	for k, m in ipairs(list) do
-		if m.id == now then
-			i = k
-		end
-	end
-	local pick = list[i % #list + 1].id
-	st().modifier_force = pick
-	return pick
 end
 
 ---------------------------------------------------------------- колбэки
