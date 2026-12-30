@@ -171,6 +171,7 @@
     `pass_bodies`), а `rx_ff` GAMMA держит с наведённым стволом рядом со своим (`zch_ai.wrap_ff`). Видит — стреляет, пока видит. Сторож:
     `his gun is silent` в `zch.log` — всё равно молчал, там же состояние ствола и рук; `steps aside (...)` — шаг вбок;
   - не в линию: `lane`, `space`, `side_dist`; засидевшийся на месте: `has sat too long`, `(idle)` — `hold_idle` в `[garrison]`;
+  - решение автора: паузы врагов короткие, 2–4 с (12 с — слишком много). Срезаны `hold_idle` 3, `lost_sec` 2, `attack_pause` 2, `suppress_gap` 4, `stall_sec` 20, `last_sec` 15, `spot_sec` и `order_sec` 4;
   - «кидаю гранату» — за 1,8 с до броска, без пауз между репликами;
   - трупы убираются при открытии портала на бой, на входе в него и при сбросе зоны, рядом с боем — любые, кроме сюжетных
     (`bodies: N old ones removed, M PDA marks`); метки — ещё и из списка Milspec PDA (`ish_kill_tracker`);

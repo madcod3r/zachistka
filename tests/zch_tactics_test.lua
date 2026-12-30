@@ -92,11 +92,11 @@ kill(1); assert(spoke("?:boss_dead") and T.headless(f)); logs = {}; kill(4); kil
 assert(attackers() >= 3 and attackers() <= 4 and not logged("commander"), attackers())
 
 -- снайпер и пулемётчик ищут место, откуда игрока видно: вокруг стены, свободно только на востоке
-start(squad); hidden = function(p) return p.x < 120 end; tick(10)
+start(squad); hidden = function(p) return p.x < 120 end; tick(6)
 assert(f.npcs[2].lvid ~= vert(100, 180) and dist(2) >= 20 and dist(2) <= 60 and level.vertex_position(f.npcs[2].lvid).x >= 120)
 local l2 = f.npcs[2].lvid; objs[2].pos = level.vertex_position(l2); tick(12); assert(f.npcs[2].lvid == l2 and kind(2) == nil, "a good place: stays")
 -- по пути увидел игрока — встаёт и стреляет отсюда
-start(squad); hidden = function(p) return p.x < 120 end; tick(9); assert(kind(2) == "spot"); objs[2].pos = vector():set(125, 0, 150); objs[2].sees = true; tick(4)
+start(squad); hidden = function(p) return p.x < 120 end; tick(5); assert(kind(2) == "spot"); objs[2].pos = vector():set(125, 0, 150); objs[2].sees = true; tick(4)
 assert(kind(2) == nil and f.npcs[2].lvid == vert(125, 150))
 
 -- командир прячется: игрок подошёл — отходит туда, откуда его не видно
@@ -138,7 +138,7 @@ for _ = 1, 3 do tick(); assert(kind(4) == "suppress", kind(4)) end
 tick(2); assert(kind(4) == "side" and logged("steps aside (fires for long)"), kind(4)); assert(math.abs(level.vertex_position(f.npcs[4].order.lvid).x - 100) >= 3)
 objs[4].pos = level.vertex_position(f.npcs[4].order.lvid); tick(1); assert(kind(4) == "suppress", "fires again")
 -- ствол молчит — в лог и шаг вбок; держащий место — тоже
-start({ { 4, "assault", 100, 60 }, { 2, "sniper", 100, 150 } }); objs[2].sees, objs[2].jam = true, true; tick(4); assert(kind(2) == nil); tick(3)
+start({ { 4, "assault", 100, 60 }, { 2, "sniper", 100, 150 } }); objs[2].sees, objs[2].jam = true, true; tick(2); assert(kind(2) == nil); tick(2)
 assert(logged("his gun is silent") and logged("(sniper) steps aside"))
 -- свой на линии огня: вбок, а не молчит за его спиной
 start({ { 4, "assault", 100, 60 }, { 5, "assault", 100, 66 } }); tick(); objs[4].sees = true; tick(1); assert(kind(4) == "side" and logged("a mate in the line"), kind(4))
@@ -155,8 +155,8 @@ start({ { 4, "assault", 100, 60 }, { 5, "assault", 100, 57 } }); hidden = functi
 start(squad); hidden = function() return true end; tick(14); assert(logged("4 (g4, expert) attacks (has sat too long), 5 attackers"))
 
 -- остались только снайпер и командир, давно тихо — идут и они
-start({ { 1, "commander", 160, 100 }, { 2, "sniper", 100, 180 } }); hidden = function() return true end; tick(30); assert(attackers() == 0)
-tick(25); assert(f.last_push and attackers() == 2)
+start({ { 1, "commander", 160, 100 }, { 2, "sniper", 100, 180 } }); hidden = function() return true end; tick(12); assert(attackers() == 0)
+tick(8); assert(f.last_push and attackers() == 2)
 -- оборона: роли те же; командир прошлой волны не в счёт; атакуют все (rush) — идут и командир с пулемётчиком
 start(squad); hidden = function() return true end; f.defense, f.wave, f.attackers, f.attackers_max = true, 2, 3, 4
 for id, r in pairs(f.npcs) do r.wave = 2 end
