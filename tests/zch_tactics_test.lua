@@ -77,19 +77,19 @@ local function attackers() local n = 0; for id, r in pairs(f.npcs) do if r.alive
 local squad = { { 1, "commander", 160, 100 }, { 2, "sniper", 100, 180 }, { 3, "mg", 40, 100 }, { 4, "assault", 100, 20 }, { 5, "assault", 105, 30 },
 	{ 6, "assault", 95, 25 }, { 7, "assault", 80, 40 }, { 8, "shotgun", 120, 40 }, { 9, "assault", 60, 40 } }
 
--- идут четверо обычных; снайпер, пулемётчик и командир — никогда, даже раненые и когда игрок рядом
-start(squad); tick(2); assert(attackers() == 4, attackers())
+-- идут трое обычных; снайпер, пулемётчик и командир — никогда, даже раненые и когда игрок рядом
+start(squad); tick(2); assert(attackers() == 3, attackers())
 for _ = 1, 40 do tick(); for id = 1, 3 do assert(not G.is_awake(id), id) end end
 f.npcs[2].order, f.npcs[2].move_next = nil, nil
 fire("npc_on_hit_callback", objs[2], 0.1, nil, db.actor); assert(not G.is_awake(2) and kind(2) == "spot" and f.npcs[2].order.force, "wounded: another place")
-objs[4].sees = true; assert(attackers() == 5, "nobody sits idle for ever, five at most")
+objs[4].sees = true; assert(attackers() == 3, "three at most")
 
--- командир: двое в обход с разных сторон, пулемётчик прижимает; отвечает тот, кому приказано
-start(squad); hidden = function() return true end; tick(30); assert(logged("commander 1 sends 2 men round") and logged("suppresses the last place (pins him down)"))
+-- командир: посылает в обход, пулемётчик прижимает; отвечает тот, кому приказано
+start(squad); hidden = function() return true end; tick(30); assert(logged("men round") and logged("suppresses the last place (pins him down)"))
 assert(spoke("1:order_left>") or spoke("1:order_right>"))
 -- убит — приказов нет, атакующих на одного меньше, отряд это слышит
 kill(1); assert(spoke("?:boss_dead") and T.headless(f)); logs = {}; kill(4); kill(5); tick(12)
-assert(attackers() >= 3 and attackers() <= 4 and not logged("commander"), attackers())
+assert(attackers() == 2 and not logged("commander"), attackers())
 
 -- снайпер и пулемётчик ищут место, откуда игрока видно: вокруг стены, свободно только на востоке
 start(squad); hidden = function(p) return p.x < 120 end; tick(6)
@@ -151,17 +151,25 @@ start({ { 4, "assault", 100, 60 }, { 5, "assault", 160, 100 } }); kill(5); tick(
 start(squad); hidden = function() return true end; tick(); local goals, many = {}, 0
 for id = 4, 9 do if kind(id) == "push" and not goals[f.npcs[id].order.lvid] then goals[f.npcs[id].order.lvid] = true; many = many + 1 end end; assert(many >= 3, many)
 start({ { 4, "assault", 100, 60 }, { 5, "assault", 100, 57 } }); hidden = function() return true end; tick(); assert(logged("5 lets a mate go ahead") and kind(5) == "face"); tick(3); assert(kind(5) == "push")
--- сидит без дела: стреляет по месту, а за стеной — выходит пятым
-start(squad); hidden = function() return true end; tick(14); assert(logged("4 (g4, expert) attacks (has sat too long), 5 attackers"))
+-- сидит без дела, а идущих уже трое — четвёртым не идёт
+start(squad); hidden = function() return true end; tick(14); assert(attackers() == 3)
+-- остальным мешает стена: идут туда, откуда игрока видно, но не ближе cover_min, и остаются там
+start(squad); hidden = function(p) return p.x < 120 end; 
+for _ = 1, 20 do tick(); for id = 4, 9 do if kind(id) == "spot" then objs[id].pos = level.vertex_position(f.npcs[id].order.lvid) end end end
+assert(attackers() == 3 and logged("(covers the attackers)"))
+local covering = 0
+for id = 4, 9 do if not G.is_awake(id) and level.vertex_position(f.npcs[id].lvid).x >= 120 then
+	covering = covering + 1; assert(dist(id) >= 14); objs[id].pos = level.vertex_position(f.npcs[id].lvid) end end
+assert(covering >= 2, covering); logs = {}; tick(20); assert(attackers() == 3)
 
 -- остались только снайпер и командир, давно тихо — идут и они
 start({ { 1, "commander", 160, 100 }, { 2, "sniper", 100, 180 } }); hidden = function() return true end; tick(12); assert(attackers() == 0)
 tick(8); assert(f.last_push and attackers() == 2)
 -- оборона: роли те же; командир прошлой волны не в счёт; атакуют все (rush) — идут и командир с пулемётчиком
-start(squad); hidden = function() return true end; f.defense, f.wave, f.attackers, f.attackers_max = true, 2, 3, 4
+start(squad); hidden = function() return true end; f.defense, f.wave, f.attackers, f.attackers_max = true, 2, 3, 3
 for id, r in pairs(f.npcs) do r.wave = 2 end
 f.npcs[20] = { alive = false, role = "commander", wave = 1 }
-tick(30); assert(attackers() >= 3 and attackers() <= 4 and not T.headless(f) and logged("commander 1 sends") and not G.is_awake(3))
+tick(30); assert(attackers() == 3 and not T.headless(f) and logged("commander 1 sends") and not G.is_awake(3))
 me:set(103, 0, 100); objs[1].pos:set(125, 0, 100); f.npcs[1].order, f.npcs[1].lvid = nil, vert(125, 100); hidden = function() return true end; tick(8); assert(spoke("1:grenade"), "grenades after 5 s too")
 kill(1); assert(T.headless(f)); f.rush = true
 assert(not T.is_support(f, f.npcs[3])); assert(G.storm(3, "rush")); tick(3); assert(G.is_awake(3))

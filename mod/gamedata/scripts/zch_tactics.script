@@ -43,7 +43,7 @@ function config()
 		cfg = { on = num("on", 0), throw_try = num("throw_try", 2), throw_mate = num("throw_mate", 6), fuse_sec = num("fuse_sec", 1.2), order_sec = num("order_sec", 6), flankers = num("flankers", 2),
 			flank_again = num("flank_again", 15), know_sec = num("know_sec", 20), spot_sec = num("spot_sec", 4),
 			spot_min = num("spot_min", 20), spot_max = num("spot_max", 60), sniper_dist = num("sniper_dist", 45),
-			mg_dist = num("mg_dist", 30), boss_dist = num("boss_dist", 28), boss_min = num("boss_min", 15),
+			mg_dist = num("mg_dist", 30), cover_dist = num("cover_dist", 25), cover_min = num("cover_min", 14), boss_dist = num("boss_dist", 28), boss_min = num("boss_min", 15),
 			move_gap = num("move_gap", 8), close = num("close", 8), edge_sec = num("edge_sec", 3), edge_gap = num("edge_gap", 6),
 			edge_dist = num("edge_dist", 45), last_sec = num("last_sec", 45), throw_max = num("throw_max", 40) }
 	end
@@ -258,6 +258,29 @@ local function step_support(f, id, rec, npc, now, alone)
 	if lvid and lvid ~= rec.lvid then
 		go(f, id, npc, rec, lvid, know, now, o.seen and "looks for a line of fire" or kd < o.min and "keeps away" or "comes nearer")
 	end
+end
+
+-- Обычный боец, которому не досталось места среди идущих (автор 2026-12-30: «идут максимум трое, остальные стреляют издали»):
+-- встаёт там, откуда игрока видно. -> true, если место у него уже хорошее или он пошёл на новое
+function cover_fire(f, id, rec, npc, now)
+	if not enabled(f) then
+		return false
+	end
+	local c, p, pos = config(), npc:position(), db.actor:position()
+	local d = zch_garrison.dist2d(p, pos)
+	if d >= c.cover_min and d <= c.spot_max and zch_spots.sees(p, pos, EYE_KNEEL, CHEST) then
+		return true
+	end
+	if now < (rec.move_next or 0) or now < (rec.spot_next or 0) then
+		return false
+	end
+	rec.spot_next = now + c.spot_sec * 1000
+	local lvid = find_place(f, id, npc, pos, { ideal = c.cover_dist, min = c.cover_min, max = c.spot_max, seen = true })
+	if not lvid or lvid == rec.lvid then
+		return false
+	end
+	go(f, id, npc, rec, lvid, pos, now, "covers the attackers")
+	return true
 end
 
 ---------------------------------------------------------------- командир

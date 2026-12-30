@@ -1339,7 +1339,7 @@ function storm(id, why)
 	return true
 end
 
--- Держащие места, которых можно послать: охотники, потом ближайшие к игроку, снайпер и пулемётчик последними.
+-- Держащие места, которых можно послать: охотники и дробовики (издали они бесполезны), потом ближайшие к игроку, снайпер и пулемётчик последними.
 local LAST_ROLES = { sniper = true, mg = true }
 local function reserve(f)
 	local list, pos = {}, db.actor:position()
@@ -1347,7 +1347,7 @@ local function reserve(f)
 		if not attacks(f, rec) and npc and npc:alive() and db.storage[id] and not is_down(npc)
 			and not zch_tactics.is_support(f, rec) then
 			list[#list + 1] = { id = id, rec = rec, npc = npc, d = dist2d(npc:position(), pos), 
-				turn = rec.group == HUNT and 1 or LAST_ROLES[rec.role] and 3 or 2 }
+				turn = (rec.group == HUNT or rec.role == "shotgun") and 1 or LAST_ROLES[rec.role] and 3 or 2 }
 		end
 	end)
 	table.sort(list, function(a, b)
@@ -1401,24 +1401,30 @@ local function push(f, now)
 	end)
 end
 
--- Держит место, а игрока давно не видит: бьёт туда, где тот сидит, а если стены — идёт в атаку, пока есть место.
+-- Держит место, а игрока давно не видит: бьёт туда, где тот сидит; мешают стены — меняет место на то, откуда игрока видно.
+-- Нет такого места — идёт в атаку, если идущих мало. За одну проверку место ищет один боец: это десятки лучей.
 local function shake_idle(f, now)
 	local c = config()
 	if c.hold_idle <= 0 then
 		return
 	end
+	local searched = false
 	each_alive(f, function(id, rec, npc)
 		if attacks(f, rec) or rec.order or not (npc and npc:alive() and db.storage[id]) or f.pending and f.pending[id]
 			or zch_tactics.is_support(f, rec) or is_down(npc) or npc:see(db.actor) then
 			return
 		end
 		rec.idle = (rec.idle or 0) + CHECK_MS / 1000
-		if rec.idle < c.hold_idle then
+		if rec.idle < c.hold_idle or searched then
 			return
 		end
 		rec.idle = 0
 		local p, pos = npc:position(), db.actor:position()
 		if zch_spots.free_dist(p, pos, GUN_KNEEL) >= SNAP_OPEN * dist2d(p, pos) and suppress(f, npc, rec, pos, now, "idle") then
+			return
+		end
+		searched = true
+		if zch_tactics.cover_fire(f, id, rec, npc, now) then
 			return
 		end
 		if count_attackers(f) < select(2, limits(f)) then

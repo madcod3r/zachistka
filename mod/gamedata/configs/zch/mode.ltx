@@ -41,9 +41,9 @@ move_sec    = 8     ; s: a man in his post has seen the player this long - moves
 ; Pressure (author 2026-12-26 after a fight where 7 of 10 sat in their rooms: "I have to look for them"): only a few men
 ; attack at a time, one by one from the nearest rooms, and they keep walking to the player until they see him. Instead of
 ; waking whole groups and falling back. Snipers and machine gunners go last. 0 attackers - off, the groups work as in the other big fights.
-; (author 2026-12-30: 4 at a time, at most 5; snipers, machine gunners and the commander do not count, see [tactics])
-attackers     = 4    ; this many men come for the player all the time
-attackers_max = 5    ; never more than this, even if he shoots others or walks into their rooms
+; (author 2026-12-30: at most 3, the rest shoot from afar; snipers, machine gunners and the commander do not count, see [tactics])
+attackers     = 3    ; this many men come for the player all the time
+attackers_max = 3    ; never more than this, even if he shoots others or walks into their rooms
 attack_pause  = 2    ; s: an attacker is dead - the next one starts after this
 lost_sec      = 2    ; s: an attacker does not see the player for this long - walks to him again
 stuck_sec     = 5    ; s: a man on his way has not moved for this long - gives the way up and tries again
@@ -81,7 +81,7 @@ fire_long  = 5     ; s: an attacker fires from one place this long, then steps a
 ; Not in one line (author 2026-12-30: "four of them stand in a line, one burst for all"):
 lane       = 6     ; m: attackers come to the player along different lanes, up to this far to the side of him; 0 - all straight
 space      = 3.5   ; m: a mate is this close ahead - lets him go first
-hold_idle  = 3     ; s: a man in his post has not seen the player this long - fires at his place or attacks (up to attackers_max; author 2026-12-30: 12 was far too long)
+hold_idle  = 3     ; s: a man in his post has not seen the player this long - fires at his place or goes to a place with a line of fire (cover_dist in [tactics]; author 2026-12-30: 12 was far too long)
 ; Character by rank, chances 0..1. hold - the first wound does not make his group attack, he changes his place instead;
 ; panic - wounded, he runs to the fall-back place alone; flank - goes round when he may (otherwise straight ahead).
 hold_chance  = novice:0, trainee:0.15, experienced:0.5, professional:0.7, veteran:0.85, expert:0.95
@@ -114,7 +114,7 @@ breather_bleed_health = 0.6
 prep_sec      = 5    ; s: after landing, before the first wave (author 2026-12-30: 40 was too long)
 pause_sec     = 7    ; s: breather between waves (author 2026-12-30: 30 was too long)
 attackers     = 3    ; this many men come for the player at a time, the rest shoot from covers (instead of [garrison] attackers)
-attackers_max = 4
+attackers_max = 3
 spawn_min     = 35   ; m: men appear out of sight and at least this far from the player
 leave_sec     = 15   ; s: the player is farther than radius from the spot for this long - everyone attacks, no breather
 push_sec      = 120  ; s: the wave has not ended in this time - everyone who is left attacks
@@ -150,6 +150,8 @@ spot_min    = 20    ; m: their places are at least this far from the player...
 spot_max    = 60    ; m: ...and at most this far
 sniper_dist = 45    ; m: the best distance for a sniper...
 mg_dist     = 30    ; m: ...and for a machine gunner
+cover_dist  = 25    ; m: ...and for the others who do not attack: they shoot from afar (author 2026-12-30)...
+cover_min   = 14    ; m: ...and never go closer than this
 boss_dist   = 28    ; m: the commander keeps about this far, out of sight...
 boss_min    = 15    ; m: ...and never closer than this
 throw_max   = 40    ; m: farther than this he does not throw grenades
