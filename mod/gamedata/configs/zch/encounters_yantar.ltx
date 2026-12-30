@@ -7,7 +7,7 @@
 ; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with yan_: encounter statuses of all zones share one table in the save.
 ; Reworked 2026-12-28 like Dark Valley: 2 big fights (the hangar, the factory - the final fight). 2026-12-30: the bunker;
-; the hangar and the factory are out, the defense of the checkpoint is in (author).
+; the hangar and the factory are out, two defenses are in: the road and the factory gate (author).
 ; The free fight was taken out on 2026-12-29 (author): free ones are only on Cordon and the Garbage.
 
 [zone]
@@ -15,7 +15,7 @@ name = yantar
 tier = 3
 ; Encounters taken out of the mode on 2026-12-28 (open ground, no cover). Their markers are removed from the map of old
 ; saves (zch_map).
-removed = yan_smart_terrain_3_6, yan_smart_terrain_6_2, yan_smart_terrain_4_4, yan_smart_terrain_4_5, yan_smart_terrain_3_4, yan_smart_terrain_2_5
+removed = yan_smart_terrain_3_6, yan_smart_terrain_6_2, yan_smart_terrain_4_4, yan_smart_terrain_4_5, yan_smart_terrain_3_4
 
 [hideout]
 smart  = yan_smart_terrain_5_5      ; by the campfire north-east of the bunker (author 2026-12-30; it was the scientists' camp before)
@@ -31,6 +31,7 @@ portal = 96.66, -9.03, -218.75, -3.601, 111482, 2200, l08_yantar
 [encounters]
 yan_bunker
 yan_gate
+yan_checkpoint
 yan_lair_zombies
 yan_lair_psysuckers
 
@@ -91,6 +92,28 @@ wave_3     = road: commander/veteran, mg/experienced, assault/professional, assa
 flank      = 150875, 150891, 150977, 151104, 151105              ; the sides of the gorge before the blocks
 entry_1    = 184.80, 4.75, -250.60, 0.800, 150168, 2202, l08_yantar ; behind the blocks, not seen from the road
 back       = 184.80, 4.75, -250.60, 0.800, 150168, 2202, l08_yantar
+exact      = true
+
+; Author 2026-12-30 (his point on the map): the gatehouse of the factory, a roofed passage in the wall about 5 m wide. The player
+; is inside of it, waves come only from the outside, over the rise in the east. Points are picked by the level geometry, not
+; played yet.
+[yan_checkpoint]
+type       = defense
+smart      = yan_smart_terrain_2_5   ; Factory checkpoint
+difficulty = 4
+radius     = 35
+faction    = killer
+descr      = st_zch_enc_yan_checkpoint_descr
+hold       = 111597                  ; the outer end of the passage: standing sees the slope, crouching is covered
+sides      = east
+side_east  = 140006, 142509, 143175, 144126, 139618, 136781     ; behind the rise, 45-56 m
+cover_east = 130814, 132245, 124605, 128439, 126323, 126743, 122320, 127152     ; trees and stones on the slope, 20-38 m
+wave_1     = east: assault/experienced, assault/experienced, shotgun/experienced, assault/experienced
+wave_2     = east: assault/experienced, assault/professional, assault/experienced, shotgun/experienced, commander/professional
+wave_3     = east: commander/veteran, mg/experienced, assault/professional, assault/professional, shotgun/professional/rush, assault/experienced/rush
+flank      = 117268, 119828, 118549, 120215, 115932, 119371       ; outside, on both sides of the gate
+entry_1    = 93.80, 0.07, -42.70, 1.571, 110497, 2210, l08_yantar ; under the roof
+back       = 93.80, 0.07, -42.70, 1.571, 110497, 2210, l08_yantar
 exact      = true
 
 [yan_lair_zombies]

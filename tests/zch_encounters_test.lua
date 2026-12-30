@@ -342,7 +342,7 @@ for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^yan_"), "yantar groups are prefixed: " .. enc.group)
 	if E.is_lair(enc) then ylr = ylr + 1 else ysq = ysq + 1; assert(enc.faction == "killer" or enc.faction == "monolith") end
 end
-assert(ysq == 2 and ylr == 2, "2 squads + 2 lairs, got " .. ysq .. "+" .. ylr)
+assert(ysq == 3 and ylr == 2, "3 squads + 2 lairs, got " .. ysq .. "+" .. ylr)
 for _, e in ipairs(E.errors()) do assert(not e:find("yan_"), e) end
 -- оборона блокпоста (2026-12-30): своя метка у точки высадки, своё название; в другой зоне метка убирается
 do
@@ -360,6 +360,9 @@ do
 	E.set_zone("military"); local gone = E.update_marks()
 	assert(#gone == 1 and gone[1].id == 4242); E.drop_mark(gone[1].group); assert(gone_id == 4242 and #E.update_marks() == 0)
 	E.set_zone("yantar")
+	local cp = E.get("yan_checkpoint")
+	assert(E.is_defense(cp) and cp.wave_total == 3 and #cp.npcs == 15 and not cp.own_mark)
+	assert(#cp.sides.east.cover >= 6 and #cp.sides.east.spawn >= 6, "a point for every man of a wave")
 	level, alife_create, alife_object, alife_release, game = old.level, old.create, old.obj, old.rel, old.game
 end
 -- зона 8 (этап 5): Армейские склады — T4 (командиры с T5), центр хайдаута — смарт Кривой балки

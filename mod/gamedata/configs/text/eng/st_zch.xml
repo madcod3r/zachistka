@@ -444,6 +444,9 @@
 	<string id="st_zch_enc_yan_gate_descr">
 		<text>Defense: hold the checkpoint on the road from Rostok. Monolith comes in three waves, only along the road. The second wave has a commander, the third has a commander and a machine gunner.</text>
 	</string>
+	<string id="st_zch_enc_yan_checkpoint_descr">
+		<text>Defense: hold the factory gatehouse. Mercenaries come in three waves, only from the outside, from the east. The second wave has a commander, the third has a commander and a machine gunner.</text>
+	</string>
 	<string id="st_zch_enc_yan_lair_zombies_descr">
 		<text>Zombies crawl out of the pipe, wave after wave. Two controllers drive them - they come last. Take Etaperazine and keep the controller farther than 10 metres: he turns your gun to your own head.</text>
 	</string>
