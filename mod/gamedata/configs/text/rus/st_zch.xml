@@ -691,7 +691,7 @@
 		<text>Выбери энкаунтер в списке</text>
 	</string>
 	<string id="st_zch_dev_point_saved">
-		<text>Точка записана: работает сразу и добавлена в zch_spots.txt</text>
+		<text>Точка сохранена: действует сразу, в конфиг попадёт после выхода из игры</text>
 	</string>
 	<string id="st_zch_dev_point_failed">
 		<text>Точку записать не вышло, см. zch.log</text>

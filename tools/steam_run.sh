@@ -8,6 +8,9 @@
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 dir="${ANOMALY_DIR:-$here/../../ANOMALY}/appdata/logs/proton"
 KEEP=5
+# Точки автора из F8 — в конфиг: перед запуском и после выхода (автор 2026-12-31). Steam подсовывает свои библиотеки, без них.
+points() { env -u LD_LIBRARY_PATH -u LD_PRELOAD timeout 10 python3 "$here/points.py" apply > "${dir%/proton}/zch_points_move.log" 2>&1 || true; }
+points
 TAIL_MB=64
 if [[ -z "${ZCH_NO_PROTON_LOG:-}" ]] && mkdir -p "$dir"; then
 	dir="$(cd "$dir" && pwd)"
@@ -34,6 +37,7 @@ if [[ -z "${ZCH_NO_PROTON_LOG:-}" ]] && mkdir -p "$dir"; then
 				(( cut > 0 )) && fallocate --punch-hole --offset 0 --length "$cut" "$f" 2>/dev/null
 			done
 		done
+		points
 	) </dev/null >/dev/null 2>&1 &
 fi
 exec "$@"

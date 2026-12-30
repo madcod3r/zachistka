@@ -691,7 +691,7 @@
 		<text>Pick an encounter in the list</text>
 	</string>
 	<string id="st_zch_dev_point_saved">
-		<text>Point saved: works now and added to zch_spots.txt</text>
+		<text>Point saved: works now, goes into the config after you quit the game</text>
 	</string>
 	<string id="st_zch_dev_point_failed">
 		<text>Could not save the point, see zch.log</text>

@@ -1,10 +1,11 @@
 --[[
 	Зачистка (zch) — точки, которые автор ставит из меню F8 (просьба автора 2026-12-19: «команды вручную не
 	хочу вводить»). Точка берётся там, где стоит игрок (куда смотрит — yaw), и:
-	  • сразу работает: пишется в сейв (state().points), zch_encounters отдаёт её вместо точки конфига;
-	  • дописывается строкой в appdata/logs/zch_spots.txt (zch_spots) с меткой f8 и при загрузке читается
-	    оттуда сама — работает и в новых забегах (просьба автора 2026-12-19), пока её не перенесли в
-	    zch\encounters_*.ltx. Порядок: сейв забега > zch_spots.txt (последняя строка) > конфиг.
+	  • дописывается строкой в appdata/logs/zch_spots.txt (zch_spots) с меткой f8 и работает сразу, важнее конфига;
+	  • при выходе из игры (Linux, tools/steam_run.sh) и ещё раз перед запуском tools/points.py переносит её в
+	    zch\encounters_*.ltx, а строку из файла убирает: точка живёт в одном месте (автор 2026-12-31). Писать конфиг из
+	    самой игры нельзя: движок запоминает размеры файлов при старте.
+	В сейве точек больше нет (раньше сейв был важнее конфига, и старая точка перебивала новую).
 	Хайдаут: portal (портал и прибытие при переезде), trader_point (торговец стоит тут), workbench_point
 	(верстак переставляется туда; поставленный игроком через HF запоминается сам). Энкаунтер: entry (высадка),
 	back (портал возврата); ставятся и во время боя этого энкаунтера, открытый портал возврата переезжает.
@@ -16,14 +17,6 @@ ENC_KINDS = { entry = "entry", back = "back" }
 -- Вид точки энкаунтера в файле: entry, back или post_N — место бойца N в большом бою (zch_garrison).
 local function enc_kind(kind)
 	return ENC_KINDS[kind] or (string.match(kind or "", "^post_%d+$"))
-end
-
-local function points()
-	local st = zch_main.state()
-	st.points = st.points or {}
-	st.points.hideout = st.points.hideout or {}
-	st.points.enc = st.points.enc or {}
-	return st.points
 end
 
 FILE_LABEL = "f8"
@@ -74,32 +67,25 @@ function reset_file_cache()
 	file_cache = nil
 end
 
--- Точки F8 для zch_encounters: из файла, поверх — из сейва забега.
+-- Точки F8 для zch_encounters: ещё не перенесённые в конфиг.
 function overrides()
-	local out = empty_layer()
 	local ok, from_file = pcall(file_points)
 	if not ok then
 		zch_main.log("! points: zch_spots.txt not read: %s", tostring(from_file))
-		from_file = empty_layer()
+		return empty_layer()
 	end
-	for _, layer in ipairs({ from_file, points() }) do
-		for _, part in ipairs({ "hideout", "enc" }) do
-			for key, kinds in pairs(layer[part] or {}) do
-				for kind, p in pairs(kinds) do
-					put(out, part, key, kind, p)
-				end
-			end
-		end
-	end
-	return out
+	return from_file
 end
 
+-- -> true или nil и причина: без файла точка нигде не сохранится.
 local function record(group, kind, p)
 	file_cache = nil
 	local ok, key = pcall(zch_spots.add, group, kind, "f8", p)
 	if not ok or not key then
 		zch_main.log("! points: %s.%s not written to zch_spots.txt: %s", group, kind, tostring(key))
+		return nil, "st_zch_dev_point_failed"
 	end
+	return true
 end
 
 -- Точка хайдаута текущей зоны. -> true или nil и причина (для окна).
@@ -117,13 +103,13 @@ function set_hideout(kind, p)
 	if lvl ~= p.level then
 		return nil, "st_zch_dev_not_hideout_level"
 	end
-	local per_zone = points().hideout[zone] or {}
-	per_zone[kind] = p
-	points().hideout[zone] = per_zone
+	local ok, why = record(zone .. HIDEOUT_SUFFIX, HIDEOUT_KINDS[kind], p)
+	if not ok then
+		return nil, why
+	end
 	if kind == "portal" then
 		zch_main.state().hideout_portal = nil   -- автоточка больше не нужна
 	end
-	record(zone .. HIDEOUT_SUFFIX, HIDEOUT_KINDS[kind], p)
 	zch_main.log("points: %s hideout %s := %s", zone, kind, zch_travel.format_point(p))
 	return true
 end
@@ -138,11 +124,11 @@ function set_encounter(group, kind, p)
 		return nil, "unknown encounter " .. tostring(group)
 	end
 	p.exact = true   -- высадка не подтягивается ближе к смарту (zch_portal.landing_point)
-	local per_enc = points().enc[group] or {}
-	per_enc[kind] = p
-	points().enc[group] = per_enc
+	local ok, why = record(group, enc_kind(kind), p)
+	if not ok then
+		return nil, why
+	end
 	zch_encounters.reset_cache()   -- список энкаунтеров перечитается с новой точкой
-	record(group, enc_kind(kind), p)
 	zch_main.log("points: %s %s := %s", group, kind, zch_travel.format_point(p))
 	move_open_back(group, kind, p)
 	return true

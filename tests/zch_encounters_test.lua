@@ -445,16 +445,15 @@ assert(E.undo_zone("yantar") and E.current_zone() == "yantar")
 assert(E.undo_zone("bar") and E.current_zone() == "bar")
 assert(E.undo_zone("darkvalley") and E.current_zone() == "darkvalley")
 assert(E.undo_zone("agroprom") and E.current_zone() == "agroprom")
--- точки из меню F8 (zch_points, в сейве) важнее конфига: хайдаут и энкаунтер
+-- точки из меню F8 (zch_spots.txt) важнее конфига: хайдаут и энкаунтер
 local P1 = { x = 240, y = 2, z = 60, level = "l03_agroprom" }
-gs.zch.points = { hideout = { agroprom = { portal = P1, trader_point = P1 } }, enc = { agr_nii = { entry = P1, back = P1 } } }
+spot_lines = { { "agroprom_hideout", "portal", P1 }, { "agroprom_hideout", "trader", P1 }, { "agr_nii", "entry", P1 }, { "agr_nii", "back", P1 } }
 E.reset_cache()
 assert(E.hideout().portal == P1 and E.hideout().trader_point == P1 and E.hideout_of("agroprom").portal == P1)
 assert(E.hideout_of("cordon").portal.level == "l01_escape", "other zones keep their config")
 assert(#E.get("agr_nii").entries == 1 and E.get("agr_nii").entries[1] == P1 and E.get("agr_nii").back == P1)
 assert(#E.get("agr_lair_fork").entries == 0, "auto entries untouched")
-gs.zch.points = nil; E.reset_cache()
--- точки F8 из zch_spots.txt (новый забег, сейв пуст): последняя строка важнее, сейв — важнее файла
+-- последняя строка важнее; точки из старых сейвов больше не действуют (автор 2026-12-31: точка живёт в одном месте)
 local F1, F2 = { x = 245, y = 0, z = 60, level = "l03_agroprom" }, { x = 246, y = 0, z = 60, level = "l03_agroprom" }
 spot_lines = { { "agroprom_hideout", "portal", F1 }, { "agroprom_hideout", "portal", F2 },
 	{ "agroprom_hideout", "trader", F1 }, { "agr_nii", "entry", F1 }, { "agr_nii", "back", F2 },
@@ -465,11 +464,12 @@ local nii = E.get("agr_nii")
 assert(nii.entries[1].x == 245 and nii.entries[1].exact and nii.back.x == 246, "encounter points from the file, exact")
 assert(#E.get("agr_lair_fork").entries == 0, "other kinds ignored")
 gs.zch.points = { hideout = { agroprom = { portal = P1 } } }
-assert(E.hideout().portal == P1 and E.hideout().trader_point.x == 245, "run save wins over the file")
+assert(E.hideout().portal.x == 246, "points in an old save are ignored")
+gs.zch.points = nil
 -- точка F8 от прежнего хайдаута (Завод, 235 м от тоннеля) не действует
-gs.zch.points = { hideout = { agroprom = { portal = { x = 19.1, y = 0, z = 9.9, level = "l03_agroprom" } } } }; spot_lines = {}
+spot_lines = { { "agroprom_hideout", "portal", { x = 19.1, y = 0, z = 9.9, level = "l03_agroprom" } } }
 zch_points.reset_file_cache(); assert(E.hideout().portal.lvid == 407169, "a point of the old hideout place is ignored")
-gs.zch.points = nil; spot_lines = {}; E.reset_cache()
+spot_lines = {}; E.reset_cache()
 assert(E.undo_zone("garbage") and E.current_zone() == "garbage")
 -- откат сорвавшегося переезда: зона и хайдаут — как были
 assert(E.undo_zone("cordon") and E.current_zone() == "cordon" and gs.zch.hideout.workbench_done and E.get("atp"))

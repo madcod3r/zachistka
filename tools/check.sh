@@ -33,6 +33,7 @@ for t in ../../../tests/*_test.lua; do
 	"$LUA" "$t" >/dev/null || { echo "FAIL ${t#../../../}"; fail=1; }
 done
 "$PY" ../../../tests/log_keeper_test.py >/dev/null || { echo "FAIL tests/log_keeper_test.py"; fail=1; }
+"$PY" ../../../tests/points_test.py >/dev/null || { echo "FAIL tests/points_test.py"; fail=1; }
 # Широкоэкранные _16 XML собираются из обычных (tools/ui16.py): не забыть пересобрать после правки.
 "$PY" ../../../tools/ui16.py --check || fail=1
 (( fail )) || echo "OK: $(ls *.script | wc -l) скриптов"

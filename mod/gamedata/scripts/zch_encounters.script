@@ -571,8 +571,8 @@ end
 
 -- Хайдаут зоны: { smart, center = {x,y,z} (костёр рядом), anchor (объект all.spawn вместо костра), trader, trader_squad,
 -- workbench (секция переносного верстака HF), workbench_point, portal }.
--- Точки, поставленные автором из меню F8 (zch_points): из сейва и из zch_spots.txt, важнее конфига, пока
--- их не перенесли в zch\encounters_*.ltx. { hideout = { [зона] = { portal, trader_point, workbench_point } },
+-- Точки, поставленные автором из меню F8 (zch_points): из zch_spots.txt, важнее конфига, пока
+-- tools/points.py не перенёс их в zch\encounters_*.ltx. { hideout = { [зона] = { portal, trader_point, workbench_point } },
 -- enc = { [группа] = { entry, back } } }
 function point_overrides()
 	if zch_points and zch_points.overrides and zch_main and zch_main.state then

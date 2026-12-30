@@ -253,12 +253,12 @@ for k in pairs(forced) do forced[k] = nil end
 zch_main.is_active, zch_fight = saved_active, saved_fight
 zch_travel.is_busy = function() return false end
 
--- конфиг энкаунтеров, у АТП 2 точки, сторона считается от смарта
+-- конфиг энкаунтеров, у АТП точка автора, сторона считается от смарта
 local list = zch_encounters.list()
 assert(#list == 7 and list[1].group == "atp" and list[5].group == "farm" and list[7].group == "lair_boars", #list)
 local atp = zch_encounters.get("atp")
-assert(#atp.entries == 2 and atp.entries[1].lvid == 477760 and atp.entries[1].level == "l01_escape")
-assert(atp.entries[1].side == "e" and atp.entries[2].side == "se", atp.entries[1].side .. atp.entries[2].side)
+assert(#atp.entries == 1 and atp.entries[1].lvid == 477760 and atp.entries[1].level == "l01_escape")
+assert(atp.entries[1].side == "e", atp.entries[1].side)
 assert(#zch_encounters.get("checkpoint").entries == 1)
 assert(#zch_encounters.errors() == 0, zch_encounters.errors()[1])
 assert(zch_encounters.title(atp) == "ATP" and zch_encounters.smart_id(atp) == 4711)
