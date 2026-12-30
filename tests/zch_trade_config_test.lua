@@ -90,7 +90,7 @@ local mode = sections(ROOT .. "/zch/mode.ltx")
 local zones = sections(ROOT .. "/zch/zones.ltx").zones
 local tiers_seen = 0
 for name, file in pairs(zones) do
-	if name ~= "order" then
+	if name ~= "order" and name ~= "closed" then
 		local enc = sections(ROOT .. "/" .. file:gsub("\\", "/"))
 		local tier = enc.zone and enc.zone.tier
 		local kit = tier and mode.dev["kit_t" .. tier]

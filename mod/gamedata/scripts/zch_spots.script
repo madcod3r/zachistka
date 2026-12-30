@@ -212,10 +212,10 @@ function near_level_changer(p, changers, min_dist)
 	return false
 end
 
--- Закрыта ли точка от центра смарта статической геометрией (стены, рельеф).
-function covered(from, to)
-	local eye = vector():set(from.x, from.y + EYE_HEIGHT, from.z)
-	local target = vector():set(to.x, to.y + TARGET_HEIGHT, to.z)
+-- Луч от from (на высоте eye_h) к to (target_h) по статической геометрии -> расстояние до стены или nil, вся длина.
+local function cast(from, to, eye_h, target_h)
+	local eye = vector():set(from.x, from.y + eye_h, from.z)
+	local target = vector():set(to.x, to.y + target_h, to.z)
 	local dir = vector():set(target.x - eye.x, target.y - eye.y, target.z - eye.z)
 	local dist = dir:magnitude()
 	dir:normalize()
@@ -226,7 +226,19 @@ function covered(from, to)
 	pick:set_range(dist)
 	pick:query()
 	local hit = pick:get_distance()
-	return hit ~= nil and hit > 0 and hit < dist * 0.9
+	return hit ~= nil and hit > 0 and hit < dist and hit or nil, dist
+end
+
+-- Закрыта ли точка от центра смарта статической геометрией (стены, рельеф).
+function covered(from, to)
+	local hit, dist = cast(from, to, EYE_HEIGHT, TARGET_HEIGHT)
+	return hit ~= nil and hit < dist * 0.9
+end
+
+-- Сколько метров свободно от ствола на высоте height в сторону точки (до стены или до самой точки).
+function free_dist(from, to, height)
+	local hit, dist = cast(from, to, height, height)
+	return hit or dist
 end
 
 local function angle_diff(a, b)

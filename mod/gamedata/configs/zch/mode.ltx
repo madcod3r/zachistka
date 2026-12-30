@@ -52,6 +52,19 @@ stop_dist     = 2.5  ; m: closer than this he always stops, without the pause be
 face_sec      = 3    ; s: how long he looks for the player before he goes on
 flank_close   = 8    ; m: the player is this close - the way round is given up
 flank_stale   = 15   ; m: the player has gone this far from where he was - the same
+; Suppressive fire (author 2026-12-30): the player hid or shot a man - he fires a few bursts at the place where the player
+; was, even into a wall. He does not know where the player is now. Riflemen, machine gunners and commanders only.
+suppress_max    = 2    ; this many men at a time; 0 - off
+suppress_delay  = 0.3  ; s: at least this long before the first burst (up to half a second more by chance)
+suppress_sec    = 2    ; s: fires at least this long...
+suppress_sec_max = 3   ; s: ...and at most this long; then he always goes on with the fight
+suppress_mg     = 1.4  ; a machine gunner - this many times longer
+suppress_gap    = 8    ; s: pause of the same man
+suppress_min    = 4    ; m: the place is closer than this - does not waste time on it...
+suppress_dist   = 50   ; m: ...or farther than this
+suppress_spread = 0.5  ; m: bursts go this far to the sides of the place
+suppress_wall   = 2    ; m: a wall this close in front of him - does not fire
+suppress_mate   = 1.2  ; m: a mate this close to the line of fire - does not fire or stops
 ; Character by rank, chances 0..1. hold - the first wound does not make his group attack, he changes his place instead;
 ; panic - wounded, he runs to the fall-back place alone; flank - goes round when he may (otherwise straight ahead).
 hold_chance  = novice:0, trainee:0.15, experienced:0.5, professional:0.7, veteran:0.85, expert:0.95

@@ -13,7 +13,7 @@
 - **Цикл.** Карта КПК → правый клик по метке энкаунтера → «Начать зачистку» → портал в хайдауте → бой →
   портал возврата → награды в хайдауте. Портал к трупам остаётся до следующего боя: лут можно вынести в
   несколько ходок.
-- **11 зон:** Кордон, Свалка, Агропром, Тёмная долина, Бар, Дикая территория, Янтарь, Армейские склады,
+- **10 зон:** Кордон, Свалка, Агропром, Тёмная долина, Бар, Янтарь, Армейские склады,
   Рыжий лес, Радар, Припять. Зачистил все энкаунтеры зоны — переезжаешь в следующую; ящики и верстак
   едут с тобой.
 - **Тиры T1–T5.** Тир зоны задаёт снаряжение врагов и ассортимент торговца. Командиры и пулемётчики
@@ -108,7 +108,7 @@ Cordon to Pripyat, gear goes from pistols to exoskeletons.
 
 - **The loop.** PDA map → right-click an encounter marker → "Start clearing" → portal in the hideout →
   fight → return portal → rewards in the hideout.
-- **11 zones:** Cordon, Garbage, Agroprom, Dark Valley, Bar, Wild Territory, Yantar, Army Warehouses,
+- **10 zones:** Cordon, Garbage, Agroprom, Dark Valley, Bar, Yantar, Army Warehouses,
   Red Forest, Radar, Pripyat. Clear every encounter of a zone to move on; your boxes and the workbench move
   with you.
 - **Tiers T1–T5.** The zone tier sets enemy gear and the trader's stock. Commanders and machine gunners carry

@@ -12,6 +12,7 @@ zch_encounters = {
 	current_zone = function() return zone end,
 	next_zone = function() return zone == "cordon" and "garbage" or nil end,
 	all_cleared = function() return cleared end,
+	is_closed_zone = function() return closed end,
 	hideout_of = function(z) return z == "garbage" and { smart = "gar_smart_terrain_3_5" } or nil end,
 	set_zone = function(z) zone = z; state.hideout = nil end,
 	undo_zone = function(z) zone = z; undone = z; return true end,
@@ -106,4 +107,15 @@ assert(stopped == 2 and changed == nil, "dialog closed at once")
 assert(event() == false and changed == nil, "still open - wait")
 talking = false
 assert(event() == true and changed, "closed - go")
+-- 11. забег в зоне, убранной из режима: через несколько секунд переезжает сам, но не из боя; сорвалось — не долбит
+zone, cleared, changed, closed, level_now = "cordon", false, nil, true, "l01_escape"
+callbacks.on_game_load(); fight = {}
+for _ = 1, 10 do tick() end
+assert(changed == nil, "not during a fight"); fight = nil
+zch_travel.change_level = function() tries = (tries or 0) + 1; return false end
+for _ = 1, 30 do tick() end
+assert(tries == 1 and log_has("not in the mode any more"), "one try, then a pause")
+zch_travel.change_level = function(t) changed = t; return true end
+callbacks.on_game_load(); for _ = 1, 5 do tick() end
+assert(changed == nil); tick(); assert(changed and zone == "garbage" and state.relocating)
 print("ALL OK")

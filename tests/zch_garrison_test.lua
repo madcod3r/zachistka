@@ -8,7 +8,7 @@ function time_global() return clock end
 function IsWounded() return false end
 zch_main = { dbg = function() end, is_active = function() return true end, log = function(m, e) if m:sub(1, 1) == "!" then error(m .. tostring(e)) end end }
 zch_fight = { current = function() return f end }
-local wall = true; zch_spots = { covered = function() return wall end }
+local wall = true; local free = 99; zch_spots = { covered = function() return wall end, free_dist = function() return free end }
 local cb = {}
 function RegisterScriptCallback(n, fn) cb[n] = fn end
 danger_object = { grenade = 9 }
@@ -265,4 +265,50 @@ for _, id in ipairs({ 1, 2, 7, 99 }) do cls.register_npc({}, { id = id })
 assert(not registered[1] and not registered[2] and registered[7] and registered[99])
 assert(gone[1] and gone[2] and not gone[7] and not gone[99] and setups[1] == 65535 and setups[99] == 70)
 assert(db.spawned_vertex_by_id[1] == 10 and db.spawned_vertex_by_id[2] == nil and db.spawned_vertex_by_id[99] == 556)
+-- огонь на подавление: потерял из виду — очереди в последнее место, потом дальше в бой
+ltx.suppress_max, ltx.suppress_gap, ltx.suppress_dist = "2", "8", "120"
+G = setmetatable({}, { __index = _G }); zch_garrison = G; xr_combat.zch_wrapped, smart_terrain.zch_wrapped = nil, nil
+local fin = 0
+for _, n in ipairs({ "action_shoot", "action_look_around" }) do xr_combat_camper[n] = camper_class(); xr_combat_camper[n].finalize = function() fin = fin + 1 end end
+setfenv(assert(loadfile(SCRIPTS .. "/zch_garrison.script")), G)(); G.on_game_start()
+local look = xr_combat_camper.action_look_around
+local function qt(n) for _ = 1, n or 1 do clock = clock + 250; cb.actor_on_update() end end
+local function lose(id) objs[id].sees = true; qt(); objs[id].sees = false; qt() end
+local function kind(id) return f.npcs[id].order and f.npcs[id].order.kind end
+local function calm() start(); f.flank = {}; f.contact = true; for id = 1, 7 do objs[id].pos = { x = id * 10, y = 0, z = id * 10 } end
+	f.awake = {}; actor_pos = { x = 100, y = 0, z = 0 }; free = 99 end
+calm(); lose(1); assert(kind(1) == "suppress", tostring(kind(1)))
+local a1 = { object = objs[1] }; look.initialize(a1); actor_pos = { x = 100, y = 0, z = 30 }
+look.execute(a1); assert(state[1] == "hide" and look_at[1].x == 100 and look_at[1].z == 0, "aims at the old place first")
+clock = f.npcs[1].order.start; look.execute(a1); assert(state[1] == "hide_fire" and look_at[1].z == 0)
+clock = clock + 1400; look.execute(a1); assert(math.abs(look_at[1].z) <= 0.5 and math.abs(look_at[1].x - 100) <= 0.5, "does not follow the player")
+qt(12); assert(kind(1) ~= "suppress", "a hard limit"); f.npcs[1].order = nil
+look_inits = 0; base_runs = 0; look.execute(a1); assert(look_inits == 1 and base_runs == 1, "stops firing: the action starts anew")
+look.execute(a1); assert(look_inits == 1)
+f.npcs[1].order = nil; lose(1); assert(kind(1) ~= "suppress", "a pause of the same man")
+-- сцена сменилась посреди огня — не остаётся в стрельбе
+calm(); lose(2); local a2 = { object = objs[2] }; clock = f.npcs[2].order.start; look.execute(a2); assert(state[2] == "hide_fire")
+look.finalize(a2); assert(state[2] == "threat" and fin == 1 and not a2.zch_suppress)
+-- увидел игрока — обычная стрельба
+objs[2].sees = true; qt(); assert(kind(2) == nil); objs[2].sees = false
+-- снайпер, дробовик, стена у носа, свой на линии, слишком близко, лежачий — нет; не больше двоих
+local function no(why, fn) calm(); fn(); lose(1); assert(kind(1) ~= "suppress", why) end
+no("sniper", function() f.npcs[1].role = "sniper" end); no("shotgun", function() f.npcs[1].role = "shotgun" end)
+no("wall", function() free = 1.5 end); no("mate", function() objs[4].pos = { x = 50, y = 0, z = 5.5 } end)
+no("close", function() actor_pos = { x = 12, y = 0, z = 10 } end); no("down", function() objs[1].down = true end)
+calm(); for id = 1, 3 do objs[id].sees = true end; qt(); for id = 1, 3 do objs[id].sees = false end; qt()
+local n = 0; for id = 1, 7 do n = n + (kind(id) == "suppress" and 1 or 0) end; assert(n == 2, "two at a time, got " .. n)
+-- свой вышел на линию — прекращает
+calm(); lose(1); objs[4].pos = { x = 50, y = 0, z = 5.5 }; qt(); assert(kind(1) ~= "suppress")
+-- ранен из-за угла: стреляет туда; идущий на игрока встаёт и стреляет стоя, потом снова идёт
+calm(); cb.npc_on_hit_callback(objs[1], 0.1, nil, db.actor); assert(kind(1) == "suppress")
+G.config().attackers, G.config().attackers_max = 1, 3
+calm(); f.npcs[7].active = true; f.npcs[7].order = { kind = "push", lvid = 77 }; objs[7].pos = { x = 70, y = 0, z = 0 }
+cb.npc_on_hit_callback(objs[7], 0.1, nil, db.actor); assert(kind(7) == "suppress")
+local a7 = { object = objs[7], zch_goal = 77 }; clock = f.npcs[7].order.start; sent[7] = nil; look.execute(a7)
+assert(state[7] == "threat_fire" and sent[7] == 5 and not a7.zch_goal, "stops and fires")
+tick(5); assert(kind(7) == "push", "goes on")
+no("far", function() actor_pos = { x = 140, y = 0, z = 0 } end)
+-- не в приказах отхода и смены места
+calm(); f.npcs[1].order = { kind = "fall", lvid = 50, till = clock + 20000 }; lose(1); assert(kind(1) == "fall")
 print("ALL OK")

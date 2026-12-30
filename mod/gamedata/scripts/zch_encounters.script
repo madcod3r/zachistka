@@ -69,10 +69,28 @@ function zones()
 	return list
 end
 
+-- Зоны, убранные из режима: { {name, file, to} } из [zones] closed = зона:куда. Забег, сохранённый в такой зоне, сам
+-- переезжает в to (zch_relocate); в списках зон их нет.
+function closed_zones()
+	local list = {}
+	local f = ini_file(ZONES_LTX)
+	local ok = f and f.section_exist and f:section_exist("zones")
+	for name, to in string.gmatch(ok and f:r_string_ex("zones", "closed") or "", "([%w_]+)%s*:%s*([%w_]+)") do
+		list[#list + 1] = { name = name, file = f:r_string_ex("zones", name), to = to }
+	end
+	return list
+end
+
+-- Зона и её номер по порядку; у убранной зоны номера нет.
 local function zone_entry(name)
 	for i, z in ipairs(zones()) do
 		if z.name == name then
 			return z, i
+		end
+	end
+	for _, z in ipairs(closed_zones()) do
+		if z.name == name then
+			return z, nil
 		end
 	end
 	return nil
@@ -87,9 +105,18 @@ end
 
 -- Следующая зона после текущей или nil.
 function next_zone()
-	local _, i = zone_entry(current_zone())
+	local cur, i = zone_entry(current_zone())
+	if cur and cur.to then
+		return cur.to
+	end
 	local z = i and zones()[i + 1]
 	return z and z.name or nil
+end
+
+-- Текущей зоны в режиме больше нет: пора переезжать, что бы ни было зачищено.
+function is_closed_zone()
+	local cur = zone_entry(current_zone())
+	return cur ~= nil and cur.to ~= nil
 end
 
 -- Сменить текущую зону (переезд, шаг 4.3; отладка — zch zone). Хайдаут прошлой зоны уходит в архив:
@@ -558,7 +585,11 @@ end
 -- режима ([zone] removed, любая зона): их метки остались в старых сейвах.
 function foreign_smarts()
 	local out, cur = {}, current_zone()
-	for _, z in ipairs(zones()) do
+	local all = zones()
+	for _, z in ipairs(closed_zones()) do
+		all[#all + 1] = z
+	end
+	for _, z in ipairs(all) do
 		local f = ini_file(z.file)
 		for smart in string.gmatch(f:r_string_ex("zone", "removed") or "", "[%w_]+") do
 			out[#out + 1] = smart

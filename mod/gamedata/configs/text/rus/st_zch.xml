@@ -432,15 +432,6 @@
 	<string id="st_zch_zone_bar">
 		<text>Бар</text>
 	</string>
-	<string id="st_zch_enc_ros_site_descr">
-		<text>Стройплощадка — база наёмников: несколько этажей голого бетона, снайпер наверху, пулемёт. Главный бой зоны.</text>
-	</string>
-	<string id="st_zch_enc_ros_lair_poltergeists_descr">
-		<text>На ж/д станции хозяйничают полтергейсты: швыряют ящики и бочки, огненные поджигают всё вокруг.</text>
-	</string>
-	<string id="st_zch_enc_ros_lair_fractures_descr">
-		<text>Под радиоактивным навесом логово снорков и изломов. Последняя волна — самые сильные.</text>
-	</string>
 	<string id="st_zch_zone_rostok">
 		<text>Дикая территория</text>
 	</string>

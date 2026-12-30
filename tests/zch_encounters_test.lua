@@ -216,7 +216,7 @@ assert(E.roll("never_seen") == 0)
 E.ZONES_LTX = REAL_ZONES; E.ENCOUNTERS_LTX = "zch\\encounters_escape.ltx"; E.reset_cache()
 local zs = E.zones()
 assert(#zs >= 4 and zs[1].name == "cordon" and zs[2].name == "garbage" and zs[3].name == "agroprom"
-	and zs[4].name == "darkvalley" and zs[5].name == "bar" and zs[6].name == "rostok" and zs[7].name == "yantar" and zs[8].name == "military" and zs[9].name == "red_forest" and zs[10].name == "radar" and zs[11].name == "pripyat" and #zs == 11, "zones in order")
+	and zs[4].name == "darkvalley" and zs[5].name == "bar" and zs[6].name == "yantar" and zs[7].name == "military" and zs[8].name == "red_forest" and zs[9].name == "radar" and zs[10].name == "pripyat" and #zs == 10, "zones in order")
 assert(E.current_zone() == "cordon" and E.next_zone() == "garbage" and E.zone_tier() == 1)
 assert(E.get("atp") and not E.get("gar_flea"), "cordon data first")
 -- метки чужих зон (zch_map убирает): все смарты других зон, своих нет
@@ -294,7 +294,7 @@ local bh = E.hideout_of("bar")
 assert(bh.smart == "bar_visitors" and bh.anchor == nil and bh.center and bh.trader_point.lvid == 36447
 	and bh.workbench_point.lvid == 36100 and bh.portal.lvid == 36436 and bh.trader == "zch_hideout_trader_bar"
 	and bh.trader_squad == "zch_hideout_trader_bar_squad")
-assert(E.set_zone("bar") and E.zone_name() == "bar" and E.zone_tier() == 3 and E.next_zone() == "rostok")
+assert(E.set_zone("bar") and E.zone_name() == "bar" and E.zone_tier() == 3 and E.next_zone() == "yantar")
 local bsq, blr = 0, 0
 for _, enc in ipairs(E.list()) do
 	assert(enc.group:find("^bar_"), "bar groups are prefixed: " .. enc.group)
@@ -302,19 +302,12 @@ for _, enc in ipairs(E.list()) do
 end
 assert(bsq == 2 and blr == 2, "2 squads + 2 lairs, got " .. bsq .. "+" .. blr)
 for _, e in ipairs(E.errors()) do assert(not e:find("bar_"), e) end
--- зона 6 (этап 5): Дикая территория — T3, малая (1 отряд наёмников + 2 логова), центр хайдаута — смарт
-assert(E.zone_tier_of("rostok") == 3)
-local rh = E.hideout_of("rostok")
-assert(rh.smart == "ros_smart_stalker1" and rh.anchor == "smart" and rh.trader == "zch_hideout_trader_ros"
-	and rh.trader_squad == "zch_hideout_trader_ros_squad")
-assert(E.set_zone("rostok") and E.zone_name() == "rostok" and E.next_zone() == "yantar")
-local rsq, rlr = 0, 0
-for _, enc in ipairs(E.list()) do
-	assert(enc.group:find("^ros_"), "rostok groups are prefixed: " .. enc.group)
-	if E.is_lair(enc) then rlr = rlr + 1 else rsq = rsq + 1; assert(enc.faction == "killer") end
-end
-assert(rsq == 1 and rlr == 2, "1 squads + 2 lairs, got " .. rsq .. "+" .. rlr)
-for _, e in ipairs(E.errors()) do assert(not e:find("ros_"), e) end
+-- Дикая территория убрана (2026-12-30): в порядке зон её нет, но сохранённый там забег грузится и едет на Янтарь
+assert(E.set_zone("rostok") and E.current_zone() == "rostok" and E.is_closed_zone() and E.next_zone() == "yantar")
+assert(E.hideout().trader == "zch_hideout_trader_ros" and E.zone_tier() == 3 and #E.list() == 0 and #E.errors() == 0)
+assert(E.undo_zone("bar") and E.current_zone() == "bar" and not E.is_closed_zone())
+local rem = {}; for _, n in ipairs(E.foreign_smarts()) do rem[n] = true end
+assert(rem.ros_smart_stalker_killers1 and rem.ros_smart_snork1, "markers of the closed zone are cleaned")
 -- зона 7 (этап 5): Янтарь — T3 (командиры с T4), хайдаут у костра Лагеря учёных, наёмники и Монолит
 assert(E.zone_tier_of("yantar") == 3)
 local yh = E.hideout_of("yantar")
@@ -384,7 +377,6 @@ assert(E.undo_zone("radar") and E.current_zone() == "radar")
 assert(E.undo_zone("red_forest") and E.current_zone() == "red_forest")
 assert(E.undo_zone("military") and E.current_zone() == "military")
 assert(E.undo_zone("yantar") and E.current_zone() == "yantar")
-assert(E.undo_zone("rostok") and E.current_zone() == "rostok")
 assert(E.undo_zone("bar") and E.current_zone() == "bar")
 assert(E.undo_zone("darkvalley") and E.current_zone() == "darkvalley")
 assert(E.undo_zone("agroprom") and E.current_zone() == "agroprom")
@@ -445,7 +437,7 @@ assert(moved.lvid == 77 and moved.look == 90 and moved.group == "north", "F8 pos
 -- у каждого большого боя свои места, без повторов; у каждой группы есть название для F8 (eng)
 spot_lines = {}; zch_points.reset_file_cache(); E.reset_cache()
 local eng = assert(io.open(SCRIPTS .. "/../configs/text/eng/st_zch.xml")):read("*a")
-for _, zone in ipairs({ "bar", "rostok", "yantar", "military", "red_forest", "radar", "pripyat", "darkvalley", "agroprom", "garbage", "cordon" }) do
+for _, zone in ipairs({ "bar", "yantar", "military", "red_forest", "radar", "pripyat", "darkvalley", "agroprom", "garbage", "cordon" }) do
 	E.set_zone(zone); E.reset_cache()
 	assert(#E.errors() == 0, E.errors()[1])
 	for _, enc in ipairs(E.list()) do

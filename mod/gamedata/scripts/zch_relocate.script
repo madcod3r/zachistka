@@ -242,6 +242,27 @@ local function check_open()
 	end
 end
 
+-- Забег сохранён в зоне, которую убрали из режима (Дикая территория, автор 2026-12-30): переезжаем сами.
+local CLOSED_WAIT = 5               -- проверок после загрузки: дать хайдауту и игроку встать на место
+local CLOSED_RETRY = 60             -- переезд не начался — следующая попытка через столько проверок
+local closed_wait = CLOSED_WAIT
+
+local function leave_closed()
+	if closed_wait > 0 then
+		closed_wait = closed_wait - 1
+		return
+	end
+	if not can_start(true) then
+		return   -- бой, портал или перенос: ждём
+	end
+	closed_wait = CLOSED_RETRY
+	zch_main.log("relocate: zone %s is not in the mode any more, moving on", zch_encounters.current_zone())
+	local why = start(true)
+	if why then
+		zch_main.log("! relocate: could not leave the closed zone: %s", tostring(why))
+	end
+end
+
 local next_check = 0
 local function actor_on_update()
 	local now = time_global()
@@ -255,6 +276,8 @@ local function actor_on_update()
 	local ok, err = pcall(function()
 		if is_relocating() then
 			check_arrival()
+		elseif zch_encounters.is_closed_zone() then
+			leave_closed()
 		else
 			check_open()
 		end
@@ -265,7 +288,7 @@ local function actor_on_update()
 end
 
 local function on_game_load()
-	next_check = 0
+	next_check, closed_wait = 0, CLOSED_WAIT
 end
 
 function on_game_start()
