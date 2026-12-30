@@ -33,12 +33,6 @@
 	<string id="st_zch_charged_title">
 		<text>Trophy</text>
 	</string>
-	<string id="ui_mcm_zch_shift_zoom">
-		<text>Shift zooms while aiming</text>
-	</string>
-	<string id="ui_mcm_zch_shift_zoom_desc">
-		<text>While you aim, the sprint key zooms in, like the side mouse button (the Free Zoom mod). Not aiming - it sprints as usual. Does not work with scopes.</text>
-	</string>
 	<string id="ui_mcm_zch_inspect_key">
 		<text>Inspect weapon</text>
 	</string>
@@ -496,7 +490,7 @@
 		<text>Monolith holds the tunnel to Limansk and the ruins at its entrance. A close-quarters fight.</text>
 	</string>
 	<string id="st_zch_enc_red_bridge_descr">
-		<text>The bridge to Limansk is Monolith's stronghold: the tower, the tunnel and the yard between them. The main fight of the zone.</text>
+		<text>Defense: hold the approach to the Limansk bridge. The rock and the river are behind you, Monolith comes in three waves by the forest road, each with a commander and his grenades. The main fight of the zone.</text>
 	</string>
 	<string id="st_zch_enc_red_lair_psydogs_descr">
 		<text>A pack of pseudodogs in the Witch circle. Psy-dogs send phantoms - hit the real one.</text>

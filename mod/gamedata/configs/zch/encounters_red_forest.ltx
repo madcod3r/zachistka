@@ -5,15 +5,15 @@
 ; Zone tier 4: commanders and MGs carry T5 guns.
 ; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with red_: encounter statuses of all zones share one table in the save.
-; Reworked 2026-12-28 like Dark Valley: 2 big fights (the tunnel, the bridge - the final fight).
+; Reworked 2026-12-28 like Dark Valley: 2 big fights (the tunnel, the bridge - the final fight, a defense since 2026-12-30).
 ; The free fight was taken out on 2026-12-29 (author): free ones are only on Cordon and the Garbage.
 
 [zone]
 name = red_forest
 tier = 4
 ; Encounters taken out of the mode on 2026-12-28 (open ground, no cover). Their markers are removed from the map of old
-; saves (zch_map).
-removed = red_smart_terrain_3_1, red_smart_terrain_6_6, red_smart_terrain_5_5, red_smart_terrain_4_2
+; saves (zch_map). The bridge has its own mark on the landing point now, so the old one on its smart goes too.
+removed = red_smart_terrain_3_1, red_smart_terrain_6_6, red_smart_terrain_5_5, red_smart_terrain_4_2, red_smart_terrain_bridge
 
 [hideout]
 smart  = red_smart_terrain_3_2      ; Mine barracks
@@ -29,7 +29,7 @@ trader_point = auto                ; the trader stands here (zch_hideout keeps h
 
 [encounters]
 red_tunnel
-red_bridge
+red_bridgehead
 red_lair_psydogs
 red_lair_controllers
 
@@ -63,51 +63,32 @@ npc_10     = assault, professional
 post_10    = hunt, 5159, 120
 grenades   = 3, 10 ; numbers of the men who carry a grenade
 flank      = 2177, 4761, 7995, 879, 6329, 5116, 4557, 71, 8641 ; points to go round through; the line turns the pressure on (zch_garrison)
-; behind cover, out of sight of every post
-entry_1    = -194.60, 6.08, -263.20, 2.090, 1384, 2789, l10_red_forest
-back       = -194.60, 6.08, -263.20, 2.090, 1384, 2789, l10_red_forest
+entry_1    = -116.48, 4.72, -256.53, -1.759, 8135, 2792, l10_red_forest ; f8, chosen by the author 2026-12-30: upper floor of the tower
+back       = -116.48, 4.72, -256.53, -1.759, 8135, 2792, l10_red_forest
 exact      = true
 
-[red_bridge]
+; Author 2026-12-30: "surrounded in a second", make it a defense. The bridge itself is a metre wide, men on it would be shot one by
+; one, so the player holds the bridgehead with the rock and the river behind him and the waves come by the forest road, from behind
+; its crest. Points are picked by the level geometry, not played yet.
+; A new name: the F8 points and the statuses of the old red_bridge must not reach it.
+[red_bridgehead]
+type       = defense
 smart      = red_smart_terrain_bridge       ; Bridge to Limansk
+own_mark   = true                           ; the map mark stands on the landing point
 difficulty = 5
-radius     = 100
+radius     = 35
 faction    = monolith
 descr      = st_zch_enc_red_bridge_descr
-; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry on 2026-12-28, not played yet.
-npc_1      = sniper, veteran
-post_1     = watch, 7604, 165
-npc_2      = shotgun, professional
-post_2     = watch, 7347, 345
-npc_3      = shotgun, veteran
-post_3     = watch, 8128, 270
-npc_4      = assault, professional
-post_4     = watch, 7358, 255
-npc_5      = mg, veteran
-post_5     = tunnel, 7536, 150
-npc_6      = commander, master
-post_6     = tunnel, 7649, 45
-npc_7      = assault, veteran
-post_7     = tunnel, 8397, 15
-npc_8      = shotgun, professional
-post_8     = tunnel, 8694, 15
-npc_9      = assault, veteran
-post_9     = underbridge, 7004, 285
-npc_10     = assault, professional
-post_10    = yard, 11870, 105
-npc_11     = assault, veteran
-post_11    = yard, 12605, 15
-npc_12     = assault, professional
-post_12    = yard, 10987, 165
-npc_13     = assault, veteran
-post_13    = hunt, 12977, 240
-npc_14     = assault, professional
-post_14    = hunt, 11856, 195
-grenades   = 4, 14 ; numbers of the men who carry a grenade
-flank      = 2774, 36327, 5048, 7302, 13058, 23168, 7203, 15511, 31020, 11430, 31497, 5004 ; points to go round through; the line turns the pressure on (zch_garrison)
-entry_1    = -116.17, -0.64, -283.22, 0.545, 8106, 2792, l10_red_forest ; f8, chosen by the author in game
-back       = -116.17, -0.64, -283.22, 0.545, 8106, 2792, l10_red_forest
+hold       = 8839
+sides      = road
+side_road  = 27971, 31439, 30141, 31448, 33613, 26660, 27980, 24419   ; behind the crest, 57-72 m, out of sight
+cover_road = 13199, 18492, 11525, 12300, 11441, 12423, 10744, 21123   ; 18-54 m; crouching men are hidden there
+wave_1     = road: assault/professional, assault/veteran, shotgun/professional, assault/professional, commander/professional
+wave_2     = road: assault/veteran, assault/professional, shotgun/professional, assault/professional, assault/veteran, commander/veteran
+wave_3     = road: commander/master, mg/veteran, assault/veteran, assault/professional, shotgun/veteran/rush, assault/professional/rush, sniper/veteran
+flank      = 12978, 14029, 10500, 10509, 11490, 11966   ; out of sight of the player
+entry_1    = -111.30, -0.21, -287.00, 1.800, 8839, 2792, l10_red_forest
+back       = -111.30, -0.21, -287.00, 1.800, 8839, 2792, l10_red_forest
 exact      = true
 
 [red_lair_psydogs]

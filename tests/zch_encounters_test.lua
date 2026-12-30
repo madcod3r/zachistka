@@ -406,6 +406,12 @@ for _, enc in ipairs(E.list()) do
 end
 assert(rfs == 2 and rfl == 2, "2 squads + 2 lairs, got " .. rfs .. "+" .. rfl)
 for _, e in ipairs(E.errors()) do assert(not e:find("red_"), e) end
+do
+	local bridge, tunnel = E.get("red_bridgehead"), E.get("red_tunnel")
+	assert(E.is_defense(bridge) and bridge.wave_total == 3 and #bridge.npcs == 18 and bridge.own_mark)
+	assert(#bridge.sides.road.spawn >= 7 and #bridge.sides.road.cover >= 7, "a point for every man of a wave")
+	assert(bridge.entries[1].lvid == bridge.hold and tunnel.entries[1].lvid == 8135 and tunnel.back.lvid == 8135, "the author's point")
+end
 -- зона 10 (этап 5): Радар — T5, центр хайдаута — смарт Брошенного танка, только Монолит
 assert(E.zone_tier_of("radar") == 5)
 local rh = E.hideout_of("radar")

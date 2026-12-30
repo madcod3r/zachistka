@@ -3,7 +3,7 @@
 	поверх значка энкаунтера, кровати и прочее лишние).
 
 	Убираются (HIDDEN): быстрое перемещение (домик; GAMMA вешает его на тот же смарт, что и наш значок), места для сна,
-	«открытые места», переходы на другие локации (в режиме выключены, zch_silence), костры мода 226, чужие верстаки.
+	«открытые места», переходы на другие локации (в режиме выключены, zch_silence), метки отрядов, костры мода 226, чужие верстаки.
 	Остаются: наши метки, торговец, тайники и рюкзаки, метки заданий, свои метки игрока.
 
 	Как: level.map_add_object_spot[_ser] обёрнуты — лишняя метка не ставится; уже стоящие (из сейва) снимает sweep на
@@ -19,7 +19,9 @@ HIDDEN = {
 	campfire_lit = true,
 	campfire_unlit = true,
 }
-local HIDDEN_PREFIX = "level_changer_"
+-- переходы и метки отрядов: GAMMA вешает на живого главного отряда боя звезду цвета его группировки, видно, где он ходит
+-- (автор 2026-12-30: убрать)
+local HIDDEN_PREFIXES = { "level_changer_", "warfare_", "squadmate_", "alife_presentation_squad_" }
 
 local suppressed = {}   -- id:тип -> true: метка была бы, но спрятана
 
@@ -32,8 +34,13 @@ function is_hidden(id, spot)
 	if type(spot) ~= "string" then
 		return false
 	end
-	if HIDDEN[spot] or spot:sub(1, #HIDDEN_PREFIX) == HIDDEN_PREFIX then
+	if HIDDEN[spot] then
 		return true
+	end
+	for _, prefix in ipairs(HIDDEN_PREFIXES) do
+		if spot:sub(1, #prefix) == prefix then
+			return true
+		end
 	end
 	-- верстак — только наш, переносной: стационарные GAMMA в режиме закрыты
 	if spot ~= zch_workbench.SPOT then

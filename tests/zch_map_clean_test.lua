@@ -17,12 +17,16 @@ local M = setmetatable({}, { __index = _G })
 setfenv(assert(loadfile(SCRIPTS .. "/zch_map_clean.script")), M)()
 
 -- из сейва: лишние снимаются, нужные остаются
-put(10, "ui_pda2_actor_sleep_location"); put(10, "zch_enc_2_location"); put(11, "level_changer_up")
+put(10, "ui_pda2_actor_sleep_location"); put(10, "zch_enc_2_location"); put(11, "level_changer_up"); put(20, "warfare_freedom_spot")
 put(1, "ui_pda2_mechanic_location"); put(2, "ui_pda2_mechanic_location"); put(5, "ui_pda2_trader_location")
 M.on_game_start(); M.on_game_start()
 callbacks.actor_on_first_update()
 assert(not spots["10:ui_pda2_actor_sleep_location"] and not spots["11:level_changer_up"] and not spots["2:ui_pda2_mechanic_location"])
 assert(spots["10:zch_enc_2_location"] and spots["1:ui_pda2_mechanic_location"] and spots["5:ui_pda2_trader_location"])
+
+assert(not spots["20:warfare_freedom_spot"])
+level.map_add_object_spot(21, "warfare_monolith_spot", "x"); level.map_add_object_spot(22, "squadmate_freedom_spot", "x")
+assert(not spots["21:warfare_monolith_spot"] and not spots["22:squadmate_freedom_spot"])
 
 -- новые: домик не ставится, но GAMMA думает, что он есть; снятие забывает его
 assert(level.map_has_object_spot(10, "fast_travel") == 0)

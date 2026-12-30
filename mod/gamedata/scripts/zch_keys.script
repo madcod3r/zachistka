@@ -1,119 +1,32 @@
 --[[
 	Зачистка (zch) — клавиши (автор 2026-12-30). Только в режиме.
 
-	• Приближение на клавише бега (Shift), пока игрок целится, как в PUBG; не целится — Shift, как и был, бег. Само приближение —
-	  мод GAMMA «Free Zoom» (Free_ZoomV2_mcm, боковая кнопка мыши): зовём его нажатие и отпускание. Где он не приближает
-	  (оптика), нажатие уходит игре. Shift уже зажат до прицеливания — это бег, а не приближение: нужно нажать заново.
-	• Осмотр оружия — клавиша inspect_key (MCM, по умолчанию X): штатная анимация ствола (состояние 4). Есть не у всех стволов.
+	Осмотр оружия — клавиша inspect_key (MCM, по умолчанию X): штатная анимация ствола (состояние 4). Есть не у всех стволов.
+	Приближение на Shift при прицеливании автор попробовал и убрал в тот же день: для приближения — боковая кнопка мыши (Free Zoom).
 ]]
 
 local STATE_IDLE, STATE_BORE = 0, 4
-local held, stopping = false, false
-
-local function weapon()
-	local obj = db.actor and db.actor:alive() and db.actor:active_item()
-	return obj and IsWeapon(obj) and obj or nil
-end
-
-local function aiming()
-	local obj = weapon()
-	local wpn = obj and obj:cast_Weapon()
-	return wpn ~= nil and wpn:IsZoomed() == true
-end
-
-local function zoom_mod()
-	local m = Free_ZoomV2_mcm
-	return m and m.on_key_press and m.on_key_release and m.KEY_TOGGLE_ZOOM and not m.freezoom_toggleable and m or nil
-end
-
-function is_held()
-	return held
-end
-
--- Нажат бег. -> true, если вместо бега началось приближение
-function press()
-	local m = zoom_mod()
-	if not (m and zch_mcm.get("shift_zoom") and aiming()) or m.freezooming then
-		return false
-	end
-	m.on_key_press(m.KEY_TOGGLE_ZOOM)
-	held = m.freezooming == true
-	stopping = false
-	return held
-end
-
--- Free Zoom не отпускает во время перезарядки, поэтому отпускаем, пока не получится (update).
-function release()
-	if held then
-		held, stopping = false, true
-	end
-end
-
-function update()
-	if held and not aiming() then
-		release()
-	end
-	if not stopping then
-		return
-	end
-	local m = zoom_mod()
-	if m and m.freezooming then
-		m.on_key_release(m.KEY_TOGGLE_ZOOM)
-	end
-	stopping = m ~= nil and m.freezooming == true
-end
 
 function inspect()
-	local obj = weapon()
-	if not obj or obj:get_state() ~= STATE_IDLE or aiming() or not actor_menu.is_hud_free() or not game.hud_motion_allowed() then
+	local obj = db.actor and db.actor:alive() and db.actor:active_item()
+	if not (obj and IsWeapon(obj)) or obj:get_state() ~= STATE_IDLE then
+		return false
+	end
+	local wpn = obj:cast_Weapon()
+	if (wpn and wpn:IsZoomed()) or not actor_menu.is_hud_free() or not game.hud_motion_allowed() then
 		return false
 	end
 	obj:switch_state(STATE_BORE)
 	return true
 end
 
-local last_error
-local function guarded(fn, ...)
-	local ok, res = pcall(fn, ...)
-	if ok then
-		return res
-	end
-	if last_error ~= tostring(res) then
-		last_error = tostring(res)
-		zch_main.log("! keys: %s", last_error)
-	end
-end
-
 function on_game_start()
-	RegisterScriptCallback("on_before_key_press", function(_, bind, _, flags)
-		if bind == key_bindings.kSPRINT_TOGGLE and zch_main.is_active() and guarded(press) then
-			flags.ret_value = false
-		end
-	end)
-	RegisterScriptCallback("on_before_key_hold", function(_, bind, _, flags)
-		if held and bind == key_bindings.kSPRINT_TOGGLE then
-			flags.ret_value = false
-		end
-	end)
-	RegisterScriptCallback("on_before_key_release", function(_, bind)
-		if bind == key_bindings.kSPRINT_TOGGLE then
-			release()
-		end
-	end)
 	RegisterScriptCallback("on_key_press", function(key)
 		if zch_main.is_active() and key == zch_mcm.get("inspect_key") then
-			guarded(inspect)
-		end
-	end)
-	RegisterScriptCallback("actor_on_update", function()
-		if held or stopping then
-			guarded(update)
-		end
-	end)
-	RegisterScriptCallback("on_game_load", function()
-		held, stopping = false, false
-		if not key_bindings.kSPRINT_TOGGLE then
-			zch_main.log("! keys: the engine does not name the sprint key, no zoom on it")
+			local ok, err = pcall(inspect)
+			if not ok then
+				zch_main.log("! keys: %s", tostring(err))
+			end
 		end
 	end)
 end
