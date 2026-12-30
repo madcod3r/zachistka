@@ -132,7 +132,7 @@ function config()
 		suppress_mate = num("suppress_mate", 1.2),
 		snap_sec = num("snap_sec", 0), snap_gap = num("snap_gap", 3), snap_shot = num("snap_shot", 60),
 		flank_delay = num("flank_delay", 0), flank_open = num("flank_open", 0.35),
-		side_dist = num("side_dist", 0), silent_sec = num("silent_sec", 2.5), fire_long = num("fire_long", 5),
+		side_dist = num("side_dist", 0), silent_sec = num("silent_sec", 2.5), aim_ms = num("aim_ms", 0), fire_long = num("fire_long", 5),
 		lane = num("lane", 0), space = num("space", 0), hold_idle = num("hold_idle", 0),
 		breather_sec = num("breather_sec", 12), breather_gap = num("breather_gap", 60),
 		breather_health = num("breather_health", 0.35), breather_bleed = num("breather_bleed", 0.5),
@@ -520,6 +520,9 @@ local function watch_gun(f, id, npc, rec, now)
 	zch_main.log("garrison %s: %s (%s) sees the player but his gun is silent: ammo %s, gun state %s, %s, order %s, hands %s, mate in line %s",
 		f.group, id, tostring(rec.role), tostring(ammo), tostring(st), tostring(state_mgr.get_state(npc)), o and o.kind or "none",
 		npc:weapon_unstrapped() and "out" or "hidden", tostring(mate_in_line(f, id, npc:position(), db.actor:position())))
+	if not npc:weapon_unstrapped() then   -- достаёт ствол: на ходу не достанет
+		return false
+	end
 	if sidestep(f, npc, rec, now, "his gun is silent") then
 		return true
 	end
@@ -663,6 +666,7 @@ local function watch(f, now)
 		if not (npc and npc:alive() and db.storage[id]) then
 			return
 		end
+		zch_hands.quick_aim(npc, config().aim_ms)
 		if rec.order and rec.order.kind == SUPPRESS then
 			check_suppress(f, id, rec, npc, now)
 		elseif rec.order and rec.order.kind == SIDE
@@ -1209,6 +1213,23 @@ local function check_order(f, id, rec, npc, now)
 	zch_main.log("garrison %s: %s %s: %s", f.group, id, o.kind, there and "in place" or late and "out of time" or "sees the player")
 end
 
+-- Где боец видел игрока в последние секунды (автор 2026-12-30: «зачем они поворачиваются боком»). -> место или nil
+local KNOWN_MS = 8000
+function known_place(npc)
+	local ok, place = pcall(function()
+		local seen = npc:memory_time(db.actor)
+		return seen and seen > 0 and time_global() - seen < KNOWN_MS and npc:memory_position(db.actor) or nil
+	end)
+	return ok and place or nil
+end
+
+local DRAW_CHECK_MS = 200
+
+function is_garrison_man(id)
+	local f = fight()
+	return f ~= nil and f.npcs[id] ~= nil
+end
+
 -- Вести бойца по приказу изнутри действия схемы camper (как xr_combat_zombied).
 function walk_order(action, order)
 	local now = time_global()
@@ -1217,13 +1238,18 @@ function walk_order(action, order)
 	end
 	local npc = action.object
 	action.zch_goal, action.zch_next_walk = order.lvid, now + ORDER_REFRESH_MS
+	if zch_hands.draw(npc) then   -- на бегу ствол из-за спины не достать
+		action.zch_next_walk = now + DRAW_CHECK_MS
+		return
+	end
 	npc:set_path_type(game_object.level_path)
 	npc:set_detail_path_type(move.line)
 	npc:set_desired_direction()
 	npc:set_desired_position(level.vertex_position(utils_obj.send_to_nearest_accessible_vertex(npc, order.lvid)))
 	order.gait = gait(npc, order)
 	zch_ai.stand_up(npc)
-	state_mgr.set_state(npc, order.gait)
+	local look = order.gait == "raid" and known_place(npc)   -- шагом — лицом туда, где игрок, а не вдоль пути
+	state_mgr.set_state(npc, order.gait, nil, nil, look and { look_position = look } or nil)
 end
 
 -- Действия camper (стрелять с места, осматриваться): есть приказ — идти, кончился — начать действие заново.
@@ -1277,8 +1303,9 @@ function wrap_camper_action(module, class_name)
 			state_mgr.set_state(self.object, "threat", nil, nil, { look_object = db.actor })
 			return
 		end
-		local noise_pos = class_name == "action_look_around" and heard(self.object:id())
-		if noise_pos then   -- вместо случайного осмотра — туда, где шумели
+		local noise_pos = class_name == "action_look_around" and is_garrison_man(self.object:id())
+			and (known_place(self.object) or heard(self.object:id()))
+		if noise_pos then   -- вместо случайного осмотра — туда, где видел игрока или где шумели
 			state_mgr.set_state(self.object, "hide", nil, nil, { look_position = noise_pos })
 			return
 		end

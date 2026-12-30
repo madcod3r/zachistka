@@ -27,6 +27,7 @@ local function load_mod(name)
 	local env = setmetatable({}, { __index = _G }); _G[name] = env
 	setfenv(assert(loadfile(SCRIPTS .. "/" .. name .. ".script")), env)(); if env.on_game_start then env.on_game_start() end
 end
+local cmds = {}; function exec_console_cmd(c) cmds[#cmds + 1] = c end
 load_mod("zch_main"); load_mod("zch_safety"); load_mod("modxml_zch")
 
 -- режим выключен: выживание и задания как обычно
@@ -70,4 +71,8 @@ local hidden = {}; for _, i in ipairs(inserted) do hidden[i.id] = true end
 assert(hidden.dm_ordered_task_dialog and hidden.drx_sl_mechanic_task_dialog and hidden.dm_lifestyle)
 assert(not hidden.dm_init_trader and not hidden.dm_init_mechanic, "trade and mechanic kept")
 assert(printed[#printed]:find("3 dialogs hidden"))
+-- колесо мыши: один раз на профиль и только в режиме
+if not zch_main.is_active() then zch_main.enable("test") end
+cmds, cfg["zch&wheel_off"] = {}, nil
+assert(zch_safety.wheel_off() and cmds[1] == "mouse_wheel_change_weapon 0"); cfg["zch&wheel_off"] = "true"; assert(not zch_safety.wheel_off() and #cmds == 1)
 print("ALL OK")

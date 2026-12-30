@@ -6,6 +6,7 @@
 	  включает жажду и сон при загрузке и при смене настроек, порядок колбэков не важен.
 	• У NPC остаются только торговля, техник и медик: остальные диалоги (задания, слухи, тайники,
 	  отношения, мини-игры) скрыты предусловием zch_safety.dialog_allowed (modxml_zch.script).
+	• Колесо мыши не меняет оружие (wheel_off).
 	• A-Life, респаун и выбросы — zch_silence (шаг 0.7).
 ]]
 
@@ -74,7 +75,23 @@ local function actor_on_update()
 	end
 end
 
+-- Колесо мыши не меняет оружие (автор 2026-12-30). Настройка движка (Modded Exes), прицел колесом работает. Выключаем
+-- один раз на профиль: включит игрок сам в настройках — не спорим.
+local WHEEL_KEY = "wheel_off"
+function wheel_off()
+	local cfg = axr_main.config
+	if not (zch_main.is_active() and cfg) or cfg:r_value("zch", WHEEL_KEY, 1) then
+		return false
+	end
+	exec_console_cmd("mouse_wheel_change_weapon 0")
+	cfg:w_value("zch", WHEEL_KEY, true)
+	cfg:save()
+	zch_main.log("mouse wheel does not change weapons any more")
+	return true
+end
+
 local function on_game_load()
+	wheel_off()
 	next_check = 0
 	survival_off = false
 end

@@ -105,7 +105,10 @@ function clean_old(near)
 			end
 		end
 		st()[se.id] = nil
-		alife_release(se)
+		if alife_release(se) ~= true then   -- мёртвый уже без отряда: alife_release GAMMA таких молча пропускает
+			alife_record(se, false)
+			sim:release(se, true)
+		end
 	end
 	zch_main.state().lair_bodies = nil
 	zch_main.log("bodies: %d old ones removed, %d PDA marks", #old, marks)

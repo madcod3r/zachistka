@@ -174,8 +174,9 @@ local ltx2 = zch_ai.post_ltx_text(5, "hide", 90)
 assert(ltx2:find("behavior_state = zch_hold", 1, true) and ltx2:find("target = lvid:5", 1, true))
 local awake, sent, state, extra = false, nil, nil, nil
 local goal, noise
+zch_hands = { draw = function() return false end }
 db.storage = {}
-zch_garrison = { fire_step = function() return firing end, has_target = function() return target end, is_awake = function() return awake end, goal = function() return goal end, heard = function() return noise end,
+zch_garrison = { known_place = function() end, fire_step = function() return firing end, has_target = function() return target end, is_awake = function() return awake end, goal = function() return goal end, heard = function() return noise end,
 	is_facing = function() return facing end }
 game_object = { level_path = 1 }
 utils_obj = { send_to_nearest_accessible_vertex = function(_, l) sent = l; return l end }

@@ -23,6 +23,10 @@ function alife_create_item(sec, at)
 	objs[50] = o; return { id = 50 }
 end
 local alive = true
+local heard, warned = {}, nil
+getFS = function() return { exist = function(_, d, n) return d == "$game_sounds$" and n:find("%.ogg$") ~= nil end } end
+sound_object = setmetatable({ s3d = 0 }, { __call = function(_, n) return { play_at_pos = function(s) heard[#heard + 1] = s end } end })
+actor_menu = { set_msg = function(_, t) warned = t end }; game = { translate_string = function(s) return s end }
 objs[1] = { id = function() return 1 end, alive = function() return alive end, critically_wounded = function() return false end,
 	object = function(_, s) return s == "rgd" and { id = function() return 9 end } end, level_vertex_id = function() return 1 end, game_vertex_id = function() return 2 end }
 local M = setmetatable({}, { __index = _G }); setfenv(assert(loadfile(ROOT .. "/mod/gamedata/scripts/zch_grenade.script")), M)(); M.on_game_start()
@@ -46,6 +50,7 @@ run(1700); assert(said == 0 and not objs[50], "time to shout and to run away"); 
 run(400); assert(objs[50].pos.y > 1.7 and objs[50].pos.x > 1 and shell.v.x > 5); assert(not boom)
 run(arc.time * 1000); assert(not boom and math.abs(objs[50].pos.x - me.x) < 2); run(1300)
 assert(boom and M.count() == 0)
+assert(#heard == 2 and heard[1].volume == 1 and warned == "st_zch_grenade_near", "bounces and a warning")
 -- убит до броска — гранаты нет; подобрал игрок — не взорвётся
 boom, said, alive, objs[50] = nil, 0, false, nil; M.throw(objs[1], arc, "rgd", 1.2, function() said = said + 1 end); run(6000); assert(said == 0 and not boom and M.count() == 0)
 alive = true; M.throw(objs[1], arc, "rgd", 1.2, function() end); run(2100); objs[50].owner = {}; run(6000); assert(not boom and M.count() == 0)

@@ -76,6 +76,7 @@ snap_gap        = 2.5  ; s: then moves at least this long
 snap_shot       = 60   ; m: shots this close make him fire back, if nothing is in the way
 ; Sees the player - fires (author 2026-12-30: "they aimed and looked at me, but did not shoot").
 side_dist  = 4     ; m: a mate in the line of fire or a silent gun - steps this far aside; 0 - off
+aim_ms     = 150   ; ms: aims this long before the first shot (the engine: 500), 0 - as in the engine
 silent_sec = 1.5   ; s: sees the player, but the magazine does not go down for this long (a sniper - twice) - the gun is silent
 fire_long  = 5     ; s: an attacker fires from one place this long, then steps aside
 ; Not in one line (author 2026-12-30: "four of them stand in a line, one burst for all"):
@@ -157,7 +158,7 @@ boss_min    = 15    ; m: ...and never closer than this
 throw_max   = 40    ; m: farther than this he does not throw grenades
 throw_try   = 2     ; s: a wall was in the way - tries again after this or goes to a better place
 throw_mate  = 6     ; m: a mate this close to the player - no grenade
-fuse_sec    = 1.2   ; s: lies on the ground this long before it explodes
+fuse_sec    = 2     ; s: lies on the ground this long before it explodes
 move_gap    = 15    ; s: between two changes of the place (author 2026-12-30: they were on the way more than they shot)
 close       = 8     ; m: the player is this close - turns to him; the way to a new place does not pass closer
 edge_sec    = 1.5   ; s: a man coming to the player waits at the corner for a mate to open fire, at most this long; 0 - off

@@ -132,4 +132,18 @@ local function zone(n) return { name = function() return n end } end
 fx.sr_teleport(nil, zone("esc_space_restrictor_to_garbage_1")); assert(moved == 0)
 fx.sr_teleport(nil, zone("red_bubble")); assert(moved == 1)
 gs.zch.enabled = false; fx.sr_teleport(nil, zone("esc_space_restrictor_to_garbage_1")); assert(moved == 2); gs.zch.enabled = true
+-- мод 156 убивает монолит на юге: врагов режима не трогает; чужих и вне режима — как было
+local ban = { is_protected = function() return false end }
+assert(zch_silence.wrap_south_ban(ban) and not zch_silence.wrap_south_ban(ban) and not zch_silence.wrap_south_ban(nil))
+local function man(s) return { section = function() return s end } end
+assert(ban.is_protected(man("zch_enc_monolith_1")) and not ban.is_protected(man("sim_default_monolith_1")))
+gs.zch.enabled = false; assert(not ban.is_protected(man("zch_enc_monolith_1"))); gs.zch.enabled = true
+-- пополнение товара: торговец исчез за 0,1 с — без ошибки
+local filled, net = 0, { [7] = true }
+level.object_by_id = function(id) return net[id] end
+local manager, auto = { update = function() end }, { timed_update = function(n) n:section(); filled = filled + 1; return true end }
+assert(zch_silence.wrap_restock(manager, auto) and not zch_silence.wrap_restock(manager, auto))
+local trader = { id = function() return 7 end, section = function() assert(net[7], "destroyed object") end }
+manager.update(trader); assert(auto.timed_update(trader) == true and filled == 1)
+net[7] = nil; assert(auto.timed_update(trader) == true and filled == 1)
 print("ALL OK")

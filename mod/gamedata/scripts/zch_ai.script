@@ -328,6 +328,10 @@ function hold_position(action)
 	local goal = zch_garrison.goal(npc:id())   -- отход или обход
 	local chase = goal or zch_garrison.is_awake(npc:id())
 	if chase or npc:position():distance_to(level.vertex_position(post.lvid)) > HOLD_REACHED then
+		action.zch_next = nil
+		if zch_hands.draw(npc) then
+			return
+		end
 		npc:set_path_type(game_object.level_path)
 		npc:set_desired_direction()
 		local lvid = utils_obj.send_to_nearest_accessible_vertex(npc,
@@ -347,7 +351,7 @@ function hold_position(action)
 	local calm = not entry or (entry.alarm or LEVEL_CALM) == LEVEL_CALM
 	local p, a = npc:position(), math.rad(post.look or 0)
 	state_mgr.set_state(npc, calm and "guard" or post.anim, nil, nil,
-		{ look_position = noise or vector():set(p.x + math.sin(a) * LOOK_DIST, p.y, p.z + math.cos(a) * LOOK_DIST) })
+		{ look_position = noise or not calm and zch_garrison.known_place(npc) or vector():set(p.x + math.sin(a) * LOOK_DIST, p.y, p.z + math.cos(a) * LOOK_DIST) })
 end
 
 local function patch_beh()

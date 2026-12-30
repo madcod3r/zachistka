@@ -31,7 +31,7 @@ ui_load_dialog = { saved_game_extension = ".scop", file_exist = function(f) retu
 	delete_save_game = function(name) deleted[#deleted + 1] = name; saves[name] = nil end }
 local events = {}
 function CreateTimeEvent(a, b, _, fn) events[a .. b] = fn end
-local function run_events() for k, fn in pairs(events) do events[k] = nil; fn() end end
+local function run_events() for _ = 1, 3 do local now = events; events = {}; for _, fn in pairs(now) do fn() end end end
 local msgs = {}
 actor_menu = { set_msg = function(_, text) msgs[#msgs + 1] = text end }
 game = { translate_string = function(s) return s end }
@@ -43,7 +43,13 @@ local function load_mod(name)
 	setfenv(assert(loadfile(SCRIPTS .. "/" .. name .. ".script")), env)(); if env.on_game_start then env.on_game_start() end
 end
 local zone = "cordon"
-zch_encounters = { zone_name = function() return zone end }
+local done, difficulty = 0, 0
+zch_encounters = { zone_name = function() return zone end, progress = function() return done, done > 0 and 6 or 0 end }
+game_difficulties = { get_game_factor = function() return difficulty end }
+FS = { FS_ListFiles = 1, FS_RootOnly = 2 }; function bit_or(a, b) return a + b end
+getFS = function() return { file_list_open_ex = function()
+	local l = {}; for n in pairs(saves) do l[#l + 1] = n .. ".scop" end
+	return { Size = function() return #l end, GetAt = function(_, i) return { NameFull = function() return l[i + 1] end } end } end } end
 local fight, task = nil, nil
 zch_fight = { current = function() return fight end }
 zch_task = { current = function() return task end }
@@ -159,6 +165,16 @@ assert(saves[HOME_SLOT] and not saves[HOME_SLOT .. " - portal"], "the portal sav
 task = { stage = "portal" }; zch_saves.autosave("portal open"); task = nil
 zone = "bar"; zch_saves.autosave("relocate"); run_events()
 assert(saves["zachistka - run 1 - bar"] and not saves[HOME_SLOT] and not saves[HOME_SLOT .. " - portal"])
+
+-- счёт боёв и сложность в имени: прежний файл хайдаута убран, портал и чужие забеги целы
+done, difficulty = 2, 1; saves["zachistka - run 11 - bar"] = true
+task = { stage = "portal" }; zch_saves.autosave("portal open"); task = nil; run_events()
+assert(saves["zachistka - run 1 - bar 2 of 6 - easy - portal"] and saves["zachistka - run 1 - bar"])
+done = 3; zch_saves.autosave("hideout"); run_events()
+assert(saves["zachistka - run 1 - bar 3 of 6 - easy"] and not saves["zachistka - run 1 - bar"]
+	and saves["zachistka - run 1 - bar 2 of 6 - easy - portal"] and saves["zachistka - run 11 - bar"])
+zch_saves.autosave("death"); run_events(); assert(not saves["zachistka - run 1 - bar 2 of 6 - easy - portal"])
+done, difficulty = 0, 0
 
 -- следующий забег (новая игра): следующий номер, старый счётчик в профиле
 zone = "cordon"

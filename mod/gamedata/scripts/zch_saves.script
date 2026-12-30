@@ -5,12 +5,12 @@
 	  (решение автора 2026-12-19); во время боя (от входа в портал до возврата) — запрещено. Портал открыт, но
 	  игрок ещё в хайдауте — можно (автор 2026-12-29: вылет на входе стоил всей подготовки).
 	• Два слота на забег (автор 2026-12-29), новый сейв затирает старый того же слота:
-	  «zachistka - run N - <зона>» — хайдаут: возврат из боя, переезд, смерть, F5 без задания;
+	  «zachistka - run N - <зона> 3 of 6 - easy» (зачищено боёв, сложность; автор 2026-12-30) — хайдаут: возврат из боя, переезд, смерть, F5 без задания;
 	  «... - portal» — портал на энкаунтер открыт: через 3 с после открытия и F5, пока игрок не вошёл.
 	  На входе и после высадки не сохраняем. После смерти слот portal удаляется: он отменил бы смерть.
-	•  Зона — [zone] name в конфиге зоны (латиницей); при смене зоны (или имени после
-	  обновления мода) прежний файл забега после записи удаляется — имя прежнего хранится в
-	  state().save_slot. N — порядковый номер забега: счётчик в axr_main.config (профиль, вне сейва),
+	• Имя меняется со счётом, зоной и сложностью, поэтому после записи прочие файлы забега убираются (stale_saves):
+	  сейв хайдаута — прежний хайдаут, сейв портала — прежний портал, а из другой зоны — оба.
+	  Зона — [zone] name в конфиге зоны (латиницей). N — порядковый номер забега: счётчик в axr_main.config (профиль, вне сейва),
 	  номер берётся при первом сейве забега и хранится в state().run_no. Латиницей: строки скриптов
 	  идут в cp1251, кириллица в имени файла ломается. Чужие сохранения через консольную команду save (сон, таймер автосейва GAMMA,
 	  костёр, сюжет) после записи удаляются (on_console_execute — колбэк приходит уже после сохранения).
@@ -63,7 +63,46 @@ PORTAL_SUFFIX = " - portal"
 -- Слот хайдаута; слот портала — то же имя с PORTAL_SUFFIX.
 function slot_name()
 	local zone = zch_encounters.zone_name()
-	return SLOT_PREFIX .. "run " .. run_number() .. (zone and (" - " .. zone) or "")
+	return run_prefix() .. (zone and (" - " .. zone .. progress_text() .. difficulty_text()) or "")
+end
+
+function run_prefix()
+	return SLOT_PREFIX .. "run " .. run_number()
+end
+
+-- " 3 of 6": «/» в имени файла нельзя.
+function progress_text()
+	local n, all = zch_encounters.progress()
+	return all > 0 and string.format(" %d of %d", n, all) or ""
+end
+
+local DIFFICULTY = { "easy", "medium", "hard" }
+
+function difficulty_text()
+	local name = DIFFICULTY[tonumber(game_difficulties and game_difficulties.get_game_factor("type"))]
+	return name and " - " .. name or ""
+end
+
+-- Файлы этого забега, которые заменил сейв name. all — и портал своей зоны (смерть).
+function stale_saves(name, all)
+	local prefix, ext = run_prefix() .. " - ", ui_load_dialog.saved_game_extension
+	local function parse(file)
+		if file:sub(1, #prefix) ~= prefix then
+			return nil
+		end
+		return file:match("^[%w_]+", #prefix + 1), file:sub(-#PORTAL_SUFFIX) == PORTAL_SUFFIX
+	end
+	local zone, portal = parse(name)
+	local files, out = getFS():file_list_open_ex("$game_saves$", bit_or(FS.FS_ListFiles, FS.FS_RootOnly), "*" .. ext), {}
+	for i = 0, files:Size() - 1 do
+		local full = files:GetAt(i):NameFull()
+		local file = full:sub(1, #full - #ext)
+		local z, p = parse(file)
+		if z and file ~= name and (z ~= zone or p == portal or all and p) then
+			out[#out + 1] = file
+		end
+	end
+	return out
 end
 
 -- what — для лога («foreign save», «previous run save»).
@@ -75,11 +114,26 @@ local function delete_later(name, what)
 	end)
 end
 
--- Удалить слот портала, если он есть. base — имя слота хайдаута.
-local function drop_portal_slot(base, what)
-	if ui_load_dialog.file_exist(base .. PORTAL_SUFFIX .. ui_load_dialog.saved_game_extension) then
-		delete_later(base .. PORTAL_SUFFIX, what)
-	end
+-- Чуть позже, когда новый файл точно на диске, удалить те, что он заменил. Два сейва подряд — считается последний.
+local newest, newest_all = nil, false
+function tidy(name, all)
+	newest, newest_all = name, all or newest ~= nil and newest_all
+	CreateTimeEvent("zch_saves", "tidy", DELETE_DELAY_SEC, function()
+		local file, whole = newest, newest_all
+		newest, newest_all = nil, false
+		local ok, old = pcall(function()
+			return ui_load_dialog.file_exist(file .. ui_load_dialog.saved_game_extension) and stale_saves(file, whole) or {}
+		end)
+		if not ok then
+			zch_main.log("! old saves of the run are not listed: %s", tostring(old))
+			return true
+		end
+		for _, name in ipairs(old) do
+			ui_load_dialog.delete_save_game(name)
+			zch_main.log("previous run save deleted: %s", name)
+		end
+		return true
+	end)
 end
 
 -- Автосейв режима: задание взято — в слот портала, иначе в слот хайдаута. reason — для лога.
@@ -96,24 +150,17 @@ function autosave(reason)
 	st.save_seq = (st.save_seq or 0) + 1
 	local base = slot_name()
 	local name = zch_task.current() and base .. PORTAL_SUFFIX or base
-	-- прежний файл забега: имя из состояния; у забега, начатого до номеров (сейвы были, имени нет), —
-	-- по хэшу run_id
-	local previous = st.save_slot
-	if not previous and st.save_seq > 1 and st.run_id then
-		previous = SLOT_PREFIX .. tostring(st.run_id)
-	end
+	-- забег, начатый до номеров (сейвы были, имени нет): файл назван по хэшу run_id
+	local legacy = not st.save_slot and st.save_seq > 1 and st.run_id and SLOT_PREFIX .. tostring(st.run_id)
 	st.save_slot = base
 	own_save = name
 	exec_console_cmd("save " .. name)
 	own_save = nil
 	zch_main.log("autosave #%s (%s) -> %s", st.save_seq, reason, name)
-	if previous and previous ~= base then
-		delete_later(previous, "previous run save")
-		drop_portal_slot(previous, "previous run save")
+	if legacy then
+		delete_later(legacy, "previous run save")
 	end
-	if reason == "death" then
-		drop_portal_slot(base, "portal save (death)")
-	end
+	tidy(name, reason == "death")
 	return st.save_seq
 end
 

@@ -1302,6 +1302,9 @@
 	<string id="st_zch_say_order_pin">
 		<text>Прижми его огнём!</text>
 	</string>
+	<string id="st_zch_grenade_near">
+		<text>Граната рядом!</text>
+	</string>
 	<string id="st_zch_say_grenade">
 		<text>Засел! Кидаю гранату!</text>
 	</string>

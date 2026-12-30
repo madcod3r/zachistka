@@ -1,5 +1,6 @@
 -- Тест zch_tactics вместе с zch_garrison: роли, приказы командира, гранаты, угол. Запуск: lua5.1 tests/zch_tactics_test.lua
 -- Мир плоский: вершина = 1000 + x * 200 + z (x, z от 0 до 199); игрок в (100, 100). hidden(p) — откуда игрока не видно.
+zch_hands = { draw = function() return false end, quick_aim = function() end }
 local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
 local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
 local ltx, section = {}, nil

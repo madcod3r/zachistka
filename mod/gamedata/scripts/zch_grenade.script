@@ -19,7 +19,34 @@ local AIM_MS = 1800                    -- встал, крикнул и цели
 local WAIT_MS = 3000                   -- столько ждём, пока граната появится на уровне
 local ROLL = 0.3                       -- доля скорости после падения
 
+local BOUNCES = { "material\\grenade\\collide\\grenade_concrete1", "material\\grenade\\collide\\grenade_concrete3" }
+local BOUNCE_GAP_MS = 280
+local WARN_DIST = 9                    -- м: ближе — ещё и надпись на экране
+
 local flights = {}
+
+-- Удар о землю: движок его не озвучивает (летит по нашей дуге), и гранату было не слышно (автор 2026-12-30).
+local function bounce(fl)
+	fl.bounces = (fl.bounces or 0) + 1
+	local name, obj = BOUNCES[fl.bounces], level.object_by_id(fl.id)
+	if not (name and obj) or not getFS():exist("$game_sounds$", name .. ".ogg") then
+		return
+	end
+	fl.sound = fl.sound or {}      -- ссылка: иначе звук соберёт сборщик мусора
+	local s = sound_object(name)
+	fl.sound[#fl.sound + 1] = s
+	s:play_at_pos(db.actor, obj:position(), 0, sound_object.s3d)
+	s.volume = 1
+end
+
+local function landed(fl)
+	local obj = level.object_by_id(fl.id)
+	local d = obj and obj:position():distance_to(db.actor:position())
+	if d and d <= WARN_DIST then
+		actor_menu.set_msg(1, game.translate_string("st_zch_grenade_near"), 2)
+	end
+	bounce(fl)
+end
 
 function position(arc, t)
 	return vector():set(arc.x + arc.vx * t, arc.y + arc.vy * t - G * t * t / 2, arc.z + arc.vz * t)
@@ -128,16 +155,24 @@ function step.fly(fl, now)
 	if t >= a.time then
 		t, k = a.time, ROLL
 		fl.stage, fl.till = "roll", now + fl.fuse
+		fl.bounce_at, fl.land = now + BOUNCE_GAP_MS, true
 	end
 	obj:force_set_position(position(a, t), true)
 	local shell = obj:get_physics_shell()
 	if shell then
 		shell:set_linear_vel(vector():set(a.vx * k, k < 1 and 0 or a.vy - G * t, a.vz * k))
 	end
+	if fl.land then
+		pcall(landed, fl)   -- звук и надпись взрыву не мешают
+	end
 	return true
 end
 
 function step.roll(fl, now)
+	if fl.bounce_at and now >= fl.bounce_at then
+		fl.bounce_at = nil
+		pcall(bounce, fl)
+	end
 	if now < fl.till then
 		return true
 	end

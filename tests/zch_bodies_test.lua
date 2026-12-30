@@ -33,12 +33,16 @@ local function se(id, sec, alive) return { id = id, section_name = function() re
 local world = { [20] = se(20, "zch_enc_army_1", false), [21] = se(21, "zch_enc_army_1", true), [22] = se(22, "sim_default_army_1", false),
 	[23] = se(23, "wpn_ak74"), [24] = se(24, "snork_normal", false), [25] = se(25, "snork_normal", false) }
 local released = {}
-alife = function() return { object = function(_, id) return world[id] end } end
-alife_release = function(o) released[o.id] = true end
+-- 24 — мутант из живого отряда, остальные без отряда: alife_release GAMMA их пропускает, удаляем сами
+local direct, records_off = {}, 0
+local function release(_, o, now) assert(now == true); released[o.id], direct[o.id] = true, true end
+alife_record = function(_, on) assert(on == false); records_off = records_off + 1 end
+alife = function() return { object = function(_, id) return world[id] end, release = release } end
+alife_release = function(o) if o.id == 24 then released[24] = true; return true end return false end
 zch_fight.current = function() return nil end
 state.lair_bodies = { [24] = "snork_normal", [23] = "old" }
 state.commander_bodies[20] = true; spots["20" .. SKUL], spots["20deadbody_location"] = "x", "x"
-assert(B.clean_old() == 2 and released[20] and released[24] and not released[21] and not released[22] and not released[25])
+assert(B.clean_old() == 2 and released[20] and released[24] and direct[20] and not direct[24] and records_off == 1 and not released[21] and not released[22] and not released[25])
 assert(not spots["20" .. SKUL] and not spots["20deadbody_location"] and not state.commander_bodies[20] and not state.lair_bodies)
 -- рядом с местом боя — любые мёртвые, кроме сюжетных; метки Kill Tracker забыты, даже если трупа уже нет
 local function far(id, x) local o = se(id, "sim_default_merc_1", false); o.position, o.m_game_vertex_id, o.clsid = { x = x, z = 0 }, 1, function() return "s" end; world[id] = o end
@@ -46,7 +50,7 @@ far(30, 10); far(31, 400); far(32, 10); world[20], world[24] = nil, nil
 IsStalker = function(_, c) return c == "s" end; IsMonster = function() return false end
 get_object_story_id = function(id) return id == 32 and "hero" or nil end
 level.name = function() return "l1" end; game_graph = function() return { vertex = function() return { level_id = function() return 1 end } end } end
-alife = function() return { object = function(_, id) return world[id] end, level_name = function() return "l1" end } end
+alife = function() return { object = function(_, id) return world[id] end, level_name = function() return "l1" end, release = release } end
 local dots = {}; ish_kill_tracker = { tracked_bodies = { [20] = {}, [30] = {}, [31] = {} }, remove_dot = function(id) dots[id] = true end }
 world[22], world[25], released = nil, nil, {}
 assert(B.clean_old({ x = 0, z = 0 }) == 1 and released[30] and not released[31] and not released[32])

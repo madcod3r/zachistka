@@ -42,6 +42,7 @@ local function npc(id) local o = { told = 0, sees = false, danger = nil }
 local registered, setups = {}, {}
 smart_terrain = { se_smart_terrain = { register_npc = function(_, o) registered[o.id] = true end },
 	setup_gulag_and_logic_on_spawn = function(_, _, se) setups[se.id] = se.m_smart_terrain_id end }
+zch_hands = { draw = function(n) return n.drawing == true end, quick_aim = function(n, ms) n.aim = ms end }
 zch_tactics = setmetatable({}, { __index = _G })   -- роли выключены (on = 0), они — в zch_tactics_test
 setfenv(assert(loadfile(SCRIPTS .. "/zch_tactics.script")), zch_tactics)()
 local G = setmetatable({}, { __index = _G }); zch_garrison = G
@@ -328,4 +329,11 @@ local function active() local k = 0 for _, r in pairs(f.npcs) do k = k + (r.acti
 calm(); f.pending = {}; f.attackers, f.attackers_max = 3, 4; tick(); assert(active() == 3, active())
 calm(); f.pending = {}; f.rush = true; tick(); assert(active() == 7, active())
 for _, k in ipairs({ "suppress", "flank", "fall", "panic", "attack", "search", "mate", "spotted", "lost" }) do assert(said[k], "nobody says " .. k) end
+-- ствол за спиной: приказ идти ждёт, пока не достанет; помнит, где игрок, — смотрит туда, а не по сторонам
+calm(); f.npcs[7].order = { kind = "push", lvid = 77 }; objs[7].drawing = true; sent[7], state[7] = nil, nil
+local a8 = { object = objs[7] }; look.execute(a8); assert(state[7] == nil and sent[7] == nil)
+objs[7].drawing = nil; clock = clock + 250; look.execute(a8); assert(sent[7] == 77 and state[7])
+calm(); local place = { x = 1, y = 2, z = 3 }; objs[1].memory_time = function() return clock - 1000 end; objs[1].memory_position = function() return place end
+look.execute({ object = objs[1] }); assert(state[1] == "hide" and look_at[1] == place)
+clock = clock + 1; objs[1].memory_time = function() return clock - 9000 end; assert(G.known_place(objs[1]) == nil and G.known_place(objs[2]) == nil)
 print("ALL OK")

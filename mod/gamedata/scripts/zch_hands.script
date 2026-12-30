@@ -1,0 +1,91 @@
+--[[
+	Зачистка (zch) — оружие врага всегда в руках (автор 2026-12-30: «смотрел на меня без оружия, потом достал»).
+
+	Свежий боец до нашей логики секунду живёт в мирной и вешает ствол за спину. Снять его на бегу движок не может: конец
+	анимации «снять ствол» подгоняется под шаг и не наступает (zch.log: hands=hidden 10+ с, пока не встанет). Поэтому:
+	  • враги режима (секции zch_enc_*) ствол за спину не вешают вовсе (wrap_weapon);
+	  • у кого он всё же не в руках — сначала стоя достаёт, потом идёт (draw);
+	  • целятся быстрее движковых 0,5 с (quick_aim, aim_ms в [garrison]).
+]]
+
+local DRAW_MS = 3000           -- столько стоит и достаёт; не вышло — идёт как есть
+local REST_MS = 4000           -- и пробует снова
+local ENEMY = "^zch_enc_"
+
+local drawing = {}             -- [id] = когда начал
+local aimed = {}               -- [id] = id ствола с нашим временем прицеливания
+
+function is_enemy(npc)
+	return npc ~= nil and npc:alive() and npc:section():find(ENEMY) ~= nil
+end
+
+-- Боец стоит и достаёт ствол. -> true, пока идти рано
+function draw(npc)
+	local id, now = npc:id(), time_global()
+	if npc:weapon_unstrapped() or not is_enemy(npc) then
+		drawing[id] = nil
+		return false
+	end
+	local since = drawing[id]
+	if not since or now - since > DRAW_MS + REST_MS then
+		since = now
+		drawing[id] = now
+		zch_main.dbg("hands: %s stops to draw his gun", id)
+	end
+	if now - since > DRAW_MS then
+		return false
+	end
+	npc:set_desired_position()
+	utils_obj.send_to_nearest_accessible_vertex(npc, npc:level_vertex_id())
+	zch_ai.stand_up(npc)
+	state_mgr.set_state(npc, "threat", nil, nil, { look_object = db.actor })
+	return true
+end
+
+-- Время прицеливания: один раз на каждый ствол.
+function quick_aim(npc, ms)
+	local gun = ms > 0 and npc:active_item()
+	if not (gun and IsWeapon(gun)) or aimed[npc:id()] == gun:id() then
+		return false
+	end
+	aimed[npc:id()] = gun:id()
+	npc:aim_time(gun, ms)
+	return true
+end
+
+-- «Повесить ствол за спину» для врагов режима — держать в руках, и движок этим доволен.
+function wrap_weapon(module)
+	local strap, ready = module and module.act_state_mgr_weapon_strapp, module and module.eva_state_mgr_weapon
+	if not (strap and ready) or module.zch_wrapped then
+		return false
+	end
+	local initialize, evaluate = strap.initialize, ready.evaluate
+	strap.initialize = function(self)
+		local gun = is_enemy(self.object) and self.object:best_weapon()
+		if not gun then
+			return initialize(self)
+		end
+		action_base.initialize(self)
+		self.object:set_item(object.idle, gun)
+	end
+	ready.evaluate = function(self)
+		local npc = self.object
+		if state_lib.states[self.st.target_state].weapon == "strapped" and is_enemy(npc) then
+			local gun, active = npc:best_weapon(), npc:active_item()
+			if gun then
+				return active ~= nil and active:id() == gun:id() and npc:weapon_unstrapped()
+			end
+		end
+		return evaluate(self)
+	end
+	module.zch_wrapped = true
+	return true
+end
+
+function on_game_start()
+	local ok, res = pcall(wrap_weapon, state_mgr_weapon)
+	if not (ok and res) then
+		zch_main.log("! hands: state_mgr_weapon not wrapped: %s", tostring(res))
+	end
+	RegisterScriptCallback("on_game_load", function() drawing, aimed = {}, {} end)
+end

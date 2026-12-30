@@ -290,8 +290,59 @@ local function on_game_load()
 	changers_done = false
 end
 
+-- Мод GAMMA 156 («No Exos in the South») на южных картах убивает монолит, грех, ИГ и бойцов в экзоскелетах: бои на Янтаре
+-- «зачищались» сами за секунды (автор 2026-12-30). Врагов режима и торговцев он не трогает.
+function wrap_south_ban(module)
+	if not (module and module.is_protected) or module.zch_wrapped then
+		return false
+	end
+	local base = module.is_protected
+	module.is_protected = function(npc)
+		if zch_main.is_active() and npc and npc:section():find("^zch_") then
+			return true
+		end
+		return base(npc)
+	end
+	module.zch_wrapped = true
+	return true
+end
+
+-- Пополнение товара (мод 502) откладывается на 0,1 с и берёт торговца по ссылке. Отряд торговца за это время убрал наш
+-- «уборщик» — окно ошибки «Accessing destroyed object» (автор 2026-12-30). Ушёл — пополнять некого.
+function wrap_restock(manager, auto)
+	if not (manager and manager.update and auto and auto.timed_update) or auto.zch_wrapped then
+		return false
+	end
+	local update, timed = manager.update, auto.timed_update
+	local ids = setmetatable({}, { __mode = "k" })
+	manager.update = function(npc, ...)
+		if npc then
+			ids[npc] = npc:id()
+		end
+		return update(npc, ...)
+	end
+	auto.timed_update = function(npc)
+		local id = ids[npc]
+		if id and not level.object_by_id(id) then
+			zch_main.log("silence: trader %s is gone, no restock", id)
+			return true
+		end
+		return timed(npc)
+	end
+	auto.zch_wrapped = true
+	return true
+end
+
 function on_game_start()
-	local ok, res = pcall(wrap_psi_storm, psi_storm_manager)
+	local ok, res = pcall(wrap_south_ban, grok_nes_artifacts)
+	if not (ok and res) then
+		zch_main.log("! silence: south ban not wrapped: %s", tostring(res))
+	end
+	ok, res = pcall(wrap_restock, trade_manager, trader_autoinject)
+	if not (ok and res) then
+		zch_main.log("! silence: restock not wrapped: %s", tostring(res))
+	end
+	ok, res = pcall(wrap_psi_storm, psi_storm_manager)
 	if not (ok and res) then
 		zch_main.log("! silence: psi storm not wrapped: %s", tostring(res))
 	end

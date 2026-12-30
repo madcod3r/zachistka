@@ -762,6 +762,18 @@ function is_done(group)
 	return status(group) == STATUS_CLEARED and not is_free(get(group))
 end
 
+-- Сколько платных боёв зоны зачищено и сколько их всего (имя сейва). -> n, всего
+function progress()
+	local n, all = 0, 0
+	for _, enc in ipairs(list()) do
+		if not is_free(enc) then
+			all = all + 1
+			n = n + (status(enc.group) == STATUS_CLEARED and 1 or 0)
+		end
+	end
+	return n, all
+end
+
 -- Все энкаунтеры зоны зачищены (§3.2: открывает следующую зону); бесплатный не считается.
 function all_cleared()
 	local n = 0
