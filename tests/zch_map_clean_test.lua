@@ -8,7 +8,11 @@ level = {
 	map_remove_object_spot = function(id, t) spots[id .. ":" .. t] = nil end,
 	map_get_all_object_spots = function() local r = {}; for _, s in pairs(spots) do r[#r + 1] = s end; return r end,
 }
-zch_main = { is_active = function() return active end, log = function() end }
+level.map_change_spot_hint = function(id, t, h) if spots[id .. ":" .. t] then put(id, t, h) end end
+local squads, pda = {}, "device_pda_3"
+db = { actor = { item_in_slot = function(_, n) return n == 8 and pda and { section = function() return pda end } or nil end } }
+item_milpda = { actor_pda_can_see_mapspot = function() return "gamma" end }
+zch_main = { state = function() return { squads = squads } end, is_active = function() return active end, log = function() end }
 zch_workbench = { SPOT = "ui_pda2_mechanic_location", SECTION = "placeable_workshop" }
 local sections = { [1] = "placeable_workshop", [2] = "awr_bench" }
 alife_object = function(id) return sections[id] and { section_name = function() return sections[id] end } end
@@ -29,6 +33,18 @@ level.map_add_object_spot(5, "warfare_stalker_spot", "x")   -- золотая з
 assert(not spots["5:warfare_stalker_spot"] and spots["5:ui_pda2_trader_location"])
 level.map_add_object_spot(21, "warfare_monolith_spot", "x"); level.map_add_object_spot(22, "squadmate_freedom_spot", "x")
 assert(not spots["21:warfare_monolith_spot"] and not spots["22:squadmate_freedom_spot"])
+
+-- звезда отряда нашего боя — только с Milspec, и появляется, как только он надет; у Барыги её нет и с ним
+squads[30] = {}
+local star, sees = "warfare_monolith_spot", item_milpda.actor_pda_can_see_mapspot
+level.map_add_object_spot(30, star, "x"); level.map_change_spot_hint(30, star, "x")
+assert(not spots["30:" .. star] and sees("monolith") == false, "PDA 3.1 shows no stars")
+pda = "device_pda_milspec"; level.map_change_spot_hint(30, star, "y")
+assert(spots["30:" .. star].hint == "y" and sees("monolith") == true)
+level.map_change_spot_hint(5, "warfare_stalker_spot", "x"); level.map_add_object_spot(5, "warfare_stalker_spot", "x")
+assert(not spots["5:warfare_stalker_spot"], "no star on the trader")
+level.map_remove_object_spot(30, star); assert(not spots["30:" .. star])
+pda = nil; assert(sees("monolith") == false); active = false; assert(sees("monolith") == "gamma"); active = true
 
 -- новые: домик не ставится, но GAMMA думает, что он есть; снятие забывает его
 assert(level.map_has_object_spot(10, "fast_travel") == 0)

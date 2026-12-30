@@ -3,7 +3,7 @@
 	поверх значка энкаунтера, кровати и прочее лишние).
 
 	Убираются (HIDDEN): быстрое перемещение (домик; GAMMA вешает его на тот же смарт, что и наш значок), места для сна,
-	«открытые места», переходы на другие локации (в режиме выключены, zch_silence), метки отрядов, костры мода 226, чужие верстаки.
+	«открытые места», переходы на другие локации (в режиме выключены, zch_silence), звёзды отрядов без Milspec PDA, костры мода 226, чужие верстаки.
 	Остаются: наши метки, торговец, тайники и рюкзаки, метки заданий, свои метки игрока.
 
 	Как: level.map_add_object_spot[_ser] обёрнуты — лишняя метка не ставится; уже стоящие (из сейва) снимает sweep на
@@ -19,9 +19,23 @@ HIDDEN = {
 	campfire_lit = true,
 	campfire_unlit = true,
 }
--- переходы и метки отрядов: GAMMA вешает на живого главного отряда боя звезду цвета его группировки, видно, где он ходит
--- (автор 2026-12-30: убрать)
-local HIDDEN_PREFIXES = { "level_changer_", "warfare_", "squadmate_", "alife_presentation_squad_" }
+local HIDDEN_PREFIXES = { "level_changer_", "squadmate_", "alife_presentation_squad_" }
+
+-- Звезда отряда: GAMMA вешает её на живого главного, видно, где он ходит. Только с Milspec PDA (автор 2026-12-31) и только у
+-- отрядов наших боёв (zch_squad): у Барыги звезды нет. С Milspec видны и Монолит, Грех, ИГ — у GAMMA они в чёрном списке, а в
+-- зонах, где Milspec продаётся, враги почти все из них.
+local STAR_PREFIX = "warfare_"
+local STAR_PDA = "device_pda_milspec"
+local PDA_SLOT = 8
+
+local function has_star_pda()
+	local pda = db.actor and db.actor:item_in_slot(PDA_SLOT)
+	return pda ~= nil and pda:section() == STAR_PDA
+end
+
+local function star_hidden(id)
+	return (zch_main.state().squads or {})[id] == nil or not has_star_pda()
+end
 
 local suppressed = {}   -- id:тип -> true: метка была бы, но спрятана
 
@@ -36,6 +50,9 @@ function is_hidden(id, spot)
 	end
 	if HIDDEN[spot] then
 		return true
+	end
+	if spot:sub(1, #STAR_PREFIX) == STAR_PREFIX then
+		return star_hidden(id)
 	end
 	for _, prefix in ipairs(HIDDEN_PREFIXES) do
 		if spot:sub(1, #prefix) == prefix then
@@ -61,6 +78,22 @@ local function wrap_add(name)
 	end
 end
 
+-- Кого показывает КПК, решает мод 413 (Milspec PDA); в режиме — Milspec видит всех, остальные никого.
+function patch_pda()
+	if not (item_milpda and item_milpda.actor_pda_can_see_mapspot) or item_milpda.zch_wrapped then
+		return false
+	end
+	local original = item_milpda.actor_pda_can_see_mapspot
+	item_milpda.actor_pda_can_see_mapspot = function(...)
+		if zch_main.is_active() then
+			return has_star_pda()
+		end
+		return original(...)
+	end
+	item_milpda.zch_wrapped = true
+	return true
+end
+
 function patch()
 	if level.zch_spots_wrapped then
 		return false
@@ -82,6 +115,15 @@ function patch()
 			end
 		end
 		return remove(id, spot, ...)
+	end
+	-- GAMMA ставит метку отряда один раз, дальше только меняет подпись: спрятанная, которую теперь можно показать, ставится тут
+	local change = level.map_change_spot_hint
+	level.map_change_spot_hint = function(id, spot, ...)
+		if suppressed[key(id, spot)] and zch_main.is_active() and not is_hidden(id, spot) then
+			suppressed[key(id, spot)] = nil
+			return level.map_add_object_spot(id, spot, ...)
+		end
+		return change(id, spot, ...)
 	end
 	level.zch_spots_wrapped = true
 	return true
@@ -122,6 +164,10 @@ function on_game_start()
 	local ok, err = pcall(patch)
 	if not ok then
 		zch_main.log("! map: spot filter is off: %s", tostring(err))
+	end
+	ok, err = pcall(patch_pda)
+	if not ok then
+		zch_main.log("! map: PDA filter is off: %s", tostring(err))
 	end
 	RegisterScriptCallback("actor_on_first_update", on_first_update)
 end
