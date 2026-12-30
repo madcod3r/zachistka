@@ -146,4 +146,19 @@ assert(zch_silence.wrap_restock(manager, auto) and not zch_silence.wrap_restock(
 local trader = { id = function() return 7 end, section = function() assert(net[7], "destroyed object") end }
 manager.update(trader); assert(auto.timed_update(trader) == true and filled == 1)
 net[7] = nil; assert(auto.timed_update(trader) == true and filled == 1)
+-- убийство бойца режима: без штрафа за «нейтрального»; чужие и убитые не игроком — как было
+AC_ID = 0
+local cbs, fines, counted, plain = {}, 0, {}, 0
+local old_reg, old_unreg = RegisterScriptCallback, UnregisterScriptCallback
+RegisterScriptCallback = function(_, fn) cbs[fn] = true end; UnregisterScriptCallback = function(_, fn) cbs[fn] = nil end
+local gw, st = { relation_kill_check = function() fines = fines + 1 end }, { npc_on_death_callback = function() plain = plain + 1 end,
+	increment_statistic = function(k) counted[#counted + 1] = k end }
+cbs[gw.relation_kill_check] = true
+assert(zch_silence.wrap_kill_penalty(gw, st) and not zch_silence.wrap_kill_penalty(gw, st) and not zch_silence.wrap_kill_penalty(nil, st))
+local function killer(id) return { id = function() return id end } end
+local function kill(sec, id) for fn in pairs(cbs) do fn(man(sec), killer(id)) end end
+kill("zch_enc_freedom_3", 0); assert(fines == 0 and plain == 0 and table.concat(counted, ",") == "killed_stalkers,killed_stalkers_e")
+kill("zch_enc_freedom_3", 5); assert(fines == 0 and plain == 1)
+kill("sim_default_freedom_3", 0); assert(fines == 1 and plain == 2 and #counted == 2)
+RegisterScriptCallback, UnregisterScriptCallback = old_reg, old_unreg
 print("ALL OK")

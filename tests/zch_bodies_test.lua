@@ -55,4 +55,16 @@ local dots = {}; ish_kill_tracker = { tracked_bodies = { [20] = {}, [30] = {}, [
 world[22], world[25], released = nil, nil, {}
 assert(B.clean_old({ x = 0, z = 0 }) == 1 and released[30] and not released[31] and not released[32])
 assert(dots[20] and dots[30] and not dots[31] and ish_kill_tracker.tracked_bodies[31] and not ish_kill_tracker.tracked_bodies[20])
+-- выброшенное игроком: лежащее на земле убрано; подобранное, ушедшее в ящик, сюжетное, чужое под тем же id — нет
+local things = {}
+local function thing(id, sec, parent) things[id] = { id = id, parent_id = parent, section_name = function() return sec end } end
+local function drop(id, sec) B.on_drop({ id = function() return id end, section = function() return sec end }) end
+ini_sys = { r_bool_ex = function(_, s, k) return s == "quest_thing" and k == "quest_item" end }
+alife_object = function(id) return things[id] end
+for id, t in pairs({ [40] = { "bread", 65535 }, [41] = { "bread", 0 }, [42] = { "wpn_ak74", 77 }, [43] = { "quest_thing", 65535 }, [44] = { "vodka", 65535 } }) do
+	drop(id, id == 44 and "bread" or t[1]); thing(id, t[1], t[2])
+end
+drop(45, "bread"); released = {}; alife_release = function(o) released[o.id] = true return true end
+assert(B.clean_dropped() == 1 and released[40] and not (released[41] or released[42] or released[43] or released[44]) and not state.dropped)
+assert(B.clean_dropped() == 0)
 print("ALL OK")

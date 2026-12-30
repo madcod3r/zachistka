@@ -6,7 +6,7 @@
 	  игрок ещё в хайдауте — можно (автор 2026-12-29: вылет на входе стоил всей подготовки).
 	• Два слота на забег (автор 2026-12-29), новый сейв затирает старый того же слота:
 	  «zachistka - run N - <зона> 3 of 6 - easy» (зачищено боёв, сложность; автор 2026-12-30) и чем сделан (автор: «portal» непонятно, F5 не отличить):
-	  «... - hideout» — сам, в убежище: возврат из боя, переезд, смерть; «... - manual» — F5 там же. Это один слот;
+	  «... - hideout» — в убежище: сам (возврат из боя, переезд, смерть) и F5 (автор 2026-12-30: отдельное имя для F5 лишнее);
 	  «... - before fight» — портал на бой открыт, игрок ещё в убежище: через 3 с после открытия и F5.
 	  На входе и после высадки не сохраняем. После смерти слот before fight удаляется: он отменил бы смерть.
 	• Имя меняется со счётом, зоной и сложностью, поэтому после записи прочие файлы забега убираются (stale_saves):
@@ -60,7 +60,7 @@ function run_number()
 end
 
 FIGHT_SUFFIX = " - before fight"
-HIDEOUT_SUFFIX, MANUAL_SUFFIX = " - hideout", " - manual"
+HIDEOUT_SUFFIX = " - hideout"
 local OLD_FIGHT_SUFFIX = " - portal"   -- так назывался до 2026-12-30
 
 -- Общая часть имени; дальше — чем сделан сейв (…_SUFFIX).
@@ -152,7 +152,7 @@ function autosave(reason)
 	local st = zch_main.state()
 	st.save_seq = (st.save_seq or 0) + 1
 	local base = slot_name()
-	local name = base .. (zch_task.current() and FIGHT_SUFFIX or reason == "manual" and MANUAL_SUFFIX or HIDEOUT_SUFFIX)
+	local name = base .. (zch_task.current() and FIGHT_SUFFIX or HIDEOUT_SUFFIX)
 	-- забег, начатый до номеров (сейвы были, имени нет): файл назван по хэшу run_id
 	local legacy = not st.save_slot and st.save_seq > 1 and st.run_id and SLOT_PREFIX .. tostring(st.run_id)
 	st.save_slot = base

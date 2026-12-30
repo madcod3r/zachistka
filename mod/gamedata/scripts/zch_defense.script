@@ -246,6 +246,23 @@ local function send_new(f)
 	end
 end
 
+-- Волна всегда знает, где игрок (автор 2026-12-30: «кто-то ещё не понял, где я»).
+local TELL_SEC = 3
+function tell_place(f)
+	f.tell = (f.tell or 0) - CHECK_MS / 1000
+	if f.tell > 0 then
+		return false
+	end
+	f.tell = TELL_SEC
+	for id, rec in pairs(f.npcs) do
+		local npc = rec.alive and not f.pending[id] and level.object_by_id(id)
+		if npc and npc:alive() and not npc:see(db.actor) then
+			zch_garrison.reveal(npc)
+		end
+	end
+	return true
+end
+
 local function all_attack(f, why)
 	if not f.rush then
 		f.rush = true
@@ -325,6 +342,7 @@ function check(f)
 		return
 	end
 	send_new(f)
+	tell_place(f)
 	f.wave_time = (f.wave_time or 0) + CHECK_MS / 1000
 	if f.wave_time >= config().push_sec then
 		all_attack(f, "the wave is slow")

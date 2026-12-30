@@ -333,6 +333,41 @@ function wrap_restock(manager, auto)
 	return true
 end
 
+-- Убийство бойца режима — не преступление (автор 2026-12-30: за Свободу падала репутация). GAMMA смотрит на отношения
+-- фракций, а не бойца: нейтральная — минус 300 и 75 репутации и отношения фракции. Наш считается врагом.
+function wrap_kill_penalty(goodwill, stats)
+	if not (goodwill and goodwill.relation_kill_check and stats and stats.npc_on_death_callback) or goodwill.zch_wrapped then
+		return false
+	end
+	local function replace(module, name, make)
+		local base = module[name]
+		UnregisterScriptCallback("npc_on_death_callback", base)
+		module[name] = make(base)
+		RegisterScriptCallback("npc_on_death_callback", module[name])
+	end
+	local function ours(victim)
+		return victim ~= nil and victim:section():find("^zch_enc_") ~= nil
+	end
+	replace(goodwill, "relation_kill_check", function(base)
+		return function(victim, ...)
+			if not ours(victim) then
+				return base(victim, ...)
+			end
+		end
+	end)
+	replace(stats, "npc_on_death_callback", function(base)
+		return function(victim, killer, ...)
+			if not (ours(victim) and killer and killer:id() == AC_ID) then
+				return base(victim, killer, ...)
+			end
+			stats.increment_statistic("killed_stalkers")
+			stats.increment_statistic("killed_stalkers_e")
+		end
+	end)
+	goodwill.zch_wrapped = true
+	return true
+end
+
 function on_game_start()
 	local ok, res = pcall(wrap_south_ban, grok_nes_artifacts)
 	if not (ok and res) then
@@ -341,6 +376,10 @@ function on_game_start()
 	ok, res = pcall(wrap_restock, trade_manager, trader_autoinject)
 	if not (ok and res) then
 		zch_main.log("! silence: restock not wrapped: %s", tostring(res))
+	end
+	ok, res = pcall(wrap_kill_penalty, grok_killing_friends_reduces_goodwill, game_statistics)
+	if not (ok and res) then
+		zch_main.log("! silence: kill penalty not wrapped: %s", tostring(res))
 	end
 	ok, res = pcall(wrap_psi_storm, psi_storm_manager)
 	if not (ok and res) then

@@ -891,6 +891,9 @@ end
 -- Граната полетела (zch_grenade): пауза отряда.
 function mark_thrown(now)
 	thrown = now
+	if zch_report then
+		zch_report.on_grenade()
+	end
 end
 
 local function track_camp(now)

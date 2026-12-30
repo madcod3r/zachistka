@@ -389,7 +389,7 @@ do
 	end
 	assert(squads.roadblock == 2 and boss.roadblock == 0 and boss.barrack_w == 1 and boss.staff == 1 and boss.barrack_e == 1)
 	local road = E.get("mil_road")
-	assert(E.is_defense(road) and road.wave_total == 3 and #road.npcs == 15 and road.own_mark and #road.sides.road.spawn >= 6)
+	assert(E.is_defense(road) and road.wave_total == 3 and #road.npcs == 18 and road.own_mark and #road.sides.north.spawn >= 4 and #road.sides.south.spawn >= 4)
 end
 -- зона 9 (этап 5): Рыжий лес — T4, хайдаут у костра Казарм в шахте, военные и Монолит
 assert(E.zone_tier_of("red_forest") == 4)

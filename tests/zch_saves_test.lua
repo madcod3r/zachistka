@@ -141,7 +141,7 @@ local seq = zch_main.state().save_seq
 f.ret = false; callbacks.on_before_save_input(f, 1, "save")
 assert(f.ret == true and console[#console] == "main_menu off", "game save replaced")
 run_events()
-assert(zch_main.state().save_seq == seq + 1 and console[#console] == "save zachistka - run 1 - garbage - manual" and msgs[#msgs] == "st_zch_save_done", "manual save into the run slot")
+assert(zch_main.state().save_seq == seq + 1 and console[#console] == "save zachistka - run 1 - garbage - hideout" and msgs[#msgs] == "st_zch_save_done", "manual save into the run slot")
 
 -- портал открыт, игрок ещё в хайдауте: F5 работает; автосейв после открытия — если не вошёл и не отменил
 local travelling = false
@@ -156,17 +156,17 @@ zch_saves.save_portal_open(); task = nil; run_events()
 assert(zch_main.state().save_seq == seq + 2, "entered or cancelled: no save")
 -- два слота: открытый портал — отдельно, хайдаут цел; возврат портал не трогает, смерть удаляет
 local HOME_SLOT = "zachistka - run 1 - garbage"
-assert(saves[HOME_SLOT .. " - manual"] and saves[HOME_SLOT .. " - before fight"] and zch_main.state().save_slot == HOME_SLOT)
+assert(saves[HOME_SLOT .. " - hideout"] and saves[HOME_SLOT .. " - before fight"] and zch_main.state().save_slot == HOME_SLOT)
 zch_saves.autosave("hideout"); run_events()
 assert(console[#console] == "save " .. HOME_SLOT .. " - hideout" and saves[HOME_SLOT .. " - before fight"])
 zch_saves.autosave("death"); run_events()
 assert(saves[HOME_SLOT .. " - hideout"] and not saves[HOME_SLOT .. " - before fight"], "the portal save would undo the death")
--- F5 в убежище виден по имени и заменяет сейв убежища; сейв со старым именем "- portal" тоже убирается
-saves[HOME_SLOT .. " - portal"] = true
+-- F5 в убежище — то же имя; сейвы со старыми именами "- manual" и "- portal" убираются
+saves[HOME_SLOT .. " - portal"], saves[HOME_SLOT .. " - manual"] = true, true
 zch_saves.autosave("manual"); run_events()
-assert(saves[HOME_SLOT .. " - manual"] and not saves[HOME_SLOT .. " - hideout"] and saves[HOME_SLOT .. " - portal"])
+assert(saves[HOME_SLOT .. " - hideout"] and not saves[HOME_SLOT .. " - manual"] and saves[HOME_SLOT .. " - portal"])
 task = { stage = "portal" }; zch_saves.autosave("manual"); task = nil; run_events()
-assert(saves[HOME_SLOT .. " - before fight"] and not saves[HOME_SLOT .. " - portal"] and saves[HOME_SLOT .. " - manual"])
+assert(saves[HOME_SLOT .. " - before fight"] and not saves[HOME_SLOT .. " - portal"] and saves[HOME_SLOT .. " - hideout"])
 -- смена зоны: удаляются оба прежних
 task = { stage = "portal" }; zch_saves.autosave("portal open"); task = nil
 zone = "bar"; zch_saves.autosave("relocate"); run_events()

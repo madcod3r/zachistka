@@ -28,6 +28,71 @@ KEEP = {
 local PRECONDITION = "<precondition>zch_safety.dialog_allowed</precondition>"
 
 TRADER_ID = "zch_hideout_trader"
+
+-- Лица Свободы (автор 2026-12-30: «больше на военных похожи»). У ветеранов GAMMA половина портретов и моделей — камуфляж
+-- «Берилл», как у солдат. Общий файл лиц (character_desc_general) DXML не отдаёт, поэтому у бойцов режима свои классы
+-- zch_freedom_2..4 (character_profile в mod_system_zch_npc.ltx): ранги и деньги — как у sim_default_freedom, лица — узнаваемые.
+local FREEDOM = {
+	[2] = { rank = { 9000, 18000 }, money = { 1500, 3500 }, voice = 1 },
+	[3] = { rank = { 18000, 42000 }, money = { 2500, 5000 }, voice = 3 },
+	[4] = { rank = { 38000, 60000 }, money = { 5000, 10000 }, voice = 3 },
+}
+local LIGHT = {
+	{ "ui_inGame2_Freedom_2", "stalker_freedom_2" }, { "ui_inGame2_Freedom_2", "stalker_freedom2a" },
+	{ "ui_inGame2_Freedom_2", "stalker_freedom2b" }, { "ui_inGame2_freedom_2_old", "stalker_freedom_2_old" },
+	{ "ui_inGame2_Freedom_2_mask", "stalker_freedom2a_mask" }, { "ui_inGame2_freedom_bala", "stalker_freedom_2_mas4" },
+}
+local HEAVY = {
+	{ "ui_inGame2_Freedom_5", "stalker_freedom_5" }, { "ui_inGame2_Freedom_5_alt", "stalker_freedom5a" },
+	{ "ui_inGame2_Freedom_5_alt", "stalker_freedom5b" }, { "ui_inGame2_freedom_0g", "stalker_free0a" },
+	{ "ui_inGame2_Freedom_2", "stalker_freedom2a" }, { "ui_inGame2_freedom_2_old", "stalker_freedom_2_old" },
+}
+FACES = { [2] = LIGHT, [3] = HEAVY, [4] = HEAVY }
+
+function freedom_characters()
+	local out = {}
+	for tier = 2, 4 do
+		local t = FREEDOM[tier]
+		for i, face in ipairs(FACES[tier]) do
+			out[#out + 1] = string.format([[
+	<specific_character id="zch_freedom_%d_%d" team_default="1">
+		<name>GENERATE_NAME_stalker</name>
+		<icon>%s</icon>
+		<map_icon x="1" y="0"></map_icon>
+		<bio>st_zch_freedom_bio</bio>
+		<class>zch_freedom_%d</class>
+		<community>freedom</community>
+		<terrain_sect>stalker_terrain</terrain_sect>
+		<snd_config>characters_voice\human\freedom_%d\</snd_config>
+		<rank min="%d" max="%d"/>
+		<money min="%d" max="%d" infinitive="0"/>
+		<reputation min="-1000" max="1500"/>
+		<visual>actors\stalker_freedom\%s</visual>
+		<supplies>
+			[spawn] \n
+		</supplies>
+		<critical_wound_weights>55,30,15</critical_wound_weights>
+		<start_dialog>hello_dialog</start_dialog>
+		<actor_dialog>actor_break_dialog</actor_dialog>
+	</specific_character>
+]], tier, i, face[1], tier, t.voice, t.rank[1], t.rank[2], t.money[1], t.money[2], face[2])
+		end
+	end
+	return table.concat(out)
+end
+
+function freedom_profiles()
+	local out = {}
+	for tier = 2, 4 do
+		out[#out + 1] = string.format([[
+	<character id="zch_freedom_%d">
+		<class>zch_freedom_%d</class>
+	</character>
+]], tier, tier)
+	end
+	return table.concat(out)
+end
+
 INSERTS = {
 	[ [[gameplay\character_desc_escape.xml]] ] = [[
 	<specific_character id="zch_hideout_trader" team_default="1">
@@ -52,7 +117,8 @@ INSERTS = {
 		<actor_dialog>zch_buyback_dialog</actor_dialog>
 		<actor_dialog>zch_relocate_dialog</actor_dialog>
 		<actor_dialog>actor_break_dialog</actor_dialog>
-	</specific_character>]],
+	</specific_character>
+]] .. freedom_characters(),
 	-- Переезд у торговца (просьба автора 2026-12-19: через КПК неочевидно). Виден, когда следующая зона
 	-- открыта (zch_relocate.dialog_open); ответ «Едем» запускает переезд после закрытия диалога.
 	[ [[gameplay\dialogs.xml]] ] = [[
@@ -129,7 +195,8 @@ INSERTS = {
 	<character id="zch_hideout_trader">
 		<class>zch_hideout_trader</class>
 		<specific_character>zch_hideout_trader</specific_character>
-	</character>]],
+	</character>
+]] .. freedom_profiles(),
 }
 
 -- Возвращает число скрытых (в режиме) диалогов в файле.

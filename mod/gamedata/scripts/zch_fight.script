@@ -326,6 +326,9 @@ function stop(reason, uncount)
 	if not f then
 		return false
 	end
+	if zch_report and reason == "death" and not f.cleared then
+		pcall(zch_report.finish, f, "death")
+	end
 	zch_squad.remove(f.squad_id)
 	zch_challenges.drop(reason)
 	if not f.cleared or uncount then
@@ -443,6 +446,12 @@ local function mark_dead(id, by_actor)
 	if not ok then
 		zch_main.log("! fight %s: challenges: %s", f.group, tostring(err))
 	end
+	if zch_report then
+		local ok_rep, err_rep = pcall(zch_report.on_death, f, id, by_actor)
+		if not ok_rep then
+			zch_main.log("! fight %s: report: %s", f.group, tostring(err_rep))
+		end
+	end
 	local ok_st, err_st = pcall(zch_stats.on_enemy_death, id, by_actor)
 	if not ok_st then
 		zch_main.log("! fight %s: stats: %s", f.group, tostring(err_st))
@@ -479,6 +488,7 @@ function kill_all(reason)
 	if not f or f.cleared then
 		return nil
 	end
+	f.by_debug = true   -- в статистику боёв (zch_report) не идёт
 	-- логово: оставшиеся волны не выпускать. Живых нет (волна ещё не вышла) — бой зачищается сразу.
 	if (f.defense and zch_defense.skip_waves or zch_lair.skip_waves)(f) and alive_count() == 0 then
 		finish_cleared(f)

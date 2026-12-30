@@ -81,7 +81,37 @@ local function forget_marks(gone)
 	return #list
 end
 
+-- Вещи, которые игрок выбросил на землю (автор 2026-12-30: валяются в боях и в убежище). Колбэк приходит и тогда, когда вещь
+-- ушла в ящик или торговцу, поэтому перед удалением смотрим: лежит ничья и та же самая. -> сколько убрано
+local NO_PARENT = 65535
+function on_drop(obj)
+	local s = zch_main.state()
+	s.dropped = s.dropped or {}
+	s.dropped[obj:id()] = obj:section()
+end
+
+function clean_dropped()
+	local list, n = zch_main.state().dropped or {}, 0
+	zch_main.state().dropped = nil
+	for id, sec in pairs(list) do
+		local se = alife_object(id)
+		if se and se:section_name() == sec and se.parent_id == NO_PARENT and not get_object_story_id(id)
+			and ini_sys:r_bool_ex(sec, "quest_item") ~= true then
+			alife_release(se)
+			n = n + 1
+		end
+	end
+	if n > 0 then
+		zch_main.log("bodies: %d dropped things removed", n)
+	end
+	return n
+end
+
 function clean_old(near)
+	local ok, err = pcall(clean_dropped)
+	if not ok then
+		zch_main.log("! bodies: dropped things: %s", tostring(err))
+	end
 	local sim, old, lairs, busy = alife(), {}, zch_main.state().lair_bodies or {}, zch_fight.current()
 	for id = 1, MAX_ID do
 		local se = sim:object(id)
@@ -140,4 +170,9 @@ function on_game_start()
 	RegisterScriptCallback("npc_on_death_callback", npc_on_death_callback)
 	RegisterScriptCallback("monster_on_death_callback", monster_on_death_callback)
 	RegisterScriptCallback("npc_on_use", npc_on_use)
+	RegisterScriptCallback("actor_on_item_drop", function(obj)
+		if obj and zch_main.is_active() then
+			on_drop(obj)
+		end
+	end)
 end

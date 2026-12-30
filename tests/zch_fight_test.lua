@@ -407,7 +407,8 @@ zch_travel.is_busy = function() return false end
 level.vertex_position = function(lvid)
 	local p = vector():set(lvid == post.hold and lvid or post.hold + 50, 0, lvid % 7); p.lvid = lvid; return p
 end
-local ordered, stormed = {}, {}
+local ordered, stormed, told = {}, {}, {}
+zch_garrison.reveal = function(npc) told[npc:id()] = (told[npc:id()] or 0) + 1 end
 zch_garrison.come = function(id) ordered[id] = true end
 zch_garrison.storm = function(id, why) stormed[id] = why end
 local sent = 0
@@ -433,6 +434,7 @@ game_object = { enemy = 1 }
 for id in pairs(f.npcs) do db.storage[id] = {} end
 second(); second(); for id in pairs(f.npcs) do assert(ordered[id] and not f.npcs[id].coming) end
 assert(next(stormed) == nil)
+for _ = 1, 3 do second() end; for id in pairs(f.npcs) do assert(told[id] and told[id] <= 3, "knows where the player is") end
 -- ушёл с точки: отсчёт, потом атакуют все; вернулся — отсчёт снят
 where = vector():set(post.hold + 40, 0, 0); for _ = 1, 14 do second() end
 assert(next(stormed) == nil and D.banner(f) == "st_zch_def_return"); second(); assert(#alive_ids() == 4 and next(stormed) and f.rush)

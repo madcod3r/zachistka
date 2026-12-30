@@ -1182,6 +1182,9 @@
 	<string id="st_zch_post_staff">
 		<text>headquarters</text>
 	</string>
+	<string id="st_zch_freedom_bio">
+		<text>A Freedom fighter.</text>
+	</string>
 	<string id="st_zch_post_stairs">
 		<text>stairs</text>
 	</string>

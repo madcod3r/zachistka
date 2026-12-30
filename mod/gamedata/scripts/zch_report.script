@@ -1,0 +1,192 @@
+--[[
+	Зачистка (zch) — статистика боёв (автор 2026-12-30: «вести статистику, чтобы корректировать энкаунтеры и баланс»).
+
+	Каждый законченный бой (зачищен или игрок погиб) — строка в appdata\logs\zch_fights.csv; файл только дописывается, новый забег
+	его не стирает. Сводка: python3 tools/fights.py, выводы по боям — docs/fights.md. Бой, добитый кнопкой F8, не пишется.
+
+	sec        — от начала боя до конца;            kills_60 — убито за первую минуту;
+	unfired    — убиты, не сделав ни выстрела;       dist     — среднее расстояние до убитых игроком, м;
+	hits, meds — попаданий по игроку, лечений;       grenades — гранат брошено врагами;
+	spot, spot_pct — клетка 5x5 м, где игрок стоял дольше всего (x:z), и доля времени в ней, %.
+	Копится в записи боя (f.report), поэтому переживает сейв.
+]]
+
+local FILE = "zch_fights.csv"
+local COLUMNS = { "date", "run", "zone", "fight", "kind", "difficulty", "result", "sec", "men", "killed", "by_player", "kills_60",
+	"unfired", "dist", "hits", "meds", "grenades", "spot", "spot_pct" }
+local TICK_MS, MAX_STEP_MS = 500, 2000
+local CELL = 5
+local FIRING = 5               -- состояние ствола «стреляет»
+local KIND_MEDICAL = "i_medical"
+
+local last, next_tick = nil, 0
+local mags = {}                -- [id] = патронов в магазине на прошлой проверке
+
+local function fight()
+	local f = zch_main.is_active() and zch_fight.current()
+	return f and not f.cleared and f or nil
+end
+
+local function rec_of(f)
+	f.report = f.report or { ms = 0, killed = 0, by_player = 0, kills_60 = 0, unfired = 0, dist = 0, hits = 0, meds = 0,
+		grenades = 0, cells = {}, fired = {} }
+	return f.report
+end
+
+-- Стрелял ли боец: ствол стреляет сейчас или патронов стало меньше.
+local function watch_guns(f, r)
+	for id, m in pairs(f.npcs) do
+		local npc = m.alive and not r.fired[id] and level.object_by_id(id)
+		local gun = npc and npc:alive() and IsStalker(npc) and npc:active_item()
+		if gun and IsWeapon(gun) then
+			local ammo = gun:get_ammo_in_magazine()
+			if gun:get_state() == FIRING or mags[id] and ammo < mags[id] then
+				r.fired[id] = true
+			end
+			mags[id] = ammo
+		end
+	end
+end
+
+function tick(now)
+	local f = fight()
+	if not (f and f.contact and db.actor and db.actor:alive()) then
+		last = nil
+		return false
+	end
+	local r, step = rec_of(f), last and now - last or 0
+	last = now
+	if step <= 0 or step > MAX_STEP_MS then
+		step = 0
+	end
+	r.ms = r.ms + step
+	local p = db.actor:position()
+	local cell = string.format("%d:%d", math.floor(p.x / CELL) * CELL, math.floor(p.z / CELL) * CELL)
+	r.cells[cell] = (r.cells[cell] or 0) + step
+	watch_guns(f, r)
+	return true
+end
+
+-- Смерть участника боя (zch_fight.mark_dead), до зачистки.
+function on_death(f, id, by_actor)
+	local r, npc = rec_of(f), level.object_by_id(id)
+	r.killed = r.killed + 1
+	if r.ms <= 60000 then
+		r.kills_60 = r.kills_60 + 1
+	end
+	if not r.fired[id] and not f.lair then
+		r.unfired = r.unfired + 1
+	end
+	if by_actor and npc and db.actor then
+		r.by_player = r.by_player + 1
+		r.dist = r.dist + npc:position():distance_to(db.actor:position())
+	end
+	mags[id] = nil
+end
+
+function on_grenade()
+	local f = fight()
+	if f then
+		rec_of(f).grenades = rec_of(f).grenades + 1
+	end
+end
+
+local function best_cell(cells)
+	local best, most, all = "-", 0, 0
+	for cell, ms in pairs(cells) do
+		all = all + ms
+		if ms > most then
+			best, most = cell, ms
+		end
+	end
+	return best, all > 0 and math.floor(most * 100 / all + 0.5) or 0
+end
+
+function row(f, result)
+	local r, men = rec_of(f), 0
+	for _ in pairs(f.npcs) do
+		men = men + 1
+	end
+	local spot, pct = best_cell(r.cells)
+	local difficulty = zch_saves.difficulty_text():gsub("^ %- ", "")
+	return { os.date("%Y-%m-%d %H:%M"), zch_saves.run_number(), zch_encounters.current_zone() or "-", f.group,
+		f.lair and "lair" or f.defense and "defense" or "assault", difficulty ~= "" and difficulty or "-", result,
+		math.floor(r.ms / 1000 + 0.5), men, r.killed, r.by_player, r.kills_60, f.lair and "-" or r.unfired,
+		r.by_player > 0 and math.floor(r.dist / r.by_player + 0.5) or 0, r.hits, r.meds, r.grenades, spot, pct }
+end
+
+local function write(line)
+	local path = getFS():update_path("$logs$", FILE)
+	local old = io.open(path, "r")
+	if old then
+		old:close()
+	end
+	local out = io.open(path, "a")
+	if not out then
+		return false
+	end
+	if not old then
+		out:write(table.concat(COLUMNS, ";"), "\n")
+	end
+	out:write(line, "\n")
+	out:close()
+	return true
+end
+
+-- Бой кончился. -> true, если записан
+function finish(f, result)
+	if not (f and f.contact and f.report) or f.reported or f.by_debug then
+		return false
+	end
+	f.reported = true
+	local values, text = row(f, result), {}
+	for i, v in ipairs(values) do
+		values[i] = tostring(v)
+		text[i] = COLUMNS[i] .. "=" .. values[i]
+	end
+	zch_main.log("report: %s", table.concat(text, " ", 4))
+	if not write(table.concat(values, ";")) then
+		zch_main.log("! report: %s is not written", FILE)
+	end
+	f.report, mags = nil, {}
+	return true
+end
+
+local function on_actor_hit(_, amount, _, who)
+	local f = fight()
+	if f and who and (amount or 0) > 0 and f.npcs[who:id()] then
+		rec_of(f).hits = rec_of(f).hits + 1
+	end
+end
+
+local function on_item_use(obj)
+	local f = fight()
+	if f and f.contact and obj and ini_sys:r_string_ex(obj:section(), "kind") == KIND_MEDICAL then
+		rec_of(f).meds = rec_of(f).meds + 1
+	end
+end
+
+local last_error
+local function guarded(fn, ...)
+	local ok, err = pcall(fn, ...)
+	if not ok and last_error ~= tostring(err) then
+		last_error = tostring(err)
+		zch_main.log("! report: %s", last_error)
+	end
+end
+
+local function actor_on_update()
+	local now = time_global()
+	if now >= next_tick then
+		next_tick = now + TICK_MS
+		guarded(tick, now)
+	end
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("actor_on_hit_callback", function(...) guarded(on_actor_hit, ...) end)
+	RegisterScriptCallback("actor_on_item_use", function(obj) guarded(on_item_use, obj) end)
+	RegisterScriptCallback("on_game_load", function() last, next_tick, mags = nil, 0, {} end)
+	zch_fight.on_cleared(function() guarded(finish, zch_fight.current(), "cleared") end)
+end

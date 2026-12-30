@@ -1182,6 +1182,9 @@
 	<string id="st_zch_post_staff">
 		<text>штаб</text>
 	</string>
+	<string id="st_zch_freedom_bio">
+		<text>Боец Свободы.</text>
+	</string>
 	<string id="st_zch_post_stairs">
 		<text>лестницы</text>
 	</string>
