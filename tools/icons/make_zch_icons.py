@@ -3,12 +3,13 @@
 sewing_kit_b: GAMMA's icon says ">85" (repair threshold), the mode lowers it to 40% (mod_system_zch.ltx),
 so the icon gets ">40".
 Map spots of encounters: 48x48 cells, the spot with difficulty stars under it ("staff map" style, author's pick
-2026-12-26, drafts in tools/icons/drafts): squads - diamond with a gas mask, mutant lairs - disc with a paw. Muted colours
+2026-12-26, drafts in tools/icons/drafts): squads to clear - diamond with a knife, positions to hold - a shield (author
+2026-12-30: "sword and shield, to see which is which"), mutant lairs - disc with a paw. Muted colours
 of the PDA map. Colour - state: rust red not cleared, ochre active, olive cleared (+ check badge in the corner).
-Rows from y=64: squad states, then lair states; x = (stars-1)*48. The script also writes the texture ids
+Rows from y=64: KINDS x STATES; x = (stars-1)*48. The script also writes the texture ids
 (configs/ui/textures_descr/ui_zch.xml), the frames of the aim around the spot under the cursor (ui_zch_aim.dds, author's
 pick 2026-12-29, drafts/hover_10.html, variant 1) and the spot types (configs/ui/map_spots_zch.xml):
-zch_enc_[lair_|free_][active_|cleared_]<stars>_location. Free encounters: the squad icon with a crossed gold coin. Needs rsvg-convert.
+zch_enc_[lair_|free_|defense_][active_|cleared_]<stars>_location. Free encounters: the squad icon with a crossed gold coin. Needs rsvg-convert.
 Run: python3 tools/icons/make_zch_icons.py <ui_tisk_repair.dds | mod/gamedata/textures/ui/ui_zch_icons.dds> <mod/gamedata>
 """
 import io
@@ -46,11 +47,12 @@ STATES = ("not_cleared", "active", "cleared")
 STATE_FILL = {"not_cleared": "#b0553a", "active": "#d2a044", "cleared": "#8b9a63"}
 RELOCATE_FILL = "#5f8794"
 
-def gas_mask():
-    return (f'<path d="M0-11.5c6.5 0 9.5 4.5 9.5 9.5 0 5-2 8-5 9.5h-9c-3-1.5-5-4.5-5-9.5 0-5 3-9.5 9.5-9.5z" fill="{BONE}"/>'
-            f'<circle cx="-4.3" cy="-2.5" r="3.2" fill="{DARK}"/><circle cx="4.3" cy="-2.5" r="3.2" fill="{DARK}"/>'
-            f'<circle cx="0" cy="6.5" r="5.2" fill="{DARK}"/><circle cx="0" cy="6.5" r="4" fill="{BONE}"/>'
-            f'<path d="M-2.2 5.3h4.4M-2.2 7.7h4.4" stroke="{DARK}" stroke-width="1.1"/>')
+def knife():
+    """Combat knife, point up."""
+    return (f'<g stroke="{DARK}" stroke-width="1.5" stroke-linejoin="round" paint-order="stroke">'
+            f'<path d="M0-16.500L3.700-9.500V4H-3.700V-9.500z" fill="{BONE}"/>'
+            f'<path d="M-2 5.500h4V13h-4z" fill="{BONE}"/><path d="M-7.500 3.200h15v3.300h-15z" fill="{BONE}"/></g>'
+            f'<path d="M0-11V1.500" stroke="{DARK}" stroke-width="1.3" opacity=".75"/>')
 
 
 def paw():
@@ -68,6 +70,21 @@ def symbol(body, y=19, scale=0.8):
 def diamond(fill):
     return (f'<path d="M24-1l20 20-20 20L4 19z" fill="{DARK}"/><path d="M24 .8l18.2 18.2L24 37.2 5.8 19z" fill="{DARK}"/>'
             f'<path d="M24 2.7L40.3 19 24 35.3 7.7 19z" fill="{fill}" fill-opacity=".5" stroke="{fill}" stroke-width="1.8"/>')
+
+
+SHIELD = "M0-{h}C5-{a} 10-{b} {w}-{b}V-1C{w} 9 7 15.500 0 {l}C-7 15.500-{w} 9-{w}-1V-{b}C-10-{b}-5-{a} 0-{h}z"
+
+
+def shield_path(w, h, a, b, low):
+    return SHIELD.format(w=w, h=h, a=a, b=b, l=low)
+
+
+def shield(fill):
+    """Position to hold: the plate itself is a shield, with a bone half as an emblem."""
+    return (f'<g transform="translate(24 19)"><path d="{shield_path(17, 19, 16.500, 14.500, 19.500)}" fill="{DARK}"/>'
+            f'<path d="{shield_path(14, 15.500, 13.500, 11.500, 16)}" fill="{fill}" fill-opacity=".5" stroke="{fill}" stroke-width="1.8"/>'
+            f'<g transform="scale(.6)"><path d="{shield_path(14, 15.500, 13.500, 11.500, 16)}" fill="{DARK}" stroke="{BONE}" stroke-width="3"/>'
+            f'<path d="M0-15.500C5-13.500 10-11.500 14-11.500V-1C14 9 7 15.500 0 16z" fill="{BONE}"/></g></g>')
 
 
 def disc(fill):
@@ -113,8 +130,8 @@ def relocate_icon():
 STARS = 5
 ICON_CELL = 48
 ICON_TOP = 64                     # first spot row; rows: squad states, then lair states (STATES order)
-KINDS = ("squad", "lair", "free")
-KIND_PREFIX = {"squad": "", "lair": "lair_", "free": "free_"}
+KINDS = ("squad", "lair", "free", "defense")
+KIND_PREFIX = {"squad": "", "lair": "lair_", "free": "free_", "defense": "defense_"}
 STATE_PREFIX = {"not_cleared": "", "active": "active_", "cleared": "cleared_"}
 SPOT_SIZE = 44
 
@@ -128,9 +145,14 @@ def spot_name(state, kind, stars):
 
 
 def spot_with_stars(state, kind, stars):
-    """Squad - diamond with a gas mask, lair - disc with a paw, free - squad with a crossed coin; colour = state."""
+    """Squad - diamond with a knife, defence - shield, lair - disc with a paw, free - squad with a crossed coin; colour = state."""
     fill = STATE_FILL[state]
-    body = disc(fill) + symbol(paw()) if kind == "lair" else diamond(fill) + symbol(gas_mask(), 19.5, 0.78)
+    if kind == "lair":
+        body = disc(fill) + symbol(paw())
+    elif kind == "defense":
+        body = shield(fill)
+    else:
+        body = diamond(fill) + symbol(knife(), 20.5, 0.82)
     if state == "cleared":
         body += check_badge()
     if kind == "free":
@@ -199,8 +221,8 @@ def write_texture_ids(path):
 
 def write_spots(path):
     lines = ['<!-- Zachistka (zch): PDA map spots of encounters. Generated by tools/icons/make_zch_icons.py - do not',
-             '     edit by hand. Included into ui\\map_spots*.xml by modxml_zch.script (DXML). Squads - diamond with a gas mask,',
-             '     lairs - disc with a paw; red - not cleared, ochre - active (portal open / fight), olive - cleared; stars',
+             '     edit by hand. Included into ui\\map_spots*.xml by modxml_zch.script (DXML). Squads - diamond with a knife,',
+             '     positions to hold - shield, lairs - disc with a paw; red - not cleared, ochre - active (portal open / fight), olive - cleared; stars',
              '     under the icon. location_level 10 - above the campfires of mod 226. -->']
     for kind, state, stars in cells():
         name = spot_name(state, kind, stars)

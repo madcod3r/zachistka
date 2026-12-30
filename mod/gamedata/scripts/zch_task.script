@@ -51,6 +51,9 @@ end
 
 -- Место бойца, ближайшее к середине всех мест (охотники бродят во дворе — не в счёт). -> lvid или nil
 function fight_center(enc)
+	if enc and enc.hold then
+		return enc.hold   -- оборона: сама точка
+	end
 	local places, x, z = {}, 0, 0
 	for _, npc in ipairs(enc and enc.garrison and enc.npcs or {}) do
 		if npc.post and npc.post.group ~= "hunt" then
@@ -167,14 +170,14 @@ local function title_fn(id, field, p, tsk)
 		return game.translate_string("st_zch_task_back")
 	end
 	local enc = enc_of_task()
-	local clear = game.translate_string("st_zch_task_clear")
+	local clear = game.translate_string(zch_encounters.is_defense(enc) and "st_zch_task_hold" or "st_zch_task_clear")
 	return enc and (clear .. ": " .. zch_encounters.title(enc)) or clear
 end
 
 local function descr_fn(id, field, p, tsk)
 	local t = current()
 	if t and t.stage == "fight" then
-		return "st_zch_task_descr_fight"
+		return zch_encounters.is_defense(enc_of_task()) and "st_zch_task_descr_hold" or "st_zch_task_descr_fight"
 	end
 	if t and t.stage == "back" then
 		return "st_zch_task_descr_back"

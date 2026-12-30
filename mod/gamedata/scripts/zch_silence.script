@@ -171,6 +171,24 @@ function wrap_pre_blowout(module)
 	return true
 end
 
+-- Зона перехода перед самим переходом: GAMMA (мод 206) без вопроса переносит игрока на другую сторону. Дальний блокпост
+-- Кордона, где оборона, стоит прямо на такой. Прочие телепорты (аномалии) не трогаем.
+function wrap_teleport(module)
+	if not (module and module.sr_teleport) or module.zch_teleport_wrapped then
+		return false
+	end
+	local original = module.sr_teleport
+	module.sr_teleport = function(actor, npc, p)
+		if zch_main.is_active() and npc and string.find(tostring(npc:name()), "space_restrictor_to_", 1, true) then
+			zch_main.log("silence: transition zone %s is off", npc:name())
+			return
+		end
+		return original(actor, npc, p)
+	end
+	module.zch_teleport_wrapped = true
+	return true
+end
+
 -- Шторм, который шёл в сохранении, — закончить.
 local function stop_psi_storm()
 	if psi_storm_manager and psi_storm_manager.is_started() then
@@ -280,6 +298,10 @@ function on_game_start()
 	ok, res = pcall(wrap_pre_blowout, level_weathers)
 	if not (ok and res) then
 		zch_main.log("! silence: pre-emission weather not wrapped: %s", tostring(res))
+	end
+	ok, res = pcall(wrap_teleport, xr_effects)
+	if not (ok and res) then
+		zch_main.log("! silence: transition zones not wrapped: %s", tostring(res))
 	end
 	RegisterScriptCallback("on_try_respawn", on_try_respawn)
 	RegisterScriptCallback("on_before_surge", on_before_storm)

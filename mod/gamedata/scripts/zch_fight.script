@@ -21,6 +21,8 @@
 	игроку — метка контакта вне сейва (zch_saves.set_contact): откат на сейв до неё = смерть (zch_death).
 	Метка снимается при зачистке.
 
+	Оборона точки (type = defense) — волны людей, zch_defense: отряд появляется не при входе, а с первой волной.
+
 	Состояние в сейве: state().fight = { group, squad_id, npcs = { [id] = { role, alive } }, pending =
 	{ [id] = { lvid, anim } }, posts = { lvid }, landing, contact, cleared }.
 	Большой бой в зданиях (post_N у энкаунтера): ещё garrison, awake, у бойцов group и lvid — zch_garrison.
@@ -118,7 +120,7 @@ end
 
 -- Место бойца в большом бою (zch_garrison) или nil: место одно — лишний боец (множитель MCM) без места.
 local function garrison_post(npc, enc, on_level, used)
-	local post = enc.garrison and on_level and npc.post
+	local post = current().garrison and on_level and npc.post
 	if not post or used[post.lvid] then
 		return nil
 	end
@@ -128,7 +130,7 @@ end
 
 -- Пост для роли: { lvid, anim } или nil (работы смарта). Только на уровне энкаунтера.
 local function post_for(npc, enc, smart, on_level, taken)
-	if enc.garrison then
+	if current().garrison then
 		return nil   -- без места — в охотники, на работах смарта
 	end
 	if npc.role == "commander" then
@@ -181,8 +183,9 @@ local function add_member(squad, smart, enc, npc, gear, on_level, taken, used)
 		return nil
 	end
 	local place = garrison_post(npc, enc, on_level, used)
-	local id = squad:add_squad_member(sec, place and level.vertex_position(place.lvid) or smart.position,
-		place and place.lvid or smart.m_level_vertex_id, smart.m_game_vertex_id)
+	local from = npc.born or place and place.lvid   -- born — оборона: появляется в стороне и бежит на место
+	local id = squad:add_squad_member(sec, from and level.vertex_position(from) or smart.position,
+		from or smart.m_level_vertex_id, smart.m_game_vertex_id)
 	local se = id and alife_object(id)
 	if not se then
 		zch_main.log("! fight: %s not created", sec)
@@ -193,7 +196,8 @@ local function add_member(squad, smart, enc, npc, gear, on_level, taken, used)
 	zch_main.dbg("fight %s: %s %s %s: %s", enc.group, id, npc.role, sec, zch_loot.describe(gear))
 	local f = current()
 	f.npcs[id] = { role = npc.role, alive = true, cond = cond, charged = charged }
-	if enc.garrison then
+	if f.garrison then
+		f.npcs[id].born = npc.born
 		f.npcs[id].group = place and place.group or zch_garrison.HUNT
 		f.npcs[id].lvid = place and place.lvid
 		f.npcs[id].fall = place and npc.fall
@@ -231,6 +235,28 @@ function scaled_npcs(npcs, mult)
 	return out
 end
 
+-- Волна обороны (zch_defense): бойцы npcs в отряд squad, gear — их снаряжение. -> { { id, npc } }
+function add_members(enc, squad, npcs, gear)
+	local smart, out, used = SIMBOARD.smarts_by_names[enc.smart], {}, {}
+	for i, npc in ipairs(npcs) do
+		local id = add_member(squad, smart, enc, npc, gear[i], true, {}, used)
+		if id then
+			out[#out + 1] = { id = id, npc = npc }
+		end
+	end
+	return out
+end
+
+-- Оборона (zch_defense): отряда ещё нет, он придёт первой волной.
+local function start_defense(group, enc)
+	st().fight = { group = group, npcs = {}, pending = {} }
+	zch_defense.start_fight(current(), enc)
+	zch_encounters.set_status(group, zch_encounters.STATUS_ACTIVE)
+	zch_main.log("fight %s started: defense, %d waves (%s), mcm x%s", group, enc.wave_total,
+		zch_encounters.composition(enc), tostring(zch_mcm.get("enemy_mult")))
+	return #enc.npcs
+end
+
 -- Бой логова мутантов (zch_lair): первая волна в логове, следующие — по ходу боя.
 function start_lair(group, enc, squad)
 	st().fight = { group = group, squad_id = squad.id, npcs = {}, pending = {} }
@@ -255,6 +281,9 @@ function start(group)
 	local f = current()
 	if f and not f.cleared then
 		return nil, "fight " .. f.group .. " is already on"
+	end
+	if zch_encounters.is_defense(enc) then
+		return start_defense(group, enc)
 	end
 	local lair = zch_encounters.is_lair(enc)
 	local squad, why = zch_squad.spawn(lair and zch_lair.SQUAD_SECTION or squad_section(enc.faction), enc.smart)
@@ -353,7 +382,7 @@ end
 local function on_clear(f)
 	zch_saves.clear_contact("cleared")
 	open_return(f)
-	actor_menu.set_msg(1, game.translate_string("st_zch_cleared"), CLEARED_MSG_SEC)
+	actor_menu.set_msg(1, game.translate_string(f.defense and "st_zch_def_cleared" or "st_zch_cleared"), CLEARED_MSG_SEC)
 	for _, fn in ipairs(listeners) do
 		fn(f.group)
 	end
@@ -419,7 +448,7 @@ local function mark_dead(id, by_actor)
 	end
 	rec.alive = false
 	f.pending[id] = nil
-	local ok_lair, waves_left = pcall(zch_lair.after_death, f)   -- логово: волна назначена, зачистки ещё нет
+	local ok_lair, waves_left = pcall(f.defense and zch_defense.after_death or zch_lair.after_death, f)   -- логово: волна назначена, зачистки ещё нет
 	if not ok_lair then
 		zch_main.log("! fight %s: lair: %s", f.group, tostring(waves_left))
 		waves_left = false
@@ -450,7 +479,7 @@ function kill_all(reason)
 		return nil
 	end
 	-- логово: оставшиеся волны не выпускать. Живых нет (волна ещё не вышла) — бой зачищается сразу.
-	if zch_lair.skip_waves(f) and alive_count() == 0 then
+	if (f.defense and zch_defense.skip_waves or zch_lair.skip_waves)(f) and alive_count() == 0 then
 		finish_cleared(f)
 		zch_main.log("fight %s: kill_all (%s), waves skipped, 0 npc", f.group, tostring(reason))
 		return 0

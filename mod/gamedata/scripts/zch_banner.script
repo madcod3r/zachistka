@@ -4,7 +4,7 @@
 
 	Окно поверх HUD (get_hud():AddDialogToRender), разметка configs\ui\zch_hud.xml. Текст — из боя
 	(text_for), обновляется раз в UPDATE_MS; прячется, когда HUD скрыт (КПК, инвентарь, диалог),
-	и когда боя логова нет или он зачищен.
+	и когда боя логова нет или он зачищен. Оборона — свой текст (zch_defense.banner).
 ]]
 
 UPDATE_MS = 250
@@ -12,6 +12,9 @@ local XML = "zch_hud.xml"
 
 -- Текст надписи для боя. -> строка или nil (надписи нет)
 function text_for(f)
+	if f and f.defense then
+		return zch_defense.banner(f)
+	end
 	if not (f and f.lair and not f.cleared and f.waves and f.wave and f.wave > 0) then
 		return nil
 	end

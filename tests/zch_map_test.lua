@@ -31,6 +31,7 @@ zch_encounters = {
 	status = function(g) return statuses[g] or "not_cleared" end,
 	title = function(e) return "T_" .. e.group end,
 	is_lair = function(e) return e.lair == true end,
+	is_defense = function(e) return e ~= nil and e.defense == true end,
 	next_zone = function() return "garbage" end,
 	is_free = function(e) return e ~= nil and e.group == "dogs" end,
 	is_done = function(g) return statuses[g] == "cleared" and g ~= "dogs" end,
@@ -281,4 +282,14 @@ pda_shown = false
 local f = assert(io.open((SCRIPTS:gsub("scripts$", "configs/ui/textures_descr/ui_zch.xml")))); local xml = f:read("*a"); f:close()
 assert(xml:find('id="ui_zch_aim" x="0" y="0" width="128" height="128"', 1, true) and not xml:find("_hover", 1, true))
 for _, l in ipairs(logged) do assert(not l:find("hover is off"), l) end
+-- оборона: свой значок и слова меню, в подсказке волны
+encs[#encs + 1] = { group = "post", difficulty = 4, smart = "s_post", defense = true, faction = "army", wave_total = 2 }; ids.s_post = 104
+zch_mcm = { get = function() return 1 end }; zch_diag = { foe_name = function(r) return r.role end }
+zch_defense = { wave_npcs = function(_, k) return k == 1 and { { role = "a" }, { role = "a" } } or { { role = "c" } } end }
+task, fight, statuses, active, pda_shown = nil, nil, {}, true, false; M.refresh()
+local h = spots[104]["zch_enc_defense_4_location"]
+assert(h and h:find("st_zch_map_defense", 1, true) and M.KINDS[4] == "defense", tostring(h))
+now = now + 5000; menu(104); assert(items[1] == "st_zch_map_def_land - 800 RU", items[1])
+task = { group = "post", stage = "portal" }; now = now + 500; menu(104); assert(items[1] == "st_zch_map_def_cancel")
+fight = { group = "post" }; now = now + 500; menu(104); assert(items[1] == "st_zch_map_def_in_fight")
 print("ALL OK")

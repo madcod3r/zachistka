@@ -36,6 +36,9 @@ assert(env.text_for({ lair = true, wave = 2, waves = { 1, 2, 3 } }) == "Wave 2 o
 assert(env.text_for({ lair = true, cleared = true, wave = 3, waves = { 1, 2, 3 } }) == nil)
 assert(env.text_for({ lair = true, wave = 1, wave_due = true, wave_wait = 11.5, waves = { 1, 2, 3 } }) == "Wave 2 of 3 in 12")
 
+zch_defense = { banner = function() return "hold" end }
+assert(env.text_for({ defense = true }) == "hold")
+
 -- держится весь бой, меняется с волной, текст не перерисовывается зря
 fight = { lair = true, wave = 1, waves = { 1, 2, 3 } }
 tick(); tick()

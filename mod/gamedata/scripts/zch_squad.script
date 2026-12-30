@@ -153,6 +153,9 @@ function list()
 end
 
 function remove(id)
+	if not id then
+		return false   -- оборона до первой волны: отряда ещё нет
+	end
 	local squad = squad_object(id)
 	tracked()[id] = nil
 	if not squad then

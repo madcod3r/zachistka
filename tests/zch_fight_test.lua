@@ -410,4 +410,62 @@ end
 assert(total == 15 and placed == 10 and extra == 5 and f.garrison and next(f.awake) == nil, total)
 assert(groups.north == 3 and groups.east == 2 and groups.south == 3)
 zch_mcm.get = old_get
+-- 8. оборона (zch_defense): подготовка, волны с разных сторон, передышка, уход с точки, зачистка
+zch_fight.stop("test")
+load_mod("zch_defense")
+local D, post = zch_defense, zch_encounters.get("farpost")
+local where = vector():set(post.hold, 0, 0)
+db.actor = { position = function() return where end, alive = function() return true end, id = function() return 0 end }
+zch_spots = { covered = function(_, p) return p.x ~= post.sides.road.spawn[1] end }
+zch_travel.is_busy = function() return false end
+-- в сетке теста место = lvid: точки сторон далеко от hold, как в игре, не лежат — расстояние считаем от них
+level.vertex_position = function(lvid) return vector():set(lvid == post.hold and lvid or post.hold + 50, 0, lvid % 7) end
+local ordered, stormed = {}, {}
+zch_garrison.come = function(id) ordered[id] = true end
+zch_garrison.storm = function(id, why) stormed[id] = why end
+local sent = 0
+local function second() now = now + 1000; fire("actor_on_update") end
+local function alive_ids() local t = {} for id, r in pairs(f.npcs) do if r.alive then t[#t + 1] = id end end return t end
+local function kill_wave() for _, id in ipairs(alive_ids()) do zch_fight.mark_dead_for_debug(id) end end
+saves.contact = {}
+assert(zch_fight.start("farpost") == 15); f = zch_fight.current()
+assert(f.defense and f.garrison and not f.squad_id and #alive_ids() == 0 and D.banner(f) == "st_zch_lair_wave_next")
+for _ = 1, 39 do second() end
+assert(f.wave == 0 and #saves.contact == 0, "time to get ready")
+second(); assert(f.wave == 1 and #alive_ids() == 4 and saves.contact[1] == "farpost" and gs.zch.squads[f.squad_id].alarm == zch_ai.LEVEL_COMBAT)
+local covers = {}
+for id, rec in pairs(f.npcs) do
+	assert(rec.group == "road" and in_list(rec.born, post.sides.road.spawn) and objects[id].lvid == rec.born, "appears aside")
+	assert(rec.born ~= post.sides.road.spawn[1], "not where the player sees")
+	assert(in_list(rec.lvid, post.sides.road.cover) and not covers[rec.lvid] and f.pending[id].lvid == rec.lvid); covers[rec.lvid] = true
+end
+-- вышли в сеть — бегут в укрытия
+level.object_by_id = function(id) return objects[id] and { id = function() return id end, alive = function() return true end,
+	position = function() return where end, see = function() return false end, relation = function() return 1 end } end
+game_object = { enemy = 1 }
+for id in pairs(f.npcs) do db.storage[id] = {} end
+second(); second(); for id in pairs(f.npcs) do assert(ordered[id] and not f.npcs[id].coming) end
+assert(next(stormed) == nil)
+-- ушёл с точки: отсчёт, потом атакуют все; вернулся — отсчёт снят
+where = vector():set(post.hold + 40, 0, 0); for _ = 1, 14 do second() end
+assert(next(stormed) == nil and D.banner(f) == "st_zch_def_return"); second(); assert(#alive_ids() == 4 and next(stormed) and f.rush)
+where = vector():set(post.hold, 0, 0); second(); assert(not f.out and D.banner(f) == "st_zch_def_hud")
+-- волна отбита — передышка, бой не зачищен; отряд удалён игрой — новый
+kill_wave(); assert(not f.cleared and f.wave_due and f.wave_wait == 30 and not f.rush)
+local old_squad = f.squad_id; objects[old_squad] = nil
+for _ = 1, 29 do second() end; assert(f.wave == 1); second()
+assert(f.wave == 2 and f.squad_id ~= old_squad and #alive_ids() == 5)
+-- отставший далеко — засчитан
+local stray = alive_ids()[1]; local near = level.object_by_id
+level.object_by_id = function(id) local o = near(id); if o and id == stray then o.position = function() return vector():set(post.hold + 500, 0, 0) end end return o end
+for id in pairs(f.npcs) do db.storage[id] = {} end
+for _ = 1, 41 do second() end; assert(not f.npcs[stray].alive and #alive_ids() == 4, "got lost")
+-- последняя волна: rush — сразу на игрока; убиты — зачищено, портал возврата
+kill_wave(); for _ = 1, 30 do second() end; assert(f.wave == 3 and #alive_ids() == 6)
+stormed = {}; for id in pairs(f.npcs) do db.storage[id] = {} end; second(); second()
+for id, rec in pairs(f.npcs) do if rec.wave == 3 then assert((stormed[id] ~= nil) == (rec.group == "north"), rec.group) end end
+kill_wave(); assert(f.cleared and msg == "st_zch_def_cleared" and opened.kind == "back" and D.banner(f) == nil)
+-- множитель врагов: растёт каждая сторона; «убить остаток» — волны не выходят
+assert(#D.wave_npcs(post, 3, 2) == 11, #D.wave_npcs(post, 3, 2)); assert(#D.wave_npcs(post, 2, 0.1) == 2)
+zch_fight.stop("test", true); assert(zch_fight.start("farpost")); assert(zch_fight.kill_all("t") == 0 and zch_fight.current().cleared)
 print("ALL OK")

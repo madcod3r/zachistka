@@ -1,8 +1,8 @@
 --[[
 	Зачистка (zch) — энкаунтеры на карте КПК (этап 3; решения автора 2026-12-18/19).
 
-	На смарте каждого энкаунтера зоны — метка (выбор автора 2026-12-19). Форма — тип: ромб с противогазом —
-	отряд людей, круг с лапой — логово мутантов (автор 2026-12-26). Цвет — состояние: красный — не начат, жёлтый —
+	На смарте каждого энкаунтера зоны — метка (выбор автора 2026-12-19). Форма — тип: ромб с ножом — зачистка
+	(отряд людей), щит — оборона точки (автор 2026-12-30), круг с лапой — логово мутантов (автор 2026-12-26). Цвет — состояние: красный — не начат, жёлтый —
 	начат (портал открыт или идёт бой), зелёный с галочкой в углу — зачищен.
 	Бесплатный энкаунтер — ромб с перечёркнутой монетой в углу; зачищен — зелёный, но запускается снова
 	(автор 2026-12-20: «зачистил, а он красный»). Звёзды сложности нарисованы под значком, в подсказке название и состав врагов
@@ -27,10 +27,10 @@ MAX_STARS = 5
 local MENU_SESSION_MS = 200   -- вызовы для меток под курсором идут подряд в одном кадре
 
 -- Префиксы типа метки: тип энкаунтера и статус (старые имена отряда сохранены — метки в сейвах).
-local KIND_PREFIX = { squad = "", lair = "lair_", free = "free_" }
+local KIND_PREFIX = { squad = "", lair = "lair_", free = "free_", defense = "defense_" }
 local STATE_PREFIX = { not_cleared = "", active = "active_", cleared = "cleared_" }
 STATES = { "not_cleared", "active", "cleared" }
-KINDS = { "squad", "lair", "free" }
+KINDS = { "squad", "lair", "free", "defense" }
 
 local function clamp_stars(stars)
 	return math.max(1, math.min(MAX_STARS, math.floor(tonumber(stars) or 1)))
@@ -45,6 +45,9 @@ end
 function kind_of(enc)
 	if zch_encounters.is_lair(enc) then
 		return "lair"
+	end
+	if zch_encounters.is_defense(enc) then
+		return "defense"
 	end
 	return zch_encounters.is_free(enc) and "free" or "squad"
 end
@@ -96,6 +99,20 @@ function foes_lines(enc)
 			end
 			lines[k] = string.format(game.translate_string("st_zch_map_wave"), k, table.concat(counted(names), ", "))
 		end
+		return lines
+	end
+	if zch_encounters.is_defense(enc) then
+		local total = 0
+		for k = 1, enc.wave_total do
+			local names = {}
+			for _, npc in ipairs(zch_defense.wave_npcs(enc, k, mult)) do
+				names[#names + 1] = { zch_diag.foe_name({ role = npc.role }), 1 }
+				total = total + 1
+			end
+			lines[k] = string.format(game.translate_string("st_zch_map_wave"), k, table.concat(counted(names), ", "))
+		end
+		table.insert(lines, 1, string.format(game.translate_string("st_zch_map_people"), game.translate_string(enc.faction), total))
+		table.insert(lines, 1, game.translate_string("st_zch_map_defense"))
 		return lines
 	end
 	local npcs, names = zch_fight.scaled_npcs(enc.npcs, mult), {}
@@ -373,14 +390,15 @@ end
 -- «Начать зачистку — 400 RU» / «Начать зачистку — бесплатно» (этап 7)
 local function land_label(enc)
 	local price = zch_services.launch_price(enc)
+	local start = text(zch_encounters.is_defense(enc) and "st_zch_map_def_land" or "st_zch_map_land")
 	if price <= 0 then
-		return text("st_zch_map_land") .. " - " .. text("st_zch_map_land_free")
+		return start .. " - " .. text("st_zch_map_land_free")
 	end
-	return string.format("%s - %d RU", text("st_zch_map_land"), price)
+	return string.format("%s - %d RU", start, price)
 end
 
-local function cancel_label()
-	return text("st_zch_map_cancel")
+local function cancel_label(enc)
+	return text(zch_encounters.is_defense(enc) and "st_zch_map_def_cancel" or "st_zch_map_cancel")
 end
 
 -- Что показать в меню энкаунтера: "done" | "fight" | "cancel" | "start".
@@ -405,9 +423,9 @@ local function item_of(enc)
 	if state == "done" then
 		return text("st_zch_enc_done")
 	elseif state == "fight" then
-		return text("st_zch_map_in_fight")
+		return text(zch_encounters.is_defense(enc) and "st_zch_map_def_in_fight" or "st_zch_map_in_fight")
 	elseif state == "cancel" then
-		return cancel_label()
+		return cancel_label(enc)
 	end
 	-- челленджей в меню нет (автор 2026-12-20: «только усложняют»), они всегда активны
 	return land_label(enc)
@@ -511,10 +529,10 @@ local function on_property_clicked(property_ui, id, level_name, prop)
 	if not enc then
 		return
 	end
-	if prop == cancel_label() then
+	if prop == cancel_label(enc) then
 		menu_enc = nil
 		local err = zch_ui.try_cancel(enc.group)
-		actor_menu.set_msg(1, err or text("st_zch_map_cancelled"), MSG_SEC)
+		actor_menu.set_msg(1, err or text(zch_encounters.is_defense(enc) and "st_zch_map_def_cancelled" or "st_zch_map_cancelled"), MSG_SEC)
 		if err then
 			zch_main.log("! map: cancel: %s", err)
 		end

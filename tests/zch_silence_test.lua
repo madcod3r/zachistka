@@ -124,4 +124,12 @@ objects[600] = { id = 600, clsid = function() return 85 end, name = function() r
 storm = true; callbacks.on_game_load(); now = now + 1000; callbacks.actor_on_update()
 assert(stops == 1 and off == 1 and switched[600] == false and switched[501] == nil)
 now = now + 61000; callbacks.actor_on_update(); assert(off == 1 and stops == 1)
+-- зона перехода перед переходом: в режиме не переносит, вне режима и прочие телепорты — как было
+local moved = 0
+local fx = { sr_teleport = function() moved = moved + 1 end }
+assert(zch_silence.wrap_teleport(fx) and not zch_silence.wrap_teleport(fx) and not zch_silence.wrap_teleport({}))
+local function zone(n) return { name = function() return n end } end
+fx.sr_teleport(nil, zone("esc_space_restrictor_to_garbage_1")); assert(moved == 0)
+fx.sr_teleport(nil, zone("red_bubble")); assert(moved == 1)
+gs.zch.enabled = false; fx.sr_teleport(nil, zone("esc_space_restrictor_to_garbage_1")); assert(moved == 2); gs.zch.enabled = true
 print("ALL OK")

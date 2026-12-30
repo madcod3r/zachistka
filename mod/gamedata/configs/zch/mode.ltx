@@ -91,6 +91,18 @@ breather_health = 0.35 ; the player's health is below this...
 breather_bleed  = 0.5  ; ...or the bleeding is at least this strong and the health is below breather_bleed_health
 breather_bleed_health = 0.6
 
+[defense]
+; Positions to hold (zch_defense, author 2026-12-30): encounters with type = defense. The men are led by [garrison] above.
+prep_sec      = 40   ; s: after landing, before the first wave
+pause_sec     = 30   ; s: breather between waves (heal, reload, loot the nearest bodies)
+attackers     = 3    ; this many men come for the player at a time, the rest shoot from covers (instead of [garrison] attackers)
+attackers_max = 4
+spawn_min     = 35   ; m: men appear out of sight and at least this far from the player
+leave_sec     = 15   ; s: the player is farther than radius from the spot for this long - everyone attacks, no breather
+push_sec      = 120  ; s: the wave has not ended in this time - everyone who is left attacks
+stray_dist    = 80   ; m: farther than this from the player...
+stray_sec     = 40   ; s: ...for this long without seeing him - got lost, counted as killed
+
 [voice]
 ; Enemies talk to each other in the big fights (zch_voice, author 2026-12-30): "cover me, I'm going", "falling back", "where is
 ; he". The game's own voice lines of each faction, heard from the man who speaks.

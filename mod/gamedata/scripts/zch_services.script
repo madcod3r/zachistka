@@ -33,6 +33,7 @@ function config()
 	end
 	c.clear_mult = tonumber(f:r_string_ex("clear", "reward_mult") or "") or 0
 	c.garrison_mult = tonumber(f:r_string_ex("clear", "garrison_mult") or "") or 1
+	c.defense_mult = tonumber(f:r_string_ex("clear", "defense_mult") or "") or 1
 	c.pay_stars = {}
 	for n in string.gmatch(f:r_string_ex("stars", "pay") or "", "[%d%.]+") do
 		c.pay_stars[#c.pay_stars + 1] = tonumber(n)
@@ -115,7 +116,8 @@ function clear_reward(enc, tier)
 	end
 	local c = config()
 	local t = tier_of(tier or zch_encounters.zone_tier())
-	return round(pay_stars(enc.difficulty) * c.launch[t] * mult() * c.clear_mult * (enc.garrison and c.garrison_mult or 1))
+	local big = enc.garrison and c.garrison_mult or zch_encounters.is_defense(enc) and c.defense_mult or 1
+	return round(pay_stars(enc.difficulty) * c.launch[t] * mult() * c.clear_mult * big)
 end
 
 -- Возврат в хайдаут из зачищенной зоны (zch_fight): выдать награду. -> деньги

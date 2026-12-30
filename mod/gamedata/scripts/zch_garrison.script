@@ -56,6 +56,8 @@ local SMARTER_LOCK_MS = 3000   -- «умное поведение» GAMMA AI с�
 local MAX_DY = 3               -- м: другой этаж — не «рядом»
 local FALL, FLANK, MOVE, WAIT, PUSH, FACE = "fall", "flank", "move", "wait", "push", "face"
 local SUPPRESS = "suppress"
+local COME = "come"             -- оборона (zch_defense): бежит от места появления в укрытие, под огнём не останавливается
+local COME_SEC = 60
 local NOTICE_MS = 250          -- как часто идущие оглядываются
 local FACE_PAUSE_MS = 3000     -- не увидел — столько идёт дальше, не оглядываясь снова
 local ORDER_REACHED = 1.5      -- м: приказ выполнен
@@ -128,6 +130,14 @@ end
 -- Боем управляет напор: идут отдельные бойцы, а не группы.
 local function pressing(f)
 	return f.flank ~= nil and config().attackers > 0
+end
+
+-- Сколько бойцов сразу идут на игрока: у обороны свои числа, а когда атакуют все — без предела.
+local function limits(f)
+	if f.rush then
+		return math.huge, math.huge
+	end
+	return f.attackers or config().attackers, f.attackers_max or config().attackers_max
 end
 
 local function attacks(f, rec)
@@ -789,7 +799,7 @@ local function check_order(f, id, rec, npc, now)
 		end
 		return
 	end
-	local late = now >= o.till
+	local late = now >= o.till or o.kind == COME and not there and is_stuck(o, p, now)
 	if o.kind == WAIT then
 		if late then
 			clear_order(npc, rec)
@@ -856,7 +866,7 @@ function wrap_camper_action(module, class_name)
 	end
 	cls.execute = function(self)
 		local order = order_of(self.object:id())
-		if order and (order.arrived or order.kind ~= FALL and order.kind ~= MOVE and self.object:see(db.actor)) then
+		if order and (order.arrived or order.kind ~= FALL and order.kind ~= MOVE and order.kind ~= COME and self.object:see(db.actor)) then
 			order = nil   -- видит игрока (или ждёт в укрытии) — стреляет, а не бежит дальше
 		end
 		local facing = order and order.kind == FACE
@@ -923,6 +933,29 @@ local function activate(f, id, rec, npc, why)
 	zch_voice.say(npc, "attack")
 end
 
+-- Оборона: только что появившийся бежит в своё укрытие.
+function come(id)
+	local f = fight()
+	local rec, npc = f and f.npcs[id], level.object_by_id(id)
+	if not (rec and rec.lvid and npc and db.storage[id]) or rec.active or rec.order then
+		return false
+	end
+	local now = time_global()
+	give_order(npc, rec, { kind = COME, lvid = rec.lvid, look = rec.look, till = now + COME_SEC * 1000 }, now)
+	return true
+end
+
+-- Оборона: этот боец атакует сейчас, не дожидаясь очереди.
+function storm(id, why)
+	local f = fight()
+	local rec, npc = f and f.npcs[id], level.object_by_id(id)
+	if not (rec and rec.alive and npc and npc:alive() and db.storage[id]) or f.pending[id] or attacks(f, rec) then
+		return false
+	end
+	activate(f, id, rec, npc, why)
+	return true
+end
+
 -- Держащие места, которых можно послать: охотники, потом ближайшие к игроку, снайпер и пулемётчик последними.
 local LAST_ROLES = { sniper = true, mg = true }
 local function reserve(f)
@@ -945,9 +978,10 @@ end
 -- Игрок вошёл к бойцу — тот атакует; не хватает атакующих — выходит следующий.
 local function fill_attackers(f, now)
 	local n, pos = count_attackers(f), db.actor:position()
+	local want, most = limits(f)
 	for _, m in ipairs(reserve(f)) do
 		local close = m.d <= config().wake_dist and math.abs(m.npc:position().y - pos.y) <= MAX_DY
-		if close and n < config().attackers_max or n < config().attackers and now >= next_attack then
+		if close and n < most or n < want and now >= next_attack then
 			activate(f, m.id, m.rec, m.npc, close and "the player is close" or "his turn")
 			n = n + 1
 		end
@@ -1161,7 +1195,7 @@ local function react_to_hit(npc, amount, dir, who)
 		if pressing(f) then
 			if attacks(f, rec) then
 				rec.lost = 0
-			elseif count_attackers(f) < config().attackers_max and db.storage[npc:id()] then
+			elseif count_attackers(f) < select(2, limits(f)) and db.storage[npc:id()] then
 				activate(f, npc:id(), rec, npc, "hit")
 			else
 				by_character(f, npc, rec, time_global())
@@ -1262,7 +1296,8 @@ function wrap_smart(module)
 				smart:unregister_npc(se_obj)
 			end
 			if zch_fight.current().pending[se_obj.id] then   -- первое появление: ровно на своё место
-				db.spawned_vertex_by_id[se_obj.id] = fight().npcs[se_obj.id].lvid
+				local rec = fight().npcs[se_obj.id]
+				db.spawned_vertex_by_id[se_obj.id] = rec.born or rec.lvid
 			end
 		end
 		return setup(obj, st, se_obj, stype, loaded)

@@ -34,7 +34,7 @@ zch_mcm = { get = function(k) if k == "price_services" then return mult end end 
 local tier = 1
 local free_enc = { group = "farm", difficulty = 1, free = true }
 zch_encounters = { zone_tier = function() return tier end, is_free = function(e) return e.free == true end,
-	is_lair = function(e) return e.type == "monsters" end, get = function(g) return g == "atp" and { group = g, difficulty = 4 } or g == "farm" and free_enc or nil end,
+	is_lair = function(e) return e.type == "monsters" end, is_defense = function(e) return e.type == "defense" end, get = function(g) return g == "atp" and { group = g, difficulty = 4 } or g == "farm" and free_enc or nil end,
 	hideout = function() return { trader = "zch_hideout_trader" } end }
 zch_stats = { on_spent = function(n) spent = spent + n end }
 local healed, hurt_limbs = 0, false
@@ -69,6 +69,7 @@ tier = 5; assert(S.launch_price({ difficulty = 4 }) == 10000 and S.clear_reward(
 assert(S.clear_reward({ difficulty = 4, type = "monsters" }) == 0 and S.clear_reward({ difficulty = 3, free = true, group = "x" }) == 0)
 money = 0; assert(S.pay_clear("atp") == 15000 and money == 15000 and S.pay_clear("nope") == 0 and money == 15000)
 assert(S.clear_reward({ difficulty = 4, garrison = true }) == 30000, "big fight - double")
+assert(S.clear_reward({ difficulty = 4, type = "defense" }) == 37500, "defence pays more than a big fight")
 tier = 1
 -- 1★ (автор 2026-12-26): платят больше, чем раньше за 2★; бесплатный — один раз за забег; награда растёт со звёздами
 assert(S.clear_reward({ difficulty = 1 }) == 720, "more than the old 2 stars (600)")

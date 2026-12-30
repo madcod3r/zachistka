@@ -1206,4 +1206,46 @@
 	<string id="st_zch_post_yard">
 		<text>двор</text>
 	</string>
+	<string id="st_zch_enc_farpost_descr">
+		<text>Оборона: держи блокпост у дороги на Свалку. Военные идут тремя волнами: по дороге, с западного склона, а в конце и через задний ход здания.</text>
+	</string>
+	<string id="st_zch_task_hold">
+		<text>Удержать</text>
+	</string>
+	<string id="st_zch_task_descr_hold">
+		<text>Держи позицию, пока не отобьёшь все волны. Далеко не уходи: враги бросятся на тебя все сразу.</text>
+	</string>
+	<string id="st_zch_def_wave">
+		<text>Волна %d из %d. Они идут!</text>
+	</string>
+	<string id="st_zch_def_pause">
+		<text>Волна отбита. Передышка: лечись, перезаряжайся, собирай патроны.</text>
+	</string>
+	<string id="st_zch_def_cleared">
+		<text>Позиция удержана. Портал возврата открыт.</text>
+	</string>
+	<string id="st_zch_def_hud">
+		<text>Волна %d из %d — врагов: %d</text>
+	</string>
+	<string id="st_zch_def_return">
+		<text>Вернись на позицию — %d с</text>
+	</string>
+	<string id="st_zch_def_left">
+		<text>Ты оставил позицию — атакуют все</text>
+	</string>
+	<string id="st_zch_map_defense">
+		<text>Оборона: держи позицию</text>
+	</string>
+	<string id="st_zch_map_def_land">
+		<text>Начать оборону (открыть портал)</text>
+	</string>
+	<string id="st_zch_map_def_cancel">
+		<text>Отменить оборону (закрыть портал)</text>
+	</string>
+	<string id="st_zch_map_def_cancelled">
+		<text>Оборона отменена, портал закрыт</text>
+	</string>
+	<string id="st_zch_map_def_in_fight">
+		<text>Оборона идёт</text>
+	</string>
 </string_table>

@@ -111,11 +111,11 @@ zch_spots = { labeled = function(label) assert(label == "f8"); return spot_lines
 load_mod("zch_main"); load_mod("zch_encounters"); load_mod("zch_points")
 zch_main.enable("test")
 
--- 1. настоящий конфиг Кордона: 6 энкаунтеров без ошибок, состав по сложности (SPEC 3.4)
+-- 1. настоящий конфиг Кордона: 7 энкаунтеров без ошибок, состав по сложности (SPEC 3.4)
 local E = zch_encounters
 assert(#E.errors() == 0, E.errors()[1])
-assert(#E.list() == 6)
-local want_npcs = { atp = 10, elevator = 8, checkpoint = 10, farm = 6 }
+assert(#E.list() == 7)
+local want_npcs = { atp = 10, elevator = 8, checkpoint = 10, farm = 6, farpost = 15 }
 for _, enc in ipairs(E.list()) do
 	assert(enc.difficulty >= 1 and enc.difficulty <= 5 and enc.radius > 0 and enc.descr, enc.group)
 	assert(E.status(enc.group) == "not_cleared", enc.group)
@@ -154,6 +154,26 @@ assert(atp.npcs[1].role == "assault" and atp.npcs[1].rank == "trainee" and atp.n
 assert(E.zone_tier() == 1)
 assert(E.composition(atp) == "assault x7, commander, shotgun x2", E.composition(atp))
 assert(E.get("checkpoint").faction == "army" and E.get("checkpoint").difficulty == 4)
+-- оборона (zch_defense): точка, стороны, волны; состав всех волн — в npcs
+local post = E.get("farpost")
+assert(E.is_defense(post) and not E.is_defense(atp) and not E.is_defense(nil) and not post.garrison and not E.is_lair(post))
+assert(post.hold == 324709 and post.wave_total == 3 and #post.side_names == 3 and post.commander.wave == 3 and #post.flank == 9)
+do
+	local n, seen = {}, {}
+	for _, npc in ipairs(post.npcs) do n[npc.wave] = (n[npc.wave] or 0) + 1; assert(post.sides[npc.side]) end
+	assert(n[1] == 4 and n[2] == 5 and n[3] == 6, "waves grow")
+	for name, side in pairs(post.sides) do
+		assert(#side.spawn >= 5 and #side.cover >= 3, name)
+		for _, list in ipairs({ side.spawn, side.cover }) do
+			for _, lvid in ipairs(list) do assert(not seen[lvid], "used twice " .. lvid); seen[lvid] = true end
+		end
+	end
+end
+local w = E.parse_defense_wave("road: assault novice, mg veteran grenade | west: shotgun trainee rush")
+assert(#w == 3 and w[2].grenade and not w[2].rush and w[3].side == "west" and w[3].rush)
+for _, bad in ipairs({ "", "assault novice", "road: tank novice", "road: assault", "road: assault novice fly" }) do
+	assert(select(2, E.parse_defense_wave(bad)), bad)
+end
 
 -- 2. разбор строки состава
 assert(E.parse_npc("sniper, veteran, -, -").weapon == false, "- keeps the profile's item")
@@ -225,7 +245,7 @@ for _, n in ipairs(E.foreign_smarts()) do fs[n] = true end
 for _, e in ipairs(E.list()) do own[e.smart] = true end
 assert(fs.agr_smart_terrain_2_2 and #E.foreign_smarts() > 70, "other zones' smarts")
 for n in pairs(own) do assert(not fs[n], "own smart is not foreign: " .. n) end
-assert(fs.esc_smart_terrain_6_8 and fs.esc_smart_terrain_6_6 and fs.esc_smart_terrain_5_2, "removed encounters")
+assert(fs.esc_smart_terrain_6_8 and fs.esc_smart_terrain_6_6 and not fs.esc_smart_terrain_7_11, "removed encounters")
 -- этап 7: бесплатный энкаунтер Кордона (Ферма) — повторяемый, для «всё зачищено» не нужен
 assert(E.is_free(E.get("farm")) and not E.is_free(E.get("atp")) and not E.is_free(nil))
 for _, enc in ipairs(E.list()) do
@@ -442,7 +462,7 @@ for _, zone in ipairs({ "bar", "yantar", "military", "red_forest", "radar", "pri
 	assert(#E.errors() == 0, E.errors()[1])
 	for _, enc in ipairs(E.list()) do
 		local used = {}
-		assert((enc.garrison == true) == (enc.flank ~= nil and #enc.flank >= 9), enc.group .. ": every big fight has ways round")
+		assert((enc.garrison == true or E.is_defense(enc)) == (enc.flank ~= nil and #enc.flank >= 9), enc.group .. ": every big fight has ways round")
 		for _, lvid in ipairs(enc.flank or {}) do
 			assert(not used[lvid], enc.group .. " flank " .. lvid); used[lvid] = true
 		end

@@ -19,6 +19,10 @@
 ;   type       - optional: squad (default) or monsters - a mutant lair (stage 3, zch_lair, zch\lair.ltx):
 ;                no faction / npc_N; wave_N = section:count, ... - wave 1 sits in the lair, the next one
 ;                runs in when the current wave is down to [lair] wave_next_at; cleared after the last wave
+;                or defense - a position to hold (zch_defense, [defense] in mode.ltx): the player lands on the spot, men of
+;                the faction come in waves. hold = lvid of the spot, radius - how far he may go from it; sides = names;
+;                side_<name> - lvids where they appear (out of sight), cover_<name> - lvids of covers they run to;
+;                wave_N = side: role rank [grenade] [rush], ... | side: ... (rush - attacks at once, takes no cover)
 ;   entries    - optional "auto": landing points are picked in game at the first portal (zch_spots)
 ; Entry points were picked in game by "zch spot auto" (2026-12-18).
 
@@ -26,8 +30,8 @@
 name = cordon                       ; zone id in latin: save file "zachistka - run N - cordon"
 tier = 1                            ; gear tier of the zone (configs\zch\tiers.ltx, SPEC 3.2)
 ; Encounters taken out of the mode (author 2026-12-25: open ground, no room to fight): the bridge checkpoint,
-; the ruined farmhouses, the northern outpost. Their markers are removed from the map of old saves (zch_map).
-removed = esc_smart_terrain_6_8, esc_smart_terrain_6_6, esc_smart_terrain_5_2
+; the ruined farmhouses. The northern outpost came back on 2026-12-30 as a position to hold (farpost). Their markers are removed from the map of old saves (zch_map).
+removed = esc_smart_terrain_6_8, esc_smart_terrain_6_6
 
 [hideout]
 smart  = esc_smart_terrain_2_12    ; Rookie village
@@ -49,6 +53,7 @@ workbench_point = -206.86, -19.86, -135.35, -3.110, 45898, 453, l01_escape ; cho
 atp
 elevator
 checkpoint
+farpost
 farm
 lair_dogs
 lair_boars
@@ -166,6 +171,32 @@ flank      = 111586, 62135, 124568, 149149, 103544, 72910, 150008, 155544, 12129
 entry_1 = -112.70, -30.22, -352.80, -1.717, 146493, 373, l01_escape ; behind the north-east corner of the fence, out of sight of every post
 back    = -112.70, -30.22, -352.80, -1.717, 146493, 373, l01_escape
 exact   = true
+
+; Position to hold (author 2026-12-30): the outpost by the road to the Garbage. A walled yard; ways in: both sides of the
+; southern gate and the back door of the building, from the Garbage. Points are picked by the level geometry: every
+; appearing point is out of sight of the whole yard, covers see 10-40% of it from a crouch.
+[farpost]
+type       = defense
+smart      = esc_smart_terrain_5_2
+difficulty = 4
+radius     = 35
+faction    = army
+descr      = st_zch_enc_farpost_descr
+hold       = 324709                  ; middle of the yard
+sides      = road, west, north
+side_road  = 356472, 376241, 367908, 354634, 363575, 373452     ; the road from the south, 56-86 m
+cover_road = 317225, 333753, 314429, 310673, 352031, 321004     ; boulders and blocks before the gate
+side_west  = 281843, 285495, 282750, 271784, 246022, 270878     ; the valley behind the hill, 71-87 m
+cover_west = 298644, 292092, 294993, 299505, 295966, 288368     ; the slope over the western wall
+side_north = 342615, 343499, 344381, 341726, 342607             ; the road from the Garbage, 42-48 m
+cover_north = 339887, 336420, 338146                            ; the back room of the building
+wave_1     = road: assault novice, assault trainee, assault trainee, shotgun trainee
+wave_2     = road: assault trainee, assault experienced grenade | west: assault trainee, assault trainee, shotgun trainee
+wave_3     = road: commander professional, assault experienced grenade | west: assault trainee, assault experienced | north: shotgun experienced rush, assault trainee rush
+flank      = 317225, 330221, 339887, 332913, 333769, 346912, 314460, 321048, 341681 ; points to go round through, inside the walls
+entry_1    = 9.80, 16.27, 676.20, 2.810, 315390, 567, l01_escape ; by the western wall, hidden from outside, looks at the gate
+back       = 9.80, 16.27, 676.20, 2.810, 315390, 567, l01_escape
+exact      = true
 
 [farm]
 free       = true   ; stage 7: free, repeatable, not needed to move on (the easiest squad of the zone)

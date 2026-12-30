@@ -1206,4 +1206,46 @@
 	<string id="st_zch_post_yard">
 		<text>yard</text>
 	</string>
+	<string id="st_zch_enc_farpost_descr">
+		<text>Defence: hold the outpost by the road to the Garbage. The military come in three waves: along the road, down the western slope and, in the end, through the back door of the building.</text>
+	</string>
+	<string id="st_zch_task_hold">
+		<text>Hold</text>
+	</string>
+	<string id="st_zch_task_descr_hold">
+		<text>Hold the position until every wave is beaten. Do not go far: they will all rush you at once.</text>
+	</string>
+	<string id="st_zch_def_wave">
+		<text>Wave %d of %d. Here they come!</text>
+	</string>
+	<string id="st_zch_def_pause">
+		<text>The wave is beaten. A breather: heal, reload, gather ammo.</text>
+	</string>
+	<string id="st_zch_def_cleared">
+		<text>The position is held. The return portal is open.</text>
+	</string>
+	<string id="st_zch_def_hud">
+		<text>Wave %d of %d - enemies: %d</text>
+	</string>
+	<string id="st_zch_def_return">
+		<text>Get back to the position - %d s</text>
+	</string>
+	<string id="st_zch_def_left">
+		<text>You left the position - everyone attacks</text>
+	</string>
+	<string id="st_zch_map_defense">
+		<text>Defence: hold the position</text>
+	</string>
+	<string id="st_zch_map_def_land">
+		<text>Start the defence (open the portal)</text>
+	</string>
+	<string id="st_zch_map_def_cancel">
+		<text>Cancel the defence (close the portal)</text>
+	</string>
+	<string id="st_zch_map_def_cancelled">
+		<text>The defence is cancelled, the portal is closed</text>
+	</string>
+	<string id="st_zch_map_def_in_fight">
+		<text>The defence is on</text>
+	</string>
 </string_table>

@@ -39,6 +39,7 @@ local MAX_WAVES = 5
 local MAX_WAVE_SIZE = 12
 TYPE_SQUAD = "squad"
 TYPE_MONSTERS = "monsters"     -- логово мутантов (этап 3, zch_lair): волны wave_N, без фракции и состава
+TYPE_DEFENSE = "defense"       -- оборона точки (zch_defense): игрок держит hold, люди идут волнами wave_N с нескольких сторон
 AUTO_ENTRIES = "auto"          -- entries = auto: точки высадки подбираются в игре (zch_spots), при первом портале
 local DEFAULT_RADIUS = 50
 local NO_ITEM = "-"           -- в составе: оружие/броня из профиля NPC, без замены
@@ -368,6 +369,92 @@ local function read_waves(f, enc, err)
 	end
 end
 
+local function lvid_list(text)
+	local out = {}
+	for lvid in string.gmatch(text or "", "%d+") do
+		out[#out + 1] = tonumber(lvid)
+	end
+	return out
+end
+
+-- Волна обороны: "road: assault trainee, assault novice grenade | west: shotgun trainee rush" ->
+-- { {side, role, rank, grenade, rush} } или nil и причина.
+function parse_defense_wave(text)
+	local out = {}
+	for part in string.gmatch(text or "", "[^|]+") do
+		local side, men = string.match(part, "^%s*([a-z_]+)%s*:%s*(.-)%s*$")
+		if not side then
+			return nil, "bad part '" .. trim(part) .. "'"
+		end
+		for man in string.gmatch(men, "[^,]+") do
+			local words = {}
+			for w in string.gmatch(man, "%S+") do
+				words[#words + 1] = w
+			end
+			local npc = { side = side, role = words[1], rank = words[2] }
+			if not (ROLES[npc.role or ""] and RANKS[npc.rank or ""]) then
+				return nil, "bad man '" .. trim(man) .. "'"
+			end
+			for i = 3, #words do
+				if words[i] ~= "grenade" and words[i] ~= "rush" then
+					return nil, "unknown word " .. words[i]
+				end
+				npc[words[i]] = true
+			end
+			out[#out + 1] = npc
+		end
+	end
+	if #out == 0 then
+		return nil, "empty"
+	end
+	return out
+end
+
+-- Оборона: точка hold, стороны side_* / cover_*, волны. Состав всех волн — в enc.npcs (npc.wave, npc.side): по нему
+-- считаются подсказка, лут и описание. -> причина, если энкаунтер негоден
+local function read_defense(f, enc, err)
+	enc.hold = tonumber(f:r_string_ex(enc.group, "hold") or "")
+	if not enc.hold then
+		return "no hold point"
+	end
+	enc.sides, enc.side_names, enc.wave_total = {}, {}, 0
+	for name in string.gmatch(f:r_string_ex(enc.group, "sides") or "", "[a-z_]+") do
+		local side = { spawn = lvid_list(f:r_string_ex(enc.group, "side_" .. name)),
+			cover = lvid_list(f:r_string_ex(enc.group, "cover_" .. name)) }
+		if #side.spawn > 0 then
+			enc.sides[name] = side
+			enc.side_names[#enc.side_names + 1] = name
+		else
+			err(enc.group, "side %s skipped: no side_%s", name, name)
+		end
+	end
+	enc.flank = lvid_list(f:r_string_ex(enc.group, "flank"))
+	for k = 1, MAX_WAVES do
+		local text = f:r_string_ex(enc.group, "wave_" .. k)
+		if not text then
+			break
+		end
+		local wave, why = parse_defense_wave(text)
+		for _, npc in ipairs(wave or {}) do
+			if not enc.sides[npc.side] then
+				wave, why = nil, "unknown side " .. npc.side
+				break
+			end
+		end
+		if wave then
+			enc.wave_total = enc.wave_total + 1
+			for _, npc in ipairs(wave) do
+				npc.wave, npc.index = enc.wave_total, #enc.npcs + 1
+				enc.npcs[npc.index] = npc
+				enc.commander = enc.commander or npc.role == "commander" and npc or nil
+			end
+		else
+			err(enc.group, "wave_%d skipped: %s", k, why)
+		end
+	end
+	return enc.wave_total == 0 and "no valid wave" or nil
+end
+
 -- Один энкаунтер или nil и причина (почему он выброшен целиком).
 local function read_encounter(f, group, err)
 	local enc = { group = group, smart = f:r_string_ex(group, "smart"), entries = {}, npcs = {},
@@ -385,10 +472,10 @@ local function read_encounter(f, group, err)
 	if smarts and next(smarts) and not smarts[enc.smart] then
 		return nil, "smart not found: " .. enc.smart
 	end
-	if enc.type ~= TYPE_SQUAD and enc.type ~= TYPE_MONSTERS then
+	if enc.type ~= TYPE_SQUAD and enc.type ~= TYPE_MONSTERS and enc.type ~= TYPE_DEFENSE then
 		return nil, "unknown type " .. tostring(enc.type)
 	end
-	if enc.type == TYPE_SQUAD and not FACTIONS[enc.faction or ""] then
+	if enc.type ~= TYPE_MONSTERS and not FACTIONS[enc.faction or ""] then
 		return nil, "unknown faction " .. tostring(enc.faction)
 	end
 	if enc.difficulty < 1 or enc.difficulty > 5 or enc.difficulty % 1 ~= 0 then
@@ -423,6 +510,13 @@ local function read_encounter(f, group, err)
 		read_waves(f, enc, err)
 		if #enc.waves == 0 then
 			return nil, "no valid wave"
+		end
+		return enc
+	end
+	if enc.type == TYPE_DEFENSE then
+		local why = read_defense(f, enc, err)
+		if why then
+			return nil, why
 		end
 		return enc
 	end
@@ -685,6 +779,10 @@ end
 -- Короткое описание состава: "assault x3, sniper, commander".
 function is_lair(enc)
 	return enc ~= nil and enc.type == TYPE_MONSTERS
+end
+
+function is_defense(enc)
+	return enc ~= nil and enc.type == TYPE_DEFENSE
 end
 
 -- Точки высадки «entries = auto»: подобрать в игре при первой нужде (zch_spots.auto_points) и запомнить

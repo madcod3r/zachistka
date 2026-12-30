@@ -312,5 +312,16 @@ tick(5); assert(kind(7) == "push", "goes on")
 no("far", function() actor_pos = { x = 140, y = 0, z = 0 } end)
 -- не в приказах отхода и смены места
 calm(); f.npcs[1].order = { kind = "fall", lvid = 50, till = clock + 20000 }; lose(1); assert(kind(1) == "fall")
+-- оборона: новый бежит в укрытие и под взглядом игрока; застрял — держит, где стоит; storm — сразу атакует
+calm(); f.npcs[1].lvid = 50; assert(G.come(1) and kind(1) == "come" and not G.come(1)); objs[1].sees = true
+local a9 = { object = objs[1] }; look.initialize(a9); sent[1] = nil; look.execute(a9); assert(sent[1] == 50, "does not stop to shoot")
+objs[1].sees = false; tick(); assert(kind(1) == "come"); tick(6); assert(kind(1) == nil and f.npcs[1].lvid == 5, "stuck - holds here")
+G.config().attackers, G.config().attackers_max = 0, 0
+calm(); f.pending = {}; assert(G.storm(1, "t") and f.npcs[1].active and not G.storm(1, "t")); f.pending[2] = {}; assert(not G.storm(2, "t"))
+-- свои числа атакующих у обороны, а при общем штурме — все
+G.config().attackers, G.config().attackers_max = 1, 1
+local function active() local k = 0 for _, r in pairs(f.npcs) do k = k + (r.active and 1 or 0) end return k end
+calm(); f.pending = {}; f.attackers, f.attackers_max = 3, 4; tick(); assert(active() == 3, active())
+calm(); f.pending = {}; f.rush = true; tick(); assert(active() == 7, active())
 for _, k in ipairs({ "suppress", "flank", "fall", "panic", "attack", "search", "mate", "spotted", "lost" }) do assert(said[k], "nobody says " .. k) end
 print("ALL OK")

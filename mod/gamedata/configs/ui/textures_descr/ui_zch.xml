@@ -47,7 +47,22 @@
 		<texture id="ui_zch_enc_free_cleared_3" x="96" y="448" width="48" height="48" />
 		<texture id="ui_zch_enc_free_cleared_4" x="144" y="448" width="48" height="48" />
 		<texture id="ui_zch_enc_free_cleared_5" x="192" y="448" width="48" height="48" />
-		<texture id="ui_zch_relocate" x="0" y="496" width="48" height="48" />
+		<texture id="ui_zch_enc_defense_1" x="0" y="496" width="48" height="48" />
+		<texture id="ui_zch_enc_defense_2" x="48" y="496" width="48" height="48" />
+		<texture id="ui_zch_enc_defense_3" x="96" y="496" width="48" height="48" />
+		<texture id="ui_zch_enc_defense_4" x="144" y="496" width="48" height="48" />
+		<texture id="ui_zch_enc_defense_5" x="192" y="496" width="48" height="48" />
+		<texture id="ui_zch_enc_defense_active_1" x="0" y="544" width="48" height="48" />
+		<texture id="ui_zch_enc_defense_active_2" x="48" y="544" width="48" height="48" />
+		<texture id="ui_zch_enc_defense_active_3" x="96" y="544" width="48" height="48" />
+		<texture id="ui_zch_enc_defense_active_4" x="144" y="544" width="48" height="48" />
+		<texture id="ui_zch_enc_defense_active_5" x="192" y="544" width="48" height="48" />
+		<texture id="ui_zch_enc_defense_cleared_1" x="0" y="592" width="48" height="48" />
+		<texture id="ui_zch_enc_defense_cleared_2" x="48" y="592" width="48" height="48" />
+		<texture id="ui_zch_enc_defense_cleared_3" x="96" y="592" width="48" height="48" />
+		<texture id="ui_zch_enc_defense_cleared_4" x="144" y="592" width="48" height="48" />
+		<texture id="ui_zch_enc_defense_cleared_5" x="192" y="592" width="48" height="48" />
+		<texture id="ui_zch_relocate" x="0" y="640" width="48" height="48" />
 	</file>
 	<file name="ui\ui_zch_aim">
 		<texture id="ui_zch_aim" x="0" y="0" width="128" height="128" />
