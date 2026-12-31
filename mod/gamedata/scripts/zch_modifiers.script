@@ -43,7 +43,8 @@ function config()
 			local m = { id = id, hour = tonumber(f:r_string_ex(id, "hour") or ""),
 				weather = f:r_string_ex(id, "weather"), min_stars = tonumber(f:r_string_ex(id, "min_stars") or "") or 1,
 				min_tier = tonumber(f:r_string_ex(id, "min_tier") or "") or 1,
-				money = tonumber(f:r_string_ex(id, "money") or "") or 0 }
+				money = tonumber(f:r_string_ex(id, "money") or "") or 0,
+				weight = tonumber(f:r_string_ex(id, "weight") or "") or 1 }
 			c.list[#c.list + 1] = m
 			c.by_id[id] = m
 		end
@@ -94,6 +95,22 @@ end
 
 ---------------------------------------------------------------- забег
 
+-- Случайный модификатор с учётом веса (weight): чем меньше, тем реже.
+local function pick_one(pool, rnd)
+	local total = 0
+	for _, m in ipairs(pool) do
+		total = total + m.weight
+	end
+	local left = (rnd(PERCENT) - 0.5) / PERCENT * total
+	for _, m in ipairs(pool) do
+		left = left - m.weight
+		if left <= 0 then
+			return m
+		end
+	end
+	return pool[#pool]
+end
+
 -- Портал на энкаунтер открыт. rnd(n) -> 1..n (тесты). -> id модификатора или nil
 function roll(group, stars, rnd)
 	rnd = rnd or math.random
@@ -104,7 +121,7 @@ function roll(group, stars, rnd)
 		zch_main.dbg("modifier %s: none (chance %d%%)", group, chance(stars))
 		return nil
 	end
-	local pick = pool[rnd(#pool)]
+	local pick = pick_one(pool, rnd)
 	st().modifier = { group = group, id = pick.id, stars = stars or 1 }
 	zch_main.log("modifier %s: %s", group, pick.id)
 	return pick.id
@@ -325,12 +342,30 @@ function pay()
 	return money
 end
 
+-- Автор 2026-12-31: модификаторы выпадают слишком часто. В MCM лежит прежнее значение по умолчанию (15) — один раз на профиль
+-- ставим новое; своё значение игрока не трогаем.
+local OLD_CHANCE = 15
+function lower_chance()
+	local cfg = axr_main.config
+	if not (cfg and ui_mcm and ui_mcm.set) or cfg:r_value("zch", "modifier_chance_low", 1) then
+		return false
+	end
+	if tonumber(zch_mcm.get("modifier_chance")) == OLD_CHANCE then
+		ui_mcm.set("zch/modifier_chance", zch_mcm.defaults.modifier_chance)
+		zch_main.log("modifier chance: %d %% per star now", zch_mcm.defaults.modifier_chance)
+	end
+	cfg:w_value("zch", "modifier_chance_low", true)
+	cfg:save()
+	return true
+end
+
 ---------------------------------------------------------------- колбэки
 
 function on_game_start()
 	RegisterScriptCallback("actor_on_first_update", function()
 		if zch_main.is_active() then
 			drop_shield()
+			lower_chance()
 		end
 	end)
 	zch_fight.on_cleared(function(group)

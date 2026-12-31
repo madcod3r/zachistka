@@ -226,6 +226,9 @@ local function squads(list)
 end
 local two = { { 1, "commander", 130, 100 }, { 2, "assault", 125, 110 }, { 3, "assault", 125, 90 }, { 4, "assault", 120, 80 },
 	{ 11, "commander", 100, 150 }, { 12, "assault", 95, 145 }, { 13, "mg", 105, 145 }, { 14, "assault", 110, 145 } }
+-- своя squad_dist у боя: в 20 м отряд ещё ждёт, при общих 25 — уже вступает
+squads(two); hidden = function() return true end; f.squad_dist = 14; me:set(100, 0, 100); tick(2); objs[4].pos:set(120, 0, 100); tick(2); assert(next(f.squads) == nil)
+f.squad_dist = nil; tick(2); assert(f.squads.near and logged("the player is close"))
 squads(two); hidden = function() return true end; tick(2)
 assert(not f.squads.near and not f.squads.far and attackers() == 0, "nobody has noticed him yet")
 objs[2].sees = true; tick(1); objs[2].sees = false; assert(f.squads.near and not f.squads.far and logged("squad near joins"))

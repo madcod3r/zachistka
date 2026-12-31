@@ -298,7 +298,7 @@ function start(group)
 	local on_level = sp ~= nil and sp.level == level.name()
 	st().fight = { group = group, squad_id = squad.id, npcs = {}, pending = {}, garrison = enc.garrison,
 		awake = enc.garrison and {} or nil, flank = enc.garrison and enc.flank or nil,
-		squads = enc.garrison and enc.squads and {} or nil }
+		squads = enc.garrison and enc.squads and {} or nil, squad_dist = enc.squad_dist }
 	local n, used = 0, {}
 	local npcs = scaled_npcs(enc.npcs, zch_mcm.get("enemy_mult"))
 	local taken = {}   -- посты снайперов этого боя

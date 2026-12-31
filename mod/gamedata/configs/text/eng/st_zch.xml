@@ -766,7 +766,7 @@
 		<text>Modifier chance, % per star</text>
 	</string>
 	<string id="ui_mcm_zch_modifier_chance_desc">
-		<text>Chance of a weather fight modifier per encounter star: 15 means 15 % at 1 star, 75 % at 5 stars. 0 - no modifiers.</text>
+		<text>Chance of a weather fight modifier per encounter star: 8 means 8 % at 1 star, 40 % at 5 stars. 0 - no modifiers.</text>
 	</string>
 	<string id="ui_mcm_zch_dev_menu">
 		<text>Test menu (F8)</text>
@@ -1295,5 +1295,14 @@
 	</string>
 	<string id="st_zch_say_smoke">
 		<text>Throwing smoke, move in!</text>
+	</string>
+	<string id="st_zch_post_gym">
+		<text>gym</text>
+	</string>
+	<string id="st_zch_post_corridor">
+		<text>corridor</text>
+	</string>
+	<string id="st_zch_post_wing">
+		<text>far wing</text>
 	</string>
 </string_table>

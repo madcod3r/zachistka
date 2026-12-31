@@ -1632,7 +1632,7 @@ function check(f, now)
 			if is_dormant(f, rec) and npc and npc:alive() then
 				if npc:see(db.actor) then
 					engage_by(f, rec, npc:position(), "sees the player")
-				elseif dist2d(npc:position(), pos) <= config().squad_dist then
+				elseif dist2d(npc:position(), pos) <= (f.squad_dist or config().squad_dist) then
 					engage(f, rec, "the player is close")
 				end
 			end

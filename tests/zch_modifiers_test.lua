@@ -56,18 +56,27 @@ local function has(list, id) for _, m in ipairs(list) do if m.id == id then retu
 assert(not has(M.eligible(5, 1), "night") and not has(M.eligible(5, 1), "night_fog") and #M.eligible(5, 1) == 3)
 assert(not has(M.eligible(3), "night"), "no tier - T1")
 zch_encounters = { zone_tier = function() return 1 end }
-for i = 1, 3 do assert(M.roll("x", 5, function(n) return n == 100 and 1 or i end) ~= "night") end
+for i = 1, 3 do assert(M.roll("x", 5, function(n) return i end) ~= "night") end
 zch_encounters.zone_tier = function() return 2 end
-assert(M.roll("x", 5, function(n) return n == 100 and 1 or 1 end) == "night", "T2 - night allowed")
+assert(M.roll("x", 5, function(n) return 1 end) == "night", "T2 - night allowed")
 state.modifier = nil
+-- ночь вдвое реже прочих: на 4 звёздах — 1 из 7, на 5 вместе с туманной — 1 из 4
+local function share(stars) local n, first = 0; for k = 1, 100 do local c = 0; local id = M.roll("x", stars, function() c = c + 1; return c == 1 and 1 or k end); if id:find("night") then n = n + 1 end end return n end
+assert(share(4) == 14 and share(5) == 25, share(4) .. " " .. share(5)); state.modifier = nil
 assert(M.chance(1) == 15 and M.chance(5) == 75 and M.chance(9) == 100, "chance grows with stars, capped")
 
 -- 2. бросок: выше шанса — нет; ниже — модификатор из пула
-assert(M.roll("atp", 2, function(n) return n == 100 and 31 or 1 end) == nil and M.current() == nil, "31 > 30")
-assert(M.roll("atp", 2, function(n) return n == 100 and 30 or 3 end) == "storm" and M.current().stars == 2)
+assert(M.roll("atp", 2, function(n) return 31 end) == nil and M.current() == nil, "31 > 30")
+assert(M.roll("atp", 2, function(n) return 30 end) == "fog" and M.current().stars == 2)
 chance = 0
 assert(M.roll("atp", 5, function(n) return 1 end) == nil, "chance 0 - none")
 chance = 15
+-- прежнее значение MCM (15) меняется один раз; своё — не трогаем
+local saved, set = {}, nil
+axr_main = { config = { r_value = function(_, _, k) return saved[k] end, w_value = function(_, _, k, v) saved[k] = v end, save = function() end } }
+ui_mcm = { set = function(k, v) set = k .. "=" .. v end }; zch_mcm.defaults = { modifier_chance = 8 }
+assert(M.lower_chance() and set == "zch/modifier_chance=8"); set = nil; assert(not M.lower_chance() and not set)
+saved = {}; chance = 30; assert(M.lower_chance() and not set); chance = 15
 
 -- 3. минуты до часа (по кругу через полночь)
 assert(M.minutes_until(23, 14, 30) == 8 * 60 + 30)

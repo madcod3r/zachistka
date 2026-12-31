@@ -766,7 +766,7 @@
 		<text>Ўанс модификатора, % за звезду</text>
 	</string>
 	<string id="ui_mcm_zch_modifier_chance_desc">
-		<text>Ўанс погодного модификатора бо€ за каждую звезду энкаунтера: 15 Ч на 1 звезде 15 %, на 5 звЄздах 75 %. 0 Ч модификаторов нет.</text>
+		<text>Ўанс погодного модификатора бо€ за каждую звезду энкаунтера: 8 Ч на 1 звезде 8 %, на 5 звЄздах 40 %. 0 Ч модификаторов нет.</text>
 	</string>
 	<string id="ui_mcm_zch_dev_menu">
 		<text>ћеню тестов (F8)</text>
@@ -1295,5 +1295,14 @@
 	</string>
 	<string id="st_zch_say_smoke">
 		<text> идаю дым, заходим!</text>
+	</string>
+	<string id="st_zch_post_gym">
+		<text>спортзал</text>
+	</string>
+	<string id="st_zch_post_corridor">
+		<text>коридор</text>
+	</string>
+	<string id="st_zch_post_wing">
+		<text>дальнее крыло</text>
 	</string>
 </string_table>
