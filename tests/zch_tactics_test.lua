@@ -235,7 +235,7 @@ assert(attackers() == 2 and not f.squads.far, "two come, the rest hold their roo
 for id, r in pairs(f.npcs) do assert(G.dist2d(level.vertex_position(r.lvid), level.vertex_position(r.home)) <= 12 or G.is_awake(id), id .. " left his rooms") end
 -- оба убиты — остальные не выбегают; тихо rooms_wait — вступает следующий отряд, а потом выходят ещё
 for id = 2, 5 do if G.is_awake(id) then kill(id) end end
-tick(20); assert(attackers() == 0 and not f.squads.far, "the player has to come"); tick(30); assert(f.squads.far, "but not for ever")
+tick(10); assert(attackers() == 0 and not f.squads.far, "the player has to come"); tick(15); assert(f.squads.far, "but not for ever")
 tick(50); assert(logged("more men may leave their rooms"))
 rooms(); objs[2].sees = true; tick(1); objs[2].sees = false; for _, id in ipairs({ 1, 2, 3, 4, 5, 14 }) do kill(id) end
 tick(3); assert(f.last_men and f.squads.far and logged("3 left, all of them come")); tick(4); assert(attackers() == 2, attackers())
