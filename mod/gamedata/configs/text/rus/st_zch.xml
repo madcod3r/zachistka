@@ -256,16 +256,16 @@
 		<text>Загружен сейв до начала боя. Без наказания (MCM).</text>
 	</string>
 	<string id="ui_mcm_zch_price_buy">
-		<text>Торговец хайдаута: скупка лута, x</text>
+		<text>Торговец убежища: скупка лута, x</text>
 	</string>
 	<string id="ui_mcm_zch_price_buy_desc">
-		<text>Сколько торговец хайдаута платит за лут (за всё, стволы и броню тоже).</text>
+		<text>Сколько торговец убежища платит за лут (за всё, стволы и броню тоже).</text>
 	</string>
 	<string id="ui_mcm_zch_price_sell">
-		<text>Торговец хайдаута: цены товаров, x</text>
+		<text>Торговец убежища: цены товаров, x</text>
 	</string>
 	<string id="ui_mcm_zch_price_sell_desc">
-		<text>Цены расходников, патронов и обвесов у торговца хайдаута.</text>
+		<text>Цены расходников, патронов и обвесов у торговца убежища.</text>
 	</string>
 	<string id="ui_mcm_zch_price_gear">
 		<text>Продажа стволов и брони, x</text>
@@ -328,7 +328,7 @@
 		<text>Челленджи выполнены:</text>
 	</string>
 	<string id="st_zch_ch_reward_later">
-		<text>Награда - по возвращении в хайдаут.</text>
+		<text>Награда - по возвращении в убежище.</text>
 	</string>
 	<string id="st_zch_ch_paid">
 		<text>Награда за челленджи:</text>
@@ -508,7 +508,7 @@
 		<text>Рыжий лес</text>
 	</string>
 	<string id="st_zch_enc_rad_slabs_descr">
-		<text>Открытое место среди упавших бетонных плит. Удержи его: Монолит идёт волнами по дороге и от домов на востоке.</text>
+		<text>Открытое место среди упавших бетонных плит. Удержи его: Монолит идёт волнами с востока, прямо по дороге.</text>
 	</string>
 	<string id="st_zch_enc_rad_x10_descr">
 		<text>Монолит держит железнодорожный тоннель к X-10 по всей глубине: отряд за отрядом, до бокового хода в конце. Бой в тесноте.</text>
@@ -607,7 +607,7 @@
 		<text>Зачистка: переезд</text>
 	</string>
 	<string id="st_zch_relocate_opened">
-		<text>Зона зачищена. Открыта зона «%s»: переезд — у торговца хайдаута («Пора двигаться дальше») или с карты КПК (синяя стрелка).</text>
+		<text>Зона зачищена. Открыта зона «%s»: переезд — у торговца убежища («Пора двигаться дальше») или с карты КПК (синяя стрелка).</text>
 	</string>
 	<string id="st_zch_relocate_hint_fmt">
 		<text>Выход из зоны: %s</text>
@@ -616,7 +616,7 @@
 		<text>Переехать: %s</text>
 	</string>
 	<string id="st_zch_relocate_done">
-		<text>Зона «%s». Верстак с вещами уже в новом хайдауте.</text>
+		<text>Зона «%s». Верстак с вещами уже в новом убежище.</text>
 	</string>
 	<string id="st_zch_relocate_last">
 		<text>Это последняя зона</text>
@@ -634,13 +634,13 @@
 		<text>Зачистка: тестовые шорткаты</text>
 	</string>
 	<string id="st_zch_dev_hint">
-		<text>Действия для тестов. Не для настоящего забега.</text>
+		<text>«Поставить здесь» — на место, где ты стоишь; точка запоминается.</text>
 	</string>
 	<string id="st_zch_dev_zone">
 		<text>Зона</text>
 	</string>
 	<string id="st_zch_dev_jump">
-		<text>Прыжок</text>
+		<text>Переместиться в зону</text>
 	</string>
 	<string id="st_zch_dev_reset_zone">
 		<text>Сбросить зону</text>
@@ -649,13 +649,13 @@
 		<text>Энкаунтеров сброшено: %d</text>
 	</string>
 	<string id="st_zch_dev_to_hideout">
-		<text>В хайдаут</text>
+		<text>Переместиться в убежище</text>
 	</string>
 	<string id="st_zch_dev_traveling">
-		<text>Телепорт в хайдаут...</text>
+		<text>Перемещение в убежище...</text>
 	</string>
 	<string id="st_zch_dev_no_hideout">
-		<text>Точка хайдаута не найдена</text>
+		<text>Точка убежища не найдена</text>
 	</string>
 	<string id="st_zch_dev_same_zone">
 		<text>Ты уже в этой зоне</text>
@@ -667,22 +667,22 @@
 		<text>Энкаунтер</text>
 	</string>
 	<string id="st_zch_dev_hideout">
-		<text>Хайдаут</text>
+		<text>Убежище</text>
 	</string>
 	<string id="st_zch_dev_other">
 		<text>Прочее</text>
 	</string>
 	<string id="st_zch_dev_enc_portal">
-		<text>Точка портала здесь</text>
+		<text>Поставить портал здесь</text>
 	</string>
 	<string id="st_zch_dev_portal_here">
-		<text>Портал здесь</text>
+		<text>Поставить портал здесь</text>
 	</string>
 	<string id="st_zch_dev_trader_here">
-		<text>Торговец здесь</text>
+		<text>Поставить торговца здесь</text>
 	</string>
 	<string id="st_zch_dev_workbench_here">
-		<text>Верстак сюда</text>
+		<text>Поставить верстак здесь</text>
 	</string>
 	<string id="st_zch_dev_pick_zone">
 		<text>Выбери зону в списке</text>
@@ -700,7 +700,7 @@
 		<text>Верстак на этом уровне не стоит (он у тебя в рюкзаке?)</text>
 	</string>
 	<string id="st_zch_dev_not_hideout_level">
-		<text>Ты не на уровне хайдаута этой зоны</text>
+		<text>Ты не на уровне убежища этой зоны</text>
 	</string>
 	<string id="st_zch_dlg_relocate_0">
 		<text>Я тут всё зачистил. Пора двигаться дальше. %c[d_orange][Переезд]</text>
@@ -715,7 +715,7 @@
 		<text>Погоди, ещё не всё.</text>
 	</string>
 	<string id="st_zch_workbench_hint">
-		<text>Верстак хайдаута: вещи, ремонт и апгрейды</text>
+		<text>Верстак убежища: вещи, ремонт и апгрейды</text>
 	</string>
 	<string id="st_zch_dev_workbench_carried">
 		<text>Верстак у тебя в рюкзаке: поставь его через HF</text>
@@ -907,7 +907,7 @@
 		<text>Цена услуг (множитель)</text>
 	</string>
 	<string id="ui_mcm_zch_price_services_desc">
-		<text>Множитель цены запуска энкаунтера и лечения у торговца хайдаута. 0 — всё бесплатно.</text>
+		<text>Множитель цены запуска энкаунтера и лечения у торговца убежища. 0 — всё бесплатно.</text>
 	</string>
 	<string id="st_zch_dlg_heal_none">
 		<text>Ты цел, лечить нечего.</text>
@@ -1209,14 +1209,8 @@
 	<string id="st_zch_death_safe">
 		<text>Вы погибли. Режим проверки: снаряжение осталось при вас (F8).</text>
 	</string>
-	<string id="st_zch_dev_safe_death_lost">
-		<text>При смерти: гир теряется</text>
-	</string>
-	<string id="st_zch_dev_safe_death_kept">
-		<text>При смерти: гир остаётся</text>
-	</string>
 	<string id="st_zch_dev_safe_death_on">
-		<text>Теперь при смерти снаряжение остаётся. Бой всё равно начнётся заново. Нажми ещё раз — выключить.</text>
+		<text>Теперь при смерти снаряжение остаётся. Бой всё равно начнётся заново.</text>
 	</string>
 	<string id="st_zch_dev_safe_death_off">
 		<text>Смерть снова отбирает снаряжение, как в обычной игре.</text>
@@ -1281,13 +1275,22 @@
 	<string id="st_zch_dev_kit_item">
 		<text>Т%d: %s</text>
 	</string>
-	<string id="st_zch_dev_kit_info">
-		<text>Комплект Т%d: %s. Пачек патронов: %d, медицина: %d, ремнаборы: %d</text>
-	</string>
 	<string id="st_zch_dev_kit_given">
-		<text>Выдано, лежит в рюкзаке.</text>
+		<text>Комплект Т%d выдан, лежит в рюкзаке.</text>
 	</string>
 	<string id="st_zch_dev_pick_kit">
 		<text>Выбери тир в списке</text>
+	</string>
+	<string id="st_zch_dev_kit_ammo">
+		<text>Патроны, пачек: %d</text>
+	</string>
+	<string id="st_zch_dev_kit_medicine">
+		<text>Медицина: %d</text>
+	</string>
+	<string id="st_zch_dev_kit_repair">
+		<text>Ремнаборы: %d</text>
+	</string>
+	<string id="st_zch_dev_safe_death">
+		<text>При смерти снаряжение остаётся у меня</text>
 	</string>
 </string_table>

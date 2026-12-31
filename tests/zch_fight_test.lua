@@ -403,6 +403,7 @@ local where = vector():set(post.hold, 0, 0)
 db.actor = { position = function() return where end, alive = function() return true end, id = function() return 0 end }
 zch_spots = { covered = function(_, p) return p.lvid ~= post.sides.road.spawn[1] end }
 zch_travel.is_busy = function() return false end
+local dark = false; zch_travel.is_fading = function() return dark end
 -- в сетке теста место = lvid: точки сторон далеко от hold, как в игре, не лежат — расстояние считаем от них
 level.vertex_position = function(lvid)
 	local p = vector():set(lvid == post.hold and lvid or post.hold + 50, 0, lvid % 7); p.lvid = lvid; return p
@@ -418,6 +419,7 @@ local function kill_wave() for _, id in ipairs(alive_ids()) do zch_fight.mark_de
 saves.contact = {}
 assert(zch_fight.start("farpost") == 15); f = zch_fight.current()
 assert(f.defense and f.garrison and not f.squad_id and #alive_ids() == 0 and D.banner(f) == "st_zch_lair_wave_next")
+dark = true; for _ = 1, 10 do second() end; assert(f.wave_wait == 5 and D.banner(f) == nil, "no countdown under the black screen"); dark = false
 for _ = 1, 4 do second() end
 assert(f.wave == 0 and f.front and #saves.contact == 0, "time to get ready")
 second(); assert(f.wave == 1 and #alive_ids() == 4 and saves.contact[1] == "farpost" and gs.zch.squads[f.squad_id].alarm == zch_ai.LEVEL_COMBAT)

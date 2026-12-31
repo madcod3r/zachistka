@@ -352,7 +352,7 @@ end
 
 -- Надпись сверху (zch_banner). -> строка или nil
 function banner(f)
-	if not (f and f.defense) or f.cleared then
+	if not (f and f.defense) or f.cleared or zch_travel.is_fading() then
 		return nil
 	end
 	local function tr(id, ...)
@@ -376,7 +376,7 @@ local function actor_on_update()
 	end
 	next_check = now + CHECK_MS
 	local f = zch_main.is_active() and db.actor and db.actor:alive() and fight()
-	if not f or zch_travel.is_busy() then
+	if not f or zch_travel.is_busy() or zch_travel.is_fading() then   -- отсчёт — когда экран уже чистый (автор 2026-12-31)
 		return
 	end
 	local ok, err = pcall(check, f)

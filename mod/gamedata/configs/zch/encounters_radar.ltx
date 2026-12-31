@@ -36,9 +36,10 @@ rad_lair_chimeras
 rad_lair_burers
 
 ; Author 2026-12-31: "the slabs are a horror, I am shot before I appear", some men stood behind the fence to the right of the road:
-; open ground - a position to hold, with his landing. The slabs around the landing are the cover, a slope is behind. Monolith comes
-; from the east only: down the road and from the houses, 66-92 m away, out of sight, nobody behind the fence. A commander in every
-; wave (little cover on the way). Picked by the level geometry, not played yet.
+; open ground - a position to hold, with his landing. The slabs around the landing are the cover, a slope is behind. A commander in
+; every wave (little cover on the way), nobody behind the fence. Played the same day: "no more men from the left, straight down the
+; road, they throw too much from the side" - one group came by the side road (30-45 deg to the left of his look) and took cover
+; there. Now everybody starts 85-106 m away down the main road and stays within 20 deg of straight ahead. Not played like this yet.
 [rad_slabs_hold]
 type       = defense
 smart      = rad_prip_road                  ; Concrete slabs
@@ -49,14 +50,14 @@ faction    = monolith
 descr      = st_zch_enc_rad_slabs_descr
 hold       = 86742
 sides      = road, houses
-side_road  = 112234, 117350, 122181, 116324, 106573, 118320, 120361   ; 72-91 m
-side_houses = 131498, 130269, 129685, 133821, 130881, 127213, 125283  ; 66-81 m
-cover_road = 101100, 105122, 105577, 114224, 110638, 116794, 108458, 115745   ; 34-55 m
-cover_houses = 101469, 105072, 101056, 109505, 103356, 116233, 122541, 121667 ; 27-58 m
+side_road  = 140528, 142754, 142765, 144811, 138328, 137988, 142520, 135236   ; 85-106 m, the right half of the road
+side_houses = 139301, 141732, 145098, 142020, 138682, 135621, 144846  ; 85-106 m, the left half, along the houses
+cover_road = 121667, 119751, 116233, 109505, 105072, 102565, 113668, 101056   ; 27-57 m
+cover_houses = 122541, 120785, 118760, 116772, 113686, 105555, 103340, 115717 ; 30-58 m
 wave_1     = road: assault/professional, shotgun/professional, commander/professional | houses: assault/veteran, assault/professional
 wave_2     = road: assault/veteran, assault/professional, shotgun/professional | houses: commander/veteran, assault/professional, assault/veteran
 wave_3     = road: commander/expert, assault/veteran, assault/professional, shotgun/veteran/rush | houses: mg/veteran, sniper/veteran, assault/professional
-flank      = 99557, 99199, 103353, 104134, 106946, 98787   ; out of sight of the player, all in front of him
+flank      = 99178, 106494, 109524, 105068, 107396, 109504, 110045   ; out of sight of the player, all in front of him
 entry_1    = 338.50, -50.00, 9.11, 1.567, 86742, 2550, l10_radar ; author's point from F8, 2026-12-31
 back       = 338.50, -50.00, 9.11, 1.567, 86742, 2550, l10_radar ; author's point from F8, 2026-12-31
 exact      = true

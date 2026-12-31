@@ -36,11 +36,11 @@ env.zch_fight.current = function() return { group = "agr_nii" } end
 assert(env.fight_group() == "agr_nii", "the fight's encounter is preselected")
 assert(env.act("enc_portal", "agr_nii") == "st_zch_dev_point_saved" and saved_point[2] == "back",
 	"points of the current fight's encounter - allowed")
--- переключатель «При смерти»: подпись показывает, что включено
+-- галочка «гир остаётся»: подпись одна, состояние показывает сама галочка
 local safe = false
 env.zch_death = { is_safe = function() return safe end, toggle_safe = function() safe = not safe; return safe end }
-assert(env.label("safe_death") == "st_zch_dev_safe_death_lost")
-assert(env.act("safe_death") == "st_zch_dev_safe_death_on" and env.label("safe_death") == "st_zch_dev_safe_death_kept")
+assert(env.CHECK_ACTION == "safe_death" and env.label("safe_death") == "st_zch_dev_safe_death")
+assert(env.act("safe_death") == "st_zch_dev_safe_death_on" and safe)
 assert(env.act("safe_death") == "st_zch_dev_safe_death_off")
 -- гир: список тиров, что внутри, выдача в рюкзак (ничего не надевать); «Прыжок» вещей не даёт
 local KITS = { kit_t1 = "a", kit_t2 = "b" }
@@ -51,11 +51,12 @@ env.zch_test = { parse_kit = function(s) return { { section = "wpn_" .. s, count
 	give_kit = function(kit) given = kit; return { 11, 12 } end, equip = function(ids, in_bag) equipped = { ids, in_bag } end }
 env.zch_loot = { item_name = function(s) return "N:" .. s end }
 env.CreateTimeEvent = function(_, _, _, fn) events[#events + 1] = fn end
-TR.st_zch_dev_kit_item, TR.st_zch_dev_kit_info = "T%d: %s", "%d: %s | %d %d %d"
+TR.st_zch_dev_kit_item, TR.st_zch_dev_kit_given = "T%d: %s", "given %d"
+TR.st_zch_dev_kit_ammo, TR.st_zch_dev_kit_medicine, TR.st_zch_dev_kit_repair = "a%d", "m%d", "r%d"
 local kc = env.kit_choices(); assert(#kc == 2 and kc[2][1] == 2 and kc[2][2] == "T2: N:wpn_b", kc[2][2])
-assert(env.kit_text(1) == "1: N:wpn_a, N:upgr x2 | 6 5 1", env.kit_text(1)); assert(env.kit_text(3) == "st_zch_dev_pick_kit")
+assert(table.concat(env.kit_lines(1), "|") == "N:wpn_a|N:upgr x2|a6|m5|r1"); assert(#env.kit_lines(3) == 0)
 assert(env.act("give_kit", nil) == "st_zch_dev_pick_kit" and not given)
-assert(env.act("give_kit", 2):find("^st_zch_dev_kit_given 2: N:wpn_b") and given[1].section == "wpn_b")
+assert(env.act("give_kit", 2) == "given 2" and given[1].section == "wpn_b")
 events[1](); assert(equipped[1][2] == 12 and equipped[2] == true, "stays in the backpack")
 given = nil; env.zch_encounters.zones = function() return {} end
 env.zch_relocate.can_start = function() return true end; env.zch_relocate.start = function() return nil end

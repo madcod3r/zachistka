@@ -115,6 +115,7 @@ local function load_mod(name)
 	local env = setmetatable({}, {__index=_G}); _G[name] = env
 	setfenv(assert(loadfile(SCRIPTS.."/"..name..".script")), env)(); if env.on_game_start then env.on_game_start() end
 end
+function time_global() return 0 end
 load_mod("zch_main"); load_mod("zch_travel"); load_mod("zch_squad"); load_mod("zch_test"); load_mod("zch_debug")
 local function zch(s) local r = cmds.zch(nil, s, nil, {}); print("> zch "..s.."  =>  "..tostring(r)); return r end
 

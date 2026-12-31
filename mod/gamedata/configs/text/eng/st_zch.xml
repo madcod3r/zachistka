@@ -508,7 +508,7 @@
 		<text>Red Forest</text>
 	</string>
 	<string id="st_zch_enc_rad_slabs_descr">
-		<text>Open ground among fallen concrete slabs. Hold it: Monolith comes in waves down the road and from the houses in the east.</text>
+		<text>Open ground among fallen concrete slabs. Hold it: Monolith comes in waves from the east, straight down the road.</text>
 	</string>
 	<string id="st_zch_enc_rad_x10_descr">
 		<text>Monolith holds the railway tunnel to X-10 along all its depth: one squad behind another, down to the side passage. A close-quarters fight.</text>
@@ -634,13 +634,13 @@
 		<text>Zachistka: test shortcuts</text>
 	</string>
 	<string id="st_zch_dev_hint">
-		<text>Test actions. Not for a real run.</text>
+		<text>"Place here" - where you stand; the point is remembered.</text>
 	</string>
 	<string id="st_zch_dev_zone">
 		<text>Zone</text>
 	</string>
 	<string id="st_zch_dev_jump">
-		<text>Jump</text>
+		<text>Move to the zone</text>
 	</string>
 	<string id="st_zch_dev_reset_zone">
 		<text>Reset the zone</text>
@@ -649,7 +649,7 @@
 		<text>Encounters reset: %d</text>
 	</string>
 	<string id="st_zch_dev_to_hideout">
-		<text>To the hideout</text>
+		<text>Move to the hideout</text>
 	</string>
 	<string id="st_zch_dev_traveling">
 		<text>Teleporting to the hideout...</text>
@@ -673,16 +673,16 @@
 		<text>Other</text>
 	</string>
 	<string id="st_zch_dev_enc_portal">
-		<text>Portal point here</text>
+		<text>Place the portal here</text>
 	</string>
 	<string id="st_zch_dev_portal_here">
-		<text>Portal here</text>
+		<text>Place the portal here</text>
 	</string>
 	<string id="st_zch_dev_trader_here">
-		<text>Trader here</text>
+		<text>Place the trader here</text>
 	</string>
 	<string id="st_zch_dev_workbench_here">
-		<text>Workbench here</text>
+		<text>Place the workbench here</text>
 	</string>
 	<string id="st_zch_dev_pick_zone">
 		<text>Pick a zone in the list</text>
@@ -1209,14 +1209,8 @@
 	<string id="st_zch_death_safe">
 		<text>You died. Test mode: your gear stays with you (F8).</text>
 	</string>
-	<string id="st_zch_dev_safe_death_lost">
-		<text>On death: gear is LOST</text>
-	</string>
-	<string id="st_zch_dev_safe_death_kept">
-		<text>On death: gear is KEPT</text>
-	</string>
 	<string id="st_zch_dev_safe_death_on">
-		<text>Death does not take your gear any more. The encounter is still reset. Click again to turn it off.</text>
+		<text>Death does not take your gear any more. The encounter is still reset.</text>
 	</string>
 	<string id="st_zch_dev_safe_death_off">
 		<text>Death takes your gear again, as in the normal game.</text>
@@ -1281,13 +1275,22 @@
 	<string id="st_zch_dev_kit_item">
 		<text>T%d: %s</text>
 	</string>
-	<string id="st_zch_dev_kit_info">
-		<text>Kit T%d: %s. Ammo packs: %d, medicine: %d, repair kits: %d</text>
-	</string>
 	<string id="st_zch_dev_kit_given">
-		<text>Given, it is in your backpack.</text>
+		<text>Kit T%d given, it is in your backpack.</text>
 	</string>
 	<string id="st_zch_dev_pick_kit">
 		<text>Pick a tier in the list</text>
+	</string>
+	<string id="st_zch_dev_kit_ammo">
+		<text>Ammo packs: %d</text>
+	</string>
+	<string id="st_zch_dev_kit_medicine">
+		<text>Medicine: %d</text>
+	</string>
+	<string id="st_zch_dev_kit_repair">
+		<text>Repair kits: %d</text>
+	</string>
+	<string id="st_zch_dev_safe_death">
+		<text>I keep my gear when I die</text>
 	</string>
 </string_table>

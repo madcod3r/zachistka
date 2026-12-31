@@ -4,8 +4,8 @@
 	Всё — из окна, без консоли (автор 2026-12-19: «команды вручную не хочу вводить»).
 
 	Зона (выпадающий список зон из zones.ltx):
-	  jump          — «Прыжок»: энкаунтеры зон до неё зачищены, в ней самой — снова не начаты, переезд сразу туда. Вещи игрока не трогает.
-	Гир (выпадающий список тиров, что внутри — под кнопками окна):
+	  jump          — «Переместиться в зону» (в заметках — «Прыжок»): энкаунтеры зон до неё зачищены, в ней самой — снова не начаты, переезд сразу туда. Вещи игрока не трогает.
+	Гир (выпадающий список тиров, что внутри — списком под ним):
 	  give_kit      — выдать комплект тира ([dev] kit_t<тир>) в рюкзак, ничего не надевая (автор 2026-12-30: раньше
 	                  комплект выдавал и надевал «Прыжок»).
 	Энкаунтер (выпадающий список энкаунтеров текущей зоны):
@@ -13,13 +13,13 @@
 	                  в одном месте (решение автора 2026-12-19); как есть, не подтягивается; открытый
 	                  портал возврата переезжает сразу.
 	  Можно и во время боя этого энкаунтера (в списке он выбран сам).
-	Хайдаут текущей зоны (точки — zch_points: сразу в силе и в zch_spots.txt для конфига):
+	Убежище текущей зоны (точки — zch_points: сразу в силе и в zch_spots.txt для конфига):
 	  portal_here, trader_here, workbench_here — портал / торговец / верстак здесь (верстак переставляется с вещами);
-	  to_hideout    — телепорт в хайдаут (не во время боя);
+	  to_hideout    — телепорт в убежище (не во время боя);
 	Прочее: reset_zone (энкаунтеры зоны снова не начаты), stats (итоги забега).
 	Кнопки, которыми автор не пользовался, убраны 2026-12-31: вид портала, места врагов, «К энкаунтеру», магазин, переезд
 	дальше, «Зачистить зону», «Убить остаток боя», деньги, модификатор.
-	safe_death — переключатель: при смерти вещи остаются (zch_death.is_safe), хранится в сейве.
+	safe_death — галочка: при смерти вещи остаются (zch_death.is_safe), хранится в сейве.
 	Каждое действие возвращает текст для окна.
 ]]
 
@@ -31,7 +31,8 @@ ZONE_ACTIONS = { "jump" }
 KIT_ACTIONS = { "give_kit" }
 ENC_ACTIONS = { "enc_portal" }
 HIDEOUT_ACTIONS = { "portal_here", "trader_here", "workbench_here", "to_hideout" }
-OTHER_ACTIONS = { "reset_zone", "stats", "safe_death" }
+OTHER_ACTIONS = { "reset_zone", "stats" }
+CHECK_ACTION = "safe_death"   -- галочка: стоит — гир при смерти остаётся
 
 -- Варианты выпадающих списков: { {id, текст}, ... }.
 function zone_choices()
@@ -96,11 +97,11 @@ local function kind_of(sec)
 		or MEDICINE[sec] and "medicine" or nil
 end
 
--- Что в комплекте, строкой для окна.
-function kit_text(tier)
+-- Что в комплекте: строки списка для окна (автор 2026-12-31: списком, а не через запятую).
+function kit_lines(tier)
 	local kit = tier_kit(tier)
 	if not kit then
-		return text("st_zch_dev_pick_kit")
+		return {}
 	end
 	local names, n = {}, { ammo = 0, repair = 0, medicine = 0 }
 	for _, it in ipairs(kit) do
@@ -111,7 +112,12 @@ function kit_text(tier)
 			names[#names + 1] = zch_loot.item_name(it.section) .. (it.count > 1 and " x" .. it.count or "")
 		end
 	end
-	return string.format(text("st_zch_dev_kit_info"), tier, table.concat(names, ", "), n.ammo, n.medicine, n.repair)
+	for _, kind in ipairs({ "ammo", "medicine", "repair" }) do
+		if n[kind] > 0 then
+			names[#names + 1] = string.format(text("st_zch_dev_kit_" .. kind), n[kind])
+		end
+	end
+	return names
 end
 
 -- Список тиров: «Т2: АК-74».
@@ -139,7 +145,7 @@ function run.give_kit(tier)
 		return true
 	end)
 	zch_main.log("dev: kit of tier %d given, %d items", tier, #ids)
-	return text("st_zch_dev_kit_given") .. " " .. kit_text(tier)
+	return string.format(text("st_zch_dev_kit_given"), tier)
 end
 
 function run.jump(to)
@@ -276,11 +282,8 @@ function run.safe_death()
 	return text(zch_death.toggle_safe() and "st_zch_dev_safe_death_on" or "st_zch_dev_safe_death_off")
 end
 
--- Подпись кнопки действия.
+-- Подпись кнопки или галочки действия.
 function label(name)
-	if name == "safe_death" then   -- в подписи — что включено сейчас
-		return text(zch_death.is_safe() and "st_zch_dev_safe_death_kept" or "st_zch_dev_safe_death_lost")
-	end
 	return text("st_zch_dev_" .. name)
 end
 

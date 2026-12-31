@@ -12,6 +12,7 @@ function V:getH() return self.h or 0 end
 function V:distance_to(o) return math.sqrt((self.x-o.x)^2 + (self.y-o.y)^2 + (self.z-o.z)^2) end
 game = { translate_string = function(id) return id == "st_esc_smart_a_name" and "Village" or id end }
 
+local clock = 1000; function time_global() return clock end
 -- таймеры: копим и запускаем вручную
 local timers = {}
 function CreateTimeEvent(ev, act, sec, f, ...) timers[#timers+1] = {act=act, sec=sec, f=f, p={...}} end
@@ -58,6 +59,7 @@ assert(zch("pos"):find("1.00, 2.00, 3.00 | yaw=-0.500 | lvid=111 | gvid=22 | lev
 zch("tp 5 6 7"); assert(not input and effects[1] == "sleep_fade.ppe" and zch_travel.is_busy())
 assert(zch("tp 1 1 1"):find("rejected") and #timers == 1, "second tp must be ignored while busy")
 run_timers(); assert(input and not zch_travel.is_busy() and actor.pos.x == 5 and actor.pos.z == 7)
+clock = 6900; assert(zch_travel.is_fading(), "input is back, the screen is still dark"); clock = 7000; assert(not zch_travel.is_fading())
 -- back: возвращает позицию и yaw
 zch("back"); run_timers(); assert(actor.pos.x == 1 and actor.yaw == -0.5)
 -- плохие аргументы

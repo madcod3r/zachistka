@@ -18,6 +18,7 @@
 local FADE_PPE = "sleep_fade.ppe"
 local FADE_PPE_ID = 74610            -- свой id эффекта, чтобы не пересекаться с чужими
 local FADE_TO_BLACK_SEC = 3          -- синхронно с sleep_fade.ppe (как в ui_sr_teleport)
+local FADE_TOTAL_SEC = 6             -- весь sleep_fade.ppe: темнеет 2 с, чёрный до 5-й, на 6-й экран чистый
 local INPUT_RELEASE_SEC = 1          -- ввод возвращается после переноса, пока экран проявляется
 local TIMER_EVENT = "zch_travel"
 local INVALID_VERTEX = 4294967295
@@ -27,9 +28,15 @@ local INVALID_VERTEX = 4294967295
 -------------------------------------------------------------------------------
 
 local busy = false
+local clear_at = 0   -- time_global, когда экран после переноса снова чистый
 
 function is_busy()
 	return busy
+end
+
+-- Экран ещё тёмный: ввод уже вернулся, но sleep_fade.ppe не доиграл (оборона в это время не отсчитывает).
+function is_fading()
+	return time_global() < clear_at
 end
 
 -------------------------------------------------------------------------------
@@ -126,6 +133,7 @@ function teleport_in_level(target, on_done)
 	hide_hud_pda()
 	level.disable_input()
 	level.add_pp_effector(FADE_PPE, FADE_PPE_ID, false)
+	clear_at = time_global() + FADE_TOTAL_SEC * 1000
 	CreateTimeEvent(TIMER_EVENT, "move", FADE_TO_BLACK_SEC, do_move, target, on_done)
 	return true
 end

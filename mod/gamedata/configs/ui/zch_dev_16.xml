@@ -19,7 +19,7 @@
 			<d r="70" g="70" b="70"/>
 		</text_color>
 	</combo>
-	<!-- button widths: next to the zone list; 2 in a row; 3 in a row (gap 6) -->
+	<!-- button widths: next to a drop-down list; 2 in a row (gap 6) -->
 	<btn_zone x="102" y="0" width="139" height="22" check_mode="0">
 		<text font="letterica16" align="c"/>
 		<texture>ui_button_ordinary</texture>
@@ -28,14 +28,20 @@
 		<text font="letterica16" align="c"/>
 		<texture>ui_button_ordinary</texture>
 	</btn_2>
-	<btn_3 x="102" y="0" width="125" height="22" check_mode="0">
-		<text font="letterica16" align="c"/>
-		<texture>ui_button_ordinary</texture>
-	</btn_3>
+	<!-- what is in the kit: two columns -->
+	<kit x="102" y="0" width="190" height="16" complex_mode="1">
+		<text font="letterica16" r="190" g="190" b="190"/>
+	</kit>
+	<check x="102" y="0" width="28" height="23" stretch="1">
+		<texture>ui_inGame2_checkbox</texture>
+	</check>
+	<check_caption x="102" y="0" width="344" height="22">
+		<text font="letterica16" r="220" g="220" b="220" align="l" vert_align="c"/>
+	</check_caption>
 	<foes x="102" y="0" width="384" height="16" complex_mode="1">
 		<text font="letterica16" r="220" g="200" b="160"/>
 	</foes>
-	<info x="102" y="0" width="384" height="80" complex_mode="1">
+	<info x="102" y="0" width="384" height="36" complex_mode="1">
 		<text font="letterica16" r="220" g="220" b="220">st_zch_dev_hint</text>
 	</info>
 	<btn_close x="102" y="0" width="128" height="24" check_mode="0">

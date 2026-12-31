@@ -4,11 +4,12 @@
 	Отдельный модуль без on_game_start: грузится только при первом открытии окна. Модули с UI-классами
 	нельзя загружать при старте игры — это роняло загрузку сейва (2026-12-18).
 
-	Раскладка (автор 2026-12-19: «кнопки перекрывают текст», «переезд через дропдаун», «чтобы всё
-	влезло»): группы сверху вниз — Зона (список + «Прыжок»), Гир (список тиров +
-	«Выдать»; что внутри — в тексте снизу), Энкаунтер (список, 2 кнопки, 3 кнопки мест врагов), Хайдаут,
-	Прочее (кнопки в колонки); под ними текст ответа и «Закрыть». Окно собирается при каждом открытии:
-	список энкаунтеров — текущей зоны.
+	Раскладка (автор 2026-12-31): слева список, справа от него кнопка действия — Зона, Гир (под списком тиров — что
+	внутри, строками в две колонки), Энкаунтер; ниже кнопки Убежища, Прочее и галочка «гир остаётся»; под ними
+	ответ на действие и «Закрыть». Окно собирается при каждом открытии: список энкаунтеров — текущей зоны.
+
+	Раскрытый список полупрозрачный, а кнопки под ним подсвечивались от мыши: движок раздаёт наведение всем окнам под
+	курсором. Пока список раскрыт, всё, что он накрывает, прячем (HideUnder).
 ]]
 
 local XML_FILE = "zch_dev.xml"
@@ -23,7 +24,10 @@ local GROUP_GAP = 8
 local COMBO_W = BASE_COMBO_W
 local SCREEN_H = 768
 local BOTTOM_PAD = 14
-local FOES_MAX, FOE_H = 9, 16   -- строк в списке живых врагов, высота строки
+local LINE_H = 16             -- высота строки текста
+local FOES_MAX = 9            -- строк в списке живых врагов
+local BELOW_FOES = 90         -- под списком врагов: ответ, «Закрыть», отступы
+local KIT_WRAP = 44           -- знаков в строке колонки комплекта: длиннее — перенос
 local FOES_PERIOD_MS = 500
 
 GUI = nil
@@ -41,8 +45,14 @@ local function text(id)
 	return game.translate_string(id)
 end
 
+-- Запомнить элемент: его прячет раскрытый список (HideUnder).
+function UIDev:Item(wnd)
+	self.items[#self.items + 1] = wnd
+	return wnd
+end
+
 function UIDev:Caption(id, y)
-	local c = self.xml:InitStatic("caption", self)
+	local c = self:Item(self.xml:InitStatic("caption", self))
 	c:SetWndPos(vector2():set(LEFT, y))
 	c:TextControl():SetText(text(id))
 	return y + CAPTION_H
@@ -53,7 +63,7 @@ end
 function UIDev:Buttons(names, y, template, x, arg)
 	x = x or LEFT
 	for i, name in ipairs(names) do
-		local btn = self.xml:Init3tButton(template, self)
+		local btn = self:Item(self.xml:Init3tButton(template, self))
 		local w = btn:GetWidth()
 		btn:SetWndPos(vector2():set(x + (i - 1) * (w + GAP), y))
 		btn:TextControl():SetText(zch_dev.label(name))
@@ -78,7 +88,8 @@ function UIDev:Grid(names, y, cols)
 end
 
 function UIDev:Combo(choices, y, select_id)
-	local combo = self.xml:InitComboBox("combo", self)
+	local combo = self:Item(self.xml:InitComboBox("combo", self))
+	self.combos[#self.combos + 1] = { wnd = combo, closed = combo:GetHeight() }
 	combo:SetWndPos(vector2():set(LEFT, y))
 	combo:SetAutoDelete(true)
 	local current = 0
@@ -117,49 +128,51 @@ function UIDev:InitControls()
 	local xml = CScriptXmlInit()
 	xml:ParseFile(XML_FILE)
 	self.xml = xml
-	self.buttons = {}
+	self.buttons, self.items, self.combos = {}, {}, {}
 	local bg = xml:InitStatic("background", self)
 	local title = xml:InitStatic("title", self)
 	local top = bg:GetWndPos().y
 	local y = title:GetWndPos().y + title:GetHeight() + GROUP_GAP
 
-	-- зона: список + «Прыжок»
+	local right = LEFT + COMBO_W + GAP   -- кнопка справа от списка
+
 	self.zones = zch_dev.zone_choices()
 	y = self:Caption("st_zch_dev_zone", y)
 	self.zone_combo = self:Combo(self.zones, y, zch_encounters.current_zone())
-	y = self:Buttons(zch_dev.ZONE_ACTIONS, y, "btn_zone", LEFT + COMBO_W + GAP,
+	y = self:Buttons(zch_dev.ZONE_ACTIONS, y, "btn_zone", right,
 		function() return selected(self.zone_combo, self.zones) end) + GROUP_GAP
 
-	-- гир: список тиров + «Выдать»; выбран тир текущей зоны
+	-- гир: выбран тир текущей зоны, под списком — что в нём
 	self.kits = zch_dev.kit_choices()
 	y = self:Caption("st_zch_dev_kit", y)
 	self.kit_combo = self:Combo(self.kits, y, zch_encounters.zone_tier())
 	self.kit_tier = selected(self.kit_combo, self.kits)
-	y = self:Buttons(zch_dev.KIT_ACTIONS, y, "btn_zone", LEFT + COMBO_W + GAP,
-		function() return selected(self.kit_combo, self.kits) end) + GROUP_GAP
+	y = self:Buttons(zch_dev.KIT_ACTIONS, y, "btn_zone", right,
+		function() return selected(self.kit_combo, self.kits) end)
+	y = self:KitList(y) + GROUP_GAP
 
-	-- энкаунтер текущей зоны: список и кнопки под ним
 	self.encs = zch_dev.encounter_choices()
 	y = self:Caption("st_zch_dev_encounter", y)
 	self.enc_combo = self:Combo(self.encs, y, zch_dev.fight_group())   -- в бою — его энкаунтер
-	y = y + ROW
-	local function enc() return selected(self.enc_combo, self.encs) end
-	y = self:Buttons(zch_dev.ENC_ACTIONS, y, "btn_2", nil, enc) + GROUP_GAP
+	y = self:Buttons(zch_dev.ENC_ACTIONS, y, "btn_zone", right,
+		function() return selected(self.enc_combo, self.encs) end) + GROUP_GAP
 
 	y = self:Caption("st_zch_dev_hideout", y)
 	y = self:Grid(zch_dev.HIDEOUT_ACTIONS, y, 2) + GROUP_GAP
 	y = self:Caption("st_zch_dev_other", y)
-	y = self:Grid(zch_dev.OTHER_ACTIONS, y, 3) + GROUP_GAP
+	y = self:Grid(zch_dev.OTHER_ACTIONS, y, 2)
+	y = self:SafeDeath(y) + GROUP_GAP
 
 	-- идёт бой — кто остался жив, где и чем занят (автор 2026-12-23); обновляется, пока окно открыто
-	local foes, total = zch_diag.foes(FOES_MAX)
-	if foes and total > 0 then
+	self.foes_max = math.min(FOES_MAX, math.floor((SCREEN_H - y - CAPTION_H - BELOW_FOES) / LINE_H))
+	local foes, total = zch_diag.foes(math.max(1, self.foes_max))
+	if foes and total > 0 and self.foes_max > 0 then
 		self.foes_caption = self.xml:InitStatic("caption", self)
 		self.foes_caption:SetWndPos(vector2():set(LEFT, y))
 		y = y + CAPTION_H
 		self.foes = xml:InitStatic("foes", self)
 		self.foes:SetWndPos(vector2():set(LEFT, y))
-		local h = #foes * FOE_H
+		local h = #foes * LINE_H
 		self.foes:SetWndSize(vector2():set(self.foes:GetWidth(), h))
 		y = y + h + GROUP_GAP
 		self:ShowFoes()
@@ -180,18 +193,114 @@ function UIDev:InitControls()
 	end
 end
 
+-- Строки комплекта -> левая и правая колонки; длинное имя занимает две строки. -> текст, текст, строк в высокой
+local function columns(lines)
+	local function height(s)
+		return #s > KIT_WRAP and 2 or 1   -- тексты игры в cp1251: знак = байт
+	end
+	local total = 0
+	for _, s in ipairs(lines) do
+		total = total + height(s)
+	end
+	local cols, h = { {}, {} }, { 0, 0 }
+	for _, s in ipairs(lines) do
+		local c = h[2] == 0 and h[1] < total / 2 and 1 or 2
+		cols[c][#cols[c] + 1] = "- " .. s
+		h[c] = h[c] + height(s)
+	end
+	return table.concat(cols[1], "\\n"), table.concat(cols[2], "\\n"), math.max(h[1], h[2])
+end
+
+-- Место под комплект — по самому длинному тиру: при выборе другого окно не прыгает. -> y под списком
+function UIDev:KitList(y)
+	local rows = 0
+	for _, c in ipairs(self.kits) do
+		local _, _, h = columns(zch_dev.kit_lines(c[1]))
+		rows = math.max(rows, h)
+	end
+	self.kit_cols = {}
+	for i = 1, 2 do
+		local col = self:Item(self.xml:InitStatic("kit", self))
+		local w = col:GetWidth()
+		col:SetWndPos(vector2():set(LEFT + (i - 1) * (w + GAP), y))
+		col:SetWndSize(vector2():set(w, rows * LINE_H))
+		self.kit_cols[i] = col
+	end
+	self:ShowKit()
+	return y + rows * LINE_H
+end
+
+function UIDev:ShowKit()
+	local a, b = columns(zch_dev.kit_lines(self.kit_tier))
+	self.kit_cols[1]:TextControl():SetText(a)
+	self.kit_cols[2]:TextControl():SetText(b)
+end
+
+-- Галочка «гир при смерти остаётся»: стоит — остаётся.
+function UIDev:SafeDeath(y)
+	local name = zch_dev.CHECK_ACTION
+	local check = self:Item(self.xml:InitCheck("check", self))
+	check:SetWndPos(vector2():set(LEFT, y))
+	check:SetCheck(zch_death.is_safe())
+	local cap = self:Item(self.xml:InitStatic("check_caption", self))
+	cap:SetWndPos(vector2():set(LEFT + check:GetWidth() + GAP, y))
+	cap:TextControl():SetText(zch_dev.label(name))
+	self.check = check
+	self:Register(check, "act_" .. name)
+	self:AddCallback("act_" .. name, ui_events.BUTTON_CLICKED, function()
+		self:Act(name)
+		check:SetCheck(zch_death.is_safe())   -- галочка — всегда то, что на самом деле
+	end, self)
+	return y + ROW
+end
+
+-- Прямоугольники пересекаются? (x, y, ширина, высота)
+function overlaps(a, b)
+	return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
+end
+
+local function rect(wnd)
+	local p = wnd:GetWndPos()
+	return { x = p.x, y = p.y, w = wnd:GetWidth(), h = wnd:GetHeight() }
+end
+
+-- Раскрытый список движок делает выше закрытого — по этому и узнаём, что он раскрыт.
+function UIDev:HideUnder()
+	local open
+	for _, c in ipairs(self.combos) do
+		if c.wnd:GetHeight() > c.closed + 1 then
+			open = c.wnd
+		end
+	end
+	if open == self.open_combo then
+		return
+	end
+	for _, wnd in ipairs(self.hidden or {}) do
+		wnd:Show(true)
+	end
+	self.open_combo, self.hidden = open, {}
+	local r = open and rect(open)
+	for _, wnd in ipairs(open and self.items or {}) do
+		if wnd ~= open and overlaps(r, rect(wnd)) then
+			wnd:Show(false)
+			self.hidden[#self.hidden + 1] = wnd
+		end
+	end
+end
+
 function UIDev:ShowFoes()
-	local foes, total = zch_diag.foes(FOES_MAX)
+	local foes, total = zch_diag.foes(self.foes_max)
 	self.foes_caption:TextControl():SetText(string.format("%s: %d", text("st_zch_foe_title"), total or 0))
 	self.foes:TextControl():SetText(table.concat(foes or {}, "\\n"))
 end
 
 function UIDev:Update()
 	CUIScriptWnd.Update(self)
+	self:HideUnder()
 	local tier = selected(self.kit_combo, self.kits)
 	if tier ~= self.kit_tier then   -- выбрали другой тир — показать, что в нём
 		self.kit_tier = tier
-		self:SetInfo(zch_dev.kit_text(tier))
+		self:ShowKit()
 	end
 	if not self.foes or time_global() < (self.next_foes or 0) then
 		return
@@ -205,7 +314,7 @@ function UIDev:Update()
 end
 
 function UIDev:SetInfo(message)
-	self.info:TextControl():SetText(string.format("%s\\n%s: %s, %s %s", message or zch_dev.kit_text(self.kit_tier),
+	self.info:TextControl():SetText(string.format("%s\\n%s: %s, %s %s", message or text("st_zch_dev_hint"),
 		text("st_zch_dev_zone"), zch_relocate.zone_title(zch_encounters.current_zone()),
 		db.actor:money(), "RU"))
 end
@@ -215,9 +324,6 @@ function UIDev:Act(name, arg)
 	if closes then
 		self:Close()
 		return
-	end
-	if self.buttons[name] then   -- у переключателя подпись меняется
-		self.buttons[name]:TextControl():SetText(zch_dev.label(name))
 	end
 	self:SetInfo(message)
 end
