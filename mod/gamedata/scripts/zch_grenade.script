@@ -13,6 +13,8 @@ local G = 9.8                          -- м/с2: своя, скорость г�
 local SLOPES = { 0.6, 1, 0.3, 1.7 }    -- тангенс угла броска: настильно, 45°, в окно, навесом
 local SPEED_MAX = 24                   -- м/с
 local HAND, GROUND = 1.7, 0.2          -- м: откуда летит и где у земли
+local LOW = { 0.1, 0.2 }                 -- под потолком: почти прямо
+local WIDE = 3                         -- м: в здании годится и бросок в угол рядом с игроком
 local PARTS = 8                        -- отрезков дуги на проверку
 local SHORT = 1.5                      -- м: не попасть точно — чуть ближе или сбоку
 local AIM_MS = 1800                    -- встал, крикнул и целится до броска (автор 2026-12-30: «кидаю гранату» — заранее)
@@ -68,8 +70,32 @@ local function arc_to(from, to, slope)
 	return { x = from.x, y = y, z = from.z, vx = dx / d * v, vy = slope * v, vz = dz / d * v, time = d / v }
 end
 
--- Дуга от бойца в точке from к игроку в точке to, свободная от стен. -> arc или nil
-function plan(from, to)
+-- В здании: низкие дуги и точки до WIDE от игрока, лишь бы от места падения до него не было стены.
+local function plan_wide(from, to, ux, uz)
+	for _, r in ipairs({ 1, WIDE / SHORT }) do
+		for _, o in ipairs({ { -ux, -uz }, { uz, -ux }, { -uz, ux }, { ux, uz } }) do
+			local at = vector():set(to.x + o[1] * r, to.y, to.z + o[2] * r)
+			if zch_spots.sees(at, to, 0.5, 1) then
+				for _, slope in ipairs(LOW) do
+					local arc = arc_to(from, at, slope)
+					if arc and clear(arc) then
+						return arc
+					end
+				end
+				for _, slope in ipairs(r > 1 and SLOPES or {}) do
+					local arc = arc_to(from, at, slope)
+					if arc and clear(arc) then
+						return arc
+					end
+				end
+			end
+		end
+	end
+	return nil
+end
+
+-- Дуга от бойца в точке from к игроку в точке to, свободная от стен. indoors — бой по комнатам. -> arc или nil
+function plan(from, to, indoors)
 	local dx, dz = to.x - from.x, to.z - from.z
 	local d = math.max(0.1, math.sqrt(dx * dx + dz * dz))
 	local ux, uz = dx / d * SHORT, dz / d * SHORT
@@ -81,7 +107,7 @@ function plan(from, to)
 			end
 		end
 	end
-	return nil
+	return indoors and plan_wide(from, to, ux, uz) or nil
 end
 
 -- Сколько мс от команды до броска.

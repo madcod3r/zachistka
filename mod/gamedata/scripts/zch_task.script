@@ -112,6 +112,18 @@ function set_stage(stage)
 	end
 end
 
+-- Убит последний враг: сообщение о задании со звуком КПК (автор 2026-12-31: «портал открылся» легко пропустить).
+local DONE_MS = 10000
+function announce_cleared()
+	if not (task_alive() and current() and db.actor) then
+		return false
+	end
+	xr_sound.set_sound_play(AC_ID, "pda_task")
+	db.actor:give_game_news(game.translate_string("st_zch_done_caption"), game.translate_string("st_zch_done_text"),
+		manager().task_info[TASK_ID]:get_icon_name() or "ui_iconsTotal_storyline", 0, DONE_MS)
+	return true
+end
+
 -- Закрыть задание: "complete" или "fail".
 function finish(result)
 	local t = current()

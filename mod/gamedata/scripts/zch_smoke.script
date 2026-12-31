@@ -113,10 +113,17 @@ local function open(f, at)
 			n = n + 1
 		end
 	end)
+	if n == 0 and f.rooms then   -- никто не шёл (автор 2026-12-31: дым впустую) — выходят ближайшие
+		for _, rec in ipairs(zch_garrison.call_out(f, zch_garrison.config().rooms_attackers, "through the smoke")) do
+			rec.smoke_go, rec.smoke_run = cloud.from, cloud.till
+			n = n + 1
+		end
+	end
 	zch_main.log("smoke %s: opens %.1f m from the player, %d men are to go", f.group, zch_garrison.dist2d(at, db.actor:position()), n)
 end
 
-local function throwers(f, pos, chief_id, now)
+-- Кто может бросить по приказу: обычные бойцы, которых игрок не видит, ближние первыми; командир — последним.
+function throwers(f, pos, chief_id, now, nearest)
 	local list, c = {}, config()
 	zch_garrison.each_alive(f, function(id, rec, npc)
 		if not (npc and npc:alive() and db.storage[id]) or zch_garrison.is_dormant(f, rec) or zch_garrison.is_down(npc)
@@ -125,7 +132,7 @@ local function throwers(f, pos, chief_id, now)
 			return
 		end
 		local d = zch_garrison.dist2d(npc:position(), pos)
-		if d >= THROW_MIN and d <= c.throw_max then
+		if d >= (nearest or THROW_MIN) and d <= c.throw_max then
 			list[#list + 1] = { id = id, rec = rec, npc = npc, d = d + (id == chief_id and 1000 or 0) }
 		end
 	end)
@@ -147,7 +154,7 @@ function order(f, chief_id, chief, chief_npc, now)
 			break
 		end
 		local at, screen = target(m.npc:position(), pos, not screens)
-		local arc = zch_grenade.plan(m.npc:position(), at)
+		local arc = zch_grenade.plan(m.npc:position(), at, f.rooms)
 		if arc then
 			next_smoke = now + c.gap * 1000
 			chief.smokes, screens = (chief.smokes or c.count) - 1, screen

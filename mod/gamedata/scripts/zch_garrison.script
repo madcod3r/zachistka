@@ -118,7 +118,8 @@ function config()
 	local function num(key, def)
 		return tonumber(f:r_string_ex("garrison", key) or "") or def
 	end
-	cfg = { wake_dist = num("wake_dist", 6), squad_dist = num("squad_dist", 25), rooms_attackers = num("rooms_attackers", 2), rooms_leash = num("rooms_leash", 12), rooms_wait = num("rooms_wait", 20), squad_see = num("squad_see", 40), final_count = num("final_count", 3), reveal_sec = num("reveal_sec", 15),
+	cfg = { wake_dist = num("wake_dist", 6), squad_dist = num("squad_dist", 25), rooms_attackers = num("rooms_attackers", 2), rooms_leash = num("rooms_leash", 12), rooms_wait = num("rooms_wait", 20),
+		rooms_hear = num("rooms_hear", 1.5), rooms_blind = num("rooms_blind", 0.4), rooms_camp = num("rooms_camp", 3), rooms_throw = num("rooms_throw", 8), squad_see = num("squad_see", 40), final_count = num("final_count", 3), reveal_sec = num("reveal_sec", 15),
 		stall_sec = num("stall_sec", 90), fall_health = num("fall_health", 0.4), fall_sec = num("fall_sec", 20),
 		flank_sec = num("flank_sec", 40), flank_min = num("flank_min", 10), flank_max = num("flank_max", 45),
 		move_sec = num("move_sec", 8), grenade_camp = num("grenade_camp", 20), grenade_radius = num("grenade_radius", 4),
@@ -359,6 +360,7 @@ local RUN_SPEED, WALK_SPEED = 3.2, 1.6   -- м/с: медленнее — кра
 local last_pos = nil                     -- где игрок был на прошлой проверке
 
 -- Откуда боец недавно слышал шум: vector или nil.
+local BLIND_MS = 3000          -- бить ли на звук, боец решает не чаще
 function heard(id)
 	local f = fight()
 	local rec = f and f.npcs[id]
@@ -366,21 +368,27 @@ function heard(id)
 	return h and time_global() < h.till and vector():set(h.x, h.y, h.z) or nil
 end
 
-local function hear(f, npc, rec, pos, now)
+local function hear(f, npc, rec, pos, now, his)   -- his — шумел сам игрок, а не упал убитый
 	rec.heard = { x = pos.x, y = pos.y, z = pos.z, till = now + config().hear_sec * 1000 }
 	if f.contact and not npc:see(db.actor) then
 		reveal(npc)
+		if his and f.rooms and not is_dormant(f, rec) and now >= (rec.blind_next or 0) then   -- в здании иногда бьёт на звук (автор 2026-12-31)
+			rec.blind_next = now + BLIND_MS
+			if same_floor(npc:position(), pos) and math.random() < config().rooms_blind then
+				suppress(f, npc, rec, pos, now, "heard")
+			end
+		end
 	end
 end
 
 -- Шум в точке pos слышат живые бойцы ближе radius; через этаж — вдвое хуже.
-local function noise(f, pos, radius, now)
+local function noise(f, pos, radius, now, his)
 	each_alive(f, function(id, rec, npc)
 		if npc and npc:alive() and db.storage[id] then
 			local p = npc:position()
 			local dx, dy, dz = p.x - pos.x, p.y - pos.y, p.z - pos.z
 			if math.sqrt(dx * dx + 4 * dy * dy + dz * dz) <= radius then
-				hear(f, npc, rec, pos, now)
+				hear(f, npc, rec, pos, now, his)
 			end
 		end
 	end)
@@ -396,7 +404,8 @@ local function listen_steps(f, now)
 	local dx, dz = p.x - prev.x, p.z - prev.z
 	local speed = math.sqrt(dx * dx + dz * dz) * 1000 / (now - prev.t)
 	if speed >= WALK_SPEED and speed < 15 then
-		noise(f, p, speed >= RUN_SPEED and config().hear_run or config().hear_walk, now)
+		noise(f, p, (speed >= RUN_SPEED and config().hear_run or config().hear_walk)
+			* (f.rooms and config().rooms_hear or 1), now, true)
 	end
 end
 
@@ -409,7 +418,7 @@ local function on_hear(npc, who_id, s_type, dist_sqr)
 	local f = fight()
 	local rec = f and f.npcs[npc:id()]
 	if rec and rec.alive and math.sqrt(dist_sqr or 0) <= config().hear_shot then
-		hear(f, npc, rec, db.actor:position(), time_global())
+		hear(f, npc, rec, db.actor:position(), time_global(), true)
 		if is_dormant(f, rec) then
 			return   -- насторожился, но это не его бой
 		end
@@ -747,6 +756,11 @@ local function watch(f, now)
 			return
 		end
 		zch_hands.quick_aim(npc, config().aim_ms)
+		if zch_hands.trigger(npc) and not rec.pulled then   -- в лог — один раз на бойца
+			rec.pulled = true
+			zch_main.log("garrison %s: %s (%s) fires while he is turning, %.0f m, order %s", f.group, id, tostring(rec.role),
+				dist2d(npc:position(), db.actor:position()), rec.order and rec.order.kind or "none")
+		end
 		if rec.order and rec.order.kind == SUPPRESS then
 			check_suppress(f, id, rec, npc, now)
 		elseif rec.order and rec.order.kind == SIDE
@@ -928,8 +942,8 @@ function give_grenade(se_npc, count)
 end
 
 -- Можно ли бросать: игрок засел, и после прошлой гранаты отряда прошла пауза.
-function throw_ready(now)
-	return camp.since ~= nil and now - camp.since >= config().grenade_camp * 1000
+function throw_ready(now, sec)
+	return camp.since ~= nil and now - camp.since >= (sec or config().grenade_camp) * 1000
 		and not (thrown and now - thrown < config().grenade_gap * 1000)
 end
 
@@ -1349,7 +1363,15 @@ function wrap_camper_action(module, class_name)
 	local initialize, execute, finalize = cls.initialize, cls.execute, cls.finalize
 	cls.initialize = function(self)
 		self.zch_goal, self.zch_suppress = nil, nil
+		local id = self.object:id()
+		local ready = class_name == "action_shoot" and is_garrison_man(id)
+		if ready then   -- из засады — сразу стрелять: анимацию hide не доигрывать
+			zch_ai.stand_up(self.object)
+		end
 		initialize(self)
+		if ready and fight().rooms and heard(id) then   -- уже стоял и целился на звук: не присаживаясь
+			state_mgr.set_state(self.object, "threat_fire", nil, nil, { look_object = db.actor })
+		end
 	end
 	cls.finalize = function(self)
 		if self.zch_suppress then   -- схема сменилась посреди огня: перестать стрелять
@@ -1394,7 +1416,8 @@ function wrap_camper_action(module, class_name)
 		local noise_pos = class_name == "action_look_around" and is_garrison_man(self.object:id())
 			and (known_place(self.object) or heard(self.object:id()))
 		if noise_pos then   -- вместо случайного осмотра — туда, где видел игрока или где шумели
-			state_mgr.set_state(self.object, "hide", nil, nil, { look_position = noise_pos })
+			local aims = fight().rooms and heard(self.object:id())   -- в здании целится на шаги стоя, со стволом наготове
+			state_mgr.set_state(self.object, aims and "threat" or "hide", nil, nil, { look_position = aims or noise_pos })
 			return
 		end
 		execute(self)
@@ -1477,6 +1500,17 @@ local function reserve(f)
 		return a.d < b.d or a.d == b.d and a.id < b.id
 	end)
 	return list
+end
+
+-- Послать ближайших, хотя бы их комнаты и держались (дым раскрылся, а идти некому). -> список записей
+function call_out(f, n, why)
+	local sent = {}
+	for _, m in ipairs(reserve(f)) do
+		if #sent < n and storm(m.id, why) then
+			sent[#sent + 1] = m.rec
+		end
+	end
+	return sent
 end
 
 -- Игрок вошёл к бойцу — тот атакует; не хватает атакующих — выходит следующий.
@@ -1953,6 +1987,7 @@ local function on_game_load()
 		rec.side_next, rec.space_next, rec.idle = nil, nil, nil
 		rec.order, rec.provoked, rec.heard, rec.face_next = nil, nil, nil, nil
 		rec.spot, rec.sup_next, rec.snap_next, rec.spot_next = nil, nil, nil, nil
+		rec.blind_next, rec.pulled = nil, nil
 		rec.move_next, rec.edge_next, rec.flank_at, rec.order_next = nil, nil, nil, nil   -- сроки приказов — по часам прошлого запуска
 	end
 end

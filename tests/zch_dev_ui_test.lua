@@ -10,6 +10,7 @@ db = { actor = { money = function() return 5 end } }
 local XML, size = io.open((SCRIPTS:gsub("scripts$", "configs/ui/zch_dev.xml"))):read("*a"), {}
 for name, x, y, w, h in XML:gmatch('<([%w_]+) x="(%d+)" y="(%d+)" width="(%d+)" height="(%d+)"') do size[name] = { x, y, w, h } end
 local made = {}
+WND = { __eq = function() error("No such operator [__eq]") end }   -- как у окон движка (вылет 2026-12-31)
 local function wnd(name)
 	local s = assert(size[name], name)
 	local o = { name = name, x = tonumber(s[1]), y = tonumber(s[2]), w = tonumber(s[3]), h = tonumber(s[4]), shown = true }
@@ -25,7 +26,7 @@ local function wnd(name)
 	function o:SetText(t) self.text = t end
 	function o:GetText() return self.text end
 	made[#made + 1] = o
-	return o
+	return setmetatable(o, WND)
 end
 local xml = { ParseFile = function() end }
 for _, m in ipairs({ "InitStatic", "Init3tButton", "InitCheck", "InitComboBox" }) do xml[m] = function(_, name) return wnd(name) end end

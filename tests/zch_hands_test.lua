@@ -35,4 +35,23 @@ clock = 2900; assert(H.draw(foe)); clock = 3100; assert(not H.draw(foe)); clock 
 foe.out = true; assert(not H.draw(foe) and not H.draw(other))
 -- прицеливание — один раз на ствол
 assert(H.quick_aim(foe, 150) and foe.aim == 150 and not H.quick_aim(foe, 150) and not H.quick_aim(other, 0))
+-- игрок рядом ходит, враг за ним доворачивается: state_mgr заперт, спуск жмём сами (автор 2026-12-31: «пялился и не стрелял»)
+move, object.fire1, db.storage = { stand = 1, crouch = 5, standing = 6 }, 7, {}
+state_lib.states.threat_fire = { weapon = "fire", movement = 1, mental = 3, bodystate = 6 }
+state_lib.states.threat = { weapon = "unstrapped", movement = 1, mental = 3, bodystate = 6 }
+local looked, me = 0, { position = function() return { x = 0, y = 0, z = 4 } end }
+level = { object_by_id = function(id) return id == 0 and me or nil end }
+state_mgr_direction = { look_at_object = function() looked = looked + 1 end, turn = function() looked = looked + 1 end }
+local mgr = { target_state = "threat_fire", look_object = 0 }; db.storage[1] = { state_mgr = mgr }
+local dir, turning, set = { x = 0.2, y = 0, z = 1 }, true, {}
+foe.is_body_turning = function() return turning end; foe.sight_params = function() return {} end
+foe.position = function() return { x = 0, y = 0, z = 0 } end; foe.direction = function() return dir end
+for _, k in ipairs({ "movement_type", "mental_state", "body_state" }) do
+	foe["target_" .. k] = function() return set[k] end; foe["set_" .. k] = function(_, v) set[k] = v end end
+foe.item = nil; assert(H.trigger(foe) and foe.item == 7 and looked == 1 and set.movement_type == 1 and set.body_state == 6)
+foe.item = nil; turning = false; assert(not H.trigger(foe) and not foe.item, "state_mgr does it himself"); turning = true
+mgr.target_state = "threat"; assert(not H.trigger(foe)); mgr.target_state = "threat_fire"
+dir = { x = 1, y = 0, z = 0 }; assert(not H.trigger(foe) and not foe.item, "not aimed yet"); dir = { x = 0, y = 0, z = 1 }
+foe.out = false; assert(not H.trigger(foe)); foe.out = true
+mgr.look_object, mgr.look_position = nil, { x = 0, y = 0, z = 9 }; assert(H.trigger(foe) and foe.item == 7)
 print("ALL OK")

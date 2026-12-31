@@ -1317,4 +1317,10 @@
 	<string id="st_zch_post_eaststairs">
 		<text>east stairs</text>
 	</string>
+	<string id="st_zch_done_caption">
+		<text>All enemies are down</text>
+	</string>
+	<string id="st_zch_done_text">
+		<text>Task updated: return to the hideout. The portal is open.</text>
+	</string>
 </string_table>

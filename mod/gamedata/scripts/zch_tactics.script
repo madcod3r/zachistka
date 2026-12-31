@@ -356,15 +356,41 @@ end
 
 -- Граната туда, где засел игрок. Стены мешают — на другое место, откуда докинет. -> true, если бросает
 local THROW_PLACES = 5         -- мест за один поиск: у каждого до 16 дуг
+local THROW_MEN = 3            -- бросающих за одну попытку: на каждого до 48 дуг
+-- Бой по комнатам: командиру мешают стены — бросает ближайший, кому не мешают; гранату командир отдаёт свою (их у него grenade_count).
+local function grenade_by_mate(f, id, npc, pos, now)
+	local g, c = zch_garrison.config(), config()
+	for i, m in ipairs(zch_smoke.throwers(f, pos, id, now, g.rooms_throw)) do
+		if i > THROW_MEN then
+			break
+		end
+		local arc = m.id ~= id and zch_grenade.plan(m.npc:position(), pos, true)
+		if arc then
+			next_throw = now + g.grenade_gap * 1000
+			alife_release_id(npc:object(g.grenade_item):id())
+			zch_garrison.give_order(m.npc, m.rec, { kind = FACE, till = now + zch_grenade.aim_ms() + 500 }, now)
+			zch_voice.say(m.npc, "grenade")
+			zch_grenade.throw(m.npc, arc, g.grenade_item, c.fuse_sec, function()
+				zch_garrison.mark_thrown(time_global())
+			end, { free = true })
+			zch_main.log("tactics %s: commander %s orders, %s throws a grenade, %.0f m", f.group, id, m.id,
+				zch_garrison.dist2d(m.npc:position(), pos))
+			return true
+		end
+	end
+	return false
+end
+
 local function grenade(f, id, rec, npc, now)
 	local g, c, pos = zch_garrison.config(), config(), db.actor:position()
-	if not zch_garrison.throw_ready(now) or now < next_throw or zch_garrison.is_down(npc) or not npc:object(g.grenade_item)
-		or rec.order and rec.order.kind ~= SUPPRESS or mate_near(f, id, pos) then
+	local busy = rec.order and rec.order.kind ~= SUPPRESS
+	if not zch_garrison.throw_ready(now, f.rooms and g.rooms_camp or nil) or now < next_throw or zch_garrison.is_down(npc) or not npc:object(g.grenade_item)
+		or busy and not f.rooms or zch_grenade.count() > 0 or mate_near(f, id, pos) then
 		return false
 	end
 	next_throw = now + c.throw_try * 1000
 	local d = zch_garrison.dist2d(npc:position(), pos)
-	local arc = d >= 10 and d <= c.throw_max and zch_grenade.plan(npc:position(), pos)
+	local arc = not busy and d >= 10 and d <= c.throw_max and zch_grenade.plan(npc:position(), pos, f.rooms)
 	if arc then
 		next_throw = now + g.grenade_gap * 1000
 		zch_garrison.give_order(npc, rec, { kind = FACE, till = now + zch_grenade.aim_ms() + 500 }, now)
@@ -375,7 +401,10 @@ local function grenade(f, id, rec, npc, now)
 		zch_main.log("tactics %s: commander %s throws a grenade, %.0f m", f.group, id, d)
 		return true
 	end
-	if now < (rec.move_next or 0) then
+	if f.rooms and grenade_by_mate(f, id, npc, pos, now) then
+		return true
+	end
+	if busy or now < (rec.move_next or 0) then
 		return false
 	end
 	local lvid = find_place(f, id, npc, pos, { ideal = c.boss_dist, min = c.boss_min, max = c.throw_max, away = 3,

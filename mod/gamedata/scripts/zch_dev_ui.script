@@ -272,7 +272,7 @@ function UIDev:HideUnder()
 			open = c.wnd
 		end
 	end
-	if open == self.open_combo then
+	if rawequal(open, self.open_combo) then   -- окна через ==/~= не сравнивать: вылет «No such operator [__eq]» (2026-12-31)
 		return
 	end
 	for _, wnd in ipairs(self.hidden or {}) do
@@ -281,7 +281,7 @@ function UIDev:HideUnder()
 	self.open_combo, self.hidden = open, {}
 	local r = open and rect(open)
 	for _, wnd in ipairs(open and self.items or {}) do
-		if wnd ~= open and overlaps(r, rect(wnd)) then
+		if not rawequal(wnd, open) and overlaps(r, rect(wnd)) then
 			wnd:Show(false)
 			self.hidden[#self.hidden + 1] = wnd
 		end

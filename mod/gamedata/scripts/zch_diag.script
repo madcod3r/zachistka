@@ -4,6 +4,7 @@
 
 	С момента контакта и до зачистки раз в PERIOD_MS в zch.log пишется строка по каждому живому NPC боя
 	(только при включённом подробном логе — zch_main.is_debug()):
+	  open    — между ними нет стены (sees=no open=yes: мог бы видеть, но не видит — отвернулся или темно);
 	  sees    — видит ли игрока прямо сейчас;          mem  — сколько секунд назад AI последний раз заметил игрока;
 	  enemy   — лучший враг AI (actor / id / none);    fight — последнее решение xr_combat_ignore: игрок — враг
 	            (сам is_enemy не зовём: он меняет st.enemy_id и мог бы сдвинуть AI);
@@ -88,11 +89,12 @@ end
 
 function describe(npc, role)
 	local actor = db.actor
-	return string.format("%s %s %sm hp=%s sees=%s mem=%s enemy=%s fight=%s wpn=%s hands=%s state=%s best=%s act=%s combat=%s scheme=%s facer=%s",
+	return string.format("%s %s %sm hp=%s sees=%s open=%s mem=%s enemy=%s fight=%s wpn=%s hands=%s state=%s best=%s act=%s combat=%s scheme=%s facer=%s",
 		tostring(role), npc:id(),
 		read(function() return string.format("%.0f", npc:position():distance_to(actor:position())) end),
 		read(function() return string.format("%.2f", npc.health) end),
 		read(function() return npc:see(actor) and "yes" or "no" end),
+		read(function() return zch_spots.sees(npc:position(), actor:position(), 1.5, 1.4) and "yes" or "no" end),
 		read(function() return string.format("%.0f", (time_global() - npc:memory_time(actor)) / 1000) end),
 		read(enemy_text, npc),
 		read(function() return xr_combat_ignore.fighting_with_actor_npcs[npc:id()] and "yes" or "no" end),

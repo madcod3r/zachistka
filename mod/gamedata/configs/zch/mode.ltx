@@ -31,6 +31,10 @@ squad_dist  = 25    ; m: fights with squads = true: the player came this close t
 rooms_attackers = 2 ; only this many men of a squad come for the player, the rest hold their part of the building...
 rooms_leash     = 12 ; m: ...and change places only this close to their own post, on the same floor
 rooms_wait      = 20 ; s (author 2026-12-31: 45 was too long): quiet for this long - the next squad joins; all have joined - as many men again come out of each
+rooms_hear  = 1.5   ; in such fights steps are heard this many times farther (hear_run, hear_walk); the men turn there and aim...
+rooms_blind = 0.4   ; ...and with this chance fire a few bursts there, even if they do not see him (author 2026-12-31); 0 - never
+rooms_camp  = 3     ; s: the player has stayed in one place this long - the commander orders a grenade; the nearest man with a free way throws it
+rooms_throw = 8     ; m: closer than this nobody throws
 squad_see   = 40    ; m: sees the player from farther away - only this man joins, not his squad; hit or killed from afar - the squad joins if no other squad fights
 final_count = 3     ; this many enemies left (or fewer, but at most a third of the squad) - all of them go for the player
 reveal_sec  = 15    ; an attacking enemy is told where the player is this often; bigger - easier to shake off

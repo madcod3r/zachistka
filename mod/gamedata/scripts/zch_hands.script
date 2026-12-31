@@ -5,7 +5,10 @@
 	анимации «снять ствол» подгоняется под шаг и не наступает (zch.log: hands=hidden 10+ с, пока не встанет). Поэтому:
 	  • враги режима (секции zch_enc_*) ствол за спину не вешают вовсе (wrap_weapon);
 	  • у кого он всё же не в руках — сначала стоя достаёт, потом идёт (draw);
-	  • целятся быстрее движковых 0,5 с (quick_aim, aim_ms в [garrison]).
+	  • целятся быстрее движковых 0,5 с (quick_aim, aim_ms в [garrison]);
+	  • стреляют и доворачиваясь (trigger). Автор 2026-12-31: «много кто пялился на меня и не стрелял». Штатный state_mgr отдаёт
+	    команду «огонь», только когда голова и корпус совсем не поворачиваются (is_body_turning: разница углов ровно ноль). Игрок
+	    вблизи движется, враг всё время доворачивается за ним — state_mgr заперт, и ствол молчит с полным магазином.
 ]]
 
 local DRAW_MS = 3000           -- столько стоит и достаёт; не вышло — идёт как есть
@@ -79,6 +82,64 @@ function wrap_weapon(module)
 		return evaluate(self)
 	end
 	module.zch_wrapped = true
+	return true
+end
+
+local FIRE = { fire = true, sniper_fire = true }
+local AIM_COS = 0.9            -- корпус смотрит на цель с точностью ~25°: дальше доводит прицел движок
+local QUEUE, QUEUE_MS = 5, 300 -- очередь и пауза, как у state_mgr
+local SNIPER_MS = 800
+
+-- Боец в состоянии огня, но state_mgr заперт поворотом: встаём, смотрим на цель и жмём спуск сами. Своих на линии огня по-прежнему
+-- бережёт движок (can_kill_member). -> true, если команда отдана
+function trigger(npc)
+	local st = db.storage[npc:id()]
+	local mgr = st and st.state_mgr
+	local state = mgr and state_lib.states[mgr.target_state]
+	if not (state and FIRE[state.weapon]) or state.movement ~= move.stand or not npc:is_body_turning() then
+		return false   -- не поворачивается — state_mgr справится сам
+	end
+	local gun, best = npc:active_item(), npc:best_weapon()
+	if not (gun and best and IsWeapon(gun)) or gun:id() ~= best:id() or not npc:weapon_unstrapped() then
+		return false
+	end
+	if not state.animation then
+		zch_ai.stand_up(npc)
+	end
+	if npc:target_movement_type() ~= state.movement then
+		npc:set_movement_type(state.movement)
+	end
+	if npc:target_mental_state() ~= state.mental then
+		npc:set_mental_state(state.mental)
+	end
+	if npc:target_body_state() ~= state.bodystate then
+		npc:set_body_state(state.bodystate)
+	end
+	local to
+	if mgr.look_object then
+		local sight, target = npc:sight_params().m_object, level.object_by_id(mgr.look_object)
+		if target and not (sight and sight:id() == mgr.look_object) then
+			state_mgr_direction.look_at_object(npc, mgr)
+		end
+		to = target and target:position()
+	elseif mgr.look_position then
+		state_mgr_direction.turn(npc, mgr)
+		to = mgr.look_position
+	end
+	if not to then
+		return false
+	end
+	local p, dir = npc:position(), npc:direction()
+	local dx, dz = to.x - p.x, to.z - p.z
+	local len = math.sqrt(dx * dx + dz * dz) * math.sqrt(dir.x * dir.x + dir.z * dir.z)
+	if len > 0 and (dx * dir.x + dz * dir.z) / len < AIM_COS then
+		return false   -- ещё не довернулся
+	end
+	if state.weapon == "sniper_fire" then
+		npc:set_item(object.fire1, gun, 1, SNIPER_MS)
+	else
+		npc:set_item(object.fire1, gun, QUEUE, QUEUE_MS)
+	end
 	return true
 end
 

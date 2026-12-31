@@ -389,6 +389,10 @@ local function on_clear(f)
 	zch_saves.clear_contact("cleared")
 	open_return(f)
 	actor_menu.set_msg(1, game.translate_string(f.defense and "st_zch_def_cleared" or "st_zch_cleared"), CLEARED_MSG_SEC)
+	local ok, err = pcall(zch_task.announce_cleared)
+	if not ok then
+		zch_main.log("! fight %s: task news: %s", f.group, tostring(err))
+	end
 	for _, fn in ipairs(listeners) do
 		fn(f.group)
 	end

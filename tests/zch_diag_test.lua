@@ -34,7 +34,7 @@ fight = { npcs = { [1] = { role = "commander", alive = true }, [2] = { role = "m
 now = 5000; cb(); assert(#lines == 0, "before contact")
 fight.contact = true; now = 10000; cb()
 assert(#lines == 2, "commander and the offline sniper, got " .. #lines)
-assert(lines[1] == "diag: commander 1 2m hp=0.50 sees=yes mem=3 enemy=actor fight=yes wpn=wpn_brn180(0/82%/st7) "
+assert(lines[1] == "diag: commander 1 2m hp=0.50 sees=yes open=? mem=3 enemy=actor fight=yes wpn=wpn_brn180(0/82%/st7) "
 	.. "hands=hidden state=patrol best=wpn_brn180 act=combat combat=find_ammo scheme=beh facer=-", lines[1])
 assert(lines[2] == "diag: sniper 3 offline", lines[2])
 now = 12000; cb(); assert(#lines == 2, "throttled")

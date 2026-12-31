@@ -1,6 +1,6 @@
 -- Тест zch_tactics вместе с zch_garrison: роли, приказы командира, гранаты, угол. Запуск: lua5.1 tests/zch_tactics_test.lua
 -- Мир плоский: вершина = 1000 + x * 200 + z (x, z от 0 до 199); игрок в (100, 100). hidden(p) — откуда игрока не видно.
-zch_hands = { draw = function() return false end, quick_aim = function() end }
+zch_hands = { draw = function() return false end, quick_aim = function() end, trigger = function() return false end }
 local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
 local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
 local ltx, section = {}, nil
@@ -239,6 +239,16 @@ tick(10); assert(attackers() == 0 and not f.squads.far, "the player has to come"
 tick(50); assert(logged("more men may leave their rooms"))
 rooms(); objs[2].sees = true; tick(1); objs[2].sees = false; for _, id in ipairs({ 1, 2, 3, 4, 5, 14 }) do kill(id) end
 tick(3); assert(f.last_men and f.squads.far and logged("3 left, all of them come")); tick(4); assert(attackers() == 2, attackers())
+-- граната в здании: командиру мешают стены — по его приказу бросает ближайший, кому не мешают; в запасе у командира на одну меньше
+rooms(); f.squads.near = true; objs[1].items = 2; objs[1].object = function(_, s) return s == "grenade_rgd5" and objs[1].items > 0 and { id = function() return 900 end } or nil end
+function alife_release_id(id) assert(id == 900); objs[1].items = objs[1].items - 1 end
+can_throw = function(p) return p.x < 124 end; tick(5)
+local nade; for _, s in ipairs(smoked) do nade = s.item == "grenade_rgd5" and s or nade end
+assert(nade and nade.id ~= 1 and objs[1].items < 2 and spoke(nade.id .. ":grenade") and logged("commander 1 orders"))
+-- дым раскрылся, а никто не идёт — выходят ближайшие
+rooms(); f.squads.near = true; f.sent = { near = 2 }; objs[1].items = 0; assert(attackers() == 0)
+tick(11); assert(#smoked > 0 and smoked[1].item == "grenade_smoke"); for _, r in pairs(f.npcs) do r.active = nil end
+smoked[1].boom(vector():set(100, 0, 98)); assert(attackers() == 2 and logged("2 men are to go"), attackers())
 -- этажом выше — отряд не вступает, хотя сверху он рядом
 rooms(); objs[4].pos:set(105, 6, 100); f.squad_dist = 14; tick(2); assert(next(f.squads) == nil); objs[4].pos:set(105, 1, 100); tick(1); assert(f.squads.near)
 -- своя squad_dist у боя: в 20 м отряд ещё ждёт, при общих 25 — уже вступает

@@ -42,7 +42,7 @@ local function npc(id) local o = { told = 0, sees = false, danger = nil }
 local registered, setups = {}, {}
 smart_terrain = { se_smart_terrain = { register_npc = function(_, o) registered[o.id] = true end },
 	setup_gulag_and_logic_on_spawn = function(_, _, se) setups[se.id] = se.m_smart_terrain_id end }
-zch_hands = { draw = function(n) return n.drawing == true end, quick_aim = function(n, ms) n.aim = ms end }
+zch_hands = { draw = function(n) return n.drawing == true end, quick_aim = function(n, ms) n.aim = ms end, trigger = function(n) return n.turning == true end }
 zch_tactics = setmetatable({}, { __index = _G })   -- роли выключены (on = 0), они — в zch_tactics_test
 setfenv(assert(loadfile(SCRIPTS .. "/zch_tactics.script")), zch_tactics)()
 local G = setmetatable({}, { __index = _G }); zch_garrison = G
@@ -336,4 +336,16 @@ objs[7].drawing = nil; clock = clock + 250; look.execute(a8); assert(sent[7] == 
 calm(); local place = { x = 1, y = 2, z = 3 }; objs[1].memory_time = function() return clock - 1000 end; objs[1].memory_position = function() return place end
 look.execute({ object = objs[1] }); assert(state[1] == "hide" and look_at[1] == place)
 clock = clock + 1; objs[1].memory_time = function() return clock - 9000 end; assert(G.known_place(objs[1]) == nil and G.known_place(objs[2]) == nil)
+-- бой по комнатам: шаги слышно дальше, на них целятся стоя и иногда бьют; на упавшего товарища — нет; этажом выше — нет
+math.random = function() return 0 end
+local function room() calm(); G.config().attackers = 0; f.rooms = true; for id = 1, 7 do objs[id].pos = { x = id * 10, y = 0, z = 60 } end
+	objs[1].pos = { x = 87, y = 0, z = 0 }; tick(); actor_pos = { x = 97, y = 0, z = 0 } end
+room(); f.rooms = nil; tick(); assert(kind(1) == nil and not G.heard(1), "10 m is too far in other fights")
+room(); tick(); assert(G.heard(1) and kind(1) == "suppress", tostring(kind(1))); f.npcs[1].order = nil
+look.execute({ object = objs[1] }); assert(state[1] == "threat" and look_at[1].x == 97)
+room(); objs[1].pos.y = 4; tick(); assert(kind(1) == nil)
+room(); math.random = function() return 0.9 end; tick(); assert(G.heard(1) and kind(1) == nil, "only sometimes")
+math.random = real_random
+-- дым раскрылся, а никто не идёт: выходят ближайшие
+room(); f.pending = {}; assert(#G.call_out(f, 2, "t") == 2 and f.npcs[1].active)
 print("ALL OK")

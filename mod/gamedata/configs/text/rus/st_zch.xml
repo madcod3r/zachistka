@@ -1317,4 +1317,10 @@
 	<string id="st_zch_post_eaststairs">
 		<text>восточные лестницы</text>
 	</string>
+	<string id="st_zch_done_caption">
+		<text>Все враги уничтожены</text>
+	</string>
+	<string id="st_zch_done_text">
+		<text>Задание обновлено: вернуться в убежище. Портал открыт.</text>
+	</string>
 </string_table>

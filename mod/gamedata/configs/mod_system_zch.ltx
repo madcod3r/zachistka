@@ -50,6 +50,11 @@ story_id = zch_hideout_trader_rad
 [zch_hideout_trader_pri]:zch_hideout_trader
 story_id = zch_hideout_trader_pri
 
+; Smoke grenades (zch_smoke): the engine shakes the camera at every explosion closer than 30 m, a smoke one as well - it looked like
+; a stun grenade (author 2026-12-31). No camera effect for the smoke.
+![grenade_smoke]
+explode_effector_sect_name = $no_effector
+
 ; Zachistka: repair without junk (step 2.6). GAMMA's sewing kits fix only armor at or above
 ; repair_min_condition (simple kit: 85%), but looted armor is 50-95% - the kit was useless. The simple
 ; kit (sold by the hideout trader) now works from 40%.
