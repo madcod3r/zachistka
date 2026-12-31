@@ -19,6 +19,7 @@ local MODE_LTX = "zch\\mode.ltx"
 local PLACES = 3              -- бросающих за одну попытку: у каждого до 16 дуг
 local THROW_MIN = 10          -- м: ближе не бросают
 local FLOOR = 2.5             -- м: по высоте облако шире не считаем
+local AT_ONCE = 1000          -- и наоборот: заметил сразу (порог GAMMA — 35–80)
 local HIDDEN = -1000          -- «скорость замечания» сквозь дым: движок обрежет до нуля
 
 local clouds = {}             -- { x, y, z, from, till }
@@ -73,6 +74,9 @@ function wrap_vision(module)
 			if zch_garrison.dist2d(a, b) > config().near and blocked(a, b, time_global()) then
 				return HIDDEN
 			end
+		end
+		if npc and who and zch_garrison.sees_at_once(npc, who) then
+			return AT_ONCE
 		end
 		return old(npc, who, ...)
 	end

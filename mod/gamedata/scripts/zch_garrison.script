@@ -120,7 +120,8 @@ function config()
 	end
 	cfg = { wake_dist = num("wake_dist", 6), squad_dist = num("squad_dist", 25), rooms_attackers = num("rooms_attackers", 2), rooms_leash = num("rooms_leash", 12), rooms_wait = num("rooms_wait", 20),
 		rooms_walk = num("rooms_walk", 5), rooms_face = num("rooms_face", 1), rooms_refill = num("rooms_refill", 4), rooms_wake = num("rooms_wake", 10),
-		rooms_hear = num("rooms_hear", 1.5), rooms_blind = num("rooms_blind", 0.4), rooms_camp = num("rooms_camp", 3), rooms_throw = num("rooms_throw", 8), squad_see = num("squad_see", 40), final_count = num("final_count", 3), reveal_sec = num("reveal_sec", 15),
+		rooms_hear = num("rooms_hear", 1.5), rooms_blind = num("rooms_blind", 0.4), rooms_cover = num("rooms_cover", 0.9), rooms_gap = num("rooms_gap", 2),
+		rooms_sight = num("rooms_sight", 30), rooms_flank = num("rooms_flank", 1), rooms_camp = num("rooms_camp", 3), rooms_throw = num("rooms_throw", 8), squad_see = num("squad_see", 40), final_count = num("final_count", 3), reveal_sec = num("reveal_sec", 15),
 		stall_sec = num("stall_sec", 90), fall_health = num("fall_health", 0.4), fall_sec = num("fall_sec", 20),
 		flank_sec = num("flank_sec", 40), flank_min = num("flank_min", 10), flank_max = num("flank_max", 45),
 		move_sec = num("move_sec", 8), grenade_camp = num("grenade_camp", 20), grenade_radius = num("grenade_radius", 4),
@@ -380,7 +381,9 @@ local function hear(f, npc, rec, pos, now, his)   -- his — шумел сам �
 		reveal(npc)
 		if his and f.rooms and not is_dormant(f, rec) and now >= (rec.blind_next or 0) then   -- в здании иногда бьёт на звук (автор 2026-12-31)
 			rec.blind_next = now + BLIND_MS
-			if same_floor(npc:position(), pos) and math.random() < config().rooms_blind then
+			-- кто держит комнату, прикрывает идущих почти всегда; сам идущий встаёт пострелять реже
+			local chance = attacks(f, rec) and config().rooms_blind or config().rooms_cover
+			if same_floor(npc:position(), pos) and math.random() < chance then
 				suppress(f, npc, rec, pos, now, "heard")
 			end
 		end
@@ -413,6 +416,15 @@ local function listen_steps(f, now)
 		noise(f, p, (speed >= RUN_SPEED and config().hear_run or config().hear_walk)
 			* (f.rooms and config().rooms_hear or 1), now, true)
 	end
+end
+
+-- Замечает игрока сразу, без «накопления заметности» GAMMA: в полутёмном здании враг смотрел на игрока в упор и ещё не «видел»,
+-- а жил после встречи меньше секунды (Школа, 2026-12-31). Только в зачистке по комнатам, вступившие в бой, ближе rooms_sight; стены
+-- и поле зрения движок проверяет до этого вопроса.
+function sees_at_once(npc, who)
+	local f = db.actor and who:id() == db.actor:id() and fight()
+	local rec = f and f.rooms and f.contact and f.npcs[npc:id()]
+	return rec and rec.alive and not is_dormant(f, rec) and dist2d(npc:position(), who:position()) <= config().rooms_sight or false
 end
 
 local snap   -- ниже: ответный огонь
@@ -527,7 +539,7 @@ function suppress(f, npc, rec, pos, now, why)
 	local sec = (c.suppress_sec + math.random() * (c.suppress_sec_max - c.suppress_sec)) * (rec.role == "mg" and c.suppress_mg or 1)
 	give_order(npc, rec, { kind = SUPPRESS, x = pos.x, y = pos.y, z = pos.z, start = start, till = start + sec * 1000,
 		kneel = kneel }, now)
-	rec.sup_next = rec.order.till + (rec.role == "mg" and c.suppress_gap_mg or c.suppress_gap) * 1000
+	rec.sup_next = rec.order.till + (rec.role == "mg" and c.suppress_gap_mg or f.rooms and c.rooms_gap or c.suppress_gap) * 1000
 	zch_main.log("garrison %s: %s (%s) suppresses the last place (%s), %.0f m, %.1f s", f.group, id, rec.role, why, d, sec)
 	if why ~= "ordered" then   -- по приказу говорит командир, а боец ему отвечает
 		zch_voice.say(npc, "suppress")
@@ -1111,13 +1123,17 @@ function send_flankers(f, now, called)
 	end
 	table.sort(list, function(a, b) return a.d < b.d or a.d == b.d and a.id < b.id end)
 	local pin, used, sent = list[1].npc:position(), {}, {}
+	local room = f.rooms and config().rooms_flank or #list   -- в здании обходит один, остальные идут вместе, а не поодиночке
+	for _, m in ipairs(list) do
+		room = room - (m.rec.order and m.rec.order.kind == FLANK and 1 or 0)
+	end
 	for i = 2, #list do
 		local m = list[i]
 		local again = called and called[m.id] and (not m.rec.order or m.rec.order.kind == PUSH)
 		if again or not called and not m.rec.flanked and not m.rec.order then
 			m.rec.flanked = true
 			local lvid, angle
-			if m.d >= config().flank_min and not m.npc:see(db.actor) and roll(config().flank_chance, m.rec, 1) then
+			if #sent < room and m.d >= config().flank_min and not m.npc:see(db.actor) and roll(config().flank_chance, m.rec, 1) then
 				lvid, angle = flank_point(f, m.npc:position(), pin, used, true)
 				if not lvid then
 					lvid, angle = flank_point(f, m.npc:position(), pin, used)

@@ -21,6 +21,7 @@ local KIND_MEDICAL = "i_medical"
 
 local last, next_tick = nil, 0
 local mags = {}                -- [id] = патронов в магазине на прошлой проверке
+local duel = {}                -- [id] = { saw = r.ms первой встречи, shots = выстрелов }: сколько враг прожил, увидев игрока
 
 local function fight()
 	local f = zch_main.is_active() and zch_fight.current()
@@ -36,10 +37,14 @@ end
 -- Стрелял ли боец: ствол стреляет сейчас или патронов стало меньше.
 local function watch_guns(f, r)
 	for id, m in pairs(f.npcs) do
-		local npc = m.alive and not r.fired[id] and level.object_by_id(id)
+		local npc = m.alive and level.object_by_id(id)
 		local gun = npc and npc:alive() and IsStalker(npc) and npc:active_item()
 		if gun and IsWeapon(gun) then
 			local ammo = gun:get_ammo_in_magazine()
+			local d = duel[id] or { shots = 0 }
+			duel[id] = d
+			d.saw = d.saw or npc:see(db.actor) and r.ms or nil
+			d.shots = d.shots + math.max(0, (mags[id] or ammo) - ammo)
 			if gun:get_state() == FIRING or mags[id] and ammo < mags[id] then
 				r.fired[id] = true
 			end
@@ -81,7 +86,12 @@ function on_death(f, id, by_actor)
 		r.by_player = r.by_player + 1
 		r.dist = r.dist + npc:position():distance_to(db.actor:position())
 	end
-	mags[id] = nil
+	local d = duel[id]
+	if d and not f.lair then
+		zch_main.log("report: %s %s, %d shots", id, d.saw and string.format("saw the player %.1f s before he died", (r.ms - d.saw) / 1000)
+			or "never saw the player", d.shots)
+	end
+	mags[id], duel[id] = nil, nil
 end
 
 function on_grenade()
@@ -148,7 +158,7 @@ function finish(f, result)
 	if not write(table.concat(values, ";")) then
 		zch_main.log("! report: %s is not written", FILE)
 	end
-	f.report, mags = nil, {}
+	f.report, mags, duel = nil, {}, {}
 	return true
 end
 

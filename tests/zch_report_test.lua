@@ -15,7 +15,7 @@ local me, now = pos(1, 1), 0
 db = { actor = { alive = function() return true end, position = function() return me end } }
 time_global = function() return now end
 local ammo, objs = { [1] = 30, [2] = 30, [3] = 30 }, {}
-for id = 1, 3 do objs[id] = { id = function() return id end, alive = function() return true end, position = function() return pos(1, 1 + id * 10) end,
+for id = 1, 3 do objs[id] = { id = function() return id end, see = function() return id == 1 end, alive = function() return true end, position = function() return pos(1, 1 + id * 10) end,
 	active_item = function() return { get_ammo_in_magazine = function() return ammo[id] end, get_state = function() return 0 end } end } end
 level = { object_by_id = function(id) return objs[id] end }
 local R = setmetatable({}, { __index = _G }); setfenv(assert(loadfile(SCRIPTS .. "/zch_report.script")), R)(); R.on_game_start()

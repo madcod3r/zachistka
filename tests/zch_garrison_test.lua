@@ -344,7 +344,12 @@ room(); f.rooms = nil; tick(); assert(kind(1) == nil and not G.heard(1), "10 m i
 room(); tick(); assert(G.heard(1) and kind(1) == "suppress", tostring(kind(1))); f.npcs[1].order = nil
 look.execute({ object = objs[1] }); assert(state[1] == "threat" and look_at[1].x == 97)
 room(); objs[1].pos.y = 4; tick(); assert(kind(1) == nil)
-room(); math.random = function() return 0.9 end; tick(); assert(G.heard(1) and kind(1) == nil, "only sometimes")
+room(); math.random = function() return 0.8 end; tick(); assert(G.heard(1) and kind(1) == "suppress", "holds his room: covers")
+room(); f.npcs[1].active = true; math.random = function() return 0.7 end; tick(); assert(G.heard(1) and kind(1) ~= "suppress", "on his way: only sometimes")
+-- в здании, в бою и близко замечает игрока сразу; в других боях, издали и до вступления — как в GAMMA
+room(); assert(G.sees_at_once(objs[1], db.actor) and not G.sees_at_once(objs[1], objs[2]))
+actor_pos = { x = 130, y = 0, z = 0 }; assert(not G.sees_at_once(objs[1], db.actor)); actor_pos = { x = 97, y = 0, z = 0 }
+f.squads = {}; assert(not G.sees_at_once(objs[1], db.actor)); f.squads = nil; f.rooms = nil; assert(not G.sees_at_once(objs[1], db.actor)); f.rooms = true
 math.random = real_random
 -- дым раскрылся, а никто не идёт: выходят ближайшие
 room(); f.pending = {}; assert(#G.call_out(f, 2, "t") == 2 and f.npcs[1].active)
