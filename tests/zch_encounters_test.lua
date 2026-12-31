@@ -357,6 +357,10 @@ do
 	game = { translate_string = function(id) return id == "st_zch_enc_yan_gate_title" and "Gate" or id end }
 	assert(E.smart_id(gate) == nil and #E.update_marks() == 0 and E.smart_id(gate) == 4242 and made[4242].lvid == 150168)
 	E.update_marks(); assert(E.title(gate) == "Gate")
+	-- портал передвинули — метка переезжает
+	made[4242].position = { x = gate.entries[1].x + 1, z = gate.entries[1].z }; assert(#E.update_marks() == 0)
+	made[4242].position.x = gate.entries[1].x + 30; local moved = E.update_marks()
+	assert(#moved == 1 and moved[1].id == 4242); E.drop_mark("yan_gate"); assert(#E.update_marks() == 0 and E.smart_id(gate) == 4242)
 	E.set_zone("military"); local gone = E.update_marks()
 	assert(#gone == 1 and gone[1].id == 4242); E.drop_mark(gone[1].group); assert(gone_id == 4242 and #E.update_marks() == 0)
 	E.set_zone("yantar")
@@ -425,14 +429,20 @@ for _, enc in ipairs(E.list()) do
 end
 assert(rds == 3 and rdl == 2, "3 squads + 2 lairs, got " .. rds .. "+" .. rdl)
 do
-	local hold, tunnel, slabs = E.get("rad_scorcher_hold"), E.get("rad_x10"), E.get("rad_slabs")
-	assert(E.is_defense(hold) and hold.wave_total == 3 and hold.own_mark and hold.entries[1].lvid == hold.hold)
-	local men = {}
-	for _, npc in ipairs(hold.npcs) do
-		local k = npc.side .. npc.wave
-		men[k] = (men[k] or 0) + 1
-		assert(men[k] <= #hold.sides[npc.side].spawn and men[k] <= #hold.sides[npc.side].cover, "a point for every man: " .. k)
+	local hold, tunnel, slabs = E.get("rad_scorcher_hold"), E.get("rad_x10"), E.get("rad_slabs_hold")
+	for _, enc in ipairs({ hold, slabs }) do
+		assert(E.is_defense(enc) and enc.wave_total == 3 and enc.own_mark and enc.entries[1].lvid == enc.hold)
+		local men = {}
+		for _, npc in ipairs(enc.npcs) do
+			local k = npc.side .. npc.wave
+			men[k] = (men[k] or 0) + 1
+			assert(men[k] <= #enc.sides[npc.side].spawn and men[k] <= #enc.sides[npc.side].cover, "a point for every man: " .. k)
+		end
 	end
+	-- на смартах прежних боёв метки убираются, на смарте обычного боя (X-10) — нет
+	local foreign = {}
+	for _, smart in ipairs(E.foreign_smarts()) do foreign[smart] = true end
+	assert(foreign[hold.smart] and foreign[slabs.smart] and not foreign[tunnel.smart])
 	assert(tunnel.garrison and tunnel.squads and #tunnel.npcs == 11)
 	assert(tunnel.entries[1].lvid == 37955 and slabs.entries[1].lvid == 86742, "the author's points")
 end

@@ -6,14 +6,15 @@
 ; Landing points of the lairs: auto at the first portal (zch_spots); the author sets his own from the F8 menu.
 ; Group names start with rad_: encounter statuses of all zones share one table in the save.
 ; Reworked 2026-12-28 like Dark Valley: 3 big fights (the slabs, X-10, the Brain Scorcher - the final fight), no free one.
-; 2026-12-31, after the author played them: X-10 is a tunnel in depth, the Scorcher is a defense.
+; 2026-12-31, after the author played them: X-10 is a tunnel in depth, the Scorcher and the slabs are defenses.
 
 [zone]
 name = radar
 tier = 5
 ; Encounters taken out of the mode on 2026-12-28 (open ground, no cover). Their markers are removed from the map of old
-; saves (zch_map). rad_scorcher became a defense, rad_scorcher_hold: old statuses and F8 points must not reach it.
-removed = rad_entrance, rad_freedom_vs_duty, rad_antenna_patrol, rad_scorcher
+; saves (zch_map). These are smarts, not group names.
+; rad_slabs and rad_scorcher became defenses with new names (_hold): old statuses and F8 points must not reach them.
+removed = rad_entrance, rad_freedom_vs_duty, rad_antenna_patrol
 
 [hideout]
 smart  = rad_valley                 ; Abandoned tank
@@ -28,43 +29,34 @@ trader_point = auto                ; the trader stands here (zch_hideout keeps h
 ; portal / workbench_point / trader_point - the author sets them in game from the F8 menu.
 
 [encounters]
-rad_slabs
+rad_slabs_hold
 rad_x10
 rad_scorcher_hold
 rad_lair_chimeras
 rad_lair_burers
 
-[rad_slabs]
+; Author 2026-12-31: "the slabs are a horror, I am shot before I appear", some men stood behind the fence to the right of the road:
+; open ground - a position to hold, with his landing. The slabs around the landing are the cover, a slope is behind. Monolith comes
+; from the east only: down the road and from the houses, 66-92 m away, out of sight, nobody behind the fence. A commander in every
+; wave (little cover on the way). Picked by the level geometry, not played yet.
+[rad_slabs_hold]
+type       = defense
 smart      = rad_prip_road                  ; Concrete slabs
+own_mark   = true                           ; the map mark stands on the landing point
 difficulty = 4
-radius     = 90
+radius     = 35
 faction    = monolith
 descr      = st_zch_enc_rad_slabs_descr
-; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry. 2026-12-31: the author moved the landing to the west end, so nobody stands behind it any more: all men are to the
-; east and south-east, 28-64 m, none sees the landing. Not played yet.
-npc_1      = sniper, veteran
-post_1     = slabs, 121242, 264
-npc_2      = shotgun, professional
-post_2     = underpass, 97629, 331
-npc_3      = shotgun, veteran
-post_3     = underpass, 99884, 330
-npc_4      = commander, expert
-post_4     = underpass, 99142, 335
-npc_5      = mg, professional
-post_5     = slabs, 105067, 285
-npc_6      = assault, professional
-post_6     = slabs, 98406, 311
-npc_7      = assault, veteran
-post_7     = slabs, 104604, 263
-npc_8      = assault, professional
-post_8     = slabs, 100716, 227
-npc_9      = assault, veteran
-post_9     = hunt, 126016, 262
-npc_10     = assault, professional
-post_10    = hunt, 122496, 293
-grenades   = 6, 10 ; numbers of the men who carry a grenade
-flank      = 132144, 107872, 114199, 91234, 103399, 116658, 113694, 101876, 96490 ; points to go round through, none behind the player; the line turns the pressure on (zch_garrison)
+hold       = 86742
+sides      = road, houses
+side_road  = 112234, 117350, 122181, 116324, 106573, 118320, 120361   ; 72-91 m
+side_houses = 131498, 130269, 129685, 133821, 130881, 127213, 125283  ; 66-81 m
+cover_road = 101100, 105122, 105577, 114224, 110638, 116794, 108458, 115745   ; 34-55 m
+cover_houses = 101469, 105072, 101056, 109505, 103356, 116233, 122541, 121667 ; 27-58 m
+wave_1     = road: assault/professional, shotgun/professional, commander/professional | houses: assault/veteran, assault/professional
+wave_2     = road: assault/veteran, assault/professional, shotgun/professional | houses: commander/veteran, assault/professional, assault/veteran
+wave_3     = road: commander/expert, assault/veteran, assault/professional, shotgun/veteran/rush | houses: mg/veteran, sniper/veteran, assault/professional
+flank      = 99557, 99199, 103353, 104134, 106946, 98787   ; out of sight of the player, all in front of him
 entry_1    = 338.50, -50.00, 9.11, 1.567, 86742, 2550, l10_radar ; author's point from F8, 2026-12-31
 back       = 338.50, -50.00, 9.11, 1.567, 86742, 2550, l10_radar ; author's point from F8, 2026-12-31
 exact      = true
@@ -107,9 +99,9 @@ entry_1    = 81.56, -6.09, -33.10, 0.055, 37955, 2592, l10_radar ; author's poin
 back       = 81.56, -6.09, -33.10, 0.055, 37955, 2592, l10_radar ; author's point from F8, 2026-12-31
 exact      = true
 
-; Author 2026-12-31: did not like the landing, "make it a defense". The player holds the south-east corner of the yard: the wall on
-; two sides, a raised ledge, one way up to it. Monolith comes from the west only: from the main gate and from the yard by the
-; Scorcher building, 65-78 m away, out of sight. A commander in every wave. Picked by the level geometry, not played yet.
+; Author 2026-12-31: "make it a defense"; then he moved the landing into the yard, facing the gate, and asked for the men to come to
+; the gate from outside the complex. The road runs along the wall: Monolith comes along it from the east and from the west, out of
+; sight behind the wall, and enters through the only gate, 22 m from the player. A commander in every wave. Not played like this yet.
 [rad_scorcher_hold]
 type       = defense
 smart      = rad_antenna_monolith           ; Brain Scorcher
@@ -118,18 +110,18 @@ difficulty = 5
 radius     = 35
 faction    = monolith
 descr      = st_zch_enc_rad_scorcher_descr
-hold       = 37274
-sides      = gate, yard
-side_gate  = 14592, 13652, 12516, 11994, 11259   ; 68-78 m, by the gate
-side_yard  = 15266, 14850, 15492, 17041, 18044   ; 62-71 m, between the building and the workshop
-cover_gate = 23745, 23036, 28892, 20368          ; 25-50 m; crouching men are hidden there
-cover_yard = 29381, 30570, 31023, 29851, 24012, 34275   ; 19-44 m
-wave_1     = gate: assault/professional, shotgun/professional, commander/professional | yard: assault/veteran, assault/professional
-wave_2     = gate: assault/veteran, assault/professional, commander/veteran | yard: shotgun/professional, assault/professional, assault/veteran
-wave_3     = gate: commander/legend, assault/veteran, assault/professional, shotgun/veteran/rush | yard: mg/veteran, sniper/veteran, assault/veteran, assault/professional/rush
-flank      = 34486, 34265, 32293, 32779, 31492, 22540   ; out of sight of the player
-entry_1    = 79.80, -0.15, -71.40, 5.150, 37274, 2592, l10_radar
-back       = 79.80, -0.15, -71.40, 5.150, 37274, 2592, l10_radar
+hold       = 14143
+sides      = east, west
+side_east  = 26946, 27967, 30019, 32519, 30284, 25428, 33831, 35861   ; 49-71 m, behind the wall
+side_west  = 399, 1870, 3789, 18, 2281, 860, 385   ; 48-58 m, behind the wall
+cover_east = 14828, 15458, 13880, 14576, 14567, 13874   ; the gate and the road in front of it, 16-36 m
+cover_west = 13209, 11017, 11011, 10607, 10372          ; the same, 17-39 m
+wave_1     = east: assault/professional, shotgun/professional, commander/professional | west: assault/veteran, assault/professional
+wave_2     = east: assault/veteran, assault/professional, commander/veteran | west: shotgun/professional, assault/professional, assault/veteran
+wave_3     = east: commander/legend, assault/veteran, assault/professional, shotgun/veteran/rush | west: mg/veteran, sniper/veteran, assault/veteran, assault/professional/rush
+flank      = 9930, 12254, 14819, 18706, 18031, 21319   ; just inside the gate, out of sight of the player
+entry_1    = 10.37, -0.30, -50.91, -3.021, 14143, 2615, l10_radar ; author's point from F8, 2026-12-31
+back       = 10.37, -0.30, -50.91, -3.021, 14143, 2615, l10_radar ; author's point from F8, 2026-12-31
 exact      = true
 
 [rad_lair_chimeras]

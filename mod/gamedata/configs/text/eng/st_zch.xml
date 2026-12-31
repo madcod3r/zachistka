@@ -37,7 +37,7 @@
 		<text>Shift zooms while aiming</text>
 	</string>
 	<string id="ui_mcm_zch_shift_zoom_desc">
-		<text>While you aim, the sprint key zooms in, same as the side mouse button (the Free Zoom mod). Not aiming - it sprints as usual. Does not work with scopes.</text>
+		<text>While you aim, the sprint key zooms in and makes the sight bigger. Not aiming - it sprints as usual. Does not work with scopes.</text>
 	</string>
 	<string id="ui_mcm_zch_inspect_key">
 		<text>Inspect weapon</text>
@@ -508,13 +508,13 @@
 		<text>Red Forest</text>
 	</string>
 	<string id="st_zch_enc_rad_slabs_descr">
-		<text>Monolith dug in among the concrete slabs and under the overpass. Move from cover to cover.</text>
+		<text>Open ground among fallen concrete slabs. Hold it: Monolith comes in waves down the road and from the houses in the east.</text>
 	</string>
 	<string id="st_zch_enc_rad_x10_descr">
 		<text>Monolith holds the railway tunnel to X-10 along all its depth: one squad behind another, down to the side passage. A close-quarters fight.</text>
 	</string>
 	<string id="st_zch_enc_rad_scorcher_descr">
-		<text>The Brain Scorcher is Monolith's heart at the Radar. Hold the corner of the yard: they come in waves from the gate and the building, the last one with a legendary commander. The main fight of the zone.</text>
+		<text>The Brain Scorcher is Monolith's heart at the Radar. Hold the yard: they come along the road outside and break in through the gate, the last wave with a legendary commander. The main fight of the zone.</text>
 	</string>
 	<string id="st_zch_enc_rad_lair_chimeras_descr">
 		<text>The mutant lair at the Radar: a pack of chimeras. The last wave brings three strong ones. Do not stand in the open.</text>

@@ -690,12 +690,12 @@ function foreign_smarts()
 		for smart in string.gmatch(f:r_string_ex("zone", "removed") or "", "[%w_]+") do
 			out[#out + 1] = smart
 		end
-		if z.name ~= cur then
-			for _, group in ipairs(groups_of(z.name)) do
-				local smart = f:r_string_ex(group, "smart")
-				if smart then
-					out[#out + 1] = smart
-				end
+		for _, group in ipairs(groups_of(z.name)) do
+			local smart = f:r_string_ex(group, "smart")
+			-- в своей зоне — только бои со своей меткой: на смарте осталась метка прежнего боя (автор 2026-12-31, «Выжигатель»);
+			-- метки остальных zch_map ставит сразу после уборки
+			if smart and (z.name ~= cur or f:r_string_ex(group, "own_mark") == "true") then
+				out[#out + 1] = smart
 			end
 		end
 	end
@@ -887,13 +887,17 @@ local function mark_id(group)
 	return se and se:section_name() == MARK_SECTION and id or nil
 end
 
--- Поставить недостающие метки зоны и убрать чужие (другая зона). -> id убранных
+local MARK_MOVED = 3   -- м: портал передвинули — метка переезжает за ним
+
+-- Поставить недостающие метки зоны и убрать чужие (другая зона) и отставшие от портала. -> id убранных
 function update_marks()
 	local keep, gone = {}, {}
 	for _, enc in ipairs(list()) do
 		local e = enc.own_mark and enc.entries[1]
 		if e then
-			keep[enc.group] = true
+			local se = mark_id(enc.group) and alife_object(mark_id(enc.group))
+			local p = se and se.position
+			keep[enc.group] = not (p and e.level == level.name() and math.abs(p.x - e.x) + math.abs(p.z - e.z) > MARK_MOVED)
 			if e.level == level.name() and not mark_id(enc.group) then
 				local se = alife_create(MARK_SECTION, vector():set(e.x, e.y, e.z), e.lvid, e.gvid)
 				marks()[enc.group] = se and se.id or nil

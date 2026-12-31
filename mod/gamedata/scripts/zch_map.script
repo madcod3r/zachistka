@@ -362,6 +362,9 @@ function refresh()
 		end
 		zch_encounters.drop_mark(m.group)
 	end
+	if fine and #gone > 0 then
+		pcall(zch_encounters.update_marks)   -- переехавшим — новые
+	end
 	local n = 0
 	for _, enc in ipairs(zch_encounters.list()) do
 		local id = zch_encounters.smart_id(enc)

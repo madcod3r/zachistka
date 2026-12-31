@@ -1,17 +1,24 @@
 --[[
 	Зачистка (zch) — клавиши (автор 2026-12-30). Только в режиме.
 
-	• Приближение на клавише бега (Shift), пока игрок целится, как в PUBG; не целится — Shift, как и был, бег. Само приближение —
-	  мод GAMMA «Free Zoom» (боковая кнопка мыши). Модуль Free_ZoomV2_mcm в игре живёт в двух копиях: клавиши, угол 70 и
-	  перезарядку знает та, что подписана на события, а по имени видна другая (угол 60, без размера ствола; автор 2026-12-31:
-	  «ствол не увеличивается, после перезарядки экран в зуме»). Поэтому шлём событие боковой кнопки, а функции не зовём.
-	  Где мод не приближает (оптика, перезарядка), нажатие уходит игре. Shift зажат до прицеливания — это бег.
+	• Приближение на клавише бега (Shift), пока игрок целится, как в PUBG; не целится — Shift, как и был, бег. Делаем сами:
+	  угол обзора, размер ствола и чувствительность мыши умножаем на число мода GAMMA «Free Zoom» (free_zoom_mult), потом
+	  возвращаем. Через тот мод было нельзя: после перезарядки экран оставался приближенным (автор 2026-12-31, дважды).
+	  Перезарядка, конец прицеливания, смерть снимают приближение; ещё GUARD_MS следим, не вернул ли его кто-то другой.
+	  Оптика (тип 0) и перезарядка — нажатие уходит игре. Shift зажат до прицеливания — это бег.
+	• Боковая кнопка мыши больше не приближает (просьба автора 2026-12-31): снимаем её в MCM мода «Free Zoom» один раз.
 	• Осмотр оружия — клавиша inspect_key (MCM, по умолчанию X): штатная анимация ствола (состояние 4). Есть не у всех стволов.
 ]]
 
 local STATE_IDLE, STATE_BORE, STATE_RELOAD = 0, 4, 7
-local ZOOM_KEY = 341   -- боковая кнопка мыши, если MCM молчит
-local held, stopping, side_down = false, false, false
+local ZOOM_KEY = 341   -- боковая кнопка мыши: приближение мода «Free Zoom»
+local ZOOM_OPTION = "free_zoom/key_bind_toggle"
+local ZOOM_MULT, GUARD_MS = 0.61, 3000
+local WALK, SPRINT = 0.6, 0.95   -- скорость с приближением, как у «Free Zoom»
+local VALUES = { "fov", "hud_fov", "mouse_sens" }
+local held = false
+local base          -- значения до приближения и во время него: { fov = { rest, near }, ... }
+local guard_till    -- до этого времени следим, что приближение не вернулось
 
 local function weapon()
 	local obj = db.actor and db.actor:alive() and db.actor:active_item()
@@ -24,27 +31,39 @@ local function aiming()
 	return wpn ~= nil and wpn:IsZoomed() == true
 end
 
--- fov — угол мира (меньше — ближе), hud_fov — размер ствола и рамок прицела: при приближении падают оба, потом возвращаются.
+local function read(name)
+	return get_console_cmd(2, name)
+end
+
+local function write(name, value)
+	exec_console_cmd(name .. " " .. value)
+end
+
+local function zoom_mult()
+	local m = ui_mcm and tonumber(ui_mcm.get("free_zoom/free_zoom_mult"))
+	return m and m > 0 and m < 1 and m or ZOOM_MULT
+end
+
+local function slow(walk, sprint)
+	if speed and speed.add_speed then
+		speed.add_speed("freezoom_speed_run", walk, false, true)
+		speed.add_speed("freezoom_speed_sprint", sprint, true, true)
+	end
+end
+
 local function log_zoom(what)
-	CreateTimeEvent("zch_keys", "zoom_" .. what, 0.4, function()
-		pcall(function()
-			zch_main.log("zoom Shift %s: fov=%.1f hud_fov=%.3f", what, get_console_cmd(2, "fov"), get_console_cmd(2, "hud_fov"))
-		end)
-		return true
-	end)
+	zch_main.log("zoom %s: fov=%.1f hud_fov=%.3f", what, read("fov"), read("hud_fov"))
 end
 
-local function zoom_option(key)
-	return ui_mcm and ui_mcm.get("free_zoom/" .. key)
+-- Сейчас стоит приближенное значение, а не обычное.
+local function is_near(name)
+	local b = base and base[name]
+	return b ~= nil and math.abs(read(name) - b.near) < (b.rest - b.near) * 0.1
 end
 
-local function zoom_key()
-	return tonumber(zoom_option("key_bind_toggle")) or ZOOM_KEY
-end
-
--- Мод приближения сейчас примет нажатие (его же условия).
+-- Можно ли приблизить: не перезарядка и не оптика со своим увеличением.
 local function can_zoom(obj)
-	if not Free_ZoomV2_mcm or zoom_option("freezoom_toggleable") == true or obj:get_state() == STATE_RELOAD then
+	if obj:get_state() == STATE_RELOAD then
 		return false
 	end
 	local wpn = obj:cast_Weapon()
@@ -57,40 +76,87 @@ end
 
 -- Нажат бег. -> true, если вместо бега началось приближение
 function press()
-	if side_down or not (zch_mcm.get("shift_zoom") and aiming() and can_zoom(weapon())) then
+	if held then
+		return true
+	end
+	if not (zch_mcm.get("shift_zoom") and aiming() and can_zoom(weapon())) then
 		return false
 	end
-	if not held then
-		held, stopping = true, false
-		SendScriptCallback("on_key_press", zoom_key())
-		log_zoom("pressed")
+	local mult, new = zoom_mult(), {}
+	for _, name in ipairs(VALUES) do
+		local rest = is_near(name) and base[name].rest or read(name)   -- прошлое приближение ещё не снялось
+		new[name] = { rest = rest, near = rest * mult }
 	end
+	base, held, guard_till = new, true, nil
+	for _, name in ipairs(VALUES) do
+		write(name, base[name].near)
+	end
+	slow(WALK, SPRINT)
+	log_zoom("on")
 	return true
 end
 
-function release()
-	if held then
-		held, stopping = false, true
+local function restore()
+	local fixed = false
+	for _, name in ipairs(VALUES) do
+		if is_near(name) then
+			write(name, base[name].rest)
+			fixed = true
+		end
 	end
+	return fixed
+end
+
+function release(why)
+	if not held then
+		return
+	end
+	held, guard_till = false, time_global() + GUARD_MS
+	restore()
+	slow(1, 1)
+	log_zoom("off (" .. (why or "released") .. ")")
 end
 
 function update()
-	if held and not aiming() then
-		release()
-	end
-	if not stopping then
-		return
-	end
-	-- во время перезарядки мод отпускание не слышит: ждём её конца; лишнее отпускание он пропускает сам
 	local obj = weapon()
-	if obj and obj:get_state() == STATE_RELOAD then
+	local reloading = obj ~= nil and obj:get_state() == STATE_RELOAD
+	if held then
+		if reloading then
+			release("reload")
+		elseif not aiming() then
+			release("not aiming")
+		end
 		return
 	end
-	stopping = false
-	if not side_down then
-		SendScriptCallback("on_key_release", zoom_key())
-		log_zoom("released")
+	if not guard_till then
+		return
 	end
+	if restore() then
+		log_zoom("came back, removed" .. (reloading and " (reload)" or ""))
+	end
+	if reloading then
+		guard_till = time_global() + GUARD_MS
+	elseif time_global() > guard_till then
+		guard_till = nil
+	end
+end
+
+-- Снять приближение с боковой кнопки, один раз на профиль: назначит игрок сам в MCM — не спорим. «Free Zoom» читает кнопку при
+-- запуске игры, поэтому в первый раз нажатие ещё и не пускаем дальше (side_blocked).
+local side_blocked = false
+function free_side_button()
+	local cfg = axr_main.config
+	if not (zch_main.is_active() and cfg and ui_mcm and ui_mcm.set) or cfg:r_value("zch", "side_zoom_off", 1) then
+		return false
+	end
+	if tonumber(ui_mcm.get(ZOOM_OPTION)) == ZOOM_KEY then
+		ui_mcm.set(ZOOM_OPTION, -1)
+		side_blocked = true
+	end
+	cfg:w_value("zch", "side_zoom_off", true)
+	cfg:save()
+	zch_main.log("the side mouse button does not zoom any more")
+	return true
 end
 
 function inspect()
@@ -119,8 +185,8 @@ function on_game_start()
 		if not zch_main.is_active() then
 			return
 		end
-		if dik == zoom_key() then
-			side_down = true
+		if side_blocked and dik == ZOOM_KEY then
+			flags.ret_value = false
 		elseif bind == key_bindings.kSPRINT_TOGGLE and guarded(press) then
 			flags.ret_value = false
 		end
@@ -130,11 +196,9 @@ function on_game_start()
 			flags.ret_value = false
 		end
 	end)
-	RegisterScriptCallback("on_before_key_release", function(dik, bind)
-		if dik == zoom_key() then
-			side_down = false
-		elseif bind == key_bindings.kSPRINT_TOGGLE then
-			release()
+	RegisterScriptCallback("on_before_key_release", function(_, bind)
+		if bind == key_bindings.kSPRINT_TOGGLE then
+			guarded(release)
 		end
 	end)
 	RegisterScriptCallback("on_key_press", function(key)
@@ -143,14 +207,21 @@ function on_game_start()
 		end
 	end)
 	RegisterScriptCallback("actor_on_update", function()
-		if held or stopping then
+		if held or guard_till then
 			guarded(update)
 		end
 	end)
 	RegisterScriptCallback("on_game_load", function()
-		held, stopping, side_down = false, false, false
+		held, base, guard_till = false, nil, nil
+		guarded(free_side_button)
 		if not key_bindings.kSPRINT_TOGGLE then
 			zch_main.log("! keys: the engine does not name the sprint key, no zoom on it")
 		end
 	end)
+	-- выход из игры и смерть: настройки игрока не должны сохраниться приближенными
+	local function drop()
+		guarded(release, "end")
+	end
+	RegisterScriptCallback("actor_on_before_death", drop)
+	RegisterScriptCallback("actor_on_net_destroy", drop)
 end
