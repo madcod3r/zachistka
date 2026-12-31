@@ -55,6 +55,9 @@
 	  • не в линию: свой на линии огня — шаг вбок (SIDE), к игроку идут разными полосами (lane) и с промежутком (space);
 	  • держащий место и долго не видящий игрока бьёт по его месту или идёт в атаку (hold_idle).
 	  • отряды (автор 2026-12-30, база Воли: «по группам, со своими отрядами и командирами»; squads = true у боя): каждая группа
+	    rooms = true — зачистка по комнатам (автор 2026-12-31: «чтобы я не всех отстреливал с одной точки, а ходил по зданию»):
+	    из отряда выходят не больше rooms_attackers, остальные держат свою часть здания (не дальше rooms_leash от своего места) и
+	    ждут игрока. Тихо rooms_wait — вступает следующий отряд, а если все в бою — выходят ещё столько же. Осталось final_count — идут все.
 	    post_N — отряд. В бой он вступает, когда его боец увидел игрока, ранен или убит, либо игрок подошёл ближе squad_dist;
 	    до того стоит на местах, на игрока не идёт. Отряд выбит и тихо — подходит ближайший (zch_tactics.check).
 	    Автор 2026-12-30: увидел издали (дальше squad_see) — вступает он один (rec.joined), отряд остаётся; ранен или убит
@@ -115,7 +118,7 @@ function config()
 	local function num(key, def)
 		return tonumber(f:r_string_ex("garrison", key) or "") or def
 	end
-	cfg = { wake_dist = num("wake_dist", 6), squad_dist = num("squad_dist", 25), squad_see = num("squad_see", 40), final_count = num("final_count", 3), reveal_sec = num("reveal_sec", 15),
+	cfg = { wake_dist = num("wake_dist", 6), squad_dist = num("squad_dist", 25), rooms_attackers = num("rooms_attackers", 2), rooms_leash = num("rooms_leash", 12), rooms_wait = num("rooms_wait", 45), squad_see = num("squad_see", 40), final_count = num("final_count", 3), reveal_sec = num("reveal_sec", 15),
 		stall_sec = num("stall_sec", 90), fall_health = num("fall_health", 0.4), fall_sec = num("fall_sec", 20),
 		flank_sec = num("flank_sec", 40), flank_min = num("flank_min", 10), flank_max = num("flank_max", 45),
 		move_sec = num("move_sec", 8), grenade_camp = num("grenade_camp", 20), grenade_radius = num("grenade_radius", 4),
@@ -219,13 +222,24 @@ function engage_next(f, why)
 	local best, least, pos = nil, nil, db.actor:position()
 	each_alive(f, function(_, rec, npc)
 		if is_dormant(f, rec) and npc then
-			local d = dist2d(npc:position(), pos)
+			local d = dist2d(npc:position(), pos) + (f.rooms and 3 * math.abs(npc:position().y - pos.y) or 0)   -- этажом выше — дальше
 			if not least or d < least then
 				best, least = rec, d
 			end
 		end
 	end)
 	return best ~= nil and engage(f, best, why)
+end
+
+-- Зачистка по комнатам: из отряда бойца уже вышло достаточно, он остаётся у себя.
+local function stays(f, rec)
+	return f.rooms == true and not f.last_men and rec.group ~= HUNT and ((f.sent or {})[rec.group] or 0) >= config().rooms_attackers
+end
+
+-- Тихо слишком долго, а все отряды уже в бою: из каждого могут выйти ещё.
+function let_out(f)
+	f.sent = {}
+	zch_main.log("garrison %s: quiet, more men may leave their rooms", f.group)
 end
 
 -- Боец держит место (его группа ещё спит).
@@ -1410,6 +1424,10 @@ end
 local function activate(f, id, rec, npc, why)
 	engage(f, rec, why)
 	rec.active, rec.order, rec.lost = true, nil, config().lost_sec
+	if f.rooms then
+		f.sent = f.sent or {}
+		f.sent[rec.group] = (f.sent[rec.group] or 0) + 1
+	end
 	db.storage[id].__wounded_execution_lockout = nil
 	apply_combat_type(npc)
 	reveal(npc)
@@ -1467,7 +1485,7 @@ local function fill_attackers(f, now)
 	local want, most = limits(f)
 	for _, m in ipairs(reserve(f)) do
 		local close = m.d <= config().wake_dist and math.abs(m.npc:position().y - pos.y) <= MAX_DY
-		if close and n < most or n < want and now >= next_attack then
+		if close and n < most or n < want and now >= next_attack and not stays(f, m.rec) then
 			activate(f, m.id, m.rec, m.npc, close and "the player is close" or "his turn")
 			n = n + 1
 		end
@@ -1541,7 +1559,7 @@ local function shake_idle(f, now)
 		if zch_tactics.cover_fire(f, id, rec, npc, now) then
 			return
 		end
-		if count_attackers(f) < select(2, limits(f)) then
+		if not stays(f, rec) and count_attackers(f) < select(2, limits(f)) then
 			activate(f, id, rec, npc, "has sat too long")
 		end
 	end)
@@ -1632,7 +1650,8 @@ function check(f, now)
 			if is_dormant(f, rec) and npc and npc:alive() then
 				if npc:see(db.actor) then
 					engage_by(f, rec, npc:position(), "sees the player")
-				elseif dist2d(npc:position(), pos) <= (f.squad_dist or config().squad_dist) then
+				elseif dist2d(npc:position(), pos) <= (f.squad_dist or config().squad_dist)
+					and (not f.rooms or same_floor(npc:position(), pos)) then
 					engage(f, rec, "the player is close")
 				end
 			end
@@ -1644,6 +1663,11 @@ function check(f, now)
 	track_camp(now)
 	if met.f ~= f then
 		met = { f = f, t = now }
+	end
+	if f.rooms and not f.last_men and alive <= math.min(config().final_count, math.floor(total / 3)) then
+		f.last_men = true   -- последних по зданию искать не надо
+		zch_main.log("garrison %s: %d left, all of them come", f.group, alive)
+		each_alive(f, function(_, rec) engage(f, rec, "last ones") end)
 	end
 	if pressing(f) then
 		run_breather(f, now)

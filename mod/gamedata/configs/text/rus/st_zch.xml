@@ -526,13 +526,13 @@
 		<text>Радар</text>
 	</string>
 	<string id="st_zch_enc_pri_grocery_descr">
-		<text>Гастроном держит Грех: большой торговый зал и подсобки. Фанатики в тяжёлой броне, пулемёт и эксперт-командир.</text>
+		<text>Гастроном держит Грех: большой торговый зал, подсобки и подвал. Фанатики в тяжёлой броне, пулемёт и эксперт-командир.</text>
 	</string>
 	<string id="st_zch_enc_pri_port_descr">
 		<text>Отряд Греха держит речной порт: зал ожидания и комнаты за ним.</text>
 	</string>
 	<string id="st_zch_enc_pri_dorm_descr">
-		<text>Общежитие занял Грех: вестибюль, комнаты и проход. Бой в тесноте.</text>
+		<text>Общежитие занял Грех: вестибюль и лестницы по обе стороны от него. Бой в тесноте.</text>
 	</string>
 	<string id="st_zch_enc_pri_school_descr">
 		<text>Монолит держит три этажа школы. Снайпер, пулемёт и эксперт-командир.</text>
@@ -1304,5 +1304,17 @@
 	</string>
 	<string id="st_zch_post_wing">
 		<text>дальнее крыло</text>
+	</string>
+	<string id="st_zch_post_cellar">
+		<text>подвал</text>
+	</string>
+	<string id="st_zch_post_farrooms">
+		<text>дальние комнаты</text>
+	</string>
+	<string id="st_zch_post_weststairs">
+		<text>западные лестницы</text>
+	</string>
+	<string id="st_zch_post_eaststairs">
+		<text>восточные лестницы</text>
 	</string>
 </string_table>

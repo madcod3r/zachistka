@@ -141,13 +141,17 @@ local function occupied(f, id, p)
 	return yes
 end
 
+-- (rec.home — место из конфига: ставит zch_fight.)
 -- Лучшее место: o = { ideal, min, max, seen (видно ли оттуда игрока), away (м: не ближе к нынешнему),
 -- test(p) — вместо seen: подходит ли место, rays — сколько мест проверить }. -> lvid или nil
 function find_place(f, id, npc, pos, o)
 	local from, list = npc:position(), {}
+	local home = f.rooms and not f.last_men and f.npcs[id] and f.npcs[id].home   -- зачистка по комнатам: из своей части здания не уходит
+	home = home and level.vertex_position(home)
 	for _, c in ipairs(candidates(f, pos)) do
 		local d, way = zch_garrison.dist2d(c.pos, pos), zch_garrison.dist2d(c.pos, from)
-		if d >= o.min and d <= o.max and way >= (o.away or 0)
+		local own = not home or zch_garrison.dist2d(c.pos, home) <= zch_garrison.config().rooms_leash and zch_garrison.same_floor(c.pos, home)
+		if own and d >= o.min and d <= o.max and way >= (o.away or 0)
 			and zch_garrison.path_dist(from, c.pos, pos) >= math.min(config().close, zch_garrison.dist2d(from, pos)) - 0.01 then
 			c.score = math.abs(d - o.ideal) + way * 0.5 - (c.known and KNOWN_BONUS or 0)
 			list[#list + 1] = c
@@ -490,9 +494,11 @@ function check(f, now)
 	-- отряды: squad_wait с никого не убили и никто из обычных бойцов не видит игрока — вступает следующий, даже если прежние живы
 	if f.squads then
 		f.calm = busy and 0 or (f.calm or 0) + CHECK_SEC
-		if f.calm >= config().squad_wait then
+		if f.calm >= (f.rooms and zch_garrison.config().rooms_wait or config().squad_wait) then
 			f.calm = 0
-			zch_garrison.engage_next(f, "quiet for too long")
+			if not zch_garrison.engage_next(f, "quiet for too long") and f.rooms then
+				zch_garrison.let_out(f)
+			end
 		end
 	end
 	if #chiefs > 0 or seen then
@@ -500,11 +506,13 @@ function check(f, now)
 	end
 	local men = men_left(f)
 	quiet = (men > 0 or seen) and 0 or quiet + CHECK_SEC
-	if quiet >= config().last_sec and zch_garrison.engage_next(f, "it is quiet") then
+	-- зачистка по комнатам: к следующему отряду игрок идёт сам, не торопить
+	local last_sec = f.rooms and not f.last_men and zch_garrison.config().rooms_wait or config().last_sec
+	if quiet >= last_sec and zch_garrison.engage_next(f, "it is quiet") then
 		quiet = 0
 		return
 	end
-	if quiet >= config().last_sec then
+	if quiet >= last_sec then
 		f.last_push = true
 		zch_main.log("tactics %s: only the support is left and it is quiet, all attack", f.group)
 		return

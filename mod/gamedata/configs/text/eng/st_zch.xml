@@ -526,13 +526,13 @@
 		<text>Radar</text>
 	</string>
 	<string id="st_zch_enc_pri_grocery_descr">
-		<text>The Sin holds the grocery: the big sales hall and the back rooms. Fanatics in heavy armor, a machine gun and an expert commander.</text>
+		<text>The Sin holds the grocery: the big sales hall, the back rooms and the cellar. Fanatics in heavy armor, a machine gun and an expert commander.</text>
 	</string>
 	<string id="st_zch_enc_pri_port_descr">
 		<text>A Sin squad holds the river port: the waiting hall and the rooms behind it.</text>
 	</string>
 	<string id="st_zch_enc_pri_dorm_descr">
-		<text>The Sin took the dormitory: the lobby, the rooms and the passage. A close-quarters fight.</text>
+		<text>The Sin took the dormitory: the lobby and the stairs on both sides of it. A close-quarters fight.</text>
 	</string>
 	<string id="st_zch_enc_pri_school_descr">
 		<text>Monolith holds three floors of the school. A sniper, a machine gun and an expert commander.</text>
@@ -1304,5 +1304,17 @@
 	</string>
 	<string id="st_zch_post_wing">
 		<text>far wing</text>
+	</string>
+	<string id="st_zch_post_cellar">
+		<text>cellar</text>
+	</string>
+	<string id="st_zch_post_farrooms">
+		<text>far rooms</text>
+	</string>
+	<string id="st_zch_post_weststairs">
+		<text>west stairs</text>
+	</string>
+	<string id="st_zch_post_eaststairs">
+		<text>east stairs</text>
 	</string>
 </string_table>

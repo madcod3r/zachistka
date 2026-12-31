@@ -41,29 +41,32 @@ difficulty = 4
 radius     = 90
 faction    = greh
 descr      = st_zch_enc_pri_grocery_descr
-; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry on 2026-12-28, not played yet.
-npc_1      = shotgun, veteran
-post_1     = tradehall, 30865, 270
-npc_2      = assault, professional
-post_2     = tradehall, 28456, 270
-npc_3      = sniper, veteran
-post_3     = tradehall, 28767, 270
+; Author 2026-12-31: a clean-up is a walk through the building, not a shooting gallery from one point. Squads one behind another
+; (squads, rooms - see zch_garrison): the back rooms on the side of the landing, the trade hall, the cellar.
+; Posts are picked by the level geometry, not played like this yet.
+squads     = true
+rooms      = true
+squad_dist = 14
+npc_1      = shotgun, professional
+post_1     = backrooms, 35776, 90
+npc_2      = assault, veteran
+post_2     = backrooms, 34416, 90
+npc_3      = assault, professional
+post_3     = backrooms, 36229, 60
 npc_4      = assault, professional
-post_4     = tradehall, 31290, 285
-npc_5      = commander, expert
-post_5     = tradehall, 21913, 270
-npc_6      = mg, professional
-post_6     = backrooms, 37858, 75
-npc_7      = assault, veteran
-post_7     = backrooms, 35775, 195
-npc_8      = shotgun, professional
-post_8     = backrooms, 33964, 255
-npc_9      = assault, veteran
-post_9     = hunt, 12076, 0
-npc_10     = assault, professional
-post_10    = hunt, 16357, 255
-grenades   = 2, 10 ; numbers of the men who carry a grenade
+post_4     = tradehall, 28767, 120
+npc_5      = commander, veteran
+post_5     = tradehall, 28455, 150
+npc_6      = sniper, veteran
+post_6     = tradehall, 18942, 135
+npc_7      = mg, professional
+post_7     = tradehall, 30866, 300
+npc_8      = assault, veteran
+post_8     = tradehall, 31705, 60
+npc_9      = shotgun, veteran
+post_9     = cellar, 37851, 315
+npc_10     = commander, expert
+post_10    = cellar, 34887, 210
 flank      = 1705, 1757, 24356, 24470, 41377, 52812, 48963, 17720, 64943 ; points to go round through; the line turns the pressure on (zch_garrison)
 ; behind cover, out of sight of every post
 entry_1    = -137.20, -0.51, -222.60, -1.172, 62874, 4888, pripyat
@@ -76,29 +79,32 @@ difficulty = 4
 radius     = 90
 faction    = greh
 descr      = st_zch_enc_pri_port_descr
-; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry on 2026-12-28, not played yet.
-npc_1      = mg, professional
-post_1     = waiting, 472538, 315
-npc_2      = shotgun, professional
-post_2     = waiting, 473006, 30
-npc_3      = commander, expert
-post_3     = waiting, 468792, 255
-npc_4      = assault, professional
-post_4     = waiting, 471122, 270
-npc_5      = assault, veteran
-post_5     = rooms, 479775, 105
-npc_6      = sniper, veteran
-post_6     = rooms, 476232, 15
-npc_7      = assault, veteran
-post_7     = rooms, 475967, 105
-npc_8      = shotgun, professional
-post_8     = rooms, 474011, 180
-npc_9      = assault, veteran
-post_9     = hunt, 471086, 135
-npc_10     = assault, professional
-post_10    = hunt, 465897, 75
-grenades   = 4, 10 ; numbers of the men who carry a grenade
+; Author 2026-12-31: a clean-up is a walk through the building, not a shooting gallery from one point. Squads one behind another
+; (squads, rooms - see zch_garrison): the waiting room, the east rooms, the far rooms.
+; Posts are picked by the level geometry, not played like this yet.
+squads     = true
+rooms      = true
+squad_dist = 14
+npc_1      = shotgun, professional
+post_1     = waiting, 471361, 165
+npc_2      = assault, professional
+post_2     = waiting, 473012, 75
+npc_3      = assault, veteran
+post_3     = waiting, 472768, 300
+npc_4      = assault, veteran
+post_4     = rooms, 475998, 30
+npc_5      = mg, professional
+post_5     = rooms, 477438, 0
+npc_6      = commander, veteran
+post_6     = rooms, 478863, 135
+npc_7      = assault, professional
+post_7     = farrooms, 473984, 90
+npc_8      = sniper, veteran
+post_8     = farrooms, 473496, 75
+npc_9      = shotgun, professional
+post_9     = farrooms, 476684, 135
+npc_10     = commander, expert
+post_10    = farrooms, 479772, 90
 flank      = 447425, 456364, 468838, 473438, 481563, 486498, 485324, 465920, 477489 ; points to go round through; the line turns the pressure on (zch_garrison)
 ; behind cover, out of sight of every post
 entry_1    = 282.80, -0.38, 275.80, 3.120, 472571, 4895, pripyat
@@ -111,29 +117,32 @@ difficulty = 4
 radius     = 90
 faction    = greh
 descr      = st_zch_enc_pri_dorm_descr
-; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry on 2026-12-28, not played yet.
-npc_1      = assault, veteran
-post_1     = lobby, 242926, 0
-npc_2      = sniper, veteran
-post_2     = lobby, 252959, 180
-npc_3      = shotgun, veteran
-post_3     = lobby, 249114, 120
+; Author 2026-12-31: a clean-up is a walk through the building, not a shooting gallery from one point. Squads one behind another
+; (squads, rooms - see zch_garrison): the west stairs and passage by the landing, the hall, the east stairs.
+; Posts are picked by the level geometry, not played like this yet.
+squads     = true
+rooms      = true
+squad_dist = 14
+npc_1      = shotgun, veteran
+post_1     = weststairs, 214259, 0
+npc_2      = assault, professional
+post_2     = weststairs, 235190, 180
+npc_3      = assault, veteran
+post_3     = weststairs, 207203, 45
 npc_4      = assault, professional
-post_4     = rooms, 258046, 90
-npc_5      = assault, veteran
-post_5     = rooms, 255992, 60
-npc_6      = commander, expert
-post_6     = rooms, 260685, 15
+post_4     = lobby, 252956, 285
+npc_5      = mg, professional
+post_5     = lobby, 269312, 315
+npc_6      = commander, veteran
+post_6     = lobby, 252939, 345
 npc_7      = shotgun, veteran
-post_7     = rooms, 242908, 90
-npc_8      = mg, professional
-post_8     = passage, 235190, 180
-npc_9      = assault, veteran
-post_9     = hunt, 221878, 180
-npc_10     = assault, professional
-post_10    = hunt, 238076, 225
-grenades   = 1, 10 ; numbers of the men who carry a grenade
+post_7     = lobby, 248041, 330
+npc_8      = assault, veteran
+post_8     = eaststairs, 289699, 165
+npc_9      = commander, expert
+post_9     = eaststairs, 300033, 225
+npc_10     = sniper, veteran
+post_10    = eaststairs, 293774, 90
 flank      = 268442, 206303, 226767, 236111, 282238, 269344, 302355, 193249, 226728 ; points to go round through; the line turns the pressure on (zch_garrison)
 ; behind cover, out of sight of every post
 entry_1    = 0.70, -0.35, -232.40, 2.182, 198066, 4910, pripyat
@@ -150,6 +159,7 @@ descr      = st_zch_enc_pri_school_descr
 ; of the twelve stood in the south wing and all of them ran to him at the first contact. Now three squads one behind another
 ; (squads = true): the gym by the landing, the corridor, the far wing. Picked by the level geometry, not played like this yet.
 squads     = true
+rooms      = true                           ; clean-up room by room (zch_garrison)
 squad_dist = 14                             ; m: the building is small, 25 m would call two squads at once
 npc_1      = shotgun, professional
 post_1     = gym, 243559, 45
@@ -187,37 +197,40 @@ difficulty = 5
 radius     = 100
 faction    = monolith
 descr      = st_zch_enc_pri_kbo_descr
-; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry on 2026-12-28, not played yet.
+; Author 2026-12-31: a clean-up is a walk through the building, not a shooting gallery from one point. Squads one behind another
+; (squads, rooms - see zch_garrison): one floor after another, up to the top.
+; Posts are picked by the level geometry, not played like this yet.
+squads     = true
+rooms      = true
+squad_dist = 14
 npc_1      = mg, veteran
-post_1     = ground, 143680, 135
-npc_2      = commander, master
-post_2     = ground, 107224, 315
-npc_3      = assault, veteran
-post_3     = ground, 129681, 270
-npc_4      = assault, professional
-post_4     = second, 113561, 255
-npc_5      = assault, veteran
-post_5     = second, 147231, 180
-npc_6      = shotgun, professional
-post_6     = second, 134201, 270
-npc_7      = assault, veteran
-post_7     = second, 143709, 270
-npc_8      = shotgun, professional
-post_8     = second, 135628, 210
-npc_9      = assault, veteran
-post_9     = top, 138204, 0
+post_1     = ground, 123783, 105
+npc_2      = shotgun, professional
+post_2     = ground, 118890, 105
+npc_3      = assault, professional
+post_3     = ground, 118322, 15
+npc_4      = assault, veteran
+post_4     = second, 107376, 105
+npc_5      = shotgun, professional
+post_5     = second, 137599, 0
+npc_6      = assault, professional
+post_6     = second, 126665, 0
+npc_7      = commander, veteran
+post_7     = top, 107229, 15
+npc_8      = assault, veteran
+post_8     = top, 147019, 345
+npc_9      = shotgun, veteran
+post_9     = top, 147211, 285
 npc_10     = assault, professional
-post_10    = top, 140963, 90
-npc_11     = shotgun, veteran
-post_11    = top, 147262, 180
-npc_12     = sniper, veteran
-post_12    = roof, 113628, 285
-npc_13     = assault, veteran
-post_13    = hunt, 114150, 285
-npc_14     = assault, professional
-post_14    = hunt, 98587, 150
-grenades   = 3, 14 ; numbers of the men who carry a grenade
+post_10    = top, 115404, 45
+npc_11     = assault, veteran
+post_11    = roof, 137721, 90
+npc_12     = assault, veteran
+post_12    = roof, 132917, 105
+npc_13     = commander, master
+post_13    = roof, 106596, 90
+npc_14     = sniper, veteran
+post_14    = roof, 123818, 135
 flank      = 131182, 143516, 144907, 175889, 67976, 204822, 89956, 90619, 104756, 164820, 179615 ; points to go round through; the line turns the pressure on (zch_garrison)
 ; behind cover, out of sight of every post
 entry_1    = -22.40, -0.48, 105.00, -1.947, 167286, 4930, pripyat
@@ -230,33 +243,36 @@ difficulty = 5
 radius     = 100
 faction    = monolith
 descr      = st_zch_enc_pri_cinema_descr
-; Big fight (zch_garrison, post_N - see encounters_escape.ltx). Posts, landing and flank points are picked by the level
-; geometry on 2026-12-28, not played yet.
-npc_1      = mg, veteran
-post_1     = lobby, 244849, 270
+; Author 2026-12-31: a clean-up is a walk through the building, not a shooting gallery from one point. Squads one behind another
+; (squads, rooms - see zch_garrison): the lobby, the upper gallery, the auditorium with the stage.
+; Posts are picked by the level geometry, not played like this yet.
+squads     = true
+rooms      = true
+squad_dist = 14
+npc_1      = shotgun, veteran
+post_1     = lobby, 229393, 330
 npc_2      = assault, professional
-post_2     = lobby, 236960, 285
-npc_3      = shotgun, veteran
-post_3     = lobby, 260573, 345
+post_2     = lobby, 227424, 315
+npc_3      = mg, veteran
+post_3     = lobby, 251831, 285
 npc_4      = assault, professional
-post_4     = lobby, 260597, 195
-npc_5      = sniper, veteran
-post_5     = stairs, 219653, 0
-npc_6      = shotgun, professional
-post_6     = stairs, 228411, 345
-npc_7      = commander, legend
-post_7     = auditorium, 305673, 285
-npc_8      = assault, professional
-post_8     = auditorium, 288013, 0
-npc_9      = assault, veteran
-post_9     = auditorium, 303958, 255
-npc_10     = mg, veteran
-post_10    = annex, 295206, 90
-npc_11     = assault, veteran
-post_11    = hunt, 232151, 30
-npc_12     = assault, professional
-post_12    = hunt, 264802, 300
-grenades   = 2, 12 ; numbers of the men who carry a grenade
+post_4     = lobby, 260594, 180
+npc_5      = shotgun, professional
+post_5     = stairs, 227481, 345
+npc_6      = assault, veteran
+post_6     = stairs, 220645, 15
+npc_7      = commander, veteran
+post_7     = stairs, 221666, 195
+npc_8      = commander, legend
+post_8     = auditorium, 304798, 210
+npc_9      = assault, professional
+post_9     = auditorium, 296744, 255
+npc_10     = assault, veteran
+post_10    = auditorium, 317149, 15
+npc_11     = sniper, veteran
+post_11    = auditorium, 317108, 270
+npc_12     = mg, veteran
+post_12    = auditorium, 312245, 270
 flank      = 263935, 267344, 270995, 311463, 182980, 323501, 213974, 212232, 189099, 231309 ; points to go round through; the line turns the pressure on (zch_garrison)
 ; behind cover, out of sight of every post
 entry_1    = 32.90, -0.51, 392.00, 2.695, 241835, 4908, pripyat

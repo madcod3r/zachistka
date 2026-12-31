@@ -226,6 +226,21 @@ local function squads(list)
 end
 local two = { { 1, "commander", 130, 100 }, { 2, "assault", 125, 110 }, { 3, "assault", 125, 90 }, { 4, "assault", 120, 80 },
 	{ 11, "commander", 100, 150 }, { 12, "assault", 95, 145 }, { 13, "mg", 105, 145 }, { 14, "assault", 110, 145 } }
+-- зачистка по комнатам: из отряда выходят двое, остальные у себя; следующий отряд ждёт дольше; последние трое идут сами
+local house = { { 1, "commander", 130, 100 }, { 2, "assault", 125, 110 }, { 3, "assault", 125, 90 }, { 4, "assault", 120, 80 }, { 5, "assault", 130, 80 },
+	{ 11, "commander", 100, 160 }, { 12, "assault", 95, 160 }, { 13, "assault", 105, 160 }, { 14, "assault", 110, 160 } }
+local function rooms() squads(house); f.rooms = true; hidden = function() return true end; for _, r in pairs(f.npcs) do r.home = r.lvid end end
+rooms(); objs[2].sees = true; tick(1); objs[2].sees = false; assert(f.squads.near); tick(15)
+assert(attackers() == 2 and not f.squads.far, "two come, the rest hold their rooms: " .. attackers())
+for id, r in pairs(f.npcs) do assert(G.dist2d(level.vertex_position(r.lvid), level.vertex_position(r.home)) <= 12 or G.is_awake(id), id .. " left his rooms") end
+-- оба убиты — остальные не выбегают; тихо rooms_wait — вступает следующий отряд, а потом выходят ещё
+for id = 2, 5 do if G.is_awake(id) then kill(id) end end
+tick(20); assert(attackers() == 0 and not f.squads.far, "the player has to come"); tick(30); assert(f.squads.far, "but not for ever")
+tick(50); assert(logged("more men may leave their rooms"))
+rooms(); objs[2].sees = true; tick(1); objs[2].sees = false; for _, id in ipairs({ 1, 2, 3, 4, 5, 14 }) do kill(id) end
+tick(3); assert(f.last_men and f.squads.far and logged("3 left, all of them come")); tick(4); assert(attackers() == 2, attackers())
+-- этажом выше — отряд не вступает, хотя сверху он рядом
+rooms(); objs[4].pos:set(105, 6, 100); f.squad_dist = 14; tick(2); assert(next(f.squads) == nil); objs[4].pos:set(105, 1, 100); tick(1); assert(f.squads.near)
 -- своя squad_dist у боя: в 20 м отряд ещё ждёт, при общих 25 — уже вступает
 squads(two); hidden = function() return true end; f.squad_dist = 14; me:set(100, 0, 100); tick(2); objs[4].pos:set(120, 0, 100); tick(2); assert(next(f.squads) == nil)
 f.squad_dist = nil; tick(2); assert(f.squads.near and logged("the player is close"))
