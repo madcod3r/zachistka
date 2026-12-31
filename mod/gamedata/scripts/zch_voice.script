@@ -27,6 +27,7 @@ local KINDS = {
 	order_right = { "sound_detour", reply = "flank", urgent = true },
 	order_pin   = { "sound_need_backup", reply = "suppress", urgent = true },
 	grenade  = { "sound_need_backup", urgent = true, always = true },           -- предупреждение: без пауз, текст — в любом случае
+	smoke    = { "sound_need_backup", urgent = true, always = true },           -- дым: крик перед броском
 	boss_dead = { "sound_wounded", urgent = true },
 	move     = { "sound_backup" },                                              -- снайпер, пулемётчик, командир меняет место
 	edge     = { "sound_need_backup" },                                         -- ждёт у угла, пока прикроют

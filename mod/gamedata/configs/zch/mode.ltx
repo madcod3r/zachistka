@@ -169,6 +169,24 @@ edge_dist   = 45    ; m: only this close to the player
 squad_wait  = 30    ; s: fights with squads: nobody killed and no ordinary man sees the player for this long - the next squad joins
 last_sec    = 15    ; s: only these three are left and the player has not been seen this long - they attack too
 
+[smoke]
+; Smoke grenades (zch_smoke, author 2026-12-31): the player sits still - the commander orders, the nearest man whom the player does not
+; see throws. In turn: a screen between the player and the men, then right at the player, so that he has to move. The smoke opens -
+; the attackers run through it. The men do not see through the smoke. No damage.
+on          = 1     ; 0 - off
+item        = grenade_smoke
+count       = 2     ; one commander orders this many
+camp_sec    = 7     ; s: the player has stayed in one place this long (a frag grenade comes first: grenade_camp in [garrison])
+gap         = 25    ; s: between two smokes
+try_sec     = 2     ; s: walls were in the way - tries again after this
+screen_dist = 7     ; m: a screen is this far from the player
+throw_max   = 38    ; m: farther than this nobody throws
+fuse_sec    = 1     ; s: on the ground before it opens
+open_sec    = 2     ; s: then grows this long; only after that it hides and the men run
+smoke_sec   = 13    ; s: hides this long after it has opened (the effect itself lasts 12 s and thins out)
+radius      = 3.5   ; m: size of the cloud for the eyes of the men
+near        = 4     ; m: this close they see the player even in the smoke
+
 [dev]
 ; Test shortcuts menu (F8, zch_dev): "Gear" gives the kit of the chosen tier (kit_t<tier>) into the backpack, nothing is put on
 ; (author 2026-12-30; it used to come with the jump). Not balance numbers of the mode, only for testing.

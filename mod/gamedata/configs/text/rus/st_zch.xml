@@ -1293,4 +1293,7 @@
 	<string id="st_zch_dev_safe_death">
 		<text>При смерти снаряжение остаётся у меня</text>
 	</string>
+	<string id="st_zch_say_smoke">
+		<text>Кидаю дым, заходим!</text>
+	</string>
 </string_table>

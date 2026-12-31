@@ -24,8 +24,10 @@ zch_fight = { current = function() return f end }
 zch_voice = { say = function(n, k, who) said[#said + 1] = n:id() .. ":" .. k .. (who and ">" .. who or "") end, nearest_says = function(_, k) said[#said + 1] = "?:" .. k end }
 local function spoke(s) for _, l in ipairs(said) do if l:find(s, 1, true) then return true end end return false end
 local hidden = function() return false end
+local smoked = {}
 local thrown, can_throw = {}, function() return true end
-zch_grenade = { aim_ms = function() return 1800 end, plan = function(p) return can_throw(p) and {} or nil end, throw = function(n, _, _, _, fn) thrown[#thrown + 1] = n:id(); fn(n) end }
+zch_grenade = { aim_ms = function() return 1800 end, plan = function(p) return can_throw(p) and {} or nil end, count = function() return 0 end,
+	throw = function(n, _, item, _, fn, opts) if opts then smoked[#smoked + 1] = { id = n:id(), item = item, boom = opts.on_boom } else thrown[#thrown + 1] = n:id(); fn(n) end end }
 zch_spots = { sees = function(a) return not hidden(a) end, covered = function() return true end,
 	free_dist = function(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2) end }
 danger_object = { grenade = 9 }; game_object = { level_path = 1 }; move = { line = 1 }
@@ -46,6 +48,8 @@ level = { vertex_id = function(p) return vert(p.x, p.z) end, object_by_id = func
 	vertex_position = function(l) return vector():set(math.floor((l - 1000) / 200), 0, (l - 1000) % 200) end }
 db = { storage = {}, actor = { id = function() return 0 end, position = function() return me end, level_vertex_id = function() return vert(me.x, me.z) end, health = 1, bleeding = 0 } }
 local function load(name) local m = setmetatable({}, { __index = _G }); _G[name] = m; setfenv(assert(loadfile(SCRIPTS .. "/" .. name .. ".script")), m)(); m.on_game_start(); return m end
+visual_memory_manager = { get_visible_value = function() return 5 end }
+local S = load("zch_smoke")
 local T, G = load("zch_tactics"), load("zch_garrison")
 local function man(id, role, x, z)
 	local o = { pos = vector():set(x, 0, z), sees = false, ammo = 1e6, foes = {}, items = role == "commander" and 4 or 0 }
@@ -65,7 +69,7 @@ local function start(list)
 	f = { group = "t", garrison = true, contact = true, awake = {}, npcs = {}, pending = {}, posts = {},
 		flank = { vert(100, 130), vert(100, 70), vert(130, 100), vert(70, 100) } }
 	objs, logs, said, hidden = {}, {}, {}, function() return false end
-	thrown, can_throw = {}, function() return true end
+	smoked, thrown, can_throw = {}, {}, function() return true end
 	me:set(100, 0, 100)
 	for _, m in ipairs(list) do man(unpack(m)) end
 	clock = clock + 100000; fire("on_game_load")
@@ -191,6 +195,28 @@ start(squad); hidden = function(p) return p.z > 60 and p.z < 140 end; tick(30); 
 start(squad); tick(30); assert(not logged("goes round"), "everything is in the open")
 start(squad); f.front = { x = 0, z = -1 }; hidden = function() return true end; tick(30)
 assert(logged("goes round") and not logged("through " .. vert(100, 130)), "not behind his back")
+-- дым: игрок засел на 7 с — командир приказывает, бросает ближайший обычный боец, которого игрок не видит; первый дым — завеса
+local near = { squad[1], squad[2], squad[3], { 4, "assault", 100, 70 }, { 5, "assault", 105, 68 }, { 6, "assault", 95, 65 }, { 7, "assault", 80, 40 } }
+start(near); objs[1].items = 0; hidden = function(p) return G.dist2d(p, me) > 10 end
+tick(6); assert(#smoked == 0, "too early"); tick(4)
+assert(#smoked == 1 and smoked[1].item == "grenade_smoke" and logged("a screen"), #smoked)
+local who = smoked[1].id; assert(who > 3, "an ordinary man throws"); assert(spoke(who .. ":smoke"))
+-- раскрылся в 7 м от игрока: сквозь него не видно, вокруг и вплотную — видно; атакующие бегут, их не больше трёх
+local at = vector():set(100, 0, 93); smoked[1].boom(at)
+local function look(x, z) return visual_memory_manager.get_visible_value({ position = function() return vector():set(x, 0, z) end }, db.actor) end
+assert(look(100, 60) == 5, "it still grows"); tick(3)
+assert(look(100, 60) < 0 and look(140, 100) == 5 and look(100, 97) == 5, "hides only behind the cloud")
+assert(logged("runs through the smoke") and attackers() <= 3, attackers())
+local runner; for id, r in pairs(f.npcs) do if G.is_awake(id) and S.is_running(r, clock) then runner = id end end; assert(runner)
+-- бежит сквозь дым: на звук выстрелов не встаёт
+tick(14); assert(look(100, 60) == 5 and not S.is_running(f.npcs[runner], clock), "the smoke is gone")
+-- второй — прямо к игроку, через gap; потом кончились
+tick(12); assert(#smoked == 2 and logged("at the player"), #smoked); tick(80); assert(#smoked == 2, "two for one commander")
+-- командир убит или игрок ходит — дыма нет
+start(near); hidden = function() return true end; kill(1); tick(20); assert(#smoked == 0)
+start(near); objs[1].items = 0; for k = 1, 20 do me:set(100 + (k % 2) * 8, 0, 100); tick(); assert(#smoked == 0) end
+-- никто не докинет — дыма нет
+start(near); objs[1].items = 0; can_throw = function() return false end; hidden = function() return true end; tick(20); assert(#smoked == 0)
 print("ALL OK")
 
 -- отряды: воюет тот, до кого дошло; командир ведёт своих; отряд выбит и тихо — подходит следующий

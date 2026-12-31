@@ -1293,4 +1293,7 @@
 	<string id="st_zch_dev_safe_death">
 		<text>I keep my gear when I die</text>
 	</string>
+	<string id="st_zch_say_smoke">
+		<text>Throwing smoke, move in!</text>
+	</string>
 </string_table>

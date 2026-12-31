@@ -387,7 +387,9 @@ end
 
 local function command(f, id, rec, npc, now)
 	local pos = db.actor:position()
-	grenade(f, id, rec, npc, now)
+	if not grenade(f, id, rec, npc, now) then
+		zch_smoke.order(f, id, rec, npc, now)
+	end
 	if now < (rec.order_next or 0) then
 		return
 	end
@@ -426,7 +428,7 @@ function watch_edges(f, now)
 	zch_garrison.each_alive(f, function(id, rec, npc)
 		local o = rec.order
 		if not (o and (o.kind == PUSH or o.kind == FLANK) and npc and npc:alive() and db.storage[id])
-			or now < (rec.edge_next or 0) or npc:see(db.actor) then
+			or now < (rec.edge_next or 0) or zch_smoke.is_running(rec, now) or npc:see(db.actor) then
 			return
 		end
 		local p, last = npc:position(), o.edge_p

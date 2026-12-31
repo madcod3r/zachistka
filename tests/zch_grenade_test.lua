@@ -53,4 +53,8 @@ assert(#heard == 2 and heard[1].volume == 1, "bounces")
 -- убит до броска — гранаты нет; подобрал игрок — не взорвётся
 boom, said, alive, objs[50] = nil, 0, false, nil; M.throw(objs[1], arc, "rgd", 1.2, function() said = said + 1 end); run(6000); assert(said == 0 and not boom and M.count() == 0)
 alive = true; M.throw(objs[1], arc, "rgd", 1.2, function() end); run(2100); objs[50].owner = {}; run(6000); assert(not boom and M.count() == 0)
+-- дым: в рюкзаке его нет — всё равно летит; раскрылся — сообщает место, из рюкзака ничего не пропало
+boom, released, objs[50] = nil, {}, nil; local opened
+M.throw(objs[1], arc, "smoke", 1, nil, { free = true, on_boom = function(p) opened = p end }); run(8000)
+assert(boom and opened and math.abs(opened.x - me.x) < 2 and #released == 0 and M.count() == 0)
 print("ALL OK")

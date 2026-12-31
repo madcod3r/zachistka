@@ -89,10 +89,12 @@ function aim_ms()
 	return AIM_MS
 end
 
--- Начать бросок: через AIM_MS граната полетит. on_throw(npc) — когда полетела.
-function throw(npc, arc, item, fuse_sec, on_throw)
+-- Начать бросок: через AIM_MS граната полетит. on_throw(npc) — когда полетела. opts: free — в рюкзаке её может не быть (дым),
+-- on_boom(место) — когда раскрылась.
+function throw(npc, arc, item, fuse_sec, on_throw, opts)
+	opts = opts or {}
 	flights[#flights + 1] = { npc = npc:id(), arc = arc, item = item, fuse = fuse_sec * 1000, on_throw = on_throw,
-		stage = "aim", till = time_global() + AIM_MS }
+		free = opts.free, on_boom = opts.on_boom, stage = "aim", till = time_global() + AIM_MS }
 end
 
 function count()
@@ -106,8 +108,9 @@ function step.aim(fl, now)
 		return true
 	end
 	local npc = level.object_by_id(fl.npc)
-	local own = npc and npc:alive() and not npc:critically_wounded() and npc:object(fl.item)
-	if not own then
+	local able = npc and npc:alive() and not npc:critically_wounded()
+	local own = able and npc:object(fl.item)
+	if not (own or able and fl.free) then
 		zch_main.log("grenade: %s did not throw", fl.npc)
 		return false
 	end
@@ -117,9 +120,13 @@ function step.aim(fl, now)
 		zch_main.log("! grenade: not created")
 		return false
 	end
-	alife_release_id(own:id())
+	if own then
+		alife_release_id(own:id())
+	end
 	fl.id, fl.stage, fl.till = se.id, "spawn", now + WAIT_MS
-	fl.on_throw(npc)
+	if fl.on_throw then
+		fl.on_throw(npc)
+	end
 	zch_main.log("grenade: %s throws, %.1f s in the air", fl.npc, fl.arc.time)
 	return true
 end
@@ -169,7 +176,11 @@ function step.roll(fl, now)
 	local obj = level.object_by_id(fl.id)
 	if obj and not obj:parent() then
 		zch_main.log("grenade: explodes %.1f m from the player", obj:position():distance_to(db.actor:position()))
+		local at = obj:position()
 		obj:explode(0)
+		if fl.on_boom then
+			fl.on_boom(at)
+		end
 	end
 	return false
 end

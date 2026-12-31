@@ -1,0 +1,216 @@
+--[[
+	Зачистка (zch) — дымовые гранаты врагов (автор 2026-12-31: «задача дыма — чтобы я поменял позицию, либо чтобы в этот дым мог
+	пройти противник и удивить меня»).
+
+	Игрок сидит на месте дольше camp_sec — командир приказывает, а бросает ближайший обычный боец, которого игрок не видит
+	(командир далеко; бросает сам, только если больше некому). Дымы чередуются:
+	  • завеса — в screen_dist от игрока, между ним и бросающим: через неё идут;
+	  • на игрока — рядом с ним: сидеть и целиться оттуда нельзя.
+	Дым раскрылся — атакующие бегут к игроку, не останавливаясь у углов и на звук выстрелов (is_running). Их число не растёт:
+	идут всё те же трое.
+
+	Движок дыма не видит: враги стреляли бы сквозь него. Поэтому visual_memory_manager.get_visible_value (движок спрашивает её,
+	насколько быстро боец замечает цель) обёрнута: линия взгляда идёт через облако — цель не видна. Вблизи видна всегда.
+
+	Бросок и полёт — zch_grenade. Числа — [smoke] в zch\mode.ltx. Состояние не сохраняется, кроме rec.smokes (сколько осталось).
+]]
+
+local MODE_LTX = "zch\\mode.ltx"
+local PLACES = 3              -- бросающих за одну попытку: у каждого до 16 дуг
+local THROW_MIN = 10          -- м: ближе не бросают
+local FLOOR = 2.5             -- м: по высоте облако шире не считаем
+local HIDDEN = -1000          -- «скорость замечания» сквозь дым: движок обрежет до нуля
+
+local clouds = {}             -- { x, y, z, from, till }
+local next_smoke, next_try = 0, 0
+local screens = false         -- прошлый дым был завесой
+
+local cfg
+function config()
+	if not cfg then
+		local f = ini_file(MODE_LTX)
+		local function num(key, def)
+			return tonumber(f:r_string_ex("smoke", key) or "") or def
+		end
+		cfg = { on = num("on", 0), item = f:r_string_ex("smoke", "item") or "grenade_smoke", count = num("count", 2),
+			camp_sec = num("camp_sec", 7), gap = num("gap", 25), try_sec = num("try_sec", 2), screen_dist = num("screen_dist", 7),
+			throw_max = num("throw_max", 38), fuse_sec = num("fuse_sec", 1), open_sec = num("open_sec", 2), smoke_sec = num("smoke_sec", 13),
+			radius = num("radius", 3.5), near = num("near", 4) }
+	end
+	return cfg
+end
+
+---------------------------------------------------------------- облако и видимость
+
+-- Отрезок a-b (сверху) проходит через облако в момент now?
+function blocked(a, b, now)
+	local r = config().radius
+	for _, c in ipairs(clouds) do
+		if now >= c.from and now < c.till then
+			local dx, dz = b.x - a.x, b.z - a.z
+			local len2 = dx * dx + dz * dz
+			local t = len2 > 0 and ((c.x - a.x) * dx + (c.z - a.z) * dz) / len2 or 0
+			t = math.max(0, math.min(1, t))
+			local x, y, z = a.x + dx * t - c.x, a.y + (b.y - a.y) * t - c.y, a.z + dz * t - c.z
+			if x * x + z * z <= r * r and math.abs(y) <= FLOOR then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Обёртка вопроса движка «насколько заметна цель». Бойца или цели может не быть.
+function wrap_vision(module)
+	if not (module and module.get_visible_value) or module.zch_smoke then
+		return false
+	end
+	local old = module.get_visible_value
+	module.zch_smoke = true
+	module.get_visible_value = function(npc, who, ...)
+		if #clouds > 0 and npc and who then
+			local a, b = npc:position(), who:position()
+			if zch_garrison.dist2d(a, b) > config().near and blocked(a, b, time_global()) then
+				return HIDDEN
+			end
+		end
+		return old(npc, who, ...)
+	end
+	return true
+end
+
+-- Боец бежит в дым: у углов не ждёт, на звук выстрелов не останавливается (zch_tactics, zch_garrison).
+function is_running(rec, now)
+	return now < (rec.smoke_run or 0)
+end
+
+---------------------------------------------------------------- бросок
+
+-- Куда: завеса между игроком и бросающим или прямо к игроку. -> точка
+function target(from, pos, screen)
+	local d, c = zch_garrison.dist2d(from, pos), config()
+	if not screen or d < c.screen_dist + 5 then
+		return pos, false
+	end
+	local k = c.screen_dist / d
+	local want = vector():set(pos.x + (from.x - pos.x) * k, pos.y, pos.z + (from.z - pos.z) * k)
+	local ground = level.vertex_position(level.vertex_id(want))
+	if zch_garrison.dist2d(ground, want) > 1.5 or math.abs(ground.y - pos.y) > 2 or not zch_spots.sees(ground, pos, 1.2, 1.2) then
+		return pos, false      -- там стена или другой этаж: завесы не выйдет
+	end
+	return ground, true
+end
+
+-- Дым раскрылся: атакующие — бегом к игроку.
+local function open(f, at)
+	local c, now = config(), time_global()
+	local cloud = { x = at.x, y = at.y, z = at.z, from = now + c.open_sec * 1000, till = now + c.smoke_sec * 1000 }
+	clouds[#clouds + 1] = cloud
+	local n = 0
+	zch_garrison.each_alive(f, function(_, rec)
+		if zch_garrison.attacks(f, rec) and not zch_tactics.is_support(f, rec) then
+			rec.smoke_go, rec.smoke_run = cloud.from, cloud.till
+			n = n + 1
+		end
+	end)
+	zch_main.log("smoke %s: opens %.1f m from the player, %d men are to go", f.group, zch_garrison.dist2d(at, db.actor:position()), n)
+end
+
+local function throwers(f, pos, chief_id, now)
+	local list, c = {}, config()
+	zch_garrison.each_alive(f, function(id, rec, npc)
+		if not (npc and npc:alive() and db.storage[id]) or zch_garrison.is_dormant(f, rec) or zch_garrison.is_down(npc)
+			or f.pending and f.pending[id] or rec.order and rec.order.kind ~= "push" and rec.order.kind ~= "suppress"
+			or id ~= chief_id and zch_tactics.is_support(f, rec) or npc:see(db.actor) then
+			return
+		end
+		local d = zch_garrison.dist2d(npc:position(), pos)
+		if d >= THROW_MIN and d <= c.throw_max then
+			list[#list + 1] = { id = id, rec = rec, npc = npc, d = d + (id == chief_id and 1000 or 0) }
+		end
+	end)
+	table.sort(list, function(a, b) return a.d < b.d or a.d == b.d and a.id < b.id end)
+	return list
+end
+
+-- Приказ командира (zch_tactics.command, раз в секунду). -> true, если дым полетит
+function order(f, chief_id, chief, chief_npc, now)
+	local c = config()
+	if c.on <= 0 or now < next_smoke or now < next_try or (chief.smokes or c.count) <= 0
+		or zch_garrison.camped_ms(now) < c.camp_sec * 1000 or zch_grenade.count() > 0 then
+		return false
+	end
+	next_try = now + c.try_sec * 1000
+	local pos = db.actor:position()
+	for i, m in ipairs(throwers(f, pos, chief_id, now)) do
+		if i > PLACES then
+			break
+		end
+		local at, screen = target(m.npc:position(), pos, not screens)
+		local arc = zch_grenade.plan(m.npc:position(), at)
+		if arc then
+			next_smoke = now + c.gap * 1000
+			chief.smokes, screens = (chief.smokes or c.count) - 1, screen
+			zch_garrison.give_order(m.npc, m.rec, { kind = "face", till = now + zch_grenade.aim_ms() + 500 }, now)
+			zch_voice.say(m.npc, "smoke")
+			zch_grenade.throw(m.npc, arc, c.item, c.fuse_sec, nil, { free = true, on_boom = function(p) open(f, p) end })
+			zch_main.log("smoke %s: commander %s orders, %s throws %s, %.0f m", f.group, chief_id, m.id,
+				screen and "a screen" or "at the player", zch_garrison.dist2d(m.npc:position(), pos))
+			return true
+		end
+	end
+	return false
+end
+
+---------------------------------------------------------------- раз в четверть секунды
+
+local next_check = 0
+function check(f, now)
+	for i = #clouds, 1, -1 do
+		if now >= clouds[i].till then
+			table.remove(clouds, i)
+		end
+	end
+	if not f or f.cleared then
+		clouds = {}
+		return
+	end
+	zch_garrison.each_alive(f, function(id, rec, npc)
+		if rec.smoke_go and now >= rec.smoke_go then
+			rec.smoke_go = nil
+			if npc and npc:alive() and db.storage[id] and not zch_garrison.is_down(npc) and not npc:see(db.actor) then
+				zch_garrison.go_now(f, id, rec, npc, now)
+			end
+		end
+	end)
+end
+
+local function actor_on_update()
+	local now = time_global()
+	if #clouds == 0 or now < next_check then
+		return
+	end
+	next_check = now + 250
+	local ok, err = pcall(check, zch_main.is_active() and zch_fight.current() or nil, now)
+	if not ok then
+		clouds = {}
+		zch_main.log("! smoke: %s", tostring(err))
+	end
+end
+
+-- Время после загрузки идёт заново: отметки прошлого сеанса у бойцов убрать.
+local function on_game_load()
+	clouds, next_smoke, next_try, screens = {}, 0, 0, false
+	local f = zch_main.is_active() and zch_fight.current()
+	for _, rec in pairs(f and f.npcs or {}) do
+		rec.smoke_go, rec.smoke_run = nil, nil
+	end
+	if zch_main.is_active() and not wrap_vision(visual_memory_manager) and not (visual_memory_manager or {}).zch_smoke then
+		zch_main.log("! smoke: no visual_memory_manager, the men see through the smoke")
+	end
+end
+
+function on_game_start()
+	RegisterScriptCallback("actor_on_update", actor_on_update)
+	RegisterScriptCallback("on_game_load", on_game_load)
+end

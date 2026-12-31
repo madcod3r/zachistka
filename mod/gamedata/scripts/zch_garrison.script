@@ -634,6 +634,9 @@ snap = function(f, npc, rec, now, why)
 		return true
 	end
 	local p, sees = npc:position(), npc:see(db.actor)
+	if not sees and why == "shots" and zch_smoke.is_running(rec, now) then
+		return false   -- в дым бежит, на звук не встаёт
+	end
 	local d = dist2d(p, pos)
 	local free_to_fire = sees and not (o and RESUME[o.kind])   -- видит и никуда не спешит: без пауз
 	if now < (rec.snap_next or 0) and not free_to_fire then
@@ -914,6 +917,11 @@ end
 function throw_ready(now)
 	return camp.since ~= nil and now - camp.since >= config().grenade_camp * 1000
 		and not (thrown and now - thrown < config().grenade_gap * 1000)
+end
+
+-- Сколько мс игрок сидит на одном месте (zch_smoke).
+function camped_ms(now)
+	return camp.since and now - camp.since or 0
 end
 
 -- Граната полетела (zch_grenade): пауза отряда.
@@ -1470,6 +1478,18 @@ end
 local function may_throw(npc, now)
 	return throw_ready(now)
 		and dist2d(npc:position(), db.actor:position()) >= 10 and npc:object(config().grenade_item) ~= nil
+end
+
+-- Дым раскрылся (zch_smoke): атакующий сразу бежит к игроку, что бы ни делал.
+function go_now(f, id, rec, npc, now)
+	if not attacks(f, rec) then
+		return
+	end
+	clear_order(npc, rec)
+	rec.lost = 0
+	reveal(npc)
+	give_order(npc, rec, { kind = PUSH, lvid = push_goal(npc, rec) }, now)
+	zch_main.log("garrison %s: %s runs through the smoke, %.0f m", f.group, id, dist2d(npc:position(), db.actor:position()))
 end
 
 -- Атакующие, потерявшие игрока, снова идут к нему.
