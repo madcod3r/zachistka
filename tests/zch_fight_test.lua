@@ -243,7 +243,18 @@ assert(not zch_fight.contact("again") and #saves.contact == 1, "contact is set o
 
 -- 2. смерти: последний убит -> cleared, обработчики
 local function kill(id) objects[id].alive_flag = false; fire("npc_on_death_callback", { id = function() return id end }, nil) end
-for i = 1, 4 do kill(squad.members[i]) end
+for i = 1, 3 do kill(squad.members[i]) end
+-- четвёртого убила граната своего: игра о смерти не сообщает, замечаем сами за секунду и один раз
+do
+	local id, sent, was_send, was_is, was_obj = squad.members[4], 0, SendScriptCallback, IsStalker, level.object_by_id
+	SendScriptCallback = function(name, victim, who) sent = sent + 1; assert(who:id() == id); fire(name, victim, who) end
+	IsStalker = function() return true end
+	objects[id].alive_flag = false
+	level.object_by_id = function(i) if i == id then return { id = function() return id end, alive = function() return false end } end return was_obj(i) end
+	now = now + 2000; fire("actor_on_update"); assert(sent == 1 and not f.npcs[id].alive and zch_fight.alive_count() == 1)
+	now = now + 2000; fire("actor_on_update"); assert(sent == 1, "once")
+	SendScriptCallback, IsStalker, level.object_by_id = was_send, was_is, was_obj
+end
 assert(zch_fight.alive_count() == 1 and not f.cleared and #cleared_groups == 0)
 kill(squad.members[1])   -- повторная смерть не считается
 

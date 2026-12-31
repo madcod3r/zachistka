@@ -239,6 +239,12 @@ end
 
 function run.reset_zone()
 	local n = 0
+	local f = zch_fight.current()
+	if f and not f.cleared then   -- идёт бой: бросаем и его, иначе из него не выйти (автор 2026-12-31)
+		zch_fight.stop("reset", true)
+		zch_task.finish("fail")
+		zch_portal.close("reset")
+	end
 	for _, enc in ipairs(zch_encounters.list()) do
 		if zch_encounters.status(enc.group) ~= zch_encounters.STATUS_NOT_CLEARED then
 			zch_encounters.set_status(enc.group, zch_encounters.STATUS_NOT_CLEARED)

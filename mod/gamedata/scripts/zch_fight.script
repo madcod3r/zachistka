@@ -543,7 +543,20 @@ local function on_death(victim, who)
 	end
 end
 
--- После загрузки: участники, которых больше нет (удалены, умерли вне сети), считаются убитыми.
+-- Игра сообщает о смерти сталкера, только если убийца сталкер или мутант (xr_motivator.death_callback). Убила граната своего
+-- или аномалия — тишина: бой ждал мёртвого командира (речной порт, 2026-12-31). Рассылаем сами, убийцей назван он сам.
+local function announce_death(id, obj)
+	if not (obj and IsStalker(obj)) then
+		return
+	end
+	zch_main.log("fight: the game did not report that %s is dead, reporting", id)
+	local ok, err = pcall(SendScriptCallback, "npc_on_death_callback", obj, obj)
+	if not ok then
+		zch_main.log("! fight: death of %s: %s", id, tostring(err))
+	end
+end
+
+-- Раз в секунду и после загрузки: участники, которые мертвы или пропали, а бой об этом не знает, считаются убитыми.
 local function recount()
 	local f = current()
 	if not f or f.cleared then
@@ -551,13 +564,17 @@ local function recount()
 	end
 	local gone = {}   -- сначала собрать: mark_dead может менять f.npcs (волны логова)
 	for id, rec in pairs(f.npcs) do
-		local se = alife_object(id)
-		if rec.alive and not (se and se:alive()) then
-			gone[#gone + 1] = id
+		if rec.alive then
+			local obj = level.object_by_id(id)
+			local se = not obj and alife_object(id)
+			if not (obj and obj:alive() or se and se:alive()) then
+				gone[#gone + 1] = id
+			end
 		end
 	end
 	for _, id in ipairs(gone) do
-		mark_dead(id)
+		announce_death(id, level.object_by_id(id))
+		mark_dead(id)   -- уже отмечен рассылкой — безвредно
 	end
 end
 
@@ -604,6 +621,7 @@ local function actor_on_update()
 	next_check = now + CHECK_PERIOD_MS
 	if zch_main.is_active() then
 		place_pending()
+		recount()
 		local f = current()
 		local ok, err = pcall(make_hostile, f)
 		if not ok then

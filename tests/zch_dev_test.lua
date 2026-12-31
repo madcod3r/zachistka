@@ -40,7 +40,16 @@ assert(env.act("enc_portal", "agr_nii") == "st_zch_dev_point_saved" and saved_po
 local entered
 env.zch_portal = { enter_open = function(kind) entered = kind; return true end }
 assert(env.act("to_hideout") == "st_zch_key_fight" and not entered)
+-- «сброс зоны» посреди боя бросает и бой
+local log = {}
+env.zch_fight.stop = function(why, all) log[#log + 1] = why .. tostring(all) end
+env.zch_task = { finish = function(r) log[#log + 1] = r end }
+env.zch_portal.close = function(why) log[#log + 1] = why end
+env.zch_encounters.current_zone = function() return "agroprom" end; env.zch_encounters.status = function() return 1 end
+env.zch_encounters.STATUS_NOT_CLEARED = 1; env.zch_bodies = { clean_old = function() end }
+env.act("reset_zone"); assert(table.concat(log, " ") == "resettrue fail reset", table.concat(log, " "))
 env.zch_fight.current = function() return { group = "agr_nii", cleared = true } end
+log = {}; env.act("reset_zone"); assert(#log == 0, "cleared: the way back stays")
 assert(env.act("to_hideout") == "st_zch_dev_traveling" and entered == "back")
 -- галочка «гир остаётся»: подпись одна, состояние показывает сама галочка
 local safe = false
