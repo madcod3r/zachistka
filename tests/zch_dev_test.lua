@@ -36,6 +36,12 @@ env.zch_fight.current = function() return { group = "agr_nii" } end
 assert(env.fight_group() == "agr_nii", "the fight's encounter is preselected")
 assert(env.act("enc_portal", "agr_nii") == "st_zch_dev_point_saved" and saved_point[2] == "back",
 	"points of the current fight's encounter - allowed")
+-- «в убежище»: в бою нельзя; все убиты — входит в портал возврата, он же закрывает бой (автор 2026-12-31)
+local entered
+env.zch_portal = { enter_open = function(kind) entered = kind; return true end }
+assert(env.act("to_hideout") == "st_zch_key_fight" and not entered)
+env.zch_fight.current = function() return { group = "agr_nii", cleared = true } end
+assert(env.act("to_hideout") == "st_zch_dev_traveling" and entered == "back")
 -- галочка «гир остаётся»: подпись одна, состояние показывает сама галочка
 local safe = false
 env.zch_death = { is_safe = function() return safe end, toggle_safe = function() safe = not safe; return safe end }

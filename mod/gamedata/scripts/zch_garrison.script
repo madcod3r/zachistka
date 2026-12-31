@@ -119,6 +119,7 @@ function config()
 		return tonumber(f:r_string_ex("garrison", key) or "") or def
 	end
 	cfg = { wake_dist = num("wake_dist", 6), squad_dist = num("squad_dist", 25), rooms_attackers = num("rooms_attackers", 2), rooms_leash = num("rooms_leash", 12), rooms_wait = num("rooms_wait", 20),
+		rooms_walk = num("rooms_walk", 5), rooms_face = num("rooms_face", 1), rooms_refill = num("rooms_refill", 4), rooms_wake = num("rooms_wake", 10),
 		rooms_hear = num("rooms_hear", 1.5), rooms_blind = num("rooms_blind", 0.4), rooms_camp = num("rooms_camp", 3), rooms_throw = num("rooms_throw", 8), squad_see = num("squad_see", 40), final_count = num("final_count", 3), reveal_sec = num("reveal_sec", 15),
 		stall_sec = num("stall_sec", 90), fall_health = num("fall_health", 0.4), fall_sec = num("fall_sec", 20),
 		flank_sec = num("flank_sec", 40), flank_min = num("flank_min", 10), flank_max = num("flank_max", 45),
@@ -170,7 +171,7 @@ local function limits(f)
 	if f.rush then
 		return math.huge, math.huge
 	end
-	local less = zch_tactics.headless(f) and 1 or 0   -- командир убит: напор слабее
+	local less = not f.last_men and zch_tactics.headless(f) and 1 or 0   -- командир убит: напор слабее
 	return (f.attackers or config().attackers) - less, (f.attackers_max or config().attackers_max) - less
 end
 
@@ -230,6 +231,11 @@ function engage_next(f, why)
 		end
 	end)
 	return best ~= nil and engage(f, best, why)
+end
+
+-- Ближе этого к игроку — шагом. В здании всё ближе 15 м, и враги ползли (автор 2026-12-31: «медленные»): там свои метры.
+local function walk_dist(f)
+	return f.rooms and config().rooms_walk or config().walk_dist
 end
 
 -- Зачистка по комнатам: из отряда бойца уже вышло достаточно, он остаётся у себя.
@@ -313,7 +319,7 @@ local function face(f, npc, rec, now, why)
 	if why ~= "hit" and why ~= "too close" and now < (rec.face_next or 0) then
 		return false
 	end
-	rec.order = { kind = FACE, till = now + config().face_sec * 1000 }
+	rec.order = { kind = FACE, till = now + (f.rooms and config().rooms_face or config().face_sec) * 1000 }
 	rec.face_next = rec.order.till + FACE_PAUSE_MS
 	db.storage[npc:id()].__wounded_execution_lockout = now + SMARTER_LOCK_MS
 	reveal(npc)
@@ -1275,7 +1281,7 @@ local function check_order(f, id, rec, npc, now)
 			reveal(npc)
 		else
 			o.lvid = push_goal(npc, rec)
-			o.walk = dist2d(p, db.actor:position()) <= config().walk_dist
+			o.walk = dist2d(p, db.actor:position()) <= walk_dist(f)
 			st.__wounded_execution_lockout = now + SMARTER_LOCK_MS
 			apply_combat_type(npc)
 		end
@@ -1518,7 +1524,7 @@ local function fill_attackers(f, now)
 	local n, pos = count_attackers(f), db.actor:position()
 	local want, most = limits(f)
 	for _, m in ipairs(reserve(f)) do
-		local close = m.d <= config().wake_dist and math.abs(m.npc:position().y - pos.y) <= MAX_DY
+		local close = m.d <= (f.rooms and config().rooms_wake or config().wake_dist) and math.abs(m.npc:position().y - pos.y) <= MAX_DY
 		if close and n < most or n < want and now >= next_attack and not stays(f, m.rec) then
 			activate(f, m.id, m.rec, m.npc, close and "the player is close" or "his turn")
 			n = n + 1
@@ -1559,7 +1565,7 @@ local function push(f, now)
 			rec.lost = 0
 			reveal(npc)
 			give_order(npc, rec, { kind = PUSH, lvid = push_goal(npc, rec),
-				walk = dist2d(npc:position(), db.actor:position()) <= config().walk_dist }, now)
+				walk = dist2d(npc:position(), db.actor:position()) <= walk_dist(f) }, now)
 			zch_main.dbg("garrison %s: %s walks to the player, %.0f m", f.group, id,
 				dist2d(npc:position(), db.actor:position()))
 			zch_voice.say(npc, "search")
@@ -1699,7 +1705,7 @@ function check(f, now)
 		met = { f = f, t = now }
 	end
 	if f.rooms and not f.last_men and alive <= math.min(config().final_count, math.floor(total / 3)) then
-		f.last_men = true   -- последних по зданию искать не надо
+		f.last_men, f.last_push = true, true   -- последних по зданию искать не надо; снайпер, пулемётчик и командир тоже идут
 		zch_main.log("garrison %s: %d left, all of them come", f.group, alive)
 		each_alive(f, function(_, rec) engage(f, rec, "last ones") end)
 	end
@@ -1876,7 +1882,11 @@ local function on_death(npc)
 		rec.order = nil
 		if pressing(f) then
 			if attacks(f, rec) then
-				next_attack = time_global() + config().attack_pause * 1000
+				next_attack = time_global() + (f.rooms and config().rooms_refill or config().attack_pause) * 1000
+				local sent = f.sent and f.sent[rec.group]
+				if sent then   -- вместо убитого из отряда выходит следующий
+					f.sent[rec.group] = math.max(0, sent - 1)
+				end
 			end
 			return
 		end

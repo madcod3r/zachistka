@@ -266,6 +266,33 @@ function watch_placement()
 	return true
 end
 
+---------------------------------------------------------------- без крафта
+
+-- На верстаке — только осмотр, ремонт и улучшения (автор 2026-12-31): вкладка «Крафт» скрыта. Окно одно на всю игру, поэтому
+-- прячем при каждом открытии; наборы инструментов открывают крафт сами — вместо него улучшения.
+function hide_craft()
+	local m = ui_workshop
+	if not (m and m.get_workshop_ui) or m.zch_no_craft then
+		return false
+	end
+	local open = m.get_workshop_ui
+	m.get_workshop_ui = function(...)
+		local ui = open(...)
+		if ui then
+			local on = zch_main.is_active()
+			ui.btn_tab_craft:Show(not on)
+			if on then
+				ui.OnButton_craft = function(self)
+					self:OnButton_upgrade()
+				end
+			end
+		end
+		return ui
+	end
+	m.zch_no_craft = true
+	return true
+end
+
 ---------------------------------------------------------------- метка на карте
 
 -- Верстак на карте и миникарте, как торговец (просьба автора 2026-12-19). id поставленного верстака
@@ -314,6 +341,10 @@ end
 
 local function actor_on_first_update()
 	watch_placement()
+	local ok, err = pcall(hide_craft)   -- не в on_game_start: модули окон там трогать нельзя
+	if not ok then
+		zch_main.log("! workbench: craft: %s", tostring(err))
+	end
 end
 
 local function on_game_load()

@@ -257,11 +257,15 @@ function run.reset_zone()
 end
 
 function run.to_hideout()
-	if zch_fight.current() then
+	local f = zch_fight.current()
+	if f and not f.cleared then
 		return text("st_zch_key_fight")
 	end
 	if zch_travel.is_busy() or zch_relocate.is_relocating() then
 		return text("st_zch_pda_busy")
+	end
+	if f then   -- все убиты, а бой закрывает (и платит награду) только вход в портал: входим в него
+		return text(zch_portal.enter_open("back") and "st_zch_dev_traveling" or "st_zch_key_fight")
 	end
 	local p = zch_portal.hideout_point() or zch_start.spawn_point()
 	if not p then

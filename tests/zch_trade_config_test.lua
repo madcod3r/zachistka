@@ -29,7 +29,7 @@ assert(sell, "no [zch_sell] in the trade config")
 
 -- открывать нужно то, что пресеты GAMMA закрывают: обвесы, ремнаборы, наборы для апгрейдов
 local function needs_opening(sec)
-	return sec:match("^toolkit_") or sec:match("^sewing_kit") or sec:match("^upgr_") or sec:match("^device_")
+	return sec:match("^toolkit_") or sec:match("^cleaning_kit_") or sec:match("^sewing_kit") or sec:match("^upgr_") or sec:match("^device_")
 		or sec:match("^equ_")   -- рюкзаки GAMMA (в пресетах их нет)
 		or sec:match("^af_kevlar") or sec:match("^af_plates") or sec:match("^batteries_exo") or sec:match("^exo_power")
 end

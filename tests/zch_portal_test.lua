@@ -344,6 +344,8 @@ fire("on_game_load"); actor_pos = vector():set(50, 0, 50); now = 0; fire("actor_
 local plays2 = 0; for _, l in ipairs(fx_log) do if l:find("^play") then plays2 = plays2 + 1 end end
 assert(plays2 == plays + 1, "fx restarted after load")
 assert(zch("portal info"):find("^zch portal info := out at"))
+-- F8 «в убежище»: входит в открытый портал возврата издалека, в чужой вид — нет
+assert(not zch_portal.enter_open("back") and zch_portal.current())
 assert(zch("portal close"):find("closed") and zch("portal close"):find("no portal"))
 zch_dev = { open_menu = function() dev_opened = true end }
 assert(zch("ui"):find("test menu opens") and dev_opened)

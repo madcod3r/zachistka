@@ -1,5 +1,6 @@
 -- Тест zch_tactics вместе с zch_garrison: роли, приказы командира, гранаты, угол. Запуск: lua5.1 tests/zch_tactics_test.lua
 -- Мир плоский: вершина = 1000 + x * 200 + z (x, z от 0 до 199); игрок в (100, 100). hidden(p) — откуда игрока не видно.
+function alife_release_id(id) end
 zch_hands = { draw = function() return false end, quick_aim = function() end, trigger = function() return false end }
 local ROOT = (arg and arg[0]:match("^(.*)/tests/") or ".")
 local SCRIPTS = ROOT .. "/mod/gamedata/scripts"
@@ -56,7 +57,7 @@ local function man(id, role, x, z)
 	o.id = function() return id end; o.alive = function() return f.npcs[id].alive end; o.position = function() return o.pos end
 	o.see = function() return o.sees end; o.critically_wounded = function() return false end; o.health = 1; o.best_danger = function() end
 	o.make_object_visible_somewhen = function() end; o.level_vertex_id = function() return vert(o.pos.x, o.pos.z) end
-	o.object = function(_, s) return s == "grenade_rgd5" and o.items > 0 and {} or nil end; o.accessible = function() return true end
+	o.object = function(_, s) return s == "grenade_rgd5" and o.items > 0 and { id = function() return 900 end } or nil end; o.accessible = function() return true end
 	for _, m in ipairs({ "set_path_type", "set_detail_path_type", "set_desired_direction", "set_desired_position" }) do o[m] = function() end end
 	o.weapon_unstrapped = function() return not o.holstered end; o.force_set_goodwill = function(_, n, who) o.foes[who:id()] = n end
 	-- стреляет — патроны убывают; jam — молчит
@@ -230,15 +231,16 @@ local two = { { 1, "commander", 130, 100 }, { 2, "assault", 125, 110 }, { 3, "as
 local house = { { 1, "commander", 130, 100 }, { 2, "assault", 125, 110 }, { 3, "assault", 125, 90 }, { 4, "assault", 120, 80 }, { 5, "assault", 130, 80 },
 	{ 11, "commander", 100, 160 }, { 12, "assault", 95, 160 }, { 13, "assault", 105, 160 }, { 14, "assault", 110, 160 } }
 local function rooms() squads(house); f.rooms = true; hidden = function() return true end; for _, r in pairs(f.npcs) do r.home = r.lvid end end
-rooms(); objs[2].sees = true; tick(1); objs[2].sees = false; assert(f.squads.near); tick(15)
+rooms(); objs[2].sees = true; tick(1); objs[2].sees = false; assert(f.squads.near); tick(8)
 assert(attackers() == 2 and not f.squads.far, "two come, the rest hold their rooms: " .. attackers())
 for id, r in pairs(f.npcs) do assert(G.dist2d(level.vertex_position(r.lvid), level.vertex_position(r.home)) <= 12 or G.is_awake(id), id .. " left his rooms") end
--- оба убиты — остальные не выбегают; тихо rooms_wait — вступает следующий отряд, а потом выходят ещё
+-- убит — через rooms_refill выходит следующий; тихо rooms_wait — вступает другой отряд, а потом выходят ещё
 for id = 2, 5 do if G.is_awake(id) then kill(id) end end
-tick(10); assert(attackers() == 0 and not f.squads.far, "the player has to come"); tick(15); assert(f.squads.far, "but not for ever")
+tick(2); assert(attackers() == 0); tick(4); assert(attackers() == 2, "the next ones come: " .. attackers())
+tick(10); assert(f.squads.far, "the next squad does not wait for long")
 tick(50); assert(logged("more men may leave their rooms"))
 rooms(); objs[2].sees = true; tick(1); objs[2].sees = false; for _, id in ipairs({ 1, 2, 3, 4, 5, 14 }) do kill(id) end
-tick(3); assert(f.last_men and f.squads.far and logged("3 left, all of them come")); tick(4); assert(attackers() == 2, attackers())
+tick(3); assert(f.last_men and f.squads.far and logged("3 left, all of them come")); tick(4); assert(attackers() == 3 and not T.is_support(f, f.npcs[13]), attackers())
 -- граната в здании: командиру мешают стены — по его приказу бросает ближайший, кому не мешают; в запасе у командира на одну меньше
 rooms(); f.squads.near = true; objs[1].items = 2; objs[1].object = function(_, s) return s == "grenade_rgd5" and objs[1].items > 0 and { id = function() return 900 end } or nil end
 function alife_release_id(id) assert(id == 900); objs[1].items = objs[1].items - 1 end

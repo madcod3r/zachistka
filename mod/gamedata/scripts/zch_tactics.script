@@ -44,7 +44,7 @@ function config()
 			flank_again = num("flank_again", 15), know_sec = num("know_sec", 20), spot_sec = num("spot_sec", 4),
 			spot_min = num("spot_min", 20), spot_max = num("spot_max", 60), sniper_dist = num("sniper_dist", 45),
 			mg_dist = num("mg_dist", 30), cover_dist = num("cover_dist", 25), cover_min = num("cover_min", 14), boss_dist = num("boss_dist", 28), boss_min = num("boss_min", 15),
-			move_gap = num("move_gap", 8), close = num("close", 8), edge_sec = num("edge_sec", 3), edge_gap = num("edge_gap", 6),
+			move_gap = num("move_gap", 8), close = num("close", 8), edge_sec = num("edge_sec", 3), edge_rooms = num("edge_rooms", 0.5), edge_gap = num("edge_gap", 6),
 			edge_dist = num("edge_dist", 45), last_sec = num("last_sec", 45), squad_wait = num("squad_wait", 30), throw_max = num("throw_max", 40) }
 	end
 	return cfg
@@ -477,7 +477,7 @@ function watch_edges(f, now)
 			or zch_spots.free_dist(p, ahead, 1) < EDGE_AHEAD - 0.1 then
 			return
 		end
-		zch_garrison.give_order(npc, rec, { kind = FACE, back = o, since = now, till = now + config().edge_sec * 1000 }, now)
+		zch_garrison.give_order(npc, rec, { kind = FACE, back = o, since = now, till = now + (f.rooms and config().edge_rooms or config().edge_sec) * 1000 }, now)
 		zch_main.dbg("tactics %s: %s waits at the corner, %.0f m", f.group, id, d)
 		if #bosses(f) > 0 then
 			pin(f, now, id, "covers a mate")
@@ -536,7 +536,7 @@ function check(f, now)
 	local men = men_left(f)
 	quiet = (men > 0 or seen) and 0 or quiet + CHECK_SEC
 	-- зачистка по комнатам: к следующему отряду игрок идёт сам, не торопить
-	local last_sec = f.rooms and not f.last_men and zch_garrison.config().rooms_wait or config().last_sec
+	local last_sec = f.rooms and zch_garrison.config().rooms_wait or config().last_sec
 	if quiet >= last_sec and zch_garrison.engage_next(f, "it is quiet") then
 		quiet = 0
 		return

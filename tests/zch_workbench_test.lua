@@ -91,4 +91,11 @@ assert(W.watch_placement() and not W.watch_placement(), "patched once")
 placeable_furniture.create_object("placeable_workshop", vector():set(1.5, 2, 3), vector():set(0, 0.5, 0))
 assert(logs[#logs]:find("placed by the player at 1.50, 2.00, 3.00, 0.500, 11, 12, l02_garbage", 1, true), logs[#logs])
 local n = #logs; placeable_furniture.create_object("placeable_chair", vector():set(1, 1, 1)); assert(#logs == n, "other furniture is not logged")
+-- крафт скрыт, наборы инструментов вместо него открывают улучшения; вне режима — как в GAMMA
+local shown, tab = true, nil
+local win = { btn_tab_craft = { Show = function(_, v) shown = v end }, OnButton_upgrade = function() tab = "upgrade" end, OnButton_craft = function() tab = "craft" end }
+ui_workshop = { get_workshop_ui = function() return win end }
+local was = zch_main.is_active; local on = false; zch_main.is_active = function() return on end
+assert(W.hide_craft() and not W.hide_craft()); ui_workshop.get_workshop_ui(); win:OnButton_craft(); assert(shown and tab == "craft")
+on = true; assert(ui_workshop.get_workshop_ui() == win); win:OnButton_craft(); assert(not shown and tab == "upgrade"); zch_main.is_active = was
 print("ALL OK")

@@ -393,6 +393,16 @@ local function enter(p)
 	end)
 end
 
+-- Войти в открытый портал вида kind, не подходя к нему (F8 «в убежище» после зачистки). -> true, если такой открыт
+function enter_open(kind)
+	local p = current()
+	if not p or p.kind ~= kind or p.level ~= level.name() then
+		return false
+	end
+	enter(p)
+	return true
+end
+
 local function near(p)
 	local pos = db.actor:position()
 	local dx, dz = pos.x - p.x, pos.z - p.z
