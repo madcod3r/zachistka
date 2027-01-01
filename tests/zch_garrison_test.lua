@@ -346,6 +346,12 @@ look.execute({ object = objs[1] }); assert(state[1] == "threat" and look_at[1].x
 room(); objs[1].pos.y = 4; tick(); assert(kind(1) == nil)
 room(); math.random = function() return 0.8 end; tick(); assert(G.heard(1) and kind(1) == "suppress", "holds his room: covers")
 room(); f.npcs[1].active = true; math.random = function() return 0.7 end; tick(); assert(G.heard(1) and kind(1) ~= "suppress", "on his way: only sometimes")
+-- идущий в здании бьёт в угол, за которым игрок; за толстой стеной, дальше rooms_corner и в других боях — нет
+local real_free = zch_spots.free_dist; zch_smoke = { is_running = function() return false end }
+local function corner(free, x) room(); actor_pos = { x = x or 97, y = 0, z = 0 }; f.npcs[1].active = true; f.npcs[1].order = { kind = "push", lvid = 77 }
+	G.config().rooms_blind = 0; zch_spots.free_dist = function() return free end; G.heard = function() return false end; tick(); return kind(1) end
+assert(corner(9) == "suppress", tostring(kind(1))); assert(corner(5) ~= "suppress", "the wall is too thick"); assert(corner(40, 120) ~= "suppress", "too far")
+zch_spots.free_dist = real_free; G.config().rooms_blind = 0.4; f.npcs[1].active = nil; G.heard = nil; zch_smoke = nil
 -- в здании, в бою и близко замечает игрока сразу; в других боях, издали и до вступления — как в GAMMA
 room(); assert(G.sees_at_once(objs[1], db.actor) and not G.sees_at_once(objs[1], objs[2]))
 actor_pos = { x = 130, y = 0, z = 0 }; assert(not G.sees_at_once(objs[1], db.actor)); actor_pos = { x = 97, y = 0, z = 0 }

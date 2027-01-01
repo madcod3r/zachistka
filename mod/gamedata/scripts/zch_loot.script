@@ -212,6 +212,27 @@ function pick_upgrades(rnd, weapon, c)
 	return out
 end
 
+-- Какие улучшения поставить на ствол-награду (zch_lair), как у «заряженного».
+function upgrade_plan(rnd, weapon)
+	return pick_upgrades(rnd, weapon, rules().charged)
+end
+
+-- Поставить улучшения на ствол без денег и наборов. -> сколько встало
+function install_upgrades(obj, upgrades)
+	local n = 0
+	inventory_upgrades.force_upgrade = true
+	for _, up in ipairs(upgrades or {}) do
+		local ok, err = pcall(obj.install_upgrade, obj, up)
+		if ok and err ~= false then
+			n = n + 1
+		else
+			zch_main.log("! loot: upgrade %s on %s: %s", up, obj:section(), tostring(err))
+		end
+	end
+	inventory_upgrades.force_upgrade = false
+	return n
+end
+
 -- Заряженный ли ствол у NPC роли (шанс MCM, %) -> { scope, upgrades } или nil. Зовётся последним
 -- в gear_for — остальное снаряжение от него не зависит.
 local function roll_charged(rnd, role, weapon)
@@ -342,17 +363,7 @@ function charge_weapon(npc_id)
 	if not obj then
 		return nil
 	end
-	local n = 0
-	inventory_upgrades.force_upgrade = true
-	for _, up in ipairs(ch.upgrades or {}) do
-		local ok, err = pcall(obj.install_upgrade, obj, up)
-		if ok and err ~= false then
-			n = n + 1
-		else
-			zch_main.log("! loot: upgrade %s on %s: %s", up, obj:section(), tostring(err))
-		end
-	end
-	inventory_upgrades.force_upgrade = false
+	local n = install_upgrades(obj, ch.upgrades)
 	zch_main.log("loot: charged %s from npc %s, %d/%d upgrades", obj:section(), npc_id, n, #(ch.upgrades or {}))
 	if n > 0 then
 		local name = ui_item and ui_item.get_sec_name and ui_item.get_sec_name(obj:section()) or obj:section()

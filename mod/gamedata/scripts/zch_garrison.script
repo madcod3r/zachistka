@@ -121,7 +121,7 @@ function config()
 	cfg = { wake_dist = num("wake_dist", 6), squad_dist = num("squad_dist", 25), rooms_attackers = num("rooms_attackers", 2), rooms_leash = num("rooms_leash", 12), rooms_wait = num("rooms_wait", 20),
 		rooms_walk = num("rooms_walk", 5), rooms_face = num("rooms_face", 1), rooms_refill = num("rooms_refill", 4), rooms_wake = num("rooms_wake", 10),
 		rooms_hear = num("rooms_hear", 1.5), rooms_blind = num("rooms_blind", 0.4), rooms_cover = num("rooms_cover", 0.9), rooms_gap = num("rooms_gap", 2),
-		rooms_sight = num("rooms_sight", 30), rooms_flank = num("rooms_flank", 1), rooms_camp = num("rooms_camp", 3), rooms_throw = num("rooms_throw", 8), squad_see = num("squad_see", 40), final_count = num("final_count", 3), reveal_sec = num("reveal_sec", 15),
+		rooms_sight = num("rooms_sight", 30), rooms_empty = num("rooms_empty", 3), rooms_corner = num("rooms_corner", 14), rooms_flank = num("rooms_flank", 1), rooms_camp = num("rooms_camp", 3), rooms_throw = num("rooms_throw", 8), squad_see = num("squad_see", 40), final_count = num("final_count", 3), reveal_sec = num("reveal_sec", 15),
 		stall_sec = num("stall_sec", 90), fall_health = num("fall_health", 0.4), fall_sec = num("fall_sec", 20),
 		flank_sec = num("flank_sec", 40), flank_min = num("flank_min", 10), flank_max = num("flank_max", 45),
 		move_sec = num("move_sec", 8), grenade_camp = num("grenade_camp", 20), grenade_radius = num("grenade_radius", 4),
@@ -487,6 +487,7 @@ end
 
 ---------------------------------------------------------------- огонь на подавление
 
+local CORNER_MISS, CORNER_GAP_MS, CORNER_SEC = 2.5, 4000, 1.2   -- м: пуля ляжет не дальше этого от игрока; пауза одного бойца; сколько стреляет
 local SUPPRESS_ROLES = { assault = true, mg = true, commander = true }
 local LOST_MS = 1000          -- потерял игрока не раньше — ещё помнит, куда стрелять
 local AIM_MS = 700            -- как часто переносит огонь в пределах suppress_spread
@@ -520,7 +521,7 @@ end
 -- Стрелять по месту pos, где игрок был. -> true, если приказ отдан
 function suppress(f, npc, rec, pos, now, why)
 	local c, o, id = config(), rec.order, npc:id()
-	if c.suppress_max <= 0 or not SUPPRESS_ROLES[rec.role or ""] or now < (rec.sup_next or 0) or not db.storage[id]
+	if c.suppress_max <= 0 or not (SUPPRESS_ROLES[rec.role or ""] or why == "corner") or now < (rec.sup_next or 0) or not db.storage[id]
 		or o and o.kind ~= FACE and o.kind ~= PUSH and not (o.kind == FLANK and why == "hit")
 		or npc:see(db.actor) or npc:critically_wounded() or count_suppressing(f) >= c.suppress_max then
 		return false
@@ -535,8 +536,11 @@ function suppress(f, npc, rec, pos, now, why)
 		or zch_spots.free_dist(p, pos, kneel and GUN_KNEEL or GUN_STAND) < c.suppress_wall then
 		return false
 	end
-	local start = now + (c.suppress_delay + math.random() * 0.5) * 1000
+	local start = now + (why == "corner" and 0.1 or c.suppress_delay + math.random() * 0.5) * 1000
 	local sec = (c.suppress_sec + math.random() * (c.suppress_sec_max - c.suppress_sec)) * (rec.role == "mg" and c.suppress_mg or 1)
+	if why == "corner" then
+		sec = CORNER_SEC
+	end
 	give_order(npc, rec, { kind = SUPPRESS, x = pos.x, y = pos.y, z = pos.z, start = start, till = start + sec * 1000,
 		kneel = kneel }, now)
 	rec.sup_next = rec.order.till + (rec.role == "mg" and c.suppress_gap_mg or f.rooms and c.rooms_gap or c.suppress_gap) * 1000
@@ -767,6 +771,20 @@ local function check_suppress(f, id, rec, npc, now)
 	zch_main.log("garrison %s: %s suppress: over (%s)%s", f.group, id, why, o.fired and "" or ", did not fire")
 end
 
+-- В здании идущий бьёт в угол, за которым игрок, ещё до того как увидит его: иначе выходит под выстрел и гибнет молча (КБО,
+-- 2027-01-01: 9 из 14 без выстрела). Только если пуля дойдёт почти до игрока, на том же этаже.
+local function fire_at_corner(f, npc, rec, now)
+	local o, p, pos = rec.order, npc:position(), db.actor:position()
+	local d = dist2d(p, pos)
+	if not (o and o.kind == PUSH) or d > config().rooms_corner or not same_floor(p, pos) or zch_smoke.is_running(rec, now)
+		or zch_spots.free_dist(p, pos, GUN_STAND) < d - CORNER_MISS then
+		return
+	end
+	if suppress(f, npc, rec, pos, now, "corner") then
+		rec.corner_next = now + CORNER_GAP_MS
+	end
+end
+
 -- Кто видит игрока — запоминает место; потерял — стреляет туда, один раз на каждую потерю.
 local function watch(f, now)
 	each_alive(f, function(id, rec, npc)
@@ -806,6 +824,8 @@ local function watch(f, now)
 					zch_voice.say(npc, "lost")
 				end
 			end
+		elseif f.rooms and now >= (rec.corner_next or 0) then
+			fire_at_corner(f, npc, rec, now)
 		end
 	end)
 end

@@ -44,7 +44,7 @@ function config()
 			flank_again = num("flank_again", 15), know_sec = num("know_sec", 20), spot_sec = num("spot_sec", 4),
 			spot_min = num("spot_min", 20), spot_max = num("spot_max", 60), sniper_dist = num("sniper_dist", 45),
 			mg_dist = num("mg_dist", 30), cover_dist = num("cover_dist", 25), cover_min = num("cover_min", 14), boss_dist = num("boss_dist", 28), boss_min = num("boss_min", 15),
-			move_gap = num("move_gap", 8), close = num("close", 8), edge_sec = num("edge_sec", 3), edge_rooms = num("edge_rooms", 0.5), edge_gap = num("edge_gap", 6),
+			move_gap = num("move_gap", 8), close = num("close", 8), edge_sec = num("edge_sec", 3), edge_rooms = num("edge_rooms", 0.5), edge_pair = num("edge_pair", 3), edge_gap = num("edge_gap", 6),
 			edge_dist = num("edge_dist", 45), last_sec = num("last_sec", 45), squad_wait = num("squad_wait", 30), throw_max = num("throw_max", 40) }
 	end
 	return cfg
@@ -452,6 +452,20 @@ local function covering(f, id)
 	return yes
 end
 
+-- Сзади идёт товарищ и скоро догонит? Тогда к игроку выходят вдвоём, а не по одному.
+local PAIR_NEAR, PAIR_FAR = 4, 20
+local function mate_behind(f, id, d, pos)
+	local yes = false
+	zch_garrison.each_alive(f, function(other, rec, npc)
+		local o = rec.order
+		if other ~= id and o and o.kind == PUSH and npc and npc:alive() then
+			local far = zch_garrison.dist2d(npc:position(), pos) - d
+			yes = yes or far > PAIR_NEAR and far <= PAIR_FAR
+		end
+	end)
+	return yes
+end
+
 -- Раз в четверть секунды: следующий шаг откроет идущего игроку — встать у края и целиться.
 function watch_edges(f, now)
 	if not enabled(f) or config().edge_sec <= 0 then
@@ -477,7 +491,9 @@ function watch_edges(f, now)
 			or zch_spots.free_dist(p, ahead, 1) < EDGE_AHEAD - 0.1 then
 			return
 		end
-		zch_garrison.give_order(npc, rec, { kind = FACE, back = o, since = now, till = now + (f.rooms and config().edge_rooms or config().edge_sec) * 1000 }, now)
+		local pair = f.rooms and mate_behind(f, id, d, pos) or nil
+		zch_garrison.give_order(npc, rec, { kind = FACE, back = o, since = now, pair = pair,
+			till = now + (pair and config().edge_pair or f.rooms and config().edge_rooms or config().edge_sec) * 1000 }, now)
 		zch_main.dbg("tactics %s: %s waits at the corner, %.0f m", f.group, id, d)
 		if #bosses(f) > 0 then
 			pin(f, now, id, "covers a mate")
@@ -494,7 +510,8 @@ function check_edge(f, id, rec, npc, now)
 		zch_garrison.reveal(npc)
 		return
 	end
-	local covered = now - o.since >= EDGE_MIN_MS and covering(f, id)
+	local covered = now - o.since >= EDGE_MIN_MS and (covering(f, id)
+		or o.pair and not mate_behind(f, id, zch_garrison.dist2d(npc:position(), db.actor:position()), db.actor:position()))
 	if now < o.till and not covered then
 		db.storage[id].__wounded_execution_lockout = now + 3000
 		return
@@ -523,7 +540,10 @@ function check(f, now)
 	-- отряды: squad_wait с никого не убили и никто из обычных бойцов не видит игрока — вступает следующий, даже если прежние живы
 	if f.squads then
 		f.calm = busy and 0 or (f.calm or 0) + CHECK_SEC
-		if f.calm >= (f.rooms and zch_garrison.config().rooms_wait or config().squad_wait) then
+		-- в здании никто не идёт и не видит игрока — ждать нечего, следующий отряд почти сразу
+		local g, coming = zch_garrison.config(), false
+		zch_garrison.each_alive(f, function(_, r) coming = coming or zch_garrison.attacks(f, r) end)
+		if f.calm >= (f.rooms and (men_left(f) == 0 and not coming and g.rooms_empty or g.rooms_wait) or config().squad_wait) then
 			f.calm = 0
 			if not zch_garrison.engage_next(f, "quiet for too long") and f.rooms then
 				zch_garrison.let_out(f)

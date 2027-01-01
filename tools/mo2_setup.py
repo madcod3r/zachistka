@@ -5,7 +5,7 @@
 
   - ссылка GAMMA/mods/"Zachistka Gamemode (dev)" -> mod/ (Linux — симлинк, Windows — junction, права не нужны);
   - строка "+Zachistka Gamemode (dev)" в modlist.txt (вверху = наивысший приоритет);
-  - ярлык "Anomaly (DX11-AVX) dbg" (ключ -dbg) в ModOrganizer.ini;
+  - ярлык "Anomaly (DX11-AVX) dbg" (ключи -dbg и -nosplashwindow: без окна заставки, автор 2027-01-01) в ModOrganizer.ini;
   - lock_gui=false в ModOrganizer.ini: без окна «Mod Organizer is waiting on an application to close» (MO2 всё равно
     ждёт игру, но молча; 2.5.2, ProcessRunner::postRun);
   - плагин MO2 zch_log_keeper: прошлый лог движка -> appdata/logs/xray_history (10 последних).
@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parent.parent
 MOD = "Zachistka Gamemode (dev)"
 WINDOWS = os.name == "nt"
 
+
+ARGS = '-dbg -nosplashwindow'
 
 def mo2_running():
     cmd = ["tasklist", "/FI", "IMAGENAME eq ModOrganizer.exe"] if WINDOWS else ["pgrep", "-f", "ModOrganizer.exe"]
@@ -81,8 +83,15 @@ def setup(gamma, mod=MOD):
     p = f'{gamma}/ModOrganizer.ini'
     lines, nl = load(p)
     title = 'Anomaly (DX11-AVX) dbg'
-    if any(l.endswith(f'\\title={title}') for l in lines):
-        print('ModOrganizer.ini: ярлык dbg уже есть')
+    done = next((m.group(1) for l in lines if (m := re.match(r'^(\d+)\\title=' + re.escape(title) + '$', l))), None)
+    if done:
+        old = next((i for i, l in enumerate(lines) if l.startswith(f'{done}\\arguments=')), None)
+        if old is not None and lines[old] == f'{done}\\arguments=-dbg':   # прежний ярлык, ещё с заставкой
+            lines[old] = f'{done}\\arguments={ARGS}'
+            save(p, nl.join(lines).encode('utf-8'))
+            print('ModOrganizer.ini: в ярлыке dbg убрана заставка')
+        else:
+            print('ModOrganizer.ini: ярлык dbg уже есть')
         return
     start = lines.index('[customExecutables]')
     end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith('[')), len(lines))
@@ -99,7 +108,7 @@ def setup(gamma, mod=MOD):
             k, v = l.split('=', 1)
             k = f'{n}\\' + k.split('\\', 1)[1]
             if k.endswith('\\arguments'):
-                v = '-dbg'
+                v = ARGS
             if k.endswith('\\title'):
                 v = title
             new.append(f'{k}={v}')

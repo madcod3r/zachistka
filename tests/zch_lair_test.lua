@@ -18,7 +18,8 @@ game = { translate_string = function(id) return id end }
 actor_menu = { set_msg = function(_, t) msgs[#msgs + 1] = t end }
 local ltx = {
 	lair = { wave_next_at = "1", wave_spawn_radius = "80" },
-	reward = { money_per_star = "1500", items = "medkit:2, toolkit_p", gun_chance = "100", gun_classes = "rifle" },
+	reward = { money_per_star = "1500", items_t1 = "medkit:2, toolkit_p", items_t5 = "medkit_scientic:2", prizes = "0, 0, 1, 2, 3",
+		prizes_t5 = "toolkit_r7, sewing_kit_h, batteries_exo, af_plates_up", gun_upgraded = "5", gun_chance = "35, 100", gun_classes = "rifle" },
 }
 function ini_file() return { r_string_ex = function(_, s, k) return ltx[s] and ltx[s][k] end } end
 local function vec(x, y, z)
@@ -45,7 +46,7 @@ local enc = { group = "lair_dogs", smart = "lair_smart", difficulty = 2, type = 
 	waves = { { { section = "dog_weak", count = 2 } }, { { section = "dog_normal", count = 2 } },
 		{ { section = "pseudodog_weak", count = 1 } } } }
 zch_encounters = { get = function() return enc end, is_lair = function(e) return e.type == "monsters" end,
-	zone_tier = function() return 1 end, roll = function() return 0 end }
+	zone_tier = function() return zone_tier or 1 end, roll = function() return 0 end }
 zch_tiers = { weapons = function(n, class) return n == 2 and class == "rifle" and { "wpn_ak74u" } or {} end }
 zch_loot = load("zch_loot")
 local cleared_fn
@@ -134,6 +135,17 @@ enc.difficulty = 2; fight_now = f
 -- 3. рюкзак: предметы, ствол тира+1 (шанс 100), деньги при первом открытии
 local plan = L.stash_plan(enc)
 assert(plan.money == 3000 and plan.gun == "wpn_ak74u" and #plan.items == 2)
+-- последняя зона, 5 звёзд: три разных приза, ствол лучшего тира с улучшениями
+zone_tier, enc.difficulty = 5, 5
+local real_weapons, real_up = zch_tiers.weapons, zch_loot.upgrade_plan
+zch_tiers.weapons = function(t) assert(t == 5, "no tier above the best"); return { "wpn_top" } end
+zch_loot.upgrade_plan = function(_, w) assert(w == "wpn_top"); return { "up_a" } end
+local top, seen = L.stash_plan(enc), {}
+assert(#top.items == 4 and top.items[1].section == "medkit_scientic" and top.gun == "wpn_top" and top.upgrades[1] == "up_a")
+for _, i in ipairs(top.items) do assert(not seen[i.section], "prizes differ"); seen[i.section] = true end
+assert(#L.stash_plan(enc).items == 4, "the config is not spoiled")
+zch_tiers.weapons, zch_loot.upgrade_plan, zone_tier, enc.difficulty = real_weapons, real_up, nil, 2
+assert(plan.upgrades == nil)
 ini_sys = { r_string_ex = function(_, s) return "name_" .. s end }
 db.actor.alive = function() return false end
 cleared_fn("lair_dogs"); assert(money == 0 and #box_items == 0, "dead actor - no reward")

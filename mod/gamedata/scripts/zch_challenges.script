@@ -29,6 +29,7 @@ STATE_ACTIVE = "active"
 STATE_DONE = "done"
 STATE_FAILED = "failed"
 
+local TIERS = 5
 local KIND_PISTOL = "w_pistol"
 local KIND_MEDICAL = "i_medical"
 local MSG_SHOW_MS = 8000
@@ -77,7 +78,10 @@ function config()
 		c.money[id] = num(f, id, "money", 0)
 	end
 	c.item_chance = num(f, "reward", "item_chance", 0)
-	c.items = split(f:r_string_ex("reward", "items"))
+	c.items = {}
+	for tier = 1, TIERS do
+		c.items[tier] = split(f:r_string_ex("reward", "items_t" .. tier))
+	end
 	cache = c
 	return c
 end
@@ -325,13 +329,14 @@ function pay(roll)
 	end
 	roll = roll or math.random
 	local c = config()
+	local items = c.items[math.max(1, math.min(TIERS, zch_encounters.zone_tier() or 1))]
 	local money, item, done_n = 0, nil, 0
 	for _, id in ipairs(run.ids) do
 		if run.result[id] == STATE_DONE then
 			done_n = done_n + 1
 			money = money + reward_money(id, run.stars)
-			if not item and #c.items > 0 and roll(PERCENT) <= c.item_chance then
-				item = c.items[roll(#c.items)]
+			if not item and #items > 0 and roll(PERCENT) <= c.item_chance then
+				item = items[roll(#items)]
 			end
 		end
 	end

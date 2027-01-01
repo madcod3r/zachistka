@@ -29,6 +29,7 @@ LAIR_LTX = "zch\\lair.ltx"
 SQUAD_SECTION = "zch_enc_monster_squad"
 STASH_SPOT = "zch_lair_stash_location"   -- простая метка без стрелки (map_spots_zch.xml)
 LOST_SPOT = "red_location"   -- метка потерянного мутанта (map_spots базы: карта и миникарта)
+local TIERS = 5
 local NO_VERTEX = 4294967295
 local ROLE = "monster"
 local NEWS_ICON = "ui_inGame2_Mutanti"
@@ -84,11 +85,21 @@ function config()
 		mark_sec = num("lair", "mark_sec", 40),
 		rush_dist = num("lair", "rush_dist", 15),
 		money_per_star = num("reward", "money_per_star", 1000),
-		items = parse_items(f:r_string_ex("reward", "items")),
-		gun_chance = num("reward", "gun_chance", 0),
+		items = {}, pool = {},   -- по тиру зоны
+		prizes = split(f:r_string_ex("reward", "prizes") or "0"), gun_chance = split(f:r_string_ex("reward", "gun_chance") or "0"),
+		gun_upgraded = num("reward", "gun_upgraded", 99),
 		gun_classes = split(f:r_string_ex("reward", "gun_classes") or "rifle, shotgun, smg, pistol"),
 	}
+	for tier = 1, TIERS do
+		cfg.items[tier] = parse_items(f:r_string_ex("reward", "items_t" .. tier) or "")
+		cfg.pool[tier] = split(f:r_string_ex("reward", "prizes_t" .. tier) or "")
+	end
 	return cfg
+end
+
+-- Число из списка по звёздам 1..5; список короче — последнее.
+local function by_stars(list, stars)
+	return tonumber(list[math.min(#list, stars or 1)]) or 0
 end
 
 local function st()
@@ -614,14 +625,22 @@ end
 
 ---------------------------------------------------------------- награда
 
--- Награда логова: { items = {{section, count}}, gun = секция или nil, money }.
--- Ствол — из классов gun_classes тира зоны + 1, выбор детерминирован по забегу и роллу энкаунтера.
+-- Награда логова: { items = {{section, count}}, gun = секция или nil, upgrades, money }. Вещи — по тиру зоны, призов — по звёздам.
+-- Ствол — из классов gun_classes тира зоны + 1 (в последних зонах выше некуда: лучшего тира), выбор детерминирован по забегу и роллу энкаунтера.
 function stash_plan(enc)
 	local c = config()
 	local rnd = zch_loot.new_rng(zch_loot.hash(zch_loot.seed_for(enc.group) .. ":lair"))
-	local plan = { items = c.items, money = math.floor(c.money_per_star * zch_services.pay_stars(enc.difficulty) + 0.5) }
-	if rnd(PERCENT) <= c.gun_chance then
-		local tier = zch_encounters.zone_tier() + 1
+	local zone = math.max(1, math.min(TIERS, zch_encounters.zone_tier()))
+	local plan = { items = {}, money = math.floor(c.money_per_star * zch_services.pay_stars(enc.difficulty) + 0.5) }
+	for _, item in ipairs(c.items[zone]) do
+		plan.items[#plan.items + 1] = item
+	end
+	local pool = { unpack(c.pool[zone]) }
+	for _ = 1, math.min(#pool, by_stars(c.prizes, enc.difficulty)) do
+		plan.items[#plan.items + 1] = { section = table.remove(pool, rnd(#pool)), count = 1 }
+	end
+	if rnd(PERCENT) <= by_stars(c.gun_chance, enc.difficulty) then
+		local tier = math.min(TIERS, zone + 1)
 		local pool = {}
 		for _, class in ipairs(c.gun_classes) do
 			for _, sec in ipairs(zch_tiers.weapons(tier, class)) do
@@ -630,6 +649,7 @@ function stash_plan(enc)
 		end
 		if #pool > 0 then
 			plan.gun = pool[rnd(#pool)]
+			plan.upgrades = (enc.difficulty or 1) >= c.gun_upgraded and zch_loot.upgrade_plan(rnd, plan.gun) or nil
 		end
 	end
 	return plan
@@ -637,6 +657,19 @@ end
 
 local function item_name(sec)
 	return game.translate_string(ini_sys:r_string_ex(sec, "inv_name") or sec)
+end
+
+-- Улучшения ставятся, когда ствол появился у игрока (create — ещё только на сервере).
+local function upgrade_later(id, upgrades)
+	local tries = 0
+	CreateTimeEvent("zch_lair", "gun_" .. id, 1, function()
+		tries = tries + 1
+		local gun = level.object_by_id(id)
+		if gun then
+			zch_main.log("lair: gun %s, %d upgrades", gun:section(), zch_loot.install_upgrades(gun, upgrades))
+		end
+		return gun ~= nil or tries > 10 * 60
+	end)
 end
 
 -- Награда за логово — сразу игроку: предметы в рюкзак, деньги на счёт, одна новость со всем списком.
@@ -655,7 +688,10 @@ function give_reward(group)
 		names[#names + 1] = item_name(item.section) .. (item.count > 1 and " x" .. item.count or "")
 	end
 	if plan.gun then
-		alife_create_item(plan.gun, db.actor, { cond = 0.9 })
+		local se = alife_create_item(plan.gun, db.actor, { cond = 0.9 })
+		if se and plan.upgrades then
+			upgrade_later(se.id, plan.upgrades)
+		end
 		names[#names + 1] = item_name(plan.gun)
 	end
 	db.actor:give_money(plan.money)

@@ -27,6 +27,8 @@ local fight
 zch_fight = { current = function() return fight end, on_cleared = function() end }
 local stats_ch = {}
 zch_stats = { on_challenges = function(d, t) stats_ch[#stats_ch + 1] = { d, t } end }
+local tier = 1
+zch_encounters = { zone_tier = function() return tier end }
 zch_portal = { on_enter = function() end }
 local money, given = 0, {}
 db = { actor = { give_money = function(_, n) money = money + n end, id = function() return 0 end,
@@ -89,7 +91,7 @@ kill(101, BODY, "wpn_knife", true)
 C.on_cleared("x")
 assert(C.current().result.knife == "done" and C.current().result.no_meds == "done")
 fight.cleared = true; C.pay(function() return 1 end)   -- предмет выпал: первый из списка
-assert(given[1] == "toolkit_p")
+assert(given[1] == C.config().items[1][1])
 
 C.begin("x", 1, { "no_meds", "min_hp" }); new_fight("x", 1)
 C.on_health(0.6); assert(C.current().result.min_hp == "active")
@@ -125,4 +127,11 @@ assert(C.begin("atp", 1, {}) == 0 and C.current() == nil)
 -- 6. чужой бой не проверяется
 C.begin("atp", 1, { "no_meds" }); new_fight("farm", 1)
 C.on_item_use("medkit"); assert(C.current().result.no_meds == "active")
+-- приз — по тиру зоны; простых аптечек и бинтов нет нигде
+for t = 1, 5 do
+	assert(#C.config().items[t] > 3, t)
+	for _, s in ipairs(C.config().items[t]) do assert(s ~= "medkit" and s ~= "bandage", t .. s) end
+end
+tier = 5; assert(C.begin("top", 5, { "headshots" }) == 1); new_fight("top", 1); kill(101, HEAD, "wpn_pm"); C.on_cleared("top")
+local _, top = C.pay(function() return 1 end); assert(top == C.config().items[5][1], tostring(top))
 print("ALL OK")

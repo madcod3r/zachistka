@@ -137,6 +137,11 @@ step(66); step(67); assert(kind(4) == "push"); step(68.5); assert(kind(4) == "fa
 objs[5].sees = true; tick(2); assert(kind(4) ~= "face", "a mate has opened fire"); objs[5].sees = false
 start({ { 4, "assault", 100, 60 } }); hidden = function(p) return p.z < 70 end; tick(); step(67); step(68.5); assert(kind(4) == "face")
 tick(5); assert(kind(4) == "push", "does not wait for ever")
+-- в здании ждёт догоняющего товарища и выходит с ним вдвоём; один — почти не ждёт
+local function pair(x, z) start({ { 4, "assault", 100, 60 }, { 5, "assault", x, z } }); f.rooms = true; hidden = function(p) return p.z < 70 end; tick(); step(67); step(68.5)
+	assert(kind(4) == "face" and kind(5) == "push", tostring(kind(5))); tick(); tick(); return kind(4) end
+assert(pair(100, 130) == "push", "nobody is behind: " .. tostring(kind(4))); assert(pair(100, 55) == "face", "waits for the mate")
+objs[5].pos:set(100, 0, 66); tick(); assert(kind(4) == "push", "they go out together")
 
 -- видит игрока — стреляет, пока видит, а не уходит к движку; долго с одного места — шаг вбок и снова огонь
 start({ { 4, "assault", 100, 60 } }); tick(); objs[4].sees = true; tick(1); assert(kind(4) == "suppress", kind(4))
@@ -231,7 +236,7 @@ local two = { { 1, "commander", 130, 100 }, { 2, "assault", 125, 110 }, { 3, "as
 local house = { { 1, "commander", 130, 100 }, { 2, "assault", 125, 110 }, { 3, "assault", 125, 90 }, { 4, "assault", 120, 80 }, { 5, "assault", 130, 80 },
 	{ 11, "commander", 100, 160 }, { 12, "assault", 95, 160 }, { 13, "assault", 105, 160 }, { 14, "assault", 110, 160 } }
 local function rooms() squads(house); f.rooms = true; hidden = function() return true end; for _, r in pairs(f.npcs) do r.home = r.lvid end end
-rooms(); objs[2].sees = true; tick(1); objs[2].sees = false; assert(f.squads.near); tick(8)
+rooms(); objs[2].sees = true; tick(1); objs[2].sees = false; assert(f.squads.near); tick(5)
 assert(attackers() == 2 and not f.squads.far, "two come, the rest hold their rooms: " .. attackers())
 for id, r in pairs(f.npcs) do assert(G.dist2d(level.vertex_position(r.lvid), level.vertex_position(r.home)) <= 12 or G.is_awake(id), id .. " left his rooms") end
 -- убит — через rooms_refill выходит следующий; тихо rooms_wait — вступает другой отряд, а потом выходят ещё
@@ -241,6 +246,9 @@ tick(10); assert(f.squads.far, "the next squad does not wait for long")
 tick(50); assert(logged("more men may leave their rooms"))
 rooms(); objs[2].sees = true; tick(1); objs[2].sees = false; for _, id in ipairs({ 1, 2, 3, 4, 5, 14 }) do kill(id) end
 tick(3); assert(f.last_men and f.squads.far and logged("3 left, all of them come")); tick(4); assert(attackers() == 3 and not T.is_support(f, f.npcs[13]), attackers())
+-- идти некому (весь отряд выбит) — следующий вступает через rooms_empty, а не через rooms_wait
+rooms(); objs[2].sees = true; tick(1); objs[2].sees = false; for id = 1, 5 do kill(id) end
+f.last_men = nil; tick(4); assert(f.squads.far, "nobody is left to come: the next squad at once")
 -- граната в здании: командиру мешают стены — по его приказу бросает ближайший, кому не мешают; в запасе у командира на одну меньше
 rooms(); f.squads.near = true; objs[1].items = 2; objs[1].object = function(_, s) return s == "grenade_rgd5" and objs[1].items > 0 and { id = function() return 900 end } or nil end
 function alife_release_id(id) assert(id == 900); objs[1].items = objs[1].items - 1 end

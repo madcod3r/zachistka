@@ -29,8 +29,21 @@ rush_dist         = 15      ; m: a snork farther than this runs straight at the 
 ; Given straight to the player after the last wave (author 2026-12-23: no backpack to run to; no mutant parts).
 money_per_star = 5000       ; RU per paid star (services.ltx [stars]: 12000 / 13500 / 15000 / 20000 / 25000), (author 2026-12-21:
                             ; 1500 did not pay for the risk of three waves with no gear to loot - was 1500)
-items          = medkit:2, bandage:2, toolkit_r5:1   ; kit C: the tier+1 gun is mostly AK-class (C parts)
-gun_chance     = 35         ; %, a gun of the zone tier + 1 (configs\zch\tiers.ltx)
+; Always given, by the zone tier (author 2027-01-01: "a red medkit and a bandage for chimeras? useless at this stage"); kit C: most guns need it
+items_t1       = medkit:2, bandage:2, toolkit_r5:1
+items_t2       = medkit:2, stimpack_army:1, toolkit_r5:1
+items_t3       = medkit_army:2, stimpack_army:1, toolkit_r5:1
+items_t4       = medkit_army:2, stimpack_army:2, toolkit_r5:1
+items_t5       = medkit_scientic:2, stimpack_scientic:2, toolkit_r5:1
+; On top of that - different things from this list: how many by the stars of the lair 1..5
+prizes         = 0, 1, 1, 2, 3
+prizes_t1      = cleaning_kit_p, cleaning_kit_r5, sewing_kit_a, upgr_w_1_internal, upgr_o_1_physical
+prizes_t2      = toolkit_s, cleaning_kit_r7, sewing_kit_a, upgr_w_2_internal, upgr_o_2_physical, upgr_o_2_utility
+prizes_t3      = toolkit_s, sewing_kit_h, upgr_w_2_internal, upgr_w_3_internal, upgr_o_3_physical, af_kevlar, af_plates
+prizes_t4      = toolkit_r5, sewing_kit_h, upgr_w_3_internal, upgr_w_3_external, upgr_o_3_physical, upgr_o_3_utility, af_kevlar_up, batteries_exo
+prizes_t5      = toolkit_r7, sewing_kit_h, upgr_w_3_internal, upgr_w_3_external, upgr_o_3_physical, upgr_o_3_utility, af_plates_up, batteries_exo
+gun_chance     = 35, 35, 45, 60, 100   ; %, by the stars: a gun of the zone tier + 1, the best tier in the last zones (configs\zch\tiers.ltx)
+gun_upgraded   = 5          ; from this many stars the gun comes with upgrades, like a commander's one
 gun_classes    = rifle, shotgun, smg, pistol
 
 [psy]

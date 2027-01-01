@@ -13,7 +13,7 @@
 ;   money              - reward per difficulty star of the encounter, RU
 ; [reward]
 ;   item_chance        - chance of an extra item for each done challenge, %
-;   items              - the item is picked from this list
+;   items_t<N>         - the item is picked from this list, N - tier of the zone
 
 [challenges]
 list               = headshots, pistol, knife, no_meds, min_hp, silent, clutch
@@ -43,5 +43,10 @@ money              = 200
 money              = 300
 
 [reward]
-item_chance        = 15
-items              = toolkit_p, toolkit_s, toolkit_r5, sewing_kit_b, medkit, kobra
+item_chance        = 30
+; by the zone tier (author 2027-01-01: "a first aid kit is nothing at this stage"): things of this stage, no plain medkits
+items_t1           = cleaning_kit_p, cleaning_kit_s, cleaning_kit_r5, sewing_kit_b, stimpack, kobra
+items_t2           = toolkit_p, cleaning_kit_r5, sewing_kit_a, medkit_army, stimpack_army, upgr_w_1_internal, upgr_o_1_physical
+items_t3           = toolkit_p, toolkit_s, cleaning_kit_r7, sewing_kit_a, stimpack_army, upgr_w_2_internal, upgr_o_2_physical, af_kevlar
+items_t4           = toolkit_s, toolkit_r5, cleaning_kit_r7, sewing_kit_h, upgr_w_3_internal, upgr_o_3_physical, af_kevlar_up, batteries_exo
+items_t5           = toolkit_r5, cleaning_kit_r7, sewing_kit_h, upgr_w_3_internal, upgr_w_3_external, upgr_o_3_physical, upgr_o_3_utility, af_plates_up, batteries_exo, stimpack_scientic
